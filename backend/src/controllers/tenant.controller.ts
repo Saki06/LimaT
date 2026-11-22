@@ -723,3 +723,21 @@ export const restoreTenant = async (
     });
   }
 };
+
+// Any authenticated user: read the enabled-features map of their own tenant
+export const getMyTenantFeatures = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const tenantId = (req as any).user?.tenantId;
+    if (!tenantId) {
+      res.status(200).json({ success: true, data: { tenantId: null, enabledFeatures: {} } });
+      return;
+    }
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true, settings: true } });
+    const settings = tenant?.settings && typeof tenant.settings === 'object' && !Array.isArray(tenant.settings) ? (tenant.settings as Record<string, any>) : {};
+    const enabledFeatures = settings.enabledFeatures && typeof settings.enabledFeatures === 'object' ? settings.enabledFeatures : {};
+    res.status(200).json({ success: true, data: { tenantId: tenant?.id ?? null, enabledFeatures } });
+  } catch (error) {
+    console.error('getMyTenantFeatures error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load tenant features' });
+  }
+};

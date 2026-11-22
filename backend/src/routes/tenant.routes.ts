@@ -6,7 +6,8 @@ import {
   updateTenantFeatures,
   updateTenant,
   archiveTenant,
-  restoreTenant
+  restoreTenant,
+  getMyTenantFeatures
 } from '../controllers/tenant.controller';
 
 import {
@@ -18,6 +19,10 @@ const router = Router();
 
 // Strict Super Admin authentication & role enforcement in all environments (VULN-04 fix)
 router.use(authenticateToken);
+
+// Any authenticated role (student, parent, teacher...) can read their own tenant feature flags
+router.get('/my-features', getMyTenantFeatures);
+
 router.use(requireRoles('SUPER_ADMIN'));
 
 // 1. Get all active tenants

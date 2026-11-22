@@ -485,6 +485,18 @@ export const api = {
       return result;
     },
 
+    async getMyFeatures(): Promise<{ success: boolean; data?: { tenantId: string | null; enabledFeatures: Record<string, boolean> } }> {
+      const token = api.token.get();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const response = await fetch(`${API_BASE_URL}/tenants/my-features`, { method: 'GET', headers });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Failed to load tenant features');
+      }
+      return result;
+    },
+
     async updateFeatures(
       tenantId: string,
       enabledFeatures: Record<string, boolean>

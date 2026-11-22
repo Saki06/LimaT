@@ -638,12 +638,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Student / Parent: load the feature flags that Super Admin set for their tenant
+  const [memberFeatures, setMemberFeatures] = useState<Record<string, boolean> | null>(null);
+
+  useEffect(() => {
+    const role = authUser?.role;
+    if (!authToken || (role !== 'STUDENT' && role !== 'PARENT')) {
+      setMemberFeatures(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await api.tenants.getMyFeatures();
+        if (cancelled) return;
+        const flags = result?.data?.enabledFeatures || {};
+        setMemberFeatures(Object.keys(flags).length > 0 ? buildFullFeatures(flags) : null);
+      } catch (error) {
+        if (!cancelled) console.warn('Could not load tenant features:', error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken, authUser?.role]);
+
   const isFeatureEnabled = (feature: string): boolean => {
     if (feature === 'sub_tuition_online_pay' && !paymentSettings.enableCardPayment) {
       return false;
     }
     if (feature === 'sub_tuition_slips' && !paymentSettings.enableBankSlip) {
       return false;
+    }
+
+    if (memberFeatures && (authUser?.role === 'STUDENT' || authUser?.role === 'PARENT')) {
+      return memberFeatures[feature] ?? true;
     }
 
     if (authUser?.role === 'SUPER_ADMIN' && !activeTenant) {
@@ -664,6 +693,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
+
+  // Student / Parent: load the feature flags that Super Admin set for their tenant
+  const [memberFeatures, setMemberFeatures] = useState<Record<string, boolean> | null>(null);
+
+  useEffect(() => {
+    const role = authUser?.role;
+    if (!authToken || (role !== 'STUDENT' && role !== 'PARENT')) {
+      setMemberFeatures(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await api.tenants.getMyFeatures();
+        if (cancelled) return;
+        const flags = result?.data?.enabledFeatures || {};
+        setMemberFeatures(Object.keys(flags).length > 0 ? buildFullFeatures(flags) : null);
+      } catch (error) {
+        if (!cancelled) console.warn('Could not load tenant features:', error);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [authToken, authUser?.role]);
+
 
   const [superAdminAvatarUrl, setSuperAdminAvatarUrl] = useState<string | null>(null);
   const [superAdminAvatarVersion, setSuperAdminAvatarVersion] = useState(0);
