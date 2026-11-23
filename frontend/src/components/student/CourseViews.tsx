@@ -75,7 +75,8 @@ export function CourseViews() {
     currentUser,
     authUser,
     addToast,
-    setCurrentView
+    setCurrentView,
+    isFeatureEnabled
   } = useApp();
 
   const [isInsideSyllabus, setIsInsideSyllabus] = useState<boolean>(false);
@@ -800,16 +801,18 @@ export function CourseViews() {
                         <span>Interactive Theory</span>
                       </button>
 
-                      <button
-                        onClick={() => setActiveTab("pdf")}
-                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "pdf"
-                            ? "bg-[#0d5c4d] text-white shadow-2xs"
-                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
-                          }`}
-                      >
-                        <FileUp className="h-3.5 w-3.5" />
-                        <span>PDF &amp; Worksheets</span>
-                      </button>
+                      {isFeatureEnabled("sub_syllabus_digital_books") && (
+                        <button
+                          onClick={() => setActiveTab("pdf")}
+                          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "pdf"
+                              ? "bg-[#0d5c4d] text-white shadow-2xs"
+                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                            }`}
+                        >
+                          <FileUp className="h-3.5 w-3.5" />
+                          <span>PDF &amp; Worksheets</span>
+                        </button>
+                      )}
 
                       <button
                         onClick={() => setActiveTab("slides")}
@@ -822,16 +825,18 @@ export function CourseViews() {
                         <span>Classroom Slides</span>
                       </button>
 
-                      <button
-                        onClick={() => setActiveTab("video")}
-                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "video"
-                            ? "bg-[#0d5c4d] text-white shadow-2xs"
-                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
-                          }`}
-                      >
-                        <PlayCircle className="h-3.5 w-3.5" />
-                        <span>Video Lecture</span>
-                      </button>
+                      {isFeatureEnabled("sub_syllabus_video") && (
+                        <button
+                          onClick={() => setActiveTab("video")}
+                          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "video"
+                              ? "bg-[#0d5c4d] text-white shadow-2xs"
+                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                            }`}
+                        >
+                          <PlayCircle className="h-3.5 w-3.5" />
+                          <span>Video Lecture</span>
+                        </button>
+                      )}
                     </div>
                   </CardHeader>
 
@@ -843,7 +848,7 @@ export function CourseViews() {
                       </div>
                     )}
 
-                    {activeTab === "pdf" && (
+                    {activeTab === "pdf" && isFeatureEnabled("sub_syllabus_digital_books") && (
                       <div className="rounded-2xl border border-[#c4e9e0] bg-[#f8fbf9] p-6 space-y-4">
                         {activeLesson.attachments && activeLesson.attachments.some((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf")) ? (
                           activeLesson.attachments
@@ -949,7 +954,7 @@ export function CourseViews() {
                       </div>
                     )}
 
-                    {activeTab === "video" && (
+                    {activeTab === "video" && isFeatureEnabled("sub_syllabus_video") && (
                       <div className="rounded-2xl border border-[#e6ece8] bg-[#f8faf9] p-6 text-center space-y-4">
                         {activeLesson.videoUrl ? (
                           <div className="h-64 rounded-xl bg-[#0d2b26] flex flex-col items-center justify-center relative group overflow-hidden shadow-xs">

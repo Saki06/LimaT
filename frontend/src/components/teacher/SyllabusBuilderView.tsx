@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useApp } from "@/context/AppContext";
 import {
   Layers,
@@ -51,7 +51,8 @@ export function SyllabusBuilderView() {
     syncCourseSyllabus,
     addToast,
     currentUser,
-    currentRole
+    currentRole,
+    isFeatureEnabled
   } = useApp();
 
   // If viewed by an individual teacher, show only their assigned batches
@@ -202,6 +203,15 @@ export function SyllabusBuilderView() {
   const [editLessonSlidesCount, setEditLessonSlidesCount] = useState<number>(10);
   const [editUploadedMainFile, setEditUploadedMainFile] = useState<{ name: string; size: string; type: string; url?: string } | null>(null);
   const [editSupplementaryFiles, setEditSupplementaryFiles] = useState<{ name: string; size: string; type: string; url?: string }[]>([]);
+
+  // Fall back to an enabled delivery format if the current format is disabled by admin
+  useEffect(() => {
+    if (lessonContentType === "pdf" && !isFeatureEnabled("sub_syllabus_digital_books")) {
+      setLessonContentType(isFeatureEnabled("sub_syllabus_video") ? "video" : "rich_text");
+    } else if (lessonContentType === "video" && !isFeatureEnabled("sub_syllabus_video")) {
+      setLessonContentType(isFeatureEnabled("sub_syllabus_digital_books") ? "pdf" : "rich_text");
+    }
+  }, [lessonContentType, isFeatureEnabled]);
 
   // View Lesson modal state
   const [viewingLesson, setViewingLesson] = useState<{
@@ -1943,27 +1953,29 @@ export function SyllabusBuilderView() {
               Select Lesson Delivery Format:
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => setLessonContentType("pdf")}
-                className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "pdf"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
-                  : "bg-white border-slate-200 hover:border-slate-300"
-                  }`}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
-                    <FileText className="h-4 w-4" />
+              {isFeatureEnabled("sub_syllabus_digital_books") && (
+                <button
+                  type="button"
+                  onClick={() => setLessonContentType("pdf")}
+                  className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "pdf"
+                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
+                      <FileText className="h-4 w-4" />
+                    </div>
+                    {lessonContentType === "pdf" && (
+                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    )}
                   </div>
-                  {lessonContentType === "pdf" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
-                  )}
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">PDF Document</p>
-                  <p className="text-[10px] text-slate-500">Worksheet / Notes</p>
-                </div>
-              </button>
+                  <div>
+                    <p className="font-extrabold text-xs text-[#0d2b26]">PDF Document</p>
+                    <p className="text-[10px] text-slate-500">Worksheet / Notes</p>
+                  </div>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -1987,27 +1999,29 @@ export function SyllabusBuilderView() {
                 </div>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setLessonContentType("video")}
-                className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "video"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
-                  : "bg-white border-slate-200 hover:border-slate-300"
-                  }`}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                    <Video className="h-4 w-4" />
+              {isFeatureEnabled("sub_syllabus_video") && (
+                <button
+                  type="button"
+                  onClick={() => setLessonContentType("video")}
+                  className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "video"
+                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                      <Video className="h-4 w-4" />
+                    </div>
+                    {lessonContentType === "video" && (
+                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    )}
                   </div>
-                  {lessonContentType === "video" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
-                  )}
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Video Lecture</p>
-                  <p className="text-[10px] text-slate-500">Recording / URL</p>
-                </div>
-              </button>
+                  <div>
+                    <p className="font-extrabold text-xs text-[#0d2b26]">Video Lecture</p>
+                    <p className="text-[10px] text-slate-500">Recording / URL</p>
+                  </div>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -2509,27 +2523,29 @@ export function SyllabusBuilderView() {
               Select Lesson Delivery Format:
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button
-                type="button"
-                onClick={() => setEditLessonContentType("pdf")}
-                className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "pdf"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
-                  : "bg-white border-slate-200 hover:border-slate-300"
-                  }`}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
-                    <FileText className="h-4 w-4" />
+              {isFeatureEnabled("sub_syllabus_digital_books") && (
+                <button
+                  type="button"
+                  onClick={() => setEditLessonContentType("pdf")}
+                  className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "pdf"
+                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
+                      <FileText className="h-4 w-4" />
+                    </div>
+                    {editLessonContentType === "pdf" && (
+                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    )}
                   </div>
-                  {editLessonContentType === "pdf" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
-                  )}
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">PDF Document</p>
-                  <p className="text-[10px] text-slate-500">Worksheet / Notes</p>
-                </div>
-              </button>
+                  <div>
+                    <p className="font-extrabold text-xs text-[#0d2b26]">PDF Document</p>
+                    <p className="text-[10px] text-slate-500">Worksheet / Notes</p>
+                  </div>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -2553,27 +2569,29 @@ export function SyllabusBuilderView() {
                 </div>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setEditLessonContentType("video")}
-                className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "video"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
-                  : "bg-white border-slate-200 hover:border-slate-300"
-                  }`}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-                    <Video className="h-4 w-4" />
+              {isFeatureEnabled("sub_syllabus_video") && (
+                <button
+                  type="button"
+                  onClick={() => setEditLessonContentType("video")}
+                  className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "video"
+                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    : "bg-white border-slate-200 hover:border-slate-300"
+                    }`}
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                      <Video className="h-4 w-4" />
+                    </div>
+                    {editLessonContentType === "video" && (
+                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    )}
                   </div>
-                  {editLessonContentType === "video" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
-                  )}
-                </div>
-                <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Video Lecture</p>
-                  <p className="text-[10px] text-slate-500">YouTube / Drive</p>
-                </div>
-              </button>
+                  <div>
+                    <p className="font-extrabold text-xs text-[#0d2b26]">Video Lecture</p>
+                    <p className="text-[10px] text-slate-500">YouTube / Drive</p>
+                  </div>
+                </button>
+              )}
 
               <button
                 type="button"

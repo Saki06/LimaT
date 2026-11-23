@@ -190,8 +190,8 @@ export const HIERARCHICAL_MODULES: TenantModuleConfig[] = [
       },
       {
         key: 'sub_syllabus_past_papers',
-        label: 'A/L & O/L Past Examination Papers',
-        description: 'National examination archive (2015-2025) categorized by year and subject.'
+        label: 'A/L & O/L Past Papers & Digital Library Hub',
+        description: 'National past examination archives, marking schemes, and student digital library resources.'
       },
       {
         key: 'sub_syllabus_digital_books',
@@ -224,8 +224,8 @@ export const HIERARCHICAL_MODULES: TenantModuleConfig[] = [
       },
       {
         key: 'sub_assign_model_exams',
-        label: 'Timed Online Model Examinations & Mock Tests',
-        description: 'Schedule timed model paper trials with auto-submission timers and mark distributions.'
+        label: 'Timed Online Model Examinations & Quizzes',
+        description: 'Online MCQ exams, timed mock trials, auto-submission timers, and student quiz assessments.'
       },
       {
         key: 'sub_assign_report_cards',
@@ -304,6 +304,14 @@ export const buildFullFeatures = (config: Record<string, boolean>): Record<strin
       }
     });
   });
+
+  // Alias past_papers_library <-> sub_syllabus_past_papers so sidebar checks reflect the matrix toggle
+  if (result['sub_syllabus_past_papers'] !== undefined) {
+    result['past_papers_library'] = result['sub_syllabus_past_papers'];
+  } else if (result['past_papers_library'] !== undefined) {
+    result['sub_syllabus_past_papers'] = result['past_papers_library'];
+  }
+
   return result;
 };
 

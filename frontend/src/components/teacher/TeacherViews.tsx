@@ -137,7 +137,8 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     recordResourceDownload,
     fetchLibraryResources,
     teacherProfile,
-    refreshTeacherProfile
+    refreshTeacherProfile,
+    isFeatureEnabled
   } = useApp();
 
   // Make sure the tutor's own profile (with their subject specializations) is loaded
@@ -287,6 +288,16 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
       cancelled = true;
     };
   }, [currentView]);
+
+  // Fall back to assignments if an active sub-tab's feature flag is turned off
+  useEffect(() => {
+    if (courseworkSubTab === "quizzes" && !isFeatureEnabled("sub_syllabus_quizzes") && !isFeatureEnabled("sub_assign_model_exams")) {
+      setCourseworkSubTab("assignments");
+    }
+    if (courseworkSubTab === "resources" && !isFeatureEnabled("past_papers_library") && !isFeatureEnabled("sub_syllabus_past_papers")) {
+      setCourseworkSubTab("assignments");
+    }
+  }, [courseworkSubTab, isFeatureEnabled]);
 
 
   const [selectedSubId, setSelectedSubId] = useState<string>(submissions[0]?.id || "");
@@ -924,7 +935,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
         </div>
 
         {/* Quick Action Buttons */}
-        {activeTab !== "home" && (
+        {activeTab !== "home" && isFeatureEnabled("sub_batches_announcements") && (
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               onClick={() => setIsCreateAnnouncementModalOpen(true)}
@@ -980,12 +991,14 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               >
                 <UploadCloud className="h-3.5 w-3.5 mr-1" /> Add Lesson
               </Button>
-              <Button
-                onClick={() => setIsCreateAnnouncementModalOpen(true)}
-                className="bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs cursor-pointer backdrop-blur-xs"
-              >
-                <Bell className="h-3.5 w-3.5 mr-1" /> Post Notice
-              </Button>
+              {isFeatureEnabled("sub_batches_announcements") && (
+                <Button
+                  onClick={() => setIsCreateAnnouncementModalOpen(true)}
+                  className="bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs cursor-pointer backdrop-blur-xs"
+                >
+                  <Bell className="h-3.5 w-3.5 mr-1" /> Post Notice
+                </Button>
+              )}
             </div>
           </div>
 
@@ -1535,8 +1548,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               </Card>
 
               {/* 4. Learning Feed Broadcasts & Notices (Tutor Feed Management) */}
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] flex flex-row items-center justify-between">
+              {isFeatureEnabled("sub_batches_announcements") && (
+                <Card className="border-[#e6ece8] bg-white shadow-2xs">
+                  <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] flex flex-row items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
                       <Bell className="h-5 w-5" />
@@ -1628,6 +1642,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   )}
                 </CardContent>
               </Card>
+            )}
             </div>
 
             {/* Right Column (4 cols) - Pending Tasks & Student Doubts & Notices */}
@@ -2249,47 +2264,51 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 <span>Written Assignments ({assignments.length})</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setCourseworkSubTab("quizzes");
-                  setCurrentView("quizzes");
-                }}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  courseworkSubTab === "quizzes"
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                <GraduationCap className="h-4 w-4" />
-                <span>Online Quizzes & MCQs ({quizzes.length})</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                  courseworkSubTab === "quizzes" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
-                }`}>
-                  Interactive
-                </span>
-              </button>
+              {(isFeatureEnabled("sub_syllabus_quizzes") || isFeatureEnabled("sub_assign_model_exams")) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCourseworkSubTab("quizzes");
+                    setCurrentView("quizzes");
+                  }}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    courseworkSubTab === "quizzes"
+                      ? "bg-[#0d5c4d] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  <span>Online Quizzes & MCQs ({quizzes.length})</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    courseworkSubTab === "quizzes" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
+                  }`}>
+                    Interactive
+                  </span>
+                </button>
+              )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setCourseworkSubTab("resources");
-                  setCurrentView("library");
-                }}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  courseworkSubTab === "resources"
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                <BookOpen className="h-4 w-4" />
-                <span>Tutes & Study Materials ({myTeacherResources.length})</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                  courseworkSubTab === "resources" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
-                }`}>
-                  Hub
-                </span>
-              </button>
+              {(isFeatureEnabled("past_papers_library") || isFeatureEnabled("sub_syllabus_past_papers")) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCourseworkSubTab("resources");
+                    setCurrentView("library");
+                  }}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    courseworkSubTab === "resources"
+                      ? "bg-[#0d5c4d] text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                  }`}
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>Tutes & Study Materials ({myTeacherResources.length})</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    courseworkSubTab === "resources" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
+                  }`}>
+                    Hub
+                  </span>
+                </button>
+              )}
             </div>
 
             {courseworkSubTab === "assignments" ? (
@@ -2487,7 +2506,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           )}
 
           {/* SUB-VIEW 2: Online Quizzes & MCQ Arena */}
-          {courseworkSubTab === "quizzes" && (
+          {courseworkSubTab === "quizzes" && (isFeatureEnabled("sub_syllabus_quizzes") || isFeatureEnabled("sub_assign_model_exams")) && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -2712,7 +2731,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           )}
 
           {/* SUB-VIEW 3: Tutes & Study Materials Hub */}
-          {courseworkSubTab === "resources" && (
+          {courseworkSubTab === "resources" && (isFeatureEnabled("past_papers_library") || isFeatureEnabled("sub_syllabus_past_papers")) && (
             <div className="space-y-5">
               {/* Hub Intro & Header */}
               <div>
@@ -4928,7 +4947,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     📄 Document
                   </button>
 
-                  {inspectingResource.hasMarkingScheme && (
+                  {inspectingResource.hasMarkingScheme && isFeatureEnabled("sub_assign_teacher_rubrics") && (
                     <button
                       type="button"
                       onClick={() => setResourceViewerTab("marking")}
@@ -5127,7 +5146,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             )}
 
             {/* TAB 2: Marking Scheme & Model Answers */}
-            {resourceViewerTab === "marking" && (
+            {resourceViewerTab === "marking" && isFeatureEnabled("sub_assign_teacher_rubrics") && (
               <div className="p-5 bg-white rounded-2xl border border-slate-200 space-y-4 max-h-[500px] overflow-y-auto">
                 <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-900 space-y-1">
                   <div className="flex items-center gap-2">

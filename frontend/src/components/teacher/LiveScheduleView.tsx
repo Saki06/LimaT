@@ -157,7 +157,7 @@ const DAYS = [
 ] as const;
 
 export function LiveScheduleView() {
-  const { currentUser, currentRole, addToast, courses: contextCourses } = useApp();
+  const { currentUser, currentRole, addToast, courses: contextCourses, isFeatureEnabled } = useApp();
   const isTeacher = currentRole === "teacher" || currentRole === "admin" || currentRole === "super_admin";
 
   // Filter courses strictly for this teacher's account
@@ -863,20 +863,22 @@ export function LiveScheduleView() {
           </CardContent>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">Recorded Replays</p>
-              <p className="text-2xl font-black text-[#0d2b26] mt-1">
-                {slots.filter((s) => !!s.recordingUrl).length} Videos
-              </p>
-              <p className="text-[10px] text-emerald-600 font-bold mt-0.5">Archive library</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-              <Play className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
+        {isFeatureEnabled("sub_live_recordings") && (
+          <Card className="border-[#e6ece8] bg-white shadow-2xs">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs text-slate-500 font-semibold">Recorded Replays</p>
+                <p className="text-2xl font-black text-[#0d2b26] mt-1">
+                  {slots.filter((s) => !!s.recordingUrl).length} Videos
+                </p>
+                <p className="text-[10px] text-emerald-600 font-bold mt-0.5">Archive library</p>
+              </div>
+              <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+                <Play className="h-5 w-5" />
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Tabs & Search Filter Controls */}
@@ -914,16 +916,18 @@ export function LiveScheduleView() {
             >
               Upcoming ({slots.filter((s) => s.status === "scheduled").length})
             </button>
-            <button
-              onClick={() => setSelectedTab("recordings")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                selectedTab === "recordings"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Recordings Archive ({slots.filter((s) => !!s.recordingUrl).length})
-            </button>
+            {isFeatureEnabled("sub_live_recordings") && (
+              <button
+                onClick={() => setSelectedTab("recordings")}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  selectedTab === "recordings"
+                    ? "bg-[#0d5c4d] text-white shadow-xs"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Recordings Archive ({slots.filter((s) => !!s.recordingUrl).length})
+              </button>
+            )}
           </div>
 
           <div className="relative w-full sm:w-64">
@@ -1090,7 +1094,7 @@ export function LiveScheduleView() {
                     <Play className="h-3 w-3 fill-current" /> Watch Replay
                   </Button>
 
-                  {isTeacher ? (
+                  {isTeacher && isFeatureEnabled("sub_batches_attendance") ? (
                     <Button
                       size="sm"
                       variant="outline"
@@ -1100,7 +1104,8 @@ export function LiveScheduleView() {
                     >
                       <Users className="h-3.5 w-3.5 text-slate-600" />
                     </Button>
-                  ) : (
+                  ) : null}
+                  {!isTeacher && (
                     <Button
                       size="sm"
                       variant="outline"
@@ -1274,24 +1279,28 @@ export function LiveScheduleView() {
 
                     {isTeacher && (
                       <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setAttendanceSlot(slot)}
-                          className="border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer"
-                          title="View Attendance Log"
-                        >
-                          <Users className="h-3.5 w-3.5 mr-1 text-[#0d5c4d]" /> Attendance
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setBroadcastingSlot(slot)}
-                          className="border-amber-300 text-amber-900 hover:bg-amber-50 text-xs font-bold cursor-pointer"
-                          title="Send SMS & In-App notification to enrolled students"
-                        >
-                          <Send className="h-3.5 w-3.5 mr-1" /> Broadcast
-                        </Button>
+                        {isFeatureEnabled("sub_batches_attendance") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAttendanceSlot(slot)}
+                            className="border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer"
+                            title="View Attendance Log"
+                          >
+                            <Users className="h-3.5 w-3.5 mr-1 text-[#0d5c4d]" /> Attendance
+                          </Button>
+                        )}
+                        {isFeatureEnabled("sub_live_sms_alerts") && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setBroadcastingSlot(slot)}
+                            className="border-amber-300 text-amber-900 hover:bg-amber-50 text-xs font-bold cursor-pointer"
+                            title="Send SMS & In-App notification to enrolled students"
+                          >
+                            <Send className="h-3.5 w-3.5 mr-1" /> Broadcast
+                          </Button>
+                        )}
                       </>
                     )}
                   </div>
@@ -1314,29 +1323,33 @@ export function LiveScheduleView() {
                             <Video className="h-3.5 w-3.5" /> Enter Studio ↗
                           </Button>
                         ) : isCompleted ? (
-                          <div className="flex items-center gap-1.5">
-                            {slot.recordingUrl && (
+                          isFeatureEnabled("sub_live_recordings") ? (
+                            <div className="flex items-center gap-1.5">
+                              {slot.recordingUrl && (
+                                <Button
+                                  size="sm"
+                                  onClick={() => setViewingReplaySlot(slot)}
+                                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer gap-1"
+                                >
+                                  <Play className="h-3 w-3 fill-current" /> Preview Replay
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
-                                onClick={() => setViewingReplaySlot(slot)}
-                                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer gap-1"
+                                variant="outline"
+                                onClick={() => {
+                                  setRecordingModalSlot(slot);
+                                  setRecordingInputUrl(slot.recordingUrl || "");
+                                }}
+                                className="border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
                               >
-                                <Play className="h-3 w-3 fill-current" /> Preview Replay
+                                <Play className="h-3.5 w-3.5 mr-1 text-[#0d5c4d]" />{" "}
+                                {slot.recordingUrl ? "Update URL" : "+ Add URL"}
                               </Button>
-                            )}
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => {
-                                setRecordingModalSlot(slot);
-                                setRecordingInputUrl(slot.recordingUrl || "");
-                              }}
-                              className="border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
-                            >
-                              <Play className="h-3.5 w-3.5 mr-1 text-[#0d5c4d]" />{" "}
-                              {slot.recordingUrl ? "Update URL" : "+ Add URL"}
-                            </Button>
-                          </div>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-slate-400 font-semibold px-2 py-1 bg-slate-100 rounded-lg">Completed</span>
+                          )
                         ) : (
                           <Button
                             onClick={() => handleToggleStatus(slot, "live_now")}
@@ -1355,7 +1368,7 @@ export function LiveScheduleView() {
                           >
                             <Radio className="h-3.5 w-3.5" /> Join Live Classroom 🚀
                           </Button>
-                        ) : slot.recordingUrl ? (
+                        ) : slot.recordingUrl && isFeatureEnabled("sub_live_recordings") ? (
                           <Button
                             size="sm"
                             onClick={() => setViewingReplaySlot(slot)}
@@ -1591,7 +1604,9 @@ export function LiveScheduleView() {
                 <option value="Problem Solving Lab">Problem Solving Lab</option>
                 <option value="Paper Marking Session">Paper Marking Session</option>
                 <option value="Special Concept Booster">Special Concept Booster</option>
-                <option value="Doubt Clearing Hour">Doubt Clearing Hour</option>
+                {isFeatureEnabled("sub_live_doubt_chat") && (
+                  <option value="Doubt Clearing Hour">Doubt Clearing Hour</option>
+                )}
               </select>
             </div>
 
@@ -1618,8 +1633,12 @@ export function LiveScheduleView() {
                 className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white font-bold focus:outline-hidden focus:border-[#0d5c4d]"
               >
                 <option value="In-App Live Studio (Jitsi)">🚀 In-App Live Studio (Built-in Jitsi)</option>
-                <option value="Google Meet">Google Meet</option>
-                <option value="Zoom">Zoom</option>
+                {isFeatureEnabled("sub_live_google_meet") && (
+                  <option value="Google Meet">Google Meet</option>
+                )}
+                {isFeatureEnabled("sub_live_zoom") && (
+                  <option value="Zoom">Zoom</option>
+                )}
                 <option value="YouTube Live">YouTube Live</option>
                 <option value="Custom">Custom Link</option>
               </select>
@@ -1953,16 +1972,18 @@ export function LiveScheduleView() {
                   >
                     Handout
                   </button>
-                  <button
-                    onClick={() => setReplayActiveTab("qa")}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
-                      replayActiveTab === "qa"
-                        ? "bg-[#0d5c4d] text-white"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    Q&amp;A Doubts
-                  </button>
+                  {isFeatureEnabled("sub_live_doubt_chat") && (
+                    <button
+                      onClick={() => setReplayActiveTab("qa")}
+                      className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                        replayActiveTab === "qa"
+                          ? "bg-[#0d5c4d] text-white"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      Q&amp;A Doubts
+                    </button>
+                  )}
                 </div>
 
                 {/* Tab 1: Chapters */}
@@ -2032,7 +2053,7 @@ export function LiveScheduleView() {
                 )}
 
                 {/* Tab 3: Q&A */}
-                {replayActiveTab === "qa" && (
+                {replayActiveTab === "qa" && isFeatureEnabled("sub_live_doubt_chat") && (
                   <div className="p-4 flex flex-col justify-between flex-1 overflow-hidden">
                     <div className="space-y-3 overflow-y-auto flex-1 pr-1">
                       <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">

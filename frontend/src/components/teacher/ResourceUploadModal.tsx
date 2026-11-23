@@ -56,7 +56,7 @@ export function ResourceUploadModal({
   subjectOptions = [],
   onSave
 }: ResourceUploadModalProps) {
-  const { currentUser } = useApp();
+  const { currentUser, isFeatureEnabled } = useApp();
   const isEditing = Boolean(resourceToEdit);
 
   // Subjects this tutor teaches: profile specializations + their own course titles
@@ -80,6 +80,15 @@ export function ResourceUploadModal({
   const [fileSize, setFileSize] = useState("4.2 MB");
   const [pageCount, setPageCount] = useState(24);
   const [allowDownload, setAllowDownload] = useState(true);
+
+  // Fall back to tute if selected category is disabled by admin
+  useEffect(() => {
+    if (resourceType === "past_paper" && !isFeatureEnabled("sub_syllabus_past_papers") && !isFeatureEnabled("past_papers_library")) {
+      setResourceType("tute");
+    } else if (resourceType === "book" && !isFeatureEnabled("sub_syllabus_digital_books")) {
+      setResourceType("tute");
+    }
+  }, [resourceType, isFeatureEnabled]);
 
   // Actual material file (tute / past paper / study guide / book)
   const materialFileInputRef = useRef<HTMLInputElement>(null);
@@ -330,8 +339,12 @@ export function ResourceUploadModal({
                 className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-bold text-slate-800"
               >
                 <option value="tute">📄 Class Tute / Lecture Handout</option>
-                <option value="past_paper">📝 Past Paper / Model Exam Paper</option>
-                <option value="book">📖 Study Guide / Reference Book</option>
+                {(isFeatureEnabled("sub_syllabus_past_papers") || isFeatureEnabled("past_papers_library")) && (
+                  <option value="past_paper">📝 Past Paper / Model Exam Paper</option>
+                )}
+                {isFeatureEnabled("sub_syllabus_digital_books") && (
+                  <option value="book">📖 Study Guide / Reference Book</option>
+                )}
               </select>
             </div>
 
@@ -477,23 +490,25 @@ export function ResourceUploadModal({
               </div>
             </div>
 
-            <div className="pt-1 flex items-center justify-between flex-wrap gap-2">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={hasMarkingScheme}
-                  onChange={(e) => setHasMarkingScheme(e.target.checked)}
-                  className="h-4 w-4 rounded text-[#0d5c4d] focus:ring-[#0d5c4d]"
-                />
-                <span>Includes Complete Marking Scheme & Rubrics</span>
-              </label>
+            {isFeatureEnabled("sub_assign_teacher_rubrics") && (
+              <div className="pt-1 flex items-center justify-between flex-wrap gap-2">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={hasMarkingScheme}
+                    onChange={(e) => setHasMarkingScheme(e.target.checked)}
+                    className="h-4 w-4 rounded text-[#0d5c4d] focus:ring-[#0d5c4d]"
+                  />
+                  <span>Includes Complete Marking Scheme & Rubrics</span>
+                </label>
 
-              {hasMarkingScheme && (
-                <span className="text-[11px] text-[#0d5c4d] font-bold bg-[#ecf8f5] px-2.5 py-0.5 rounded-full border border-[#c4e9e0]">
-                  ✓ Verified Answer Scheme Included
-                </span>
-              )}
-            </div>
+                {hasMarkingScheme && (
+                  <span className="text-[11px] text-[#0d5c4d] font-bold bg-[#ecf8f5] px-2.5 py-0.5 rounded-full border border-[#c4e9e0]">
+                    ✓ Verified Answer Scheme Included
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
 

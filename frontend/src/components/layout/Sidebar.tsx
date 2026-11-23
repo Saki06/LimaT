@@ -195,7 +195,11 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
               label: t.nav.assignments,
               icon: FileText,
               badge: assignments.length > 0 ? `${assignments.length} Active` : undefined
-            },
+            }
+          ]
+          : []),
+        ...(isFeatureEnabled("assignments_grading") && isFeatureEnabled("sub_assign_model_exams")
+          ? [
             { id: "quizzes", label: t.nav.quizzes, icon: GraduationCap }
           ]
           : []),
@@ -271,7 +275,9 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
     ...(isFeatureEnabled("assignments_grading")
       ? [
         { id: "assignments", label: t.nav.assignments, icon: FileText, group: "Assessments & Review" },
-        { id: "quizzes", label: "Online Quizzes (MCQ)", icon: GraduationCap, group: "Assessments & Review" },
+        ...(isFeatureEnabled("sub_assign_model_exams")
+          ? [{ id: "quizzes", label: "Online Quizzes (MCQ)", icon: GraduationCap, group: "Assessments & Review" }]
+          : []),
         {
           id: "submissions",
           label: t.nav.submissions,

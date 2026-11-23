@@ -647,6 +647,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (memberFeatures && (authUser?.role === 'STUDENT' || authUser?.role === 'PARENT')) {
+      if (feature === 'past_papers_library' || feature === 'sub_syllabus_past_papers') {
+        return memberFeatures['past_papers_library'] ?? memberFeatures['sub_syllabus_past_papers'] ?? true;
+      }
       return memberFeatures[feature] ?? true;
     }
 
@@ -660,6 +663,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     if (feature === 'sub_tutor_saas_subscription') {
       return activeTenant.enabledFeatures[feature] ?? false;
+    }
+
+    if (feature === 'past_papers_library' || feature === 'sub_syllabus_past_papers') {
+      return activeTenant.enabledFeatures['past_papers_library'] ?? activeTenant.enabledFeatures['sub_syllabus_past_papers'] ?? true;
     }
 
     return activeTenant.enabledFeatures[feature] ?? true;

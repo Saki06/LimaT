@@ -22,7 +22,8 @@ import {
   GraduationCap,
   Paperclip,
   X,
-  FileCode
+  FileCode,
+  Lock
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function AssignmentViews() {
     selectedAssignmentId,
     setSelectedAssignmentId,
     addToast,
+    isFeatureEnabled,
     t
   } = useApp();
 
@@ -761,13 +763,20 @@ export function AssignmentViews() {
                         Type your solution working or upload your handwritten answer sheet before the deadline to receive certified faculty grading.
                       </p>
                     </div>
-                    <Button
-                      onClick={() => setIsSubmitModalOpen(true)}
-                      className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white gap-2 font-bold rounded-xl shadow-md px-6 text-xs"
-                    >
-                      <UploadCloud className="h-4 w-4" />
-                      <span>{t.academic.submitAssignment || "Submit Coursework"}</span>
-                    </Button>
+                    {isFeatureEnabled("sub_assign_student_upload") ? (
+                      <Button
+                        onClick={() => setIsSubmitModalOpen(true)}
+                        className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white gap-2 font-bold rounded-xl shadow-md px-6 text-xs cursor-pointer"
+                      >
+                        <UploadCloud className="h-4 w-4" />
+                        <span>{t.academic.submitAssignment || "Submit Coursework"}</span>
+                      </Button>
+                    ) : (
+                      <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-500 font-semibold">
+                        <Lock className="h-3.5 w-3.5 text-slate-400" />
+                        <span>Online Submission &amp; Uploads are disabled for this workspace</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </CardContent>

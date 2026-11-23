@@ -202,11 +202,22 @@ interface BackendPackageItem {
 }
 
 export function TeacherConnectView() {
-  const { currentUser, fetchCourses } = useApp();
+  const { currentUser, fetchCourses, isFeatureEnabled } = useApp();
 
   // Active tab inside Teacher Connect Hub - Default to Packages or restore from URL/localStorage
   const [activeTab, setActiveTab] = useState<TeacherConnectTab>("packages");
   const hasManualTabChangeRef = useRef(false);
+
+  // Fall back to first available enabled tab if active tab is disabled by admin
+  useEffect(() => {
+    if (activeTab === "packages" && !isFeatureEnabled("sub_tuition_plans")) {
+      setActiveTab(isFeatureEnabled("sub_connect_subscriptions") ? "subscribers" : isFeatureEnabled("sub_tuition_slips") ? "slips" : "packages");
+    } else if (activeTab === "subscribers" && !isFeatureEnabled("sub_connect_subscriptions")) {
+      setActiveTab(isFeatureEnabled("sub_tuition_plans") ? "packages" : isFeatureEnabled("sub_tuition_slips") ? "slips" : "subscribers");
+    } else if (activeTab === "slips" && !isFeatureEnabled("sub_tuition_slips")) {
+      setActiveTab(isFeatureEnabled("sub_tuition_plans") ? "packages" : isFeatureEnabled("sub_connect_subscriptions") ? "subscribers" : "slips");
+    }
+  }, [activeTab, isFeatureEnabled]);
 
   useEffect(() => {
     let cancelled = false;
@@ -742,57 +753,63 @@ export function TeacherConnectView() {
 
       {/* Teacher Connect Navigation Tabs */}
       <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white/80 backdrop-blur-md border border-[#c4e9e0] shadow-xs">
-        <button
-          onClick={() => handleTabChange("packages")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "packages"
-            ? "bg-[#0d5c4d] text-white shadow-xs font-black"
-            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-        >
-          <Package className="h-4 w-4" />
-          <span>Fee Packages</span>
-          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "packages" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-            }`}>
-            {packages.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => handleTabChange("subscribers")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "subscribers"
-            ? "bg-[#0d5c4d] text-white shadow-xs font-black"
-            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-        >
-          <Users className="h-4 w-4" />
-          <span>Subscribed Students</span>
-          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "subscribers" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
-            }`}>
-            {filteredSubscribers.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => handleTabChange("slips")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "slips"
-            ? "bg-[#0d5c4d] text-white shadow-xs font-black"
-            : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            }`}
-        >
-          <Receipt className="h-4 w-4" />
-          <span>Bank Slip Approvals</span>
-          {pendingSlips.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#fef7e6] text-[#b47a16]">
-              {pendingSlips.length} Pending
+        {isFeatureEnabled("sub_tuition_plans") && (
+          <button
+            onClick={() => handleTabChange("packages")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "packages"
+              ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+          >
+            <Package className="h-4 w-4" />
+            <span>Fee Packages</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "packages" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+              }`}>
+              {packages.length}
             </span>
-          )}
-        </button>
+          </button>
+        )}
+
+        {isFeatureEnabled("sub_connect_subscriptions") && (
+          <button
+            onClick={() => handleTabChange("subscribers")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "subscribers"
+              ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>Subscribed Students</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "subscribers" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+              }`}>
+              {filteredSubscribers.length}
+            </span>
+          </button>
+        )}
+
+        {isFeatureEnabled("sub_tuition_slips") && (
+          <button
+            onClick={() => handleTabChange("slips")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "slips"
+              ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+          >
+            <Receipt className="h-4 w-4" />
+            <span>Bank Slip Approvals</span>
+            {pendingSlips.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#fef7e6] text-[#b47a16]">
+                {pendingSlips.length} Pending
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {/* =================================================================== */}
       {/* TAB 0: TUITION FEE PACKAGES CRUD                                     */}
       {/* =================================================================== */}
-      {activeTab === "packages" && (
+      {activeTab === "packages" && isFeatureEnabled("sub_tuition_plans") && (
         <div className="space-y-5 animate-in fade-in duration-200">
           {/* Header Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
@@ -1018,7 +1035,7 @@ export function TeacherConnectView() {
       {/* =================================================================== */}
       {/* TAB 2: SUBSCRIBED STUDENTS LIST (The Core Teacher Connect Feature)  */}
       {/* =================================================================== */}
-      {activeTab === "subscribers" && (
+      {activeTab === "subscribers" && isFeatureEnabled("sub_connect_subscriptions") && (
         <div className="space-y-4">
           {/* Search & Filter Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
@@ -1181,7 +1198,7 @@ export function TeacherConnectView() {
       {/* =================================================================== */}
       {/* TAB 2: BANK SLIP APPROVALS                                          */}
       {/* =================================================================== */}
-      {activeTab === "slips" && (
+      {activeTab === "slips" && isFeatureEnabled("sub_tuition_slips") && (
         <div className="space-y-4">
           <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 flex items-start gap-3">
             <AlertCircle className="h-5 w-5 text-amber-700 shrink-0 mt-0.5" />

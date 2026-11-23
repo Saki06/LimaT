@@ -116,7 +116,11 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
               label: t.nav.assignments,
               icon: FileText,
               badge: "2 Active"
-            },
+            }
+          ]
+          : []),
+        ...(isFeatureEnabled("assignments_grading") && isFeatureEnabled("sub_assign_model_exams")
+          ? [
             { id: "quizzes", label: t.nav.quizzes, icon: GraduationCap }
           ]
           : []),
