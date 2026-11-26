@@ -4,11 +4,13 @@ import { prisma } from '../../config/prisma';
 import { Role } from '@prisma/client';
 import {
   isValidEmail,
-  signUserToken,
   sanitizeUser,
   validateTenantStatus,
   generateUniqueStudentId,
+  createEmailVerificationToken,
+  buildEmailVerificationUrl,
 } from './auth.utils';
+import { sendEmailVerificationLink } from '../../services/email.service';
 
 export const registerStudent = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -29,7 +31,13 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
       where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
     });
     if (existingUser) {
-      res.status(409).json({ success: false, message: 'Email already registered.' });
+      res.status(409).json({
+        success: false,
+        requiresEmailVerification: !existingUser.emailVerified,
+        message: existingUser.emailVerified
+          ? 'Email already registered.'
+          : 'This email is already registered and awaiting verification. Please check your email or resend the verification link.',
+      });
       return;
     }
 
@@ -71,8 +79,10 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
         email: normalizedEmail,
         passwordHash,
         role: Role.STUDENT,
-        firstName,
-        lastName: lastName || '',
+        firstName: firstName.trim(),
+        lastName: typeof lastName === 'string' ? lastName.trim() : '',
+        emailVerified: false,
+        emailVerifiedAt: null,
         studentProfile: {
           create: {
             studentIdNo: generatedStudentIdNo,
@@ -88,17 +98,20 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
       },
     });
 
-    const token = signUserToken({
-      userId: newUser.id,
-      email: newUser.email,
+    const { rawToken } = await createEmailVerificationToken(newUser.id);
+    const verificationUrl = buildEmailVerificationUrl(rawToken);
+    await sendEmailVerificationLink({
+      to: newUser.email,
+      name: newUser.firstName,
+      verificationUrl,
       role: newUser.role,
-      tenantId: newUser.tenantId,
     });
 
     res.status(201).json({
       success: true,
-      message: 'Student registered successfully',
-      token,
+      requiresEmailVerification: true,
+      email: newUser.email,
+      message: 'Student registered successfully. Please check your email for a verification link to activate your account.',
       user: sanitizeUser(newUser),
     });
   } catch (error: any) {
@@ -126,7 +139,13 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
       where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
     });
     if (existingUser) {
-      res.status(409).json({ success: false, message: 'Email already registered.' });
+      res.status(409).json({
+        success: false,
+        requiresEmailVerification: !existingUser.emailVerified,
+        message: existingUser.emailVerified
+          ? 'Email already registered.'
+          : 'This email is already registered and awaiting verification. Please check your email or resend the verification link.',
+      });
       return;
     }
 
@@ -199,8 +218,10 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
           email: normalizedEmail,
           passwordHash,
           role: Role.TEACHER,
-          firstName,
-          lastName: lastName || '',
+          firstName: String(firstName).trim(),
+          lastName: typeof lastName === 'string' ? lastName.trim() : '',
+          emailVerified: false,
+          emailVerifiedAt: null,
           teacherProfile: {
             create: {
               specialization: specialization || 'General Science',
@@ -215,17 +236,20 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
       });
     });
 
-    const token = signUserToken({
-      userId: newUser.id,
-      email: newUser.email,
+    const { rawToken } = await createEmailVerificationToken(newUser.id);
+    const verificationUrl = buildEmailVerificationUrl(rawToken);
+    await sendEmailVerificationLink({
+      to: newUser.email,
+      name: newUser.firstName,
+      verificationUrl,
       role: newUser.role,
-      tenantId: newUser.tenantId,
     });
 
     res.status(201).json({
       success: true,
-      message: 'Tutor registered successfully',
-      token,
+      requiresEmailVerification: true,
+      email: newUser.email,
+      message: 'Tutor registered successfully. Please check your email for a verification link to activate your account.',
       user: sanitizeUser(newUser),
     });
   } catch (error: any) {
@@ -261,7 +285,13 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
       where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
     });
     if (existingUser) {
-      res.status(409).json({ success: false, message: 'Email already registered.' });
+      res.status(409).json({
+        success: false,
+        requiresEmailVerification: !existingUser.emailVerified,
+        message: existingUser.emailVerified
+          ? 'Email already registered.'
+          : 'This email is already registered and awaiting verification. Please check your email or resend the verification link.',
+      });
       return;
     }
 
@@ -303,8 +333,10 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
           email: normalizedEmail,
           passwordHash,
           role: Role.PARENT,
-          firstName,
-          lastName: lastName || '',
+          firstName: String(firstName).trim(),
+          lastName: typeof lastName === 'string' ? lastName.trim() : '',
+          emailVerified: false,
+          emailVerifiedAt: null,
           parentProfile: {
             create: {
               phoneNumber: phoneNumber || null,
@@ -347,17 +379,20 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
       return user;
     });
 
-    const token = signUserToken({
-      userId: newUser.id,
-      email: newUser.email,
+    const { rawToken } = await createEmailVerificationToken(newUser.id);
+    const verificationUrl = buildEmailVerificationUrl(rawToken);
+    await sendEmailVerificationLink({
+      to: newUser.email,
+      name: newUser.firstName,
+      verificationUrl,
       role: newUser.role,
-      tenantId: newUser.tenantId,
     });
 
     res.status(201).json({
       success: true,
-      message: 'Parent registered successfully',
-      token,
+      requiresEmailVerification: true,
+      email: newUser.email,
+      message: 'Parent registered successfully. Please check your email for a verification link to activate your account.',
       user: sanitizeUser(newUser),
     });
   } catch (error: any) {

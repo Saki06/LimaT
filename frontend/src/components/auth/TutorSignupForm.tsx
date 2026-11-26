@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { User as UserIcon, Phone, Mail, Lock, Sparkles, BookOpen, Loader2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 
 interface TutorSignupFormProps {
   onSuccess: () => void;
@@ -20,6 +21,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
   const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,9 +60,19 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
         specialization: subjectSpecialization,
       });
 
-      if (res.success) {
+      if (res.success && res.requiresEmailVerification) {
+        setPendingVerificationEmail(res.email || signupEmail.trim());
+        addToast({
+          type: "success",
+          title: "Verify Your Email",
+          message: res.message || `A verification link has been sent to ${signupEmail.trim()}.`,
+        });
+      } else if (res.success) {
         onSuccess();
       } else {
+        if (res.requiresEmailVerification) {
+          setPendingVerificationEmail(res.email || signupEmail.trim());
+        }
         addToast({
           type: "error",
           title: "Registration Failed",
@@ -77,6 +89,16 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
       setIsLoading(false);
     }
   };
+
+  if (pendingVerificationEmail) {
+    return (
+      <CheckEmailVerificationCard
+        email={pendingVerificationEmail}
+        roleLabel="Tutor"
+        mode="registration"
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 pt-1">

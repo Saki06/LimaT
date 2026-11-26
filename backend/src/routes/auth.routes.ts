@@ -10,6 +10,8 @@ import {
   forgotPassword,
   verifyResetCode,
   resetPassword,
+  verifyEmail,
+  resendVerificationEmail,
 } from '../controllers/auth.controller';
 import { authenticateToken } from '../middlewares/auth.middleware';
 
@@ -61,12 +63,38 @@ const otpVerifyLimiter = rateLimit({
   },
 });
 
+const verifyEmailLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many email verification attempts. Please try again after 15 minutes.',
+  },
+});
+
+const resendVerificationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: 'Too many verification email requests. Please wait 15 minutes before trying again.',
+  },
+});
+
 router.post('/login', loginLimiter, login);
 router.post('/logout', authenticateToken, logout);
 router.post('/google', loginLimiter, googleAuth);
 router.post('/register/student', registerLimiter, registerStudent);
 router.post('/register/tutor', registerLimiter, registerTutor);
 router.post('/register/parent', registerLimiter, registerParent);
+
+// Email Verification Routes
+router.post('/verify-email', verifyEmailLimiter, verifyEmail);
+router.post('/resend-verification', resendVerificationLimiter, resendVerificationEmail);
 
 // Password Reset Routes
 router.post('/forgot-password', forgotPasswordLimiter, forgotPassword);

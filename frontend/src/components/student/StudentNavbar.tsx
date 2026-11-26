@@ -41,6 +41,8 @@ export function StudentNavbar() {
     authUser,
     announcements,
     assignments,
+    submissions,
+    quizzes,
     timetable,
     isFeatureEnabled,
     setIsLanding,
@@ -143,11 +145,40 @@ export function StudentNavbar() {
     [timetable]
   );
 
-  // Active assignments count
-  const pendingAssignmentsCount = useMemo(
-    () => assignments.filter((a) => a.status === "published").length,
-    [assignments]
-  );
+  // Active / Pending homework assignments count (excluding quizzes and already-submitted tasks)
+  const pendingAssignmentsCount = useMemo(() => {
+    const currentStudentId = currentUser?.id || authUser?.userId || authUser?.id;
+    return (assignments || []).filter((a) => {
+      // 1. Must be published
+      if (a.status?.toLowerCase() === "draft") return false;
+
+      // 2. Filter out online quizzes (handled in Online Quizzes section)
+      if (a.topicName === "ONLINE_QUIZ") return false;
+
+      // 3. Check if already submitted via mySubmission on assignment
+      if (a.mySubmission) {
+        const status = String(a.mySubmission.status || "").toLowerCase();
+        if (status === "submitted" || status === "marked" || status === "result_released") {
+          return false;
+        }
+      }
+
+      // 4. Check if already submitted in AppContext submissions
+      if (submissions && submissions.length > 0) {
+        const sub = submissions.find(
+          (s) => s.assignmentId === a.id && (!s.studentId || s.studentId === currentStudentId)
+        );
+        if (sub) {
+          const status = String(sub.status || "").toLowerCase();
+          if (status === "submitted" || status === "marked" || status === "result_released") {
+            return false;
+          }
+        }
+      }
+
+      return true;
+    }).length;
+  }, [assignments, submissions, currentUser?.id, authUser?.userId, authUser?.id]);
 
   // Close all dropdowns when Escape is pressed
   useEffect(() => {

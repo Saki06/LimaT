@@ -281,6 +281,8 @@ export const createStaff = async (
           lastName,
           role: systemRole,
           isActive: status === 'active',
+          emailVerified: true,
+          emailVerifiedAt: new Date(),
         },
       });
       if (systemRole === 'TEACHER') {
@@ -785,6 +787,8 @@ export const createStudent = async (
         lastName,
         role: 'STUDENT',
         isActive: true,
+        emailVerified: true,
+        emailVerifiedAt: new Date(),
       },
     });
 

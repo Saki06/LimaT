@@ -41,6 +41,14 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
+    if (payload.email_verified === false) {
+      res.status(403).json({
+        success: false,
+        message: 'Your Google account email address is not verified.',
+      });
+      return;
+    }
+
     const email = payload.email.trim().toLowerCase();
     const firstName = payload.given_name || payload.name?.split(' ')[0] || 'User';
     const lastName = payload.family_name || payload.name?.split(' ').slice(1).join(' ') || '';
@@ -94,11 +102,15 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         }
       }
 
-      if (avatarUrl && !user.avatarUrl) {
+      if ((avatarUrl && !user.avatarUrl) || !user.emailVerified) {
         await prisma.user.update({
           where: { id: user.id },
-          data: { avatarUrl },
+          data: {
+            ...(avatarUrl && !user.avatarUrl ? { avatarUrl } : {}),
+            ...(!user.emailVerified ? { emailVerified: true, emailVerifiedAt: new Date() } : {}),
+          },
         });
+        user.emailVerified = true;
       }
 
       const token = signUserToken({
@@ -225,6 +237,8 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             firstName,
             lastName,
             avatarUrl,
+            emailVerified: true,
+            emailVerifiedAt: new Date(),
             tenantId: newTenant.id,
             teacherProfile: {
               create: {
@@ -258,6 +272,8 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
           firstName,
           lastName,
           avatarUrl,
+          emailVerified: true,
+          emailVerifiedAt: new Date(),
           tenantId: selectedTenantId,
           parentProfile: {
             create: {},
@@ -289,6 +305,8 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
           firstName,
           lastName,
           avatarUrl,
+          emailVerified: true,
+          emailVerifiedAt: new Date(),
           tenantId: selectedTenantId,
           studentProfile: {
             create: {

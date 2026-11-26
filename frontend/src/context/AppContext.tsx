@@ -78,7 +78,17 @@ interface AppContextType {
   updateAuthUser: (updates: Partial<AppAuthUser>) => void;
   refreshSuperAdminAvatar: () => void;
   refreshMyTenant: () => void;
-  loginUser: (email: string, password: string, expectedRole?: string) => Promise<{ success: boolean; message?: string }>;
+  loginUser: (
+    email: string,
+    password: string,
+    expectedRole?: string
+  ) => Promise<{
+    success: boolean;
+    message?: string;
+    requiresEmailVerification?: boolean;
+    email?: string;
+    code?: string;
+  }>;
   loginWithGoogle: (credential: string, requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin') => Promise<{ success: boolean; message?: string }>;
   registerUser: (input: {
     role: 'student' | 'teacher' | 'parent';
@@ -95,7 +105,13 @@ interface AppContextType {
     studentIdNo?: string;
     specialization?: string;
     childStudentId?: string;
-  }) => Promise<{ success: boolean; message?: string }>;
+  }) => Promise<{
+    success: boolean;
+    message?: string;
+    requiresEmailVerification?: boolean;
+    email?: string;
+  }>;
+  completeVerifiedSession: (token: string, user: NonNullable<AuthResponse['user']>) => UserRole;
   logoutUser: () => void;
 
   // Data Collections
@@ -576,7 +592,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             enableBankSlip: typeof parsed.enableBankSlip === 'boolean' ? parsed.enableBankSlip : true,
           };
         }
-      } catch {}
+      } catch { }
     }
     return { enableCardPayment: true, enableBankSlip: true };
   });
@@ -587,7 +603,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(next));
-        } catch {}
+        } catch { }
       }
       // Persist to backend database so changes apply across all devices & browsers
       void api.subscription.updatePaymentMethods(next).catch((err) => {
@@ -607,7 +623,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setPaymentSettings(res.data);
           try {
             localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(res.data));
-          } catch {}
+          } catch { }
         }
       } catch {
         // Fall back gracefully to cached/default settings
@@ -625,7 +641,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try {
           const parsed = JSON.parse(e.newValue);
           setPaymentSettings(parsed);
-        } catch {}
+        } catch { }
       }
     };
 
@@ -1130,13 +1146,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ? syllabusObj.units
       : [];
 
+    const studentKey = String(authUser?.id || (authUser as any)?.userId || 'student');
+    let storedCompleted: string[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(`lms_completed_lessons_${studentKey}`);
+        if (raw) storedCompleted = JSON.parse(raw);
+        if (!Array.isArray(storedCompleted)) storedCompleted = [];
+      } catch { }
+    }
+
     let totalLessons = 0;
     let completedLessons = 0;
     units.forEach((u) => {
       u.topics?.forEach((t) => {
         totalLessons += (t.lessons?.length || 0);
         t.lessons?.forEach((l) => {
-          if (authUser?.id && l.completedByStudentIds?.includes(authUser.id)) {
+          const currentCompleted = Array.isArray(l.completedByStudentIds) ? [...l.completedByStudentIds] : [];
+          if (storedCompleted.includes(l.id) && studentKey && !currentCompleted.includes(studentKey)) {
+            currentCompleted.push(studentKey);
+          }
+          l.completedByStudentIds = currentCompleted;
+          if (currentCompleted.includes(studentKey) || (authUser?.id && currentCompleted.includes(authUser.id))) {
             completedLessons += 1;
           }
         });
@@ -1340,7 +1371,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const loginUser = async (email: string, password: string, expectedRole?: string): Promise<{ success: boolean; message?: string }> => {
+  const completeVerifiedSession = (token: string, user: NonNullable<AuthResponse['user']>): UserRole => {
+    api.token.set(token);
+    api.user.set(user);
+    setEvents((prev) => prev.filter((event) => event.organizer !== sportsEventOrganizer));
+    setAuthToken(token);
+    setAuthUser(user);
+    const roleMap: Record<string, UserRole> = {
+      STUDENT: 'student',
+      TEACHER: 'teacher',
+      PARENT: 'parent',
+      ADMIN: 'admin',
+      SUPER_ADMIN: 'super_admin',
+    };
+    const mappedRole: UserRole = (user.role && roleMap[user.role]) || 'student';
+    setCurrentRole(mappedRole);
+    if (mappedRole === 'teacher') {
+      void refreshTeacherProfile();
+    }
+    setIsLanding(false);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('lms_is_landing', 'false');
+      localStorage.setItem('lms_current_role', mappedRole);
+      localStorage.setItem('lms_current_view', 'dashboard');
+    }
+    return mappedRole;
+  };
+
+  const loginUser = async (
+    email: string,
+    password: string,
+    expectedRole?: string
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    requiresEmailVerification?: boolean;
+    email?: string;
+    code?: string;
+  }> => {
     try {
       const res = await api.auth.login({ email, password, expectedRole });
       if (res.success && res.token && res.user) {
@@ -1371,7 +1439,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
         return { success: true };
       }
-      return { success: false, message: res.message || 'Invalid credentials' };
+      return {
+        success: false,
+        requiresEmailVerification: Boolean(res.requiresEmailVerification || res.code === 'EMAIL_NOT_VERIFIED'),
+        email: res.email || email,
+        code: res.code,
+        message: res.message || 'Invalid credentials',
+      };
     } catch (err: unknown) {
       return { success: false, message: err instanceof Error ? err.message : 'Failed to connect to backend server' };
     }
@@ -1432,7 +1506,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     studentIdNo?: string;
     specialization?: string;
     childStudentId?: string;
-  }): Promise<{ success: boolean; message?: string }> => {
+  }): Promise<{
+    success: boolean;
+    message?: string;
+    requiresEmailVerification?: boolean;
+    email?: string;
+  }> => {
     try {
       let res: AuthResponse | undefined;
       if (input.role === 'student') {
@@ -1464,36 +1543,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      if (res && res.success && res.token && res.user) {
-        if (typeof window !== 'undefined' && res.user.id) {
-          if (input.gender) localStorage.setItem(`lms_gender_${res.user.id}`, input.gender);
-          if (input.medium) localStorage.setItem(`lms_medium_${res.user.id}`, input.medium);
-          if (input.district) {
-            localStorage.setItem(`lms_city_${res.user.id}`, input.district);
-            localStorage.setItem(`lms_district_${res.user.id}`, input.district);
-          }
-          if (input.phoneNumber) localStorage.setItem(`lms_phone_${res.user.id}`, input.phoneNumber);
+      if (res && typeof window !== 'undefined' && res.user?.id) {
+        if (input.gender) localStorage.setItem(`lms_gender_${res.user.id}`, input.gender);
+        if (input.medium) localStorage.setItem(`lms_medium_${res.user.id}`, input.medium);
+        if (input.district) {
+          localStorage.setItem(`lms_city_${res.user.id}`, input.district);
+          localStorage.setItem(`lms_district_${res.user.id}`, input.district);
         }
-        api.token.set(res.token);
-        api.user.set(res.user);
-        setEvents((prev) => prev.filter((event) => event.organizer !== sportsEventOrganizer));
-        setAuthToken(res.token);
-        setAuthUser(res.user);
-        const roleMap: Record<string, UserRole> = {
-          STUDENT: 'student',
-          TEACHER: 'teacher',
-          PARENT: 'parent',
-          ADMIN: 'admin',
-          SUPER_ADMIN: 'super_admin'
+        if (input.phoneNumber) localStorage.setItem(`lms_phone_${res.user.id}`, input.phoneNumber);
+      }
+
+      // New Email Verification Link Flow: account created in unverified state, no JWT issued yet
+      if (res && res.success && res.requiresEmailVerification) {
+        return {
+          success: true,
+          requiresEmailVerification: true,
+          email: res.email || input.email,
+          message:
+            res.message ||
+            'Account created! Please check your email inbox and click the verification link to activate your account.',
         };
-        if (res.user.role && roleMap[res.user.role]) {
-          const mappedRole = roleMap[res.user.role];
-          setCurrentRole(mappedRole);
-          if (mappedRole === 'teacher') {
-            void refreshTeacherProfile();
-          }
-        }
-        setIsLanding(false);
+      }
+
+      if (res && res.success && res.token && res.user) {
+        completeVerifiedSession(res.token, res.user);
         addToast({
           type: 'success',
           title: 'Account Created',
@@ -1501,7 +1574,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
         return { success: true };
       }
-      return { success: false, message: res?.message || 'Registration failed' };
+      return {
+        success: false,
+        requiresEmailVerification: Boolean(res?.requiresEmailVerification),
+        email: res?.email || input.email,
+        message: res?.message || 'Registration failed',
+      };
     } catch (err: unknown) {
       return { success: false, message: err instanceof Error ? err.message : 'Registration network error' };
     }
@@ -1925,31 +2003,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Mark lesson as complete
   const markLessonComplete = (lessonId: string) => {
+    const studentId = String(currentUser?.id || (authUser as any)?.userId || authUser?.id || 'student');
+    let storedCompleted: string[] = [];
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(`lms_completed_lessons_${studentId}`);
+        if (raw) storedCompleted = JSON.parse(raw);
+        if (!Array.isArray(storedCompleted)) storedCompleted = [];
+        if (!storedCompleted.includes(lessonId)) {
+          storedCompleted.push(lessonId);
+          localStorage.setItem(`lms_completed_lessons_${studentId}`, JSON.stringify(storedCompleted));
+        }
+      } catch (e) {
+        console.warn('Failed to save completed lesson to localStorage:', e);
+      }
+    }
+
     setCourses((prevCourses) =>
       prevCourses.map((course) => {
         let updatedCourse = false;
-        const newUnits = course.units.map((unit) => ({
+        const newUnits = (course.units || []).map((unit) => ({
           ...unit,
-          topics: unit.topics.map((topic) => ({
+          topics: (unit.topics || []).map((topic) => ({
             ...topic,
-            lessons: topic.lessons.map((lesson) => {
+            lessons: (topic.lessons || []).map((lesson) => {
+              const currentCompleted = Array.isArray(lesson.completedByStudentIds)
+                ? [...lesson.completedByStudentIds]
+                : [];
               if (lesson.id === lessonId) {
                 updatedCourse = true;
-                const completed = lesson.completedByStudentIds.includes(currentUser.id)
-                  ? lesson.completedByStudentIds
-                  : [...lesson.completedByStudentIds, currentUser.id];
-                return { ...lesson, completedByStudentIds: completed };
+                if (!currentCompleted.includes(studentId)) {
+                  currentCompleted.push(studentId);
+                }
+                return { ...lesson, completedByStudentIds: currentCompleted };
               }
-              return lesson;
+              if (storedCompleted.includes(lesson.id) && !currentCompleted.includes(studentId)) {
+                currentCompleted.push(studentId);
+              }
+              return { ...lesson, completedByStudentIds: currentCompleted };
             })
           }))
         }));
 
         if (updatedCourse) {
+          let count = 0;
+          newUnits.forEach((u) =>
+            (u.topics || []).forEach((t) =>
+              (t.lessons || []).forEach((l) => {
+                if (l.completedByStudentIds?.includes(studentId)) count += 1;
+              })
+            )
+          );
           return {
             ...course,
             units: newUnits,
-            completedLessons: Math.min(course.totalLessons, course.completedLessons + 1)
+            completedLessons: count
           };
         }
         return course;
@@ -1957,7 +2065,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
     addToast({
       type: 'success',
-      title: t.academic.lessonCompletedNotice,
+      title: t.academic.lessonCompletedNotice || 'Lesson Completed!',
       message: 'Progress recorded to your academic dashboard.'
     });
   };
@@ -2036,6 +2144,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } else {
       setSubmissions((prev) => [newSub, ...prev]);
     }
+
+    // Immediately update assignments state so that navbar and dashboard badges reflect submission instantly
+    setAssignments((prev) =>
+      prev.map((a) =>
+        a.id === asg.id
+          ? {
+            ...a,
+            mySubmission: {
+              id: newSub.id,
+              studentId: currentUser.id,
+              status: 'submitted',
+              submittedAt: newSub.submittedAt,
+              textContent: text,
+              fileAttachmentName: resolvedFileName,
+              fileAttachmentUrl: fileAttachmentUrl || undefined,
+            } as any,
+          }
+          : a
+      )
+    );
+    void fetchAssignments();
 
     addToast({
       type: 'success',
@@ -3844,6 +3973,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loginUser,
         loginWithGoogle,
         registerUser,
+        completeVerifiedSession,
         logoutUser
       }}
     >

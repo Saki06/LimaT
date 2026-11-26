@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Users, User as UserIcon, Phone, GraduationCap, Lock, UserPlus, Loader2 } from "lucide-react";
+import { Users, User as UserIcon, Phone, Mail, GraduationCap, Lock, UserPlus, Loader2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 
 interface ParentSignupFormProps {
   onSuccess: () => void;
@@ -14,6 +15,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
   const [parentTitle, setParentTitle] = useState("Mrs.");
   const [signupName, setSignupName] = useState("");
   const [parentRelation, setParentRelation] = useState("Mother");
+  const [parentEmail, setParentEmail] = useState("");
   const [parentPhone, setParentPhone] = useState("");
   const [childName, setChildName] = useState("");
   const [childPhoneOrId, setChildPhoneOrId] = useState("");
@@ -21,6 +23,11 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
   const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
   const [parentConsent, setParentConsent] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+
+  const isValidEmailAddress = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.trim());
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,11 +41,20 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
       return;
     }
 
-    if (!signupName.trim() || !parentPhone.trim() || !childName.trim() || !childPhoneOrId.trim()) {
+    if (!signupName.trim() || !parentEmail.trim() || !parentPhone.trim() || !childName.trim() || !childPhoneOrId.trim()) {
       addToast({
         type: "error",
         title: "Missing Required Details",
-        message: "Please fill in Guardian Name, Mobile Number, Student Full Name, and Student WhatsApp/ID."
+        message: "Please fill in Guardian Name, Email Address, Mobile Number, Student Full Name, and Student WhatsApp/ID."
+      });
+      return;
+    }
+
+    if (!isValidEmailAddress(parentEmail)) {
+      addToast({
+        type: "error",
+        title: "Invalid Email Address",
+        message: "Please enter a valid email address (e.g. parent@gmail.com)."
       });
       return;
     }
@@ -54,19 +70,29 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
 
     setIsLoading(true);
     try {
-      const parentEmail = `${parentPhone.replace(/[^0-9]/g, '')}@parent.lms.edu`;
+      const cleanEmail = parentEmail.trim().toLowerCase();
       const res = await registerUser({
         role: "parent",
         firstName: `${parentTitle} ${signupName}`.trim(),
-        email: parentEmail,
+        email: cleanEmail,
         password: signupPassword,
         phoneNumber: parentPhone,
         childStudentId: childPhoneOrId,
       });
 
-      if (res.success) {
+      if (res.success && res.requiresEmailVerification) {
+        setPendingVerificationEmail(res.email || cleanEmail);
+        addToast({
+          type: "success",
+          title: "Verify Your Email",
+          message: res.message || `A verification link has been sent to ${cleanEmail}.`,
+        });
+      } else if (res.success) {
         onSuccess();
       } else {
+        if (res.requiresEmailVerification) {
+          setPendingVerificationEmail(res.email || cleanEmail);
+        }
         addToast({
           type: "error",
           title: "Registration Failed",
@@ -83,6 +109,16 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
       setIsLoading(false);
     }
   };
+
+  if (pendingVerificationEmail) {
+    return (
+      <CheckEmailVerificationCard
+        email={pendingVerificationEmail}
+        roleLabel="Guardian"
+        mode="registration"
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 pt-1">
@@ -149,6 +185,21 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                   className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
                 />
               </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-bold text-slate-700 block mb-1">Guardian Email Address *</label>
+            <div className="relative">
+              <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="email"
+                required
+                value={parentEmail}
+                onChange={(e) => setParentEmail(e.target.value)}
+                placeholder="e.g. parent@gmail.com"
+                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
+              />
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Phone, Mail, Lock, Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { SupportedRole } from "./types";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
+import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 
 interface LoginFormProps {
   selectedRole: SupportedRole;
@@ -20,6 +21,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
   // Sri Lankan Parent OTP login states
   const [parentLoginMethod, setParentLoginMethod] = useState<"password" | "otp">("password");
@@ -74,9 +76,12 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
       if (res.success) {
         onSuccess();
       } else {
+        if (res.requiresEmailVerification) {
+          setUnverifiedEmail(res.email || loginEmail.trim());
+        }
         addToast({
           type: "error",
-          title: "Authentication Failed",
+          title: res.requiresEmailVerification ? "Email Verification Required" : "Authentication Failed",
           message: res.message || "Invalid email or password. Please verify your credentials."
         });
       }
@@ -90,6 +95,24 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
       setIsLoading(false);
     }
   };
+
+  if (unverifiedEmail) {
+    return (
+      <CheckEmailVerificationCard
+        email={unverifiedEmail}
+        roleLabel={
+          selectedRole === "teacher"
+            ? "Tutor"
+            : selectedRole === "parent"
+            ? "Guardian"
+            : "Student"
+        }
+        mode="unverified_login"
+        initialCooldownSeconds={0}
+        onBackToLogin={() => setUnverifiedEmail(null)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4 pt-1">

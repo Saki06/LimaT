@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
 import {
@@ -90,7 +90,7 @@ export function CourseViews() {
       try {
         const cached = sessionStorage.getItem("newtoz_student_my_courses");
         if (cached) return JSON.parse(cached);
-      } catch {}
+      } catch { }
     }
     return [];
   });
@@ -99,7 +99,7 @@ export function CourseViews() {
       try {
         const cached = sessionStorage.getItem("newtoz_student_my_packages");
         if (cached) return JSON.parse(cached);
-      } catch {}
+      } catch { }
     }
     return [];
   });
@@ -123,7 +123,7 @@ export function CourseViews() {
             if (typeof window !== "undefined") {
               try {
                 sessionStorage.setItem("newtoz_student_my_courses", JSON.stringify(coursesRes.data));
-              } catch {}
+              } catch { }
             }
           }
           if (packagesRes.success && Array.isArray(packagesRes.data)) {
@@ -131,7 +131,7 @@ export function CourseViews() {
             if (typeof window !== "undefined") {
               try {
                 sessionStorage.setItem("newtoz_student_my_packages", JSON.stringify(packagesRes.data));
-              } catch {}
+              } catch { }
             }
           }
         }
@@ -198,6 +198,30 @@ export function CourseViews() {
     | undefined;
   const studentGrade = studentProfileMeta?.gradeLevel || currentUser?.grade || "Academic Curriculum";
   const studentSection = studentProfileMeta?.section || currentUser?.class;
+  const studentKey = String(currentUser?.id || (authUser as any)?.userId || authUser?.id || "student");
+
+  // Persistent completed lesson IDs from localStorage
+  const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const stored = localStorage.getItem(`lms_completed_lessons_${studentKey}`);
+      if (stored) {
+        const arr = JSON.parse(stored);
+        if (Array.isArray(arr)) return new Set(arr);
+      }
+    } catch { }
+    return new Set();
+  });
+
+  const isLessonCompleted = useCallback(
+    (lesson?: Lesson | null) => {
+      if (!lesson) return false;
+      if (completedLessonIds.has(lesson.id)) return true;
+      const currentCompleted = Array.isArray(lesson.completedByStudentIds) ? lesson.completedByStudentIds : [];
+      return Boolean(studentKey && currentCompleted.includes(studentKey));
+    },
+    [completedLessonIds, studentKey]
+  );
 
   // Convert real enrolled courses from backend to frontend Course format
   const enrolledCourses: Course[] = useMemo(() => {
@@ -228,9 +252,15 @@ export function CourseViews() {
         u.topics?.forEach((t) => {
           totalLessons += t.lessons?.length || 0;
           t.lessons?.forEach((l) => {
-            if (currentUser?.id && l.completedByStudentIds?.includes(currentUser.id)) {
+            const currentArr = Array.isArray(l.completedByStudentIds) ? [...l.completedByStudentIds] : [];
+            const isDone = completedLessonIds.has(l.id) || (Boolean(studentKey) && currentArr.includes(studentKey));
+            if (isDone) {
               completedLessons += 1;
+              if (studentKey && !currentArr.includes(studentKey)) {
+                currentArr.push(studentKey);
+              }
             }
+            l.completedByStudentIds = currentArr;
           });
         });
       });
@@ -250,7 +280,7 @@ export function CourseViews() {
         completedLessons,
       };
     });
-  }, [backendCourses, currentUser, studentGrade]);
+  }, [backendCourses, currentUser, studentGrade, completedLessonIds, studentKey]);
 
   const currentCourse = enrolledCourses.find((c) => c.id === selectedCourseId) || enrolledCourses[0] || null;
 
@@ -285,13 +315,73 @@ export function CourseViews() {
       ? allCourseLessons[activeIndex + 1]
       : null;
 
-  const isCompleted = activeLesson?.completedByStudentIds?.includes(currentUser.id);
+  const isCompleted = isLessonCompleted(activeLesson);
 
-  const handleMarkCompleteAndNext = (lessonId: string) => {
-    markLessonComplete(lessonId);
-    if (nextItem) {
-      setSelectedLessonId(nextItem.lesson.id);
+  const handleToggleComplete = (lessonId: string) => {
+    const nextSet = new Set(completedLessonIds);
+    const isNowDone = !nextSet.has(lessonId);
+    if (isNowDone) {
+      nextSet.add(lessonId);
+    } else {
+      nextSet.delete(lessonId);
     }
+    setCompletedLessonIds(nextSet);
+
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(`lms_completed_lessons_${studentKey}`, JSON.stringify(Array.from(nextSet)));
+      } catch { }
+    }
+
+    try {
+      markLessonComplete(lessonId);
+    } catch (e) {
+      console.warn("markLessonComplete error:", e);
+    }
+
+    // Directly update backendCourses state in CourseViews for immediate visual feedback
+    setBackendCourses((prev) =>
+      (prev || []).map((c) => {
+        if (!c.syllabus) return c;
+        let parsed: any = c.syllabus;
+        if (typeof parsed === "string") {
+          try {
+            parsed = JSON.parse(parsed);
+          } catch {
+            return c;
+          }
+        }
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.units)) return c;
+        const newUnits = (parsed.units || []).map((u: any) => ({
+          ...u,
+          topics: (u.topics || []).map((t: any) => ({
+            ...t,
+            lessons: (t.lessons || []).map((l: any) => {
+              if (l.id === lessonId) {
+                const currentArr = Array.isArray(l.completedByStudentIds) ? [...l.completedByStudentIds] : [];
+                const hasId = currentArr.includes(studentKey);
+                if (isNowDone && !hasId) currentArr.push(studentKey);
+                if (!isNowDone && hasId) {
+                  const idx = currentArr.indexOf(studentKey);
+                  if (idx >= 0) currentArr.splice(idx, 1);
+                }
+                return { ...l, completedByStudentIds: currentArr };
+              }
+              return l;
+            })
+          }))
+        }));
+        return { ...c, syllabus: { ...parsed, units: newUnits } };
+      })
+    );
+
+    addToast({
+      type: "success",
+      title: isNowDone ? "Lesson Marked as Complete! ✓" : "Lesson Marked as Incomplete",
+      message: isNowDone
+        ? "Progress recorded to your curriculum tracking."
+        : "Lesson completion status reset."
+    });
   };
 
   const handleOpenCourse = (courseId: string) => {
@@ -379,8 +469,8 @@ export function CourseViews() {
             <button
               onClick={() => setActiveViewTab("courses")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeViewTab === "courses"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "text-slate-600 hover:bg-[#ecf8f5]"
+                ? "bg-[#0d5c4d] text-white shadow-xs"
+                : "text-slate-600 hover:bg-[#ecf8f5]"
                 }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -389,8 +479,8 @@ export function CourseViews() {
             <button
               onClick={() => setActiveViewTab("packages")}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeViewTab === "packages"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "text-slate-600 hover:bg-[#ecf8f5]"
+                ? "bg-[#0d5c4d] text-white shadow-xs"
+                : "text-slate-600 hover:bg-[#ecf8f5]"
                 }`}
             >
               <Package className="h-3.5 w-3.5" />
@@ -640,8 +730,8 @@ export function CourseViews() {
                   key={c.id}
                   onClick={() => handleOpenCourse(c.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${selectedCourseId === c.id
-                      ? "bg-[#0d5c4d] text-white shadow-sm"
-                      : "bg-white text-slate-700 hover:text-[#0d5c4d] border border-[#e6ece8] shadow-2xs"
+                    ? "bg-[#0d5c4d] text-white shadow-sm"
+                    : "bg-white text-slate-700 hover:text-[#0d5c4d] border border-[#e6ece8] shadow-2xs"
                     }`}
                 >
                   {c.code}
@@ -716,17 +806,15 @@ export function CourseViews() {
                                     {topic.lessons && topic.lessons.length > 0 ? (
                                       topic.lessons.map((lesson) => {
                                         const isSelected = selectedLessonId === lesson.id;
-                                        const isDone = lesson.completedByStudentIds?.includes(
-                                          currentUser.id
-                                        );
+                                        const isDone = isLessonCompleted(lesson);
 
                                         return (
                                           <button
                                             key={lesson.id}
                                             onClick={() => setSelectedLessonId(lesson.id)}
                                             className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
-                                                ? "bg-[#ecf8f5] text-[#0d5c4d] shadow-2xs font-bold"
-                                                : "text-slate-600 hover:bg-slate-100/70"
+                                              ? "bg-[#ecf8f5] text-[#0d5c4d] shadow-2xs font-bold"
+                                              : "text-slate-600 hover:bg-slate-100/70"
                                               }`}
                                           >
                                             <div className="flex items-center gap-2.5 truncate">
@@ -780,14 +868,20 @@ export function CourseViews() {
                       </span>
                       <div className="flex items-center gap-2">
                         {isCompleted ? (
-                          <Badge variant="success" className="gap-1 text-[11px] font-bold">
-                            <Check className="h-3 w-3" /> Completed
-                          </Badge>
+                          <Button
+                            size="sm"
+                            onClick={() => handleToggleComplete(activeLesson.id)}
+                            className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 text-xs font-black gap-1.5 shadow-2xs cursor-pointer rounded-xl transition-all"
+                            title="Click to mark as incomplete"
+                          >
+                            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                            <span>Completed ✓</span>
+                          </Button>
                         ) : (
                           <Button
                             size="sm"
-                            onClick={() => handleMarkCompleteAndNext(activeLesson.id)}
-                            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-1.5 shadow-2xs cursor-pointer"
+                            onClick={() => handleToggleComplete(activeLesson.id)}
+                            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-1.5 shadow-2xs cursor-pointer rounded-xl transition-all"
                           >
                             <Check className="h-3.5 w-3.5" />
                             <span>Mark as Complete</span>
@@ -805,8 +899,8 @@ export function CourseViews() {
                       <button
                         onClick={() => setActiveTab("text")}
                         className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "text"
-                            ? "bg-[#0d5c4d] text-white shadow-2xs"
-                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                          ? "bg-[#0d5c4d] text-white shadow-2xs"
+                          : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                           }`}
                       >
                         <FileText className="h-3.5 w-3.5" />
@@ -817,8 +911,8 @@ export function CourseViews() {
                         <button
                           onClick={() => setActiveTab("pdf")}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "pdf"
-                              ? "bg-[#0d5c4d] text-white shadow-2xs"
-                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                            ? "bg-[#0d5c4d] text-white shadow-2xs"
+                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                             }`}
                         >
                           <FileUp className="h-3.5 w-3.5" />
@@ -829,8 +923,8 @@ export function CourseViews() {
                       <button
                         onClick={() => setActiveTab("slides")}
                         className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "slides"
-                            ? "bg-[#0d5c4d] text-white shadow-2xs"
-                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                          ? "bg-[#0d5c4d] text-white shadow-2xs"
+                          : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                           }`}
                       >
                         <Presentation className="h-3.5 w-3.5" />
@@ -841,8 +935,8 @@ export function CourseViews() {
                         <button
                           onClick={() => setActiveTab("video")}
                           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "video"
-                              ? "bg-[#0d5c4d] text-white shadow-2xs"
-                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                            ? "bg-[#0d5c4d] text-white shadow-2xs"
+                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                             }`}
                         >
                           <PlayCircle className="h-3.5 w-3.5" />
@@ -1122,8 +1216,8 @@ export function CourseViews() {
                       disabled={isAlreadyEnrolled || isEnrollingId === catalogCourse.id}
                       onClick={() => handleEnrollCourse(catalogCourse.id)}
                       className={`text-xs font-bold rounded-xl h-8.5 px-3.5 shrink-0 ${isAlreadyEnrolled
-                          ? "bg-slate-100 text-slate-400 border border-slate-200"
-                          : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white cursor-pointer"
+                        ? "bg-slate-100 text-slate-400 border border-slate-200"
+                        : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white cursor-pointer"
                         }`}
                     >
                       {isEnrollingId === catalogCourse.id

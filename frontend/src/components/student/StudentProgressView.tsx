@@ -366,6 +366,19 @@ export function StudentProgressView() {
     setCurrentView("courses");
   };
 
+  const studentProgressKey = authUser?.id || authUser?.userId || currentUser?.id || "student";
+  const [storedCompletedLessonIds, setStoredCompletedLessonIds] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const raw = localStorage.getItem(`lms_completed_lessons_${studentProgressKey}`);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return new Set(arr);
+      }
+    } catch {}
+    return new Set();
+  });
+
   const studentProfile = authUser?.studentProfile as any;
   const studentIdDisplay =
     dashboardData?.student?.studentIdNo ||
@@ -806,7 +819,7 @@ export function StudentProgressView() {
                                 {(unit.topics || []).map((topic: any, tIdx: number) => {
                                   const topicLessons = topic.lessons || [];
                                   const isTopicDone = topicLessons.length > 0 && topicLessons.every(
-                                    (l: any) => authUser?.id && l.completedByStudentIds?.includes(authUser.id)
+                                    (l: any) => storedCompletedLessonIds.has(l.id) || (authUser?.id && l.completedByStudentIds?.includes(authUser.id))
                                   );
 
                                   return (

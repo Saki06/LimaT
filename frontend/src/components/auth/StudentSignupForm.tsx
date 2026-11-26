@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { User as UserIcon, Phone, Mail, Lock, UserPlus, GraduationCap, Loader2, ChevronDown, Globe, MapPin, BookOpen } from "lucide-react";
 import { useApp } from "@/context/AppContext";
+import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 
 const GRADE_OPTIONS = [
   "Grade 6",
@@ -82,6 +83,7 @@ export function StudentSignupForm({ onSuccess }: StudentSignupFormProps) {
   const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
 
   const isAdvancedLevel = selectedGrade === "Grade 12 (A/L)" || selectedGrade === "Grade 13 (A/L)";
 
@@ -172,9 +174,19 @@ export function StudentSignupForm({ onSuccess }: StudentSignupFormProps) {
         district: selectedDistrict,
       });
 
-      if (res.success) {
+      if (res.success && res.requiresEmailVerification) {
+        setPendingVerificationEmail(res.email || signupEmail.trim());
+        addToast({
+          type: "success",
+          title: "Verify Your Email",
+          message: res.message || `A verification link has been sent to ${signupEmail.trim()}.`,
+        });
+      } else if (res.success) {
         onSuccess();
       } else {
+        if (res.requiresEmailVerification) {
+          setPendingVerificationEmail(res.email || signupEmail.trim());
+        }
         addToast({
           type: "error",
           title: "Registration Failed",
@@ -191,6 +203,16 @@ export function StudentSignupForm({ onSuccess }: StudentSignupFormProps) {
       setIsLoading(false);
     }
   };
+
+  if (pendingVerificationEmail) {
+    return (
+      <CheckEmailVerificationCard
+        email={pendingVerificationEmail}
+        roleLabel="Student"
+        mode="registration"
+      />
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3.5 pt-1">

@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { TozyAnimatedMascot } from "@/components/tozy";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
+import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 
 type SupportedRole = "student" | "parent" | "teacher" | "admin" | "super_admin";
 type AuthDisplayMode = "closed" | "drawer" | "fullpage";
@@ -281,6 +282,11 @@ export function LandingView({
       : "";
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingVerification, setPendingVerification] = useState<{
+    email: string;
+    mode: "registration" | "unverified_login";
+    roleLabel: string;
+  } | null>(null);
 
   // Pre-fill credentials based on role (Tutor Platform)
   const rolePresetCredentials: Record<SupportedRole, { name: string; email: string; detail: string; school: string }> = {
@@ -318,9 +324,11 @@ export function LandingView({
 
   const handleRoleSelect = (role: SupportedRole) => {
     setSelectedRole(role);
+    setPendingVerification(null);
   };
 
   const openAuth = (tab: "login" | "signup", role: SupportedRole = "student", mode: "drawer" | "fullpage" = "drawer") => {
+    setPendingVerification(null);
     setAuthTab(tab);
     handleRoleSelect(role);
     setAuthMode(mode);
@@ -403,9 +411,21 @@ export function LandingView({
         onEnterApp();
         return;
       } else {
+        if (res.requiresEmailVerification) {
+          setPendingVerification({
+            email: res.email || loginEmail.trim().toLowerCase(),
+            mode: "unverified_login",
+            roleLabel:
+              selectedRole === "teacher"
+                ? "Tutor"
+                : selectedRole === "parent"
+                ? "Guardian"
+                : "Student",
+          });
+        }
         addToast({
           type: "error",
-          title: "Login Failed",
+          title: res.requiresEmailVerification ? "Email Verification Required" : "Login Failed",
           message: res.message || "Invalid credentials. Please verify your email and password."
         });
         return;
@@ -487,11 +507,31 @@ export function LandingView({
           phoneNumber: parentPhone.trim(),
           childStudentId: childPhoneOrId.trim()
         });
+        if (res.success && res.requiresEmailVerification) {
+          setPendingVerification({
+            email: res.email || email,
+            mode: "registration",
+            roleLabel: "Guardian",
+          });
+          addToast({
+            type: "success",
+            title: "Verify Your Email",
+            message: res.message || `A verification link has been sent to ${email}.`,
+          });
+          return;
+        }
         if (res.success) {
           setAuthMode("closed");
           onEnterApp();
           return;
         } else {
+          if (res.requiresEmailVerification) {
+            setPendingVerification({
+              email: res.email || email,
+              mode: "unverified_login",
+              roleLabel: "Guardian",
+            });
+          }
           addToast({
             type: "error",
             title: "Registration Failed",
@@ -562,11 +602,31 @@ export function LandingView({
           district: selectedRole === "student" ? studentDistrict : undefined,
           specialization: selectedRole === "teacher" ? "Science & Mathematics" : undefined
         });
+        if (res.success && res.requiresEmailVerification) {
+          setPendingVerification({
+            email: res.email || email,
+            mode: "registration",
+            roleLabel: selectedRole === "teacher" ? "Tutor" : "Student",
+          });
+          addToast({
+            type: "success",
+            title: "Verify Your Email",
+            message: res.message || `A verification link has been sent to ${email}.`,
+          });
+          return;
+        }
         if (res.success) {
           setAuthMode("closed");
           onEnterApp();
           return;
         } else {
+          if (res.requiresEmailVerification) {
+            setPendingVerification({
+              email: res.email || email,
+              mode: "unverified_login",
+              roleLabel: selectedRole === "teacher" ? "Tutor" : "Student",
+            });
+          }
           addToast({
             type: "error",
             title: "Registration Failed",
@@ -599,7 +659,23 @@ export function LandingView({
   // =========================================================================
   // REUSABLE AUTH FORM COMPONENT (Dedicated per role: Student vs Parent vs Tutor)
   // =========================================================================
-  const renderAuthContent = () => (
+  const renderAuthContent = () => {
+    if (pendingVerification) {
+      return (
+        <CheckEmailVerificationCard
+          email={pendingVerification.email}
+          roleLabel={pendingVerification.roleLabel}
+          mode={pendingVerification.mode}
+          initialCooldownSeconds={pendingVerification.mode === "registration" ? 60 : 0}
+          onBackToLogin={() => {
+            setPendingVerification(null);
+            setAuthTab("login");
+          }}
+        />
+      );
+    }
+
+    return (
     <div className="space-y-4">
       {/* Tab Switcher: Sign In vs Create Account */}
       {selectedRole !== "admin" && selectedRole !== "super_admin" ? (
@@ -1333,7 +1409,8 @@ export function LandingView({
         </form>
       )}
     </div>
-  );
+    );
+  };
 
   // =========================================================================
   // VIEW MODE: DEDICATED FULL PAGE VIEW ("new page la varanum")

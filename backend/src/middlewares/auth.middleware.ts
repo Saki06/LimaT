@@ -57,6 +57,7 @@ export const authenticateToken = async (
           role: true,
           tenantId: true,
           isActive: true,
+          emailVerified: true,
           tenant: {
             select: {
               status: true,
@@ -79,6 +80,16 @@ export const authenticateToken = async (
       res.status(403).json({
         success: false,
         message: 'Account is inactive or does not exist.',
+      });
+      return;
+    }
+
+    if (!user.emailVerified) {
+      res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        requiresEmailVerification: true,
+        message: 'Please verify your email address to access this resource.',
       });
       return;
     }
@@ -173,6 +184,7 @@ export const optionalAuthenticateToken = async (
           role: true,
           tenantId: true,
           isActive: true,
+          emailVerified: true,
           tenant: {
             select: {
               status: true,
@@ -183,7 +195,7 @@ export const optionalAuthenticateToken = async (
       }),
     ]);
 
-    if (revoked || !user || !user.isActive) {
+    if (revoked || !user || !user.isActive || !user.emailVerified) {
       next();
       return;
     }

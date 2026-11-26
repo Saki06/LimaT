@@ -258,6 +258,8 @@ if (
             firstName,
             lastName,
             tenantId: newTenant.id,
+            emailVerified: true,
+            emailVerifiedAt: new Date(),
           },
         });
       } else if (!existingUser.tenantId) {

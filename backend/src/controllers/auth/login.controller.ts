@@ -99,6 +99,18 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    // Reject unverified users strictly AFTER password validation to prevent email enumeration
+    if (!user.emailVerified) {
+      res.status(403).json({
+        success: false,
+        code: 'EMAIL_NOT_VERIFIED',
+        requiresEmailVerification: true,
+        email: user.email,
+        message: 'Please verify your email address before signing in. Check your inbox for the verification link or request a new one.',
+      });
+      return;
+    }
+
     // Validate tenant status before issuing a JWT (except Super Admin) using the already-loaded user.tenant relation (BOTTLENECK-01 fix)
     if (user.tenantId && user.role !== Role.SUPER_ADMIN) {
       const tenant = user.tenant;

@@ -184,3 +184,47 @@ export const generateUniqueEmployeeNo = async (
   return `${prefix}-${Date.now().toString().slice(-6)}`;
 };
 
+export const EMAIL_VERIFICATION_TTL_MS = 15 * 60 * 1000; // 15 minutes
+export const EMAIL_VERIFICATION_COOLDOWN_MS = 60 * 1000; // 60 seconds
+
+/**
+ * Generates a cryptographically secure 32-byte random token, stores only its SHA-256 hash
+ * in EmailVerificationToken (invalidating prior unused tokens for the user), and returns
+ * the raw token for building the single-use verification link.
+ */
+export const createEmailVerificationToken = async (
+  userId: string,
+  txClient: any = prisma
+): Promise<{ rawToken: string; tokenHash: string; expiresAt: Date }> => {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS);
+
+  // Invalidate any previous unused verification tokens for this user
+  await txClient.emailVerificationToken.deleteMany({
+    where: {
+      userId,
+      usedAt: null,
+    },
+  });
+
+  await txClient.emailVerificationToken.create({
+    data: {
+      userId,
+      tokenHash,
+      expiresAt,
+    },
+  });
+
+  return { rawToken, tokenHash, expiresAt };
+};
+
+/**
+ * Builds the frontend email verification link pointing to /verify-email?token=...
+ */
+export const buildEmailVerificationUrl = (rawToken: string): string => {
+  const baseUrl = config.frontendUrl.replace(/\/+$/, '');
+  return `${baseUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
+};
+
+

@@ -40,11 +40,87 @@ interface DashboardTeacherUser {
 interface DashboardLiveClassItem {
   status?: string;
   title?: string;
+  platform?: string | null;
   startTime?: string | null;
   meetingUrl?: string | null;
   course?: { title?: string } | null;
   package?: { title?: string } | null;
   teacher?: { user?: DashboardTeacherUser | null } | null;
+}
+
+function getLivePlatformInfo(session?: DashboardLiveClassItem | null) {
+  if (!session) {
+    return {
+      label: "Live Classroom",
+      isKnown: false,
+      color: "bg-emerald-50 text-emerald-800 border-emerald-200"
+    };
+  }
+
+  const raw = String(session.platform || "").toUpperCase();
+  const url = String(session.meetingUrl || "").toLowerCase();
+
+  if (raw === "ZOOM" || url.includes("zoom.us")) {
+    return {
+      label: "Zoom",
+      isKnown: true,
+      color: "bg-blue-50 text-blue-700 border-blue-200"
+    };
+  }
+
+  if (raw === "GOOGLE_MEET" || url.includes("meet.google.com")) {
+    return {
+      label: "Google Meet",
+      isKnown: true,
+      color: "bg-emerald-50 text-emerald-700 border-emerald-200"
+    };
+  }
+
+  if (raw === "TEAMS" || raw === "MICROSOFT_TEAMS" || url.includes("teams.microsoft.com")) {
+    return {
+      label: "Microsoft Teams",
+      isKnown: true,
+      color: "bg-indigo-50 text-indigo-700 border-indigo-200"
+    };
+  }
+
+  if (url.includes("youtube.com") || url.includes("youtu.be")) {
+    return {
+      label: "YouTube Live",
+      isKnown: true,
+      color: "bg-red-50 text-red-700 border-red-200"
+    };
+  }
+
+  if (raw === "JITSI" || url.includes("meet.jit.si") || url.includes("jitsi")) {
+    return {
+      label: "In-App Studio",
+      isKnown: true,
+      color: "bg-teal-50 text-teal-700 border-teal-200"
+    };
+  }
+
+  if (session.platform && session.platform !== "CUSTOM") {
+    return {
+      label: session.platform,
+      isKnown: true,
+      color: "bg-slate-50 text-slate-700 border-slate-200"
+    };
+  }
+
+  if (session.meetingUrl) {
+    return {
+      label: "Live Classroom",
+      isKnown: true,
+      color: "bg-emerald-50 text-emerald-700 border-emerald-200"
+    };
+  }
+
+  return {
+    label: "Live Classroom",
+    isKnown: false,
+    color: "bg-emerald-50 text-emerald-700 border-emerald-200"
+  };
 }
 
 interface DashboardEnrollmentItem {
@@ -480,9 +556,12 @@ export function StudentDashboard() {
             <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-all hover:border-[#059669]/40">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider">
                       NEXT UP
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                      {getLivePlatformInfo(nextUpcomingLive).label}
                     </span>
                     <span className="text-xs text-[#64748B] font-semibold flex items-center gap-1">
                       <Clock className="h-3 w-3 text-[#059669]" />
@@ -771,8 +850,15 @@ export function StudentDashboard() {
                 <Video className="h-4 w-4 text-[#064E3B]" />
                 Next Live Masterclass
               </CardTitle>
-              <Badge variant="emeraldSoft" className="text-[10px] font-bold">
-                Google Meet
+              <Badge
+                variant={nextUpcomingLive ? "emeraldSoft" : "outline"}
+                className={`text-[10px] font-bold ${
+                  nextUpcomingLive
+                    ? getLivePlatformInfo(nextUpcomingLive).color
+                    : "text-slate-500 border-slate-200"
+                }`}
+              >
+                {nextUpcomingLive ? getLivePlatformInfo(nextUpcomingLive).label : "Virtual Classroom"}
               </Badge>
             </CardHeader>
 
@@ -814,7 +900,7 @@ export function StudentDashboard() {
                     }}
                     className="w-full mt-2 h-8 text-xs bg-[#064E3B] hover:bg-[#047857] text-white font-bold cursor-pointer rounded-xl"
                   >
-                    Join Live Stream
+                    {nextUpcomingLive.meetingUrl ? `Join on ${getLivePlatformInfo(nextUpcomingLive).label}` : "Join Live Stream"}
                   </Button>
                 </div>
               ) : (
@@ -946,7 +1032,7 @@ export function StudentDashboard() {
                     🔴 Live Broadcast Active
                   </span>
                   <span className="px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md text-[11px] font-medium text-emerald-400">
-                    Google Meet Studio
+                    {getLivePlatformInfo(activeLiveNow || nextUpcomingLive).label} Studio
                   </span>
                 </div>
 
@@ -970,7 +1056,7 @@ export function StudentDashboard() {
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
-                      Open in Google Meet
+                      Open in {getLivePlatformInfo(activeLiveNow || nextUpcomingLive).label}
                     </a>
                   ) : (
                     <span className="text-[11px] text-slate-400 italic">

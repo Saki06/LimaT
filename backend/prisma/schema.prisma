@@ -216,9 +216,12 @@ model User {
   role                  Role
   firstName             String
   lastName              String
-  avatarUrl             String?
-  isActive              Boolean               @default(true)
-  studentProfile        StudentProfile?
+  avatarUrl               String?
+  isActive                Boolean                  @default(true)
+  emailVerified           Boolean                  @default(false)
+  emailVerifiedAt         DateTime?
+  emailVerificationTokens EmailVerificationToken[]
+  studentProfile          StudentProfile?
   teacherProfile        TeacherProfile?
   parentProfile         ParentProfile?
   superAdminProfile     SuperAdminProfile?
@@ -1056,5 +1059,18 @@ model RevokedToken {
   expiresAt   DateTime
   createdAt   DateTime @default(now())
 
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
   @@index([expiresAt])
 }

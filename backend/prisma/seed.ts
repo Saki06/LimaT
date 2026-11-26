@@ -232,6 +232,13 @@ async function main() {
     include: { studentProfile: true },
   });
 
+  await prisma.user.updateMany({
+    data: {
+      emailVerified: true,
+      emailVerifiedAt: new Date(),
+    },
+  });
+
   console.log('✅ Users & Profiles created (SuperAdmin, Teacher, Parent, Student)');
 
   // 6. Create Course

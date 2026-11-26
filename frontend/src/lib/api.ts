@@ -161,6 +161,12 @@ export interface AdminSettingsPayload {
 export interface AuthResponse {
   success: boolean;
   message?: string;
+  code?: string;
+  requiresEmailVerification?: boolean;
+  verified?: boolean;
+  autoLogin?: boolean;
+  email?: string;
+  retryAfterSeconds?: number;
   token?: string;
   user?: {
     id: string;
@@ -168,6 +174,8 @@ export interface AuthResponse {
     role: 'STUDENT' | 'TEACHER' | 'PARENT' | 'ADMIN' | 'SUPER_ADMIN';
     firstName: string;
     lastName: string;
+    emailVerified?: boolean;
+    emailVerifiedAt?: string | null;
     avatarUrl?: string | null;
     tenant?: {
       id: string;
@@ -724,6 +732,29 @@ export const api = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
+      });
+      return response.json();
+    },
+
+    async verifyEmail(token: string): Promise<AuthResponse> {
+      const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      return response.json();
+    },
+
+    async resendVerification(email: string): Promise<{
+      success: boolean;
+      message: string;
+      code?: string;
+      retryAfterSeconds?: number;
+    }> {
+      const response = await fetch(`${API_BASE_URL}/auth/resend-verification`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
       });
       return response.json();
     },
