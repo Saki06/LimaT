@@ -33,7 +33,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 
 const submissionSchema = z.object({
-  textContent: z.string().min(10, "Please provide an answer explanation with at least 10 characters."),
+  textContent: z.string().optional(),
   fileName: z.string().optional()
 });
 
@@ -56,7 +56,7 @@ interface AssignmentWithMySubmission extends Assignment {
   course?: { id?: string; title?: string } | null;
   mySubmission?: BackendAssignmentSubmission | null;
   attachmentUrl?: string | null;
-  teacherName?: string | null;
+  teacherName?: string;
 }
 
 export function AssignmentViews() {
@@ -70,7 +70,8 @@ export function AssignmentViews() {
     setSelectedAssignmentId,
     addToast,
     isFeatureEnabled,
-    t
+    t,
+    setCurrentView
   } = useApp();
 
   const [backendAssignments, setBackendAssignments] = useState<AssignmentWithMySubmission[]>([]);
@@ -232,12 +233,20 @@ export function AssignmentViews() {
 
   const onSubmit = async (data: SubmissionFormData) => {
     if (!currentAssignment) return;
+    if (!selectedFileName && !selectedFileDataUrl && !data.textContent?.trim()) {
+      addToast({
+        type: "error",
+        title: "File Required",
+        message: "Please attach your solution document (PDF or Image) before submitting."
+      });
+      return;
+    }
     setIsSubmitting(true);
     try {
       // Single submission entry point via AppContext (handles validation, API, and state sync)
       await submitAssignment(
         currentAssignment.id,
-        data.textContent,
+        data.textContent?.trim() || `Submitted solution: ${selectedFileName || "Document attached"}`,
         selectedFileName,
         selectedFileDataUrl || undefined
       );
@@ -388,13 +397,13 @@ export function AssignmentViews() {
               <span>Refresh</span>
             </Button>
 
-            {currentAssignment && (
+            {currentAssignment && !currentSubmission && (
               <Button
                 onClick={() => setIsSubmitModalOpen(true)}
                 className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs"
               >
                 <UploadCloud className="h-4 w-4" />
-                <span>{currentSubmission ? "Resubmit Work" : "Submit Coursework"}</span>
+                <span>Submit Coursework</span>
               </Button>
             )}
           </div>
@@ -577,7 +586,7 @@ export function AssignmentViews() {
                 <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600 mt-2">
                   <div className="flex items-center gap-1.5 font-medium">
                     <GraduationCap className="h-4 w-4 text-emerald-600" />
-                    <span>Specialist Faculty: {currentAssignment.teacherName || "Lead Educator"}</span>
+                    <span>Tutor: {currentAssignment.teacherName || "Assigned Tutor"}</span>
                   </div>
                 </div>
               </CardHeader>
@@ -604,8 +613,10 @@ export function AssignmentViews() {
                   </div>
                 </div>
 
-                {/* Teacher Attachment Download */}
-                {currentAssignment.attachmentName && (
+                {/* Teacher Attachment Download (Skip for automated Quizzes) */}
+                {currentAssignment.attachmentName &&
+                 currentAssignment.attachmentName !== "QUIZ_CONFIG" &&
+                 currentAssignment.topicName !== "ONLINE_QUIZ" && (
                   <div className="p-4 rounded-2xl bg-[#f4f7f5] border border-[#e6ece8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0d5c4d] shrink-0">
@@ -697,15 +708,6 @@ export function AssignmentViews() {
                             </p>
                           </div>
                         </div>
-
-                        <Button
-                          onClick={() => setIsSubmitModalOpen(true)}
-                          size="sm"
-                          variant="outline"
-                          className="rounded-xl border-amber-300 text-xs font-bold text-amber-900 hover:bg-white shrink-0"
-                        >
-                          Update Submission
-                        </Button>
                       </div>
                     )}
 
@@ -721,9 +723,64 @@ export function AssignmentViews() {
                         </span>
                       </div>
 
-                      <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed shadow-2xs">
-                        {currentSubmission.textContent}
-                      </div>
+                      {(() => {
+                        let isQuizJson = false;
+                        let parsedQuiz: any = null;
+                        if (currentSubmission.textContent?.trim().startsWith("{")) {
+                          try {
+                            const parsed = JSON.parse(currentSubmission.textContent);
+                            if (parsed && (parsed.answers || parsed.timeSpentSeconds !== undefined)) {
+                              isQuizJson = true;
+                              parsedQuiz = parsed;
+                            }
+                          } catch {}
+                        }
+
+                        if (isQuizJson) {
+                          const answerCount = parsedQuiz?.answers ? Object.keys(parsedQuiz.answers).length : 0;
+                          const minutes = parsedQuiz?.timeSpentSeconds ? Math.floor(parsedQuiz.timeSpentSeconds / 60) : 0;
+                          const seconds = parsedQuiz?.timeSpentSeconds ? parsedQuiz.timeSpentSeconds % 60 : 0;
+
+                          return (
+                            <div className="bg-white p-4 rounded-xl border border-emerald-200/90 space-y-3 shadow-2xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                                <span className="text-xs font-bold text-[#0d5c4d] flex items-center gap-1.5">
+                                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                  Online Quiz Response Submitted
+                                </span>
+                                <span className="text-[11px] font-mono text-slate-500">
+                                  Time Spent: {minutes > 0 ? `${minutes}m ` : ""}{seconds}s
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-600">
+                                Total Questions Attempted: <strong className="text-slate-900">{answerCount} questions</strong>
+                              </p>
+                              {setCurrentView && (
+                                <div className="pt-1">
+                                  <Button
+                                    type="button"
+                                    onClick={() => setCurrentView("quizzes")}
+                                    size="sm"
+                                    className="bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold rounded-xl h-8 px-3 cursor-pointer shadow-2xs"
+                                  >
+                                    View Full Interactive Review in Exams & Quizzes
+                                  </Button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        if (currentSubmission.textContent && !currentSubmission.textContent.startsWith("Submitted solution:")) {
+                          return (
+                            <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs text-slate-800 whitespace-pre-wrap leading-relaxed shadow-2xs">
+                              {currentSubmission.textContent}
+                            </div>
+                          );
+                        }
+
+                        return null;
+                      })()}
 
                       {currentSubmission.fileAttachmentName && (
                         <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200">
@@ -801,29 +858,8 @@ export function AssignmentViews() {
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                {t.academic.writtenAnswer || "Written Working / Solution Explanation"} <span className="text-rose-500">*</span>
-              </label>
-              <span className="text-[11px] text-slate-400">Markdown & step-by-step math supported</span>
-            </div>
-            <textarea
-              {...register("textContent")}
-              rows={6}
-              placeholder="Type your workings, equations summary, step-by-step logic, or notes to your teacher here..."
-              className="w-full p-4 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:bg-white focus:ring-2 focus:ring-[#0d5c4d]/10 font-mono text-xs"
-            />
-            {errors.textContent && (
-              <p className="text-xs text-rose-500 mt-1 flex items-center gap-1">
-                <AlertCircle className="h-3 w-3" />
-                {errors.textContent.message}
-              </p>
-            )}
-          </div>
-
-          <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              {t.academic.uploadFile || "Attach Solution Document (PDF / Image)"}
+              {t.academic.uploadFile || "Upload Document / PDF"} <span className="text-rose-500">*</span>
             </label>
             {selectedFileName ? (
               <div className="border-2 border-[#c4e9e0] rounded-2xl p-4 bg-[#ecf8f5]/40 flex items-center justify-between gap-3">

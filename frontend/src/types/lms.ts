@@ -144,6 +144,8 @@ export interface Assignment {
   attachmentName?: string;
   submissionsCount: number;
   pendingReviewCount: number;
+  mySubmission?: any;
+  teacherName?: string;
 }
 
 export interface StudentSubmission {

@@ -62,6 +62,15 @@ interface MarketplacePackage extends TutorPackage {
   monthlyFee?: number;
   currency?: string;
   teacher?: TeacherBankMeta;
+  courseIds?: string[];
+  courseTitles?: string[];
+}
+
+interface StudentCourseItem {
+  id: string;
+  title: string;
+  teacherId?: string;
+  teacher?: { id?: string; userId?: string };
 }
 
 interface ParentChildItem {
@@ -102,7 +111,8 @@ interface BackendMarketplaceTeacher {
 }
 
 interface BackendPackageCourseItem {
-  course?: { title?: string };
+  courseId?: string;
+  course?: { id?: string; title?: string };
 }
 
 interface BackendMarketplacePackage {
@@ -173,6 +183,7 @@ export function ConnectView() {
   const [students, setStudents] = useState<ConnectStudent[]>([]);
   const [studyGroups, setStudyGroups] = useState<ConnectStudyGroup[]>([]);
   const [purchases, setPurchases] = useState<ConnectPurchase[]>([]);
+  const [myCourses, setMyCourses] = useState<StudentCourseItem[]>([]);
   const [parentChildren, setParentChildren] = useState<ParentChildItem[]>([]);
   const [selectedParentChildId, setSelectedParentChildId] = useState<string>("");
   const [isLoadingMarketplace, setIsLoadingMarketplace] = useState<boolean>(true);
@@ -249,6 +260,8 @@ export function ConnectView() {
               pkg.billingCycle === "Term (3 Months)" || pkg.billingCycle === "Full Syllabus Pass"
                 ? pkg.billingCycle
                 : "Monthly";
+            const courseIds = (pkg.courses || []).map((c) => c.courseId || c.course?.id).filter(Boolean) as string[];
+            const courseTitles = (pkg.courses || []).map((c) => c.course?.title).filter(Boolean) as string[];
             return {
               id: pkg.id,
               teacherId: pkg.teacherId,
@@ -270,7 +283,9 @@ export function ConnectView() {
               enrolledCount: pkg._count?.subscriptions || 0,
               badge: "Popular",
               createdAt: pkg.createdAt || new Date().toISOString(),
-              teacher: pkg.teacher
+              teacher: pkg.teacher,
+              courseIds,
+              courseTitles
             };
           });
           setPackages(mappedPackages);
@@ -309,6 +324,25 @@ export function ConnectView() {
             if (childRes.data.length > 0) {
               setSelectedParentChildId((prev) => prev || childRes.data[0].id);
             }
+          }
+          return;
+        }
+
+        if (currentRole === "student") {
+          const [purchasesRes, coursesRes] = await Promise.all([
+            api.students.getMyPurchases().catch(() => ({ success: false, data: [] })),
+            api.students.getMyCourses().catch(() => ({ success: false, data: [] }))
+          ]);
+          if (!isMounted) return;
+          if (purchasesRes?.success && Array.isArray(purchasesRes.data)) {
+            setPurchases(purchasesRes.data);
+          } else {
+            setPurchases([]);
+          }
+          if (coursesRes?.success && Array.isArray(coursesRes.data)) {
+            setMyCourses(coursesRes.data);
+          } else {
+            setMyCourses([]);
           }
           return;
         }
@@ -455,35 +489,93 @@ export function ConnectView() {
   // Enrollment filter for Find Teachers ("all" | "enrolled" | "unenrolled")
   const [enrollmentStatusFilter, setEnrollmentStatusFilter] = useState<"all" | "enrolled" | "unenrolled">("all");
 
-  // Helper to reliably check if a teacher is enrolled/subscribed
-  const isTeacherSubscribed = React.useCallback((t: MarketplaceTeacher) => {
-    if (t.isSubscribed) return true;
-    return purchases.some((p) => {
-      if (p.status !== "active") return false;
-      if (p.teacherId && (p.teacherId === t.id || p.teacherId === t.userId)) return true;
-      const tPlans = packages.filter((pkg) => pkg.teacherId === t.id);
-      return tPlans.some((pkg) => pkg.id === p.packageId);
-    });
-  }, [purchases, packages]);
+  // Helper to reliably check if a student has an active package or enrolled course with a teacher
+  const isTeacherSubscribed = React.useCallback(
+    (t: MarketplaceTeacher) => {
+      if (t.isSubscribed) return true;
+
+      // 1. Direct active purchase check
+      const hasPurchase = purchases.some((p) => {
+        if (p.status !== "active") return false;
+        if (p.teacherId && (p.teacherId === t.id || p.teacherId === t.userId)) return true;
+        const tPlans = packages.filter((pkg) => pkg.teacherId === t.id);
+        return tPlans.some(
+          (pkg) =>
+            pkg.id === p.packageId ||
+            (pkg.title && p.packageName && pkg.title.toLowerCase().trim() === p.packageName.toLowerCase().trim())
+        );
+      });
+      if (hasPurchase) return true;
+
+      // 2. Direct course enrollment check
+      const hasCourse = myCourses.some(
+        (c) =>
+          c.teacherId === t.id ||
+          (c.teacher && (c.teacher.id === t.id || c.teacher.userId === t.userId))
+      );
+      return hasCourse;
+    },
+    [purchases, packages, myCourses]
+  );
+
+  // Helper to reliably check if a specific package / plan is actively enrolled or purchased
+  const isPlanEnrolled = React.useCallback(
+    (plan: MarketplacePackage) => {
+      // 1. Direct package subscription check
+      const hasPurchase = purchases.some(
+        (p) =>
+          p.status === "active" &&
+          (p.packageId === plan.id ||
+            p.id === plan.id ||
+            (p.packageName && plan.title && p.packageName.toLowerCase().trim() === plan.title.toLowerCase().trim()))
+      );
+      if (hasPurchase) return true;
+
+      // 2. Direct course enrollment check (if student is enrolled in a course belonging to this package)
+      const hasCourse = myCourses.some((c) => {
+        if (c.title && plan.title && c.title.toLowerCase().trim() === plan.title.toLowerCase().trim()) {
+          return true;
+        }
+        if (plan.courseIds && plan.courseIds.includes(c.id)) {
+          return true;
+        }
+        if (
+          plan.courseTitles &&
+          plan.courseTitles.some((t) => t.toLowerCase().trim() === c.title?.toLowerCase().trim())
+        ) {
+          return true;
+        }
+        return false;
+      });
+
+      return hasCourse;
+    },
+    [purchases, myCourses]
+  );
+
+  // Tutors who have created and published at least one subscription package/plan
+  const tutorsWithPlans = useMemo(() => {
+    return teachers.filter((t) => packages.some((pkg) => pkg.teacherId === t.id));
+  }, [teachers, packages]);
 
   const enrolledTeachersCount = useMemo(() => {
-    return teachers.filter((t) => isTeacherSubscribed(t)).length;
-  }, [teachers, isTeacherSubscribed]);
+    return tutorsWithPlans.filter((t) => isTeacherSubscribed(t)).length;
+  }, [tutorsWithPlans, isTeacherSubscribed]);
 
-  // Dynamic subjects list from active teachers
+  // Dynamic subjects list from active teachers with plans
   const availableSubjects = useMemo(() => {
     const set = new Set<string>();
-    teachers.forEach((t) => {
+    tutorsWithPlans.forEach((t) => {
       if (t.subject && t.subject.trim()) {
         set.add(t.subject.trim());
       }
     });
     return Array.from(set);
-  }, [teachers]);
+  }, [tutorsWithPlans]);
 
-  // Filtered teachers (respects subject, search query, and enrollment filter)
+  // Filtered teachers (must have active plans, and respects subject, search query, enrollment filter)
   const filteredTeachers = useMemo(() => {
-    return teachers.filter((t) => {
+    return tutorsWithPlans.filter((t) => {
       const isSub = isTeacherSubscribed(t);
       if (enrollmentStatusFilter === "enrolled" && !isSub) return false;
       if (enrollmentStatusFilter === "unenrolled" && isSub) return false;
@@ -499,7 +591,7 @@ export function ConnectView() {
         t.tags.some((tag) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
       return matchSubject && matchQuery;
     });
-  }, [teachers, isTeacherSubscribed, selectedSubject, searchQuery, enrollmentStatusFilter]);
+  }, [tutorsWithPlans, isTeacherSubscribed, selectedSubject, searchQuery, enrollmentStatusFilter]);
 
   // Handle Subscribe Completion via Live Supabase API
   const handleConfirmSubscribe = async () => {
@@ -911,7 +1003,7 @@ export function ConnectView() {
                     : "text-slate-500 hover:text-slate-800"
                     }`}
                 >
-                  All ({teachers.length})
+                  All ({tutorsWithPlans.length})
                 </button>
                 <button
                   type="button"
@@ -932,7 +1024,7 @@ export function ConnectView() {
                     : "text-slate-500 hover:text-slate-800"
                     }`}
                 >
-                  Available ({Math.max(0, teachers.length - enrolledTeachersCount)})
+                  Available ({Math.max(0, tutorsWithPlans.length - enrolledTeachersCount)})
                 </button>
               </div>
 
@@ -941,7 +1033,7 @@ export function ConnectView() {
                 onChange={(e) => setSelectedSubject(e.target.value)}
                 className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20"
               >
-                <option value="all">All Subjects ({teachers.length})</option>
+                <option value="all">All Subjects ({tutorsWithPlans.length})</option>
                 {availableSubjects.map((sub) => (
                   <option key={sub} value={sub}>
                     {sub}
@@ -977,11 +1069,8 @@ export function ConnectView() {
           ) : filteredTeachers.length > 0 ? (
             filteredTeachers.map((teacher) => {
               const isSubscribed = isTeacherSubscribed(teacher);
-              const teacherPlans = packages.filter(
-                (p) =>
-                  p.teacherId === teacher.id ||
-                  p.subject.toLowerCase().includes(teacher.subject.toLowerCase())
-              );
+              // Strict filter by teacherId so packages from other tutors are never mixed in
+              const teacherPlans = packages.filter((p) => p.teacherId === teacher.id);
 
               return (
                 <div
@@ -1089,14 +1178,12 @@ export function ConnectView() {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                           {teacherPlans.map((plan) => {
-                            const isPlanEnrolled = purchases.some(
-                              (p) => p.packageId === plan.id && p.status === "active"
-                            );
+                            const isPlanActive = isPlanEnrolled(plan);
                             return (
                               <div
                                 key={plan.id}
-                                className={`rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all ${isPlanEnrolled
-                                  ? "border border-slate-300 bg-white shadow-xs"
+                                className={`rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all ${isPlanActive
+                                  ? "border-2 border-emerald-500/40 bg-emerald-50/20 shadow-xs"
                                   : "border border-slate-200 bg-[#f8faf9] hover:border-slate-300 hover:bg-white hover:shadow-xs"
                                   }`}
                               >
@@ -1105,8 +1192,9 @@ export function ConnectView() {
                                     <h5 className="font-black text-xs text-[#0d2b26] leading-snug">
                                       {plan.title}
                                     </h5>
-                                    {isPlanEnrolled ? (
-                                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-300 text-[9px] font-bold uppercase shrink-0">
+                                    {isPlanActive ? (
+                                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-black uppercase shrink-0 flex items-center gap-1">
+                                        <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700" />
                                         Enrolled ✓
                                       </span>
                                     ) : plan.badge ? (
@@ -1143,9 +1231,9 @@ export function ConnectView() {
                                   </div>
                                 </div>
 
-                                {isPlanEnrolled ? (
-                                  <div className="w-full py-2.5 px-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5">
-                                    <CheckCircle2 className="h-4 w-4 text-[#0d5c4d]" />
+                                {isPlanActive ? (
+                                  <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-100/70 border border-emerald-300 text-emerald-900 font-black text-xs flex items-center justify-center gap-1.5">
+                                    <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                                     <span>Active Plan Enrollment</span>
                                   </div>
                                 ) : (
@@ -1166,35 +1254,30 @@ export function ConnectView() {
                     )}
 
                     {/* Actions Row */}
-                    <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 mt-4">
-                      {isSubscribed ? (
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs flex items-center gap-1.5 border border-slate-200">
-                            <CheckCircle2 className="h-4 w-4 text-[#0d5c4d]" />
-                            Subscribed ✓
-                          </span>
-                          {teacher.meetUrl ? (
-                            <a
-                              href={teacher.meetUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all hover:scale-[1.02]"
-                            >
-                              <Video className="h-4 w-4" />
-                              Join Live Class
-                            </a>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setSelectedTeacherForSubscribe(teacher)}
-                          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-2 shadow-sm transition-all hover:scale-[1.02] cursor-pointer"
-                        >
-                          <CreditCard className="h-3.5 w-3.5 text-amber-300" />
-                          <span>Quick Monthly Pass — LKR {(teacher.monthlyFee ?? 0).toLocaleString()}/mo</span>
-                        </button>
-                      )}
-                    </div>
+                    {(teacher.meetUrl || (teacherPlans.length === 0 && !isSubscribed)) && (
+                      <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 mt-4">
+                        {teacher.meetUrl ? (
+                          <a
+                            href={teacher.meetUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all hover:scale-[1.02]"
+                          >
+                            <Video className="h-4 w-4" />
+                            Join Live Class
+                          </a>
+                        ) : null}
+                        {teacherPlans.length === 0 && !isSubscribed && (
+                          <button
+                            onClick={() => setSelectedTeacherForSubscribe(teacher)}
+                            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black flex items-center gap-2 shadow-sm transition-all hover:scale-[1.02] cursor-pointer"
+                          >
+                            <CreditCard className="h-3.5 w-3.5 text-amber-300" />
+                            <span>Quick Monthly Pass — LKR {(teacher.monthlyFee ?? 0).toLocaleString()}/mo</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               );

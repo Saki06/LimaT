@@ -18,6 +18,18 @@
   --card-bg: #ffffff;
   --card-border: #e6ece8;
   --card-hover-border: #0d5c4d;
+
+  /* Premium Emerald Design System (Student Workspace) */
+  --emerald-primary: #064E3B;
+  --emerald-accent: #059669;
+  --emerald-hover: #047857;
+  --emerald-soft: #D1FAE5;
+  --emerald-soft-border: #A7F3D0;
+  --emerald-page-bg: #F8FAFC;
+  --emerald-card-bg: #FFFFFF;
+  --emerald-text-main: #0F172A;
+  --emerald-text-secondary: #64748B;
+  --emerald-border: #E2E8F0;
 }
 
 @theme inline {
@@ -127,5 +139,44 @@ body {
 .animate-tozy-glow {
   animation: tozy-pulse-glow 2.5s ease-in-out infinite;
 }
+
+/* ========================================================================== */
+/* Premium Emerald Workspace Utility Classes (Scoped to Student Portal)       */
+/* ========================================================================== */
+.emerald-workspace-root {
+  background-color: var(--emerald-page-bg);
+  color: var(--emerald-text-main);
+  min-height: 100vh;
+}
+
+.emerald-card {
+  background-color: var(--emerald-card-bg);
+  border: 1px solid var(--emerald-border);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.emerald-card:hover {
+  border-color: rgba(5, 150, 105, 0.35);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+}
+
+.emerald-cockpit-gradient {
+  background: linear-gradient(135deg, #064E3B 0%, #059669 55%, #047857 100%);
+}
+
+.emerald-progress-track {
+  background-color: var(--emerald-soft);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.emerald-progress-fill {
+  background: linear-gradient(90deg, #059669, #10B981);
+  border-radius: 9999px;
+  transition: width 0.5s ease-out;
+}
+
 
 

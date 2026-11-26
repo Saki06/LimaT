@@ -41,7 +41,8 @@ import {
   CheckCheck,
   HelpCircle,
   RotateCcw,
-  RefreshCw
+  RefreshCw,
+  ExternalLink
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -546,11 +547,11 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const [viewingNotice, setViewingNotice] = useState<Announcement | null>(null);
 
   const QUICK_FEEDBACK_PILLS = [
-    "🌟 Excellent derivation with clear step-by-step mathematical working!",
-    "👍 Good attempt; please double-check calculations in question 2.",
-    "🔍 Formula applied correctly, but final units or graph notation are missing.",
-    "⚠️ Partially correct. Please revisit syllabus unit theory before the exam.",
-    "📝 Incomplete submission. Please resubmit the remaining questions.",
+    "Excellent derivation with clear step-by-step mathematical working!",
+    "Good attempt; please double-check calculations in question 2.",
+    "Formula applied correctly, but final units or graph notation are missing.",
+    "Partially correct. Please revisit syllabus unit theory before the exam.",
+    "Incomplete submission. Please resubmit the remaining questions.",
   ];
 
   const getALGrade = (score: number, max: number) => {
@@ -4520,18 +4521,20 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
         <div className="space-y-4">
           {/* Top toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900 text-white rounded-2xl">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300">
-                📄 {activeSubmission?.fileAttachmentName || "Solution_Paper.pdf"}
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs font-mono font-bold bg-slate-800 px-2.5 py-1 rounded-lg text-slate-300 truncate max-w-xs">
+                📄 {activeSubmission?.fileAttachmentName || "Candidate_Answer_Script.pdf"}
               </span>
-              <span className="text-xs text-slate-400">Page 1 of 2</span>
+              <span className="text-xs text-slate-400">
+                Candidate: {activeSubmission?.studentName}
+              </span>
             </div>
 
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setDocZoom((z) => Math.max(70, z - 10))}
+                onClick={() => setDocZoom((z) => Math.max(50, z - 10))}
                 className="h-7 text-xs border-slate-700 bg-slate-800 text-white hover:bg-slate-700 cursor-pointer"
               >
                 <ZoomOut className="h-3.5 w-3.5 mr-1" /> Zoom Out
@@ -4540,88 +4543,78 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setDocZoom((z) => Math.min(150, z + 10))}
+                onClick={() => setDocZoom((z) => Math.min(200, z + 10))}
                 className="h-7 text-xs border-slate-700 bg-slate-800 text-white hover:bg-slate-700 cursor-pointer"
               >
                 <ZoomIn className="h-3.5 w-3.5 mr-1" /> Zoom In
               </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  if (activeSubmission?.fileAttachmentUrl) {
-                    window.open(activeSubmission.fileAttachmentUrl, "_blank");
-                  } else {
-                    window.alert("Downloading candidate answer sheet PDF...");
-                  }
-                }}
-                className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold ml-2 cursor-pointer"
-              >
-                <Download className="h-3.5 w-3.5 mr-1" /> Download
-              </Button>
+              {activeSubmission?.fileAttachmentUrl && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const link = document.createElement("a");
+                    link.href = activeSubmission.fileAttachmentUrl!;
+                    link.download = activeSubmission.fileAttachmentName || "Candidate_Answer_Script.pdf";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                  }}
+                  className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold ml-1 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5 mr-1" /> Download
+                </Button>
+              )}
+              {activeSubmission?.fileAttachmentUrl && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.open(activeSubmission.fileAttachmentUrl, "_blank")}
+                  className="h-7 text-xs border-slate-700 bg-slate-800 text-white hover:bg-slate-700 font-bold ml-1 cursor-pointer"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 mr-1" /> Open in New Tab
+                </Button>
+              )}
             </div>
           </div>
 
-          {/* Simulated Answer Sheet Paper Canvas */}
-          <div className="overflow-x-auto p-4 bg-slate-100 rounded-2xl flex justify-center">
-            <div
-              style={{ transform: `scale(${docZoom / 100})`, transformOrigin: "top center", transition: "transform 0.15s ease-out" }}
-              className="w-full max-w-2xl bg-white rounded-xl shadow-lg border border-slate-200 p-8 space-y-6 text-slate-900"
-            >
-              {/* Paper Header */}
-              <div className="border-b-2 border-slate-900 pb-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-black tracking-wide uppercase">General Certificate of Education (Advanced Level)</h4>
-                    <p className="text-xs font-bold text-slate-600">Department of Examinations, Sri Lanka &bull; Candidate Script</p>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-xs font-mono font-bold bg-slate-100 border border-slate-300 px-2 py-1 rounded">
-                      INDEX: {activeSubmission?.studentId?.substring(0, 8).toUpperCase() || "2026-AL-0442"}
-                    </span>
-                  </div>
+          {/* Actual Student Submitted Answer Sheet Viewer */}
+          <div className="overflow-hidden rounded-2xl bg-slate-100 border border-slate-200">
+            {activeSubmission?.fileAttachmentUrl ? (
+              activeSubmission.fileAttachmentUrl.startsWith("data:image/") ||
+              /\.(png|jpe?g|webp|gif)$/i.test(activeSubmission.fileAttachmentName || "") ? (
+                <div className="overflow-auto max-h-[72vh] flex items-center justify-center p-4 bg-slate-100">
+                  <img
+                    src={activeSubmission.fileAttachmentUrl}
+                    alt={activeSubmission.fileAttachmentName || "Candidate Script"}
+                    style={{ transform: `scale(${docZoom / 100})`, transformOrigin: "top center", transition: "transform 0.15s ease-out" }}
+                    className="max-w-full rounded-xl shadow-lg border border-slate-300 object-contain"
+                  />
                 </div>
-
-                <div className="grid grid-cols-2 gap-2 mt-3 text-xs text-slate-700">
-                  <div><strong>Candidate Name:</strong> {activeSubmission?.studentName}</div>
-                  <div><strong>Subject:</strong> {assignments.find((a) => a.id === activeSubmission?.assignmentId)?.subjectName || teacherCourses[0]?.title || "General"}</div>
-                  <div><strong>Assignment:</strong> {activeSubmission?.assignmentTitle}</div>
-                  <div><strong>Submitted At:</strong> {activeSubmission?.submittedAt}</div>
+              ) : (
+                <div className="w-full h-[72vh] bg-slate-900 rounded-2xl overflow-hidden flex flex-col">
+                  <iframe
+                    src={activeSubmission.fileAttachmentUrl}
+                    title={activeSubmission.fileAttachmentName || "Candidate Answer Script"}
+                    className="w-full flex-1 border-0 rounded-2xl bg-white"
+                  />
                 </div>
+              )
+            ) : (
+              <div className="p-12 text-center rounded-2xl bg-white space-y-3">
+                <FileCheck className="h-12 w-12 text-[#0d5c4d] mx-auto opacity-70" />
+                <h4 className="text-base font-bold text-slate-800">{activeSubmission?.fileAttachmentName || "Document Attached"}</h4>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                  Student submitted this answer script file. The document is archived in the secure LMS vault.
+                </p>
               </div>
-
-              {/* Simulated Mathematical Solution Content */}
-              <div className="space-y-4 font-mono text-xs leading-relaxed text-slate-800">
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="font-bold text-slate-900 mb-1 font-sans">Part A — Question 01 [Calculus / Integration]:</p>
-                  <p>Given the curve equation: y = x² &bull; sin(2x)</p>
-                  <p>Applying the product rule of differentiation: dy/dx = u(dv/dx) + v(du/dx)</p>
-                  <p className="pl-4 text-emerald-800 font-bold">&rArr; dy/dx = x² &bull; [2 cos(2x)] + sin(2x) &bull; [2x]</p>
-                  <p className="pl-4 text-emerald-800 font-bold">&rArr; dy/dx = 2x [ x &bull; cos(2x) + sin(2x) ] &check; (Correct working step)</p>
-                </div>
-
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
-                  <p className="font-bold text-slate-900 mb-1 font-sans">Part B — Question 02 [Definite Integral Solution]:</p>
-                  <p>&int;₀^(&pi;/2) x &bull; cos(x) dx</p>
-                  <p>Using Integration by Parts: &int; u v&apos; dx = u v - &int; u&apos; v dx</p>
-                  <p>Let u = x &rArr; du = dx ; dv = cos(x) dx &rArr; v = sin(x)</p>
-                  <p className="pl-4">&rArr; [x &bull; sin(x)]₀^(&pi;/2) - &int;₀^(&pi;/2) sin(x) dx</p>
-                  <p className="pl-4 text-emerald-800 font-bold">&rArr; (&pi;/2 &bull; 1 - 0) - [ -cos(x) ]₀^(&pi;/2) = &pi;/2 - 1 &check; (Full Marks)</p>
-                </div>
-
-                <div className="p-4 rounded-xl border border-dashed border-slate-300 bg-amber-50/50 text-slate-600 text-center">
-                  <p className="text-[11px] font-sans">
-                    End of Candidate Answer Sheet Script &bull; Verified in LMS Submission Vault
-                  </p>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
 
           <div className="flex justify-end pt-2">
             <Button
               variant="outline"
               onClick={() => setIsAnswerSheetModalOpen(false)}
-              className="text-xs font-bold border-slate-300"
+              className="text-xs font-bold border-slate-300 cursor-pointer"
             >
               Close Inspector
             </Button>

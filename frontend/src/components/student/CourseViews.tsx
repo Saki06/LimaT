@@ -84,9 +84,25 @@ export function CourseViews() {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(1);
   const [expandedUnitId, setExpandedUnitId] = useState<string>("");
 
-  // Live Backend Courses & Package Subscriptions State
-  const [backendCourses, setBackendCourses] = useState<BackendStudentCourseItem[]>([]);
-  const [studentPackages, setStudentPackages] = useState<StudentPackageSubscriptionItem[]>([]);
+  // Live Backend Courses & Package Subscriptions State (with instant SWR cache)
+  const [backendCourses, setBackendCourses] = useState<BackendStudentCourseItem[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = sessionStorage.getItem("newtoz_student_my_courses");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return [];
+  });
+  const [studentPackages, setStudentPackages] = useState<StudentPackageSubscriptionItem[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const cached = sessionStorage.getItem("newtoz_student_my_packages");
+        if (cached) return JSON.parse(cached);
+      } catch {}
+    }
+    return [];
+  });
   const [activeViewTab, setActiveViewTab] = useState<"courses" | "packages">("courses");
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState<boolean>(false);
   const [allCatalogCourses, setAllCatalogCourses] = useState<BackendStudentCourseItem[]>([]);
@@ -104,9 +120,19 @@ export function CourseViews() {
         if (isMounted) {
           if (coursesRes.success && Array.isArray(coursesRes.data)) {
             setBackendCourses(coursesRes.data);
+            if (typeof window !== "undefined") {
+              try {
+                sessionStorage.setItem("newtoz_student_my_courses", JSON.stringify(coursesRes.data));
+              } catch {}
+            }
           }
           if (packagesRes.success && Array.isArray(packagesRes.data)) {
             setStudentPackages(packagesRes.data);
+            if (typeof window !== "undefined") {
+              try {
+                sessionStorage.setItem("newtoz_student_my_packages", JSON.stringify(packagesRes.data));
+              } catch {}
+            }
           }
         }
       } catch (err) {
@@ -340,17 +366,10 @@ export function CourseViews() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <Button
-                onClick={handleOpenEnrollModal}
-                className="bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-extrabold text-xs shadow-xs cursor-pointer rounded-xl h-9 px-4"
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" /> Enroll in Course
-              </Button>
-              <Button
                 onClick={() => setCurrentView("connect")}
-                variant="outline"
-                className="border-slate-300 text-slate-700 hover:bg-slate-50 font-bold text-xs shadow-2xs cursor-pointer rounded-xl h-9 px-4"
+                className="bg-[#064E3B] hover:bg-[#047857] text-white font-bold text-xs shadow-xs cursor-pointer rounded-xl h-9 px-4"
               >
-                <Package className="h-3.5 w-3.5 mr-1 text-[#b47a16]" /> Find Tutors
+                <Package className="h-3.5 w-3.5 mr-1.5" /> Find Tutors
               </Button>
             </div>
           </div>
@@ -476,21 +495,14 @@ export function CourseViews() {
                 </div>
                 <h3 className="text-base font-extrabold text-[#0d2b26]">No Enrolled Courses Yet</h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  You are not enrolled in any curriculum courses yet. Browse available courses to enroll, or subscribe to tutor packages.
+                  You are not enrolled in any curriculum courses yet. Subscribe to tutor packages to get started.
                 </p>
                 <div className="flex items-center justify-center gap-3 pt-2">
                   <Button
-                    onClick={handleOpenEnrollModal}
-                    className="bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
-                  >
-                    <Plus className="h-4 w-4 mr-1.5" /> Enroll in Course
-                  </Button>
-                  <Button
                     onClick={() => setCurrentView("connect")}
-                    variant="outline"
-                    className="border-slate-300 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+                    className="bg-[#064E3B] hover:bg-[#047857] text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer px-5"
                   >
-                    <Package className="h-4 w-4 mr-1.5 text-[#b47a16]" /> Find Tutors
+                    <Package className="h-4 w-4 mr-1.5" /> Find Tutors
                   </Button>
                 </div>
               </div>
@@ -605,10 +617,10 @@ export function CourseViews() {
               <button
                 type="button"
                 onClick={() => setIsInsideSyllabus(false)}
-                className="flex items-center gap-1.5 text-xs font-bold text-[#0d5c4d] hover:text-[#083e34] transition-colors cursor-pointer group"
+                className="flex items-center gap-1.5 text-xs font-bold text-[#064E3B] hover:text-[#047857] transition-colors cursor-pointer group"
               >
                 <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-                <span>← Back to All Subjects</span>
+                <span>Back to All Subjects</span>
               </button>
               <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-1 flex items-center gap-2">
                 <span>{currentCourse?.title || "Course Syllabus"}</span>

@@ -21,7 +21,15 @@ const badgeVariants = cva(
         info:
           "border-sky-200 bg-sky-50 text-sky-800",
         purple:
-          "border-purple-200 bg-purple-50 text-purple-800"
+          "border-purple-200 bg-purple-50 text-purple-800",
+        emerald:
+          "border-transparent bg-[#064E3B] text-white shadow-2xs",
+        emeraldAccent:
+          "border-transparent bg-[#059669] text-white",
+        emeraldSoft:
+          "border-[#A7F3D0] bg-[#D1FAE5] text-[#064E3B] font-bold",
+        emeraldOutline:
+          "border-[#E2E8F0] bg-white text-[#064E3B] hover:border-[#059669]"
       }
     },
     defaultVariants: {

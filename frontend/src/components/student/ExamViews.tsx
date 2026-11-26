@@ -241,14 +241,7 @@ export function ExamViews() {
               {candidateIndexNo}
             </p>
             <div className="pt-1 flex items-center justify-between text-[11px] text-emerald-100/90 border-t border-white/10 gap-3">
-              <span>{currentUser.name}</span>
-              <button
-                onClick={handleDownloadHallTicket}
-                className="font-bold underline hover:text-white flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="h-3 w-3" />
-                <span>Admission Pass</span>
-              </button>
+              <span className="font-semibold text-emerald-50">{currentUser.name}</span>
             </div>
           </div>
         </div>
@@ -307,13 +300,6 @@ export function ExamViews() {
                 Official dates, session timings, assigned examination halls, and invigilator details.
               </p>
             </div>
-            <button
-              onClick={handleDownloadHallTicket}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#d6dfd9] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
-            >
-              <Printer className="h-4 w-4" />
-              <span>Print Hall Admission Pass</span>
-            </button>
           </div>
 
           {scheduledExams.length > 0 ? (

@@ -62,4 +62,26 @@ next-env.d.ts
 
 # User-uploaded files
 /backend/uploads/
+uploads/
+
+# Backups & Database Dumps
+backups/
+*.sql.backup
+*.dump
+*.bak
+
+# Dev Screenshots & UI Verification Artifacts
+frontend/public/screenshots*/
+**/screenshots*/
+
+# General Logs & Cache
+*.log
+logs/
+.turbo/
+.cache/
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+
 

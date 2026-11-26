@@ -750,7 +750,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Load real tenants for Super Admin
   useEffect(() => {
-    if (!authToken || (currentRole !== 'super_admin' && authUser?.role !== 'SUPER_ADMIN')) {
+    if (!authToken || currentRole !== 'super_admin' || authUser?.role !== 'SUPER_ADMIN') {
       return;
     }
 
@@ -1044,6 +1044,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           attachmentName: a.attachmentName || undefined,
           submissionsCount: a.submissionsCount || a._count?.submissions || 0,
           pendingReviewCount: a.pendingReviewCount || 0,
+          mySubmission: (a as any).mySubmission || undefined,
+          teacherName: (a as any).teacherName || undefined,
         }));
         setAssignments(loaded);
       }

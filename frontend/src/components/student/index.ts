@@ -6,3 +6,6 @@ export * from "./QuizViews";
 export * from "./ExamViews";
 export * from "./ResultsView";
 export * from "./TimetableView";
+export * from "./studentTheme";
+export * from "./StudentUI";
+export * from "./StudentNavbar";

@@ -14,7 +14,8 @@ import {
   ExamViews,
   ResultsView,
   TimetableView,
-  StudentProgressView
+  StudentProgressView,
+  StudentNavbar
 } from "@/components/student";
 import {
   TeacherViews,
@@ -78,9 +79,8 @@ export default function HomePage() {
         case "assignments":
           return <AssignmentViews />;
         case "quizzes":
-          return <QuizViews />;
         case "exams":
-          return <ExamViews />;
+          return <QuizViews />;
         case "past_papers":
         case "pastPapers":
           return <LibraryViews key="past_papers" initialTab="past_papers" />;
@@ -275,6 +275,26 @@ export default function HomePage() {
       }
     }
   };
+
+  // Dedicated Two-Level Horizontal Navigation for Student Portal (SLIIT CourseWeb Inspired)
+  if (currentRole === "student") {
+    return (
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+        {/* Two-Level Student Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
+        <StudentNavbar />
+
+        {/* Full-width Learning Workspace without redundant sidebar */}
+        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+            <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
+          </main>
+        </div>
+
+        {/* Floating Notifications */}
+        <ToastContainer />
+      </div>
+    );
+  }
 
   return (
     <div className="h-screen w-full flex flex-col overflow-hidden bg-[#fbfcfb] text-[#0d2b26]">

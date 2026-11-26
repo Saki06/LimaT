@@ -22,7 +22,17 @@ const buttonVariants = cva(
         link:
           "text-[#0d5c4d] underline-offset-4 hover:underline",
         success:
-          "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+          "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700",
+        emerald:
+          "bg-[#064E3B] text-white shadow-xs hover:bg-[#047857] hover:shadow-sm active:scale-[0.98]",
+        emeraldAccent:
+          "bg-[#059669] text-white shadow-xs hover:bg-[#047857] active:scale-[0.98]",
+        emeraldOutline:
+          "border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] hover:border-[#059669] text-[#0F172A] shadow-2xs",
+        emeraldSoft:
+          "bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] hover:bg-[#A7F3D0]/80",
+        emeraldGlass:
+          "bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-xs"
       },
       size: {
         default: "h-11 px-5 py-2.5",

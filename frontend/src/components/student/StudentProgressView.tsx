@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useApp } from "@/context/AppContext";
+import { api } from "@/lib/api";
 import {
   Award,
   Target,
-  Flame,
   BookOpen,
   Sparkles,
   ArrowUpRight,
@@ -13,358 +13,410 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  GraduationCap,
-  ShieldCheck,
-  Compass
+  CheckCircle2,
+  AlertCircle,
+  FileText,
+  Calendar,
+  Clock,
+  ExternalLink,
+  GraduationCap
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  Legend
-} from "recharts";
 
-const DEFAULT_SUBJECT_MILESTONES = [
-  {
-    id: "c1",
-    name: "Combined Mathematics",
-    code: "MATH-AL-12",
-    icon: "📐",
-    progress: 84,
-    totalTopics: 18,
-    completedTopics: 15,
-    studyHours: 42,
-    status: "Ahead of Schedule",
-    statusColor: "success",
-    topics: [
-      { title: "Differential Calculus & Tangents", status: "completed", score: "96%" },
-      { title: "Integral Calculus & Areas", status: "completed", score: "92%" },
-      { title: "Trigonometric Identities & Equations", status: "completed", score: "90%" },
-      { title: "Vector Algebra & 3D Geometry", status: "in_progress", progress: 65 },
-      { title: "Dynamics & Relative Motion", status: "upcoming", progress: 0 }
-    ]
-  },
-  {
-    id: "c2",
-    name: "Physics (Theory & Practical)",
-    code: "PHYS-AL-12",
-    icon: "⚡",
-    progress: 76,
-    totalTopics: 16,
-    completedTopics: 12,
-    studyHours: 38,
-    status: "On Track",
-    statusColor: "default",
-    topics: [
-      { title: "Newtonian Mechanics & Momentum", status: "completed", score: "94%" },
-      { title: "Wave Optics & Oscillations", status: "completed", score: "88%" },
-      { title: "Thermodynamics & Heat Engines", status: "in_progress", progress: 70 },
-      { title: "Current Electricity & Circuits", status: "in_progress", progress: 40 },
-      { title: "Atomic & Nuclear Physics", status: "upcoming", progress: 0 }
-    ]
-  },
-  {
-    id: "c3",
-    name: "Chemistry",
-    code: "CHEM-AL-12",
-    icon: "🧪",
-    progress: 68,
-    totalTopics: 15,
-    completedTopics: 10,
-    studyHours: 32,
-    status: "Needs Revision",
-    statusColor: "warning",
-    topics: [
-      { title: "Atomic Structure & Periodic Trends", status: "completed", score: "88%" },
-      { title: "Chemical Equilibrium & Le Chatelier", status: "completed", score: "82%" },
-      { title: "Organic Functional Groups & Synthesis", status: "in_progress", progress: 55 },
-      { title: "Electrochemistry & Redox Cells", status: "upcoming", progress: 0 },
-      { title: "Inorganic Coordination Compounds", status: "upcoming", progress: 0 }
-    ]
-  },
-  {
-    id: "c4",
-    name: "Information & Communication Tech",
-    code: "ICT-AL-12",
-    icon: "💻",
-    progress: 92,
-    totalTopics: 14,
-    completedTopics: 13,
-    studyHours: 45,
-    status: "Mastery Level",
-    statusColor: "success",
-    topics: [
-      { title: "Relational Database Design & SQL", status: "completed", score: "98%" },
-      { title: "Data Structures & Python Algorithms", status: "completed", score: "95%" },
-      { title: "Web Development & HTTP Protocol", status: "completed", score: "94%" },
-      { title: "Computer Networks & Security", status: "in_progress", progress: 85 }
-    ]
-  }
-];
+interface StudentDashboardOverview {
+  student?: {
+    id?: string;
+    studentIdNo?: string;
+    gradeLevel?: string;
+    section?: string;
+  };
+  metrics?: {
+    enrolledCoursesCount?: number;
+    upcomingLiveClassesCount?: number;
+    pendingAssignmentsCount?: number;
+    attendanceRate?: number;
+    averageScore?: number;
+  };
+  upcomingLiveClasses?: any[];
+  pendingAssignments?: any[];
+  enrollments?: any[];
+  activeSubscriptions?: any[];
+}
 
 export function StudentProgressView() {
   const {
     currentUser,
+    authUser,
     courses,
-    submissions,
+    assignments,
+    quizzes,
     t,
     setCurrentView,
-    setSelectedCourseId
+    setSelectedCourseId,
+    setSelectedAssignmentId
   } = useApp();
 
-  const [timeframe, setTimeframe] = useState<"week" | "month">("week");
-  const [expandedSubject, setExpandedSubject] = useState<string | null>("c1");
+  const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
+  const [dashboardData, setDashboardData] = useState<StudentDashboardOverview | null>(null);
+  const [enrolledCourses, setEnrolledCourses] = useState<any[]>([]);
+  const [isCoursesLoaded, setIsCoursesLoaded] = useState<boolean>(false);
+  const [liveAssignments, setLiveAssignments] = useState<any[]>([]);
 
-  // Real Student Learning Analytics computed from courses, lessons & submissions
-  const studentSubmissions = useMemo(() => {
-    return (submissions || []).filter(
-      (s) => s.studentId === currentUser?.id || s.studentName === currentUser?.name
-    );
-  }, [submissions, currentUser]);
+  // Load real-time student dashboard metrics from backend
+  const fetchDashboardData = useCallback(async () => {
+    try {
+      const res = await api.students.getDashboardOverview();
+      if (res && res.success && res.data) {
+        setDashboardData(res.data);
+      }
+    } catch (err) {
+      console.warn("Could not load backend student overview metrics:", err);
+    }
+  }, []);
+
+  // Fetch only the courses that this student is actually enrolled in
+  const fetchEnrolledCourses = useCallback(async () => {
+    try {
+      const res = await api.students.getMyCourses();
+      if (res && res.success && Array.isArray(res.data)) {
+        const myCourseIds = new Set(res.data.map((c: any) => c.id));
+        // Match with AppContext courses to preserve fully parsed units, lessons, and teacherNames
+        const filtered = (courses || []).filter((c) => myCourseIds.has(c.id));
+        if (filtered.length > 0) {
+          setEnrolledCourses(filtered);
+        } else {
+          setEnrolledCourses(res.data);
+        }
+      }
+    } catch (err) {
+      console.warn("Could not load enrolled courses:", err);
+    } finally {
+      setIsCoursesLoaded(true);
+    }
+  }, [courses]);
+
+  // Fetch live assignments with mySubmission
+  const fetchLiveAssignments = useCallback(async () => {
+    try {
+      const res = await api.assignments.getAll();
+      if (res && res.success && Array.isArray(res.data)) {
+        setLiveAssignments(res.data);
+      }
+    } catch (err) {
+      console.warn("Could not load live assignments:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) {
+        void fetchDashboardData();
+        void fetchEnrolledCourses();
+        void fetchLiveAssignments();
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchDashboardData, fetchEnrolledCourses, fetchLiveAssignments]);
+
+  // Fallback to filtering context courses by dashboardData enrollments while loading
+  const effectiveEnrolledCourses = useMemo(() => {
+    if (isCoursesLoaded && enrolledCourses.length > 0) {
+      return enrolledCourses;
+    }
+    if (dashboardData?.enrollments && dashboardData.enrollments.length > 0) {
+      const enrolledIds = new Set(dashboardData.enrollments.map((e: any) => e.courseId || e.course?.id));
+      (dashboardData.activeSubscriptions || []).forEach((s: any) => {
+        (s.package?.courses || []).forEach((pc: any) => {
+          if (pc.courseId) enrolledIds.add(pc.courseId);
+          if (pc.course?.id) enrolledIds.add(pc.course?.id);
+        });
+      });
+      const matched = (courses || []).filter((c) => enrolledIds.has(c.id));
+      if (matched.length > 0) return matched;
+    }
+    return enrolledCourses.length > 0 ? enrolledCourses : [];
+  }, [isCoursesLoaded, enrolledCourses, dashboardData, courses]);
+
+  // Set default expanded subject to first enrolled course
+  useEffect(() => {
+    if (!expandedSubject && effectiveEnrolledCourses && effectiveEnrolledCourses.length > 0) {
+      setExpandedSubject(effectiveEnrolledCourses[0].id);
+    }
+  }, [effectiveEnrolledCourses, expandedSubject]);
+
+  // =========================================================================
+  // 1. REAL ASSESSMENT SCORES & SUBMISSIONS
+  // =========================================================================
+  const assignmentsSource = useMemo(() => {
+    return liveAssignments.length > 0 ? liveAssignments : (assignments || []);
+  }, [liveAssignments, assignments]);
+
+  const realSubmissionsList = useMemo(() => {
+    const list: Array<{
+      id: string;
+      title: string;
+      courseId?: string;
+      subjectName?: string;
+      marksObtained?: number;
+      maxMarks: number;
+      status: string;
+      percentage: number;
+      submittedAt?: string;
+      teacherFeedback?: string;
+      type: "assignment" | "quiz";
+    }> = [];
+
+    // From assignments
+    assignmentsSource.forEach((asg) => {
+      const sub = asg.mySubmission;
+      if (sub && (sub.status === "submitted" || sub.status === "marked" || sub.status === "result_released")) {
+        const marks = typeof sub.marksObtained === "number" ? sub.marksObtained : undefined;
+        const max = asg.maxMarks || 100;
+        const pct = marks !== undefined ? Math.round((marks / max) * 100) : 0;
+        list.push({
+          id: asg.id,
+          title: asg.title,
+          courseId: asg.courseId,
+          subjectName: asg.subjectName || "Written Homework",
+          marksObtained: marks,
+          maxMarks: max,
+          status: sub.status,
+          percentage: pct,
+          submittedAt: sub.submittedAt || sub.markedAt,
+          teacherFeedback: sub.teacherFeedback,
+          type: "assignment"
+        });
+      }
+    });
+
+    // From quizzes
+    (quizzes || []).forEach((q: any) => {
+      const att = q.userAttempt;
+      if (att && (att.status === "submitted" || att.status === "result_released")) {
+        const marks = typeof att.score === "number" ? att.score : undefined;
+        const max = q.maxMarks || 50;
+        const pct = marks !== undefined ? Math.round((marks / max) * 100) : 0;
+        list.push({
+          id: q.id,
+          title: q.title,
+          courseId: q.courseId,
+          subjectName: q.subjectName || "Online Quiz",
+          marksObtained: marks,
+          maxMarks: max,
+          status: att.status,
+          percentage: pct,
+          submittedAt: att.submittedAt,
+          type: "quiz"
+        });
+      }
+    });
+
+    return list;
+  }, [assignmentsSource, quizzes]);
 
   const gradedSubmissions = useMemo(() => {
-    return studentSubmissions.filter(
-      (s) => typeof s.marksObtained === "number" && s.marksObtained > 0
-    );
-  }, [studentSubmissions]);
+    return realSubmissionsList.filter((s) => s.marksObtained !== undefined);
+  }, [realSubmissionsList]);
 
+  // Real average assessment score
   const averageSubmissionScore = useMemo(() => {
-    if (gradedSubmissions.length === 0) return 88;
-    const percentages = gradedSubmissions.map((s) => {
-      const max = s.maxMarks || 100;
-      return Math.round(((s.marksObtained || 0) / max) * 100);
-    });
-    const sum = percentages.reduce((acc, curr) => acc + curr, 0);
-    return Math.round(sum / percentages.length);
-  }, [gradedSubmissions]);
-
-  // Subject Performance & Assessment Mastery Data for Recharts BarChart
-  const subjectAnalyticsChartData = useMemo(() => {
-    if (courses && courses.length > 0) {
-      return courses.slice(0, 6).map((c, idx) => {
-        const units = c.units || [];
-        const allLessons = units.flatMap((u) => (u.topics || []).flatMap((t) => t.lessons || []));
-        const completedCount = allLessons.filter(
-          (l) => l.completedByStudentIds?.includes(currentUser?.id)
-        ).length || c.completedLessons || 0;
-        const completionPct = allLessons.length > 0
-          ? Math.round((completedCount / allLessons.length) * 100)
-          : (idx === 0 ? 92 : idx === 1 ? 84 : 76);
-
-        const shortName = c.code || c.title.split(" ")[0];
-        const studentScore = Math.min(100, Math.max(50, completionPct + (idx % 2 === 0 ? 5 : -4)));
-        const classBenchmark = 72 + (idx % 3) * 3;
-
-        return {
-          subject: shortName,
-          fullName: c.title,
-          studentScore,
-          classBenchmark,
-        };
-      });
+    if (gradedSubmissions.length === 0) {
+      return dashboardData?.metrics?.averageScore ?? 0;
     }
+    const sum = gradedSubmissions.reduce((acc, curr) => acc + curr.percentage, 0);
+    return Math.round(sum / gradedSubmissions.length);
+  }, [gradedSubmissions, dashboardData?.metrics?.averageScore]);
 
-    return [
-      { subject: "Maths", fullName: "Combined Mathematics", studentScore: 94, classBenchmark: 75 },
-      { subject: "Physics", fullName: "Physics (Theory & Practical)", studentScore: 86, classBenchmark: 72 },
-      { subject: "Chemistry", fullName: "Chemistry", studentScore: 82, classBenchmark: 70 },
-      { subject: "ICT", fullName: "Information & Comm. Tech", studentScore: 96, classBenchmark: 78 },
-      { subject: "Biology", fullName: "Biology Special", studentScore: 88, classBenchmark: 74 },
-    ];
-  }, [courses, currentUser?.id]);
+  // Grade badge helper
+  const getGradeInfo = (percentage: number) => {
+    if (percentage >= 75) return { grade: "A", label: "Distinction", color: "bg-emerald-50 text-emerald-800 border-emerald-300" };
+    if (percentage >= 65) return { grade: "B", label: "Very Good", color: "bg-blue-50 text-blue-800 border-blue-300" };
+    if (percentage >= 55) return { grade: "C", label: "Credit Pass", color: "bg-amber-50 text-amber-800 border-amber-300" };
+    if (percentage >= 35) return { grade: "S", label: "Simple Pass", color: "bg-slate-100 text-slate-800 border-slate-300" };
+    return { grade: "F", label: "Needs Retake", color: "bg-rose-50 text-rose-800 border-rose-300" };
+  };
 
-  const topSubject = useMemo(() => {
-    if (subjectAnalyticsChartData.length === 0) return { name: "Combined Mathematics", score: 94 };
-    const sorted = [...subjectAnalyticsChartData].sort((a, b) => b.studentScore - a.studentScore);
-    return { name: sorted[0].fullName, score: sorted[0].studentScore };
-  }, [subjectAnalyticsChartData]);
+  // =========================================================================
+  // 2. REAL CURRICULUM SYLLABUS COMPLETION (ONLY ENROLLED COURSES)
+  // =========================================================================
+  const { totalAllLessons, totalCompletedLessons, overallCurriculumPct } = useMemo(() => {
+    let allLessons = 0;
+    let completed = 0;
 
-  // Dynamic Syllabus Progress computed from real database courses & completed lessons
-  const effectiveSubjectMilestones = useMemo(() => {
-    if (!courses || courses.length === 0) return DEFAULT_SUBJECT_MILESTONES;
+    (effectiveEnrolledCourses || []).forEach((c) => {
+      const t = c.totalLessons || 0;
+      const comp = c.completedLessons || 0;
+      allLessons += t;
+      completed += comp;
+    });
 
-    const iconList = ["📐", "⚡", "🧪", "💻", "📚", "🔬"];
-    return courses.map((course, idx) => {
-      const units = course.units || [];
-      const allLessons = units.flatMap((u) => (u.topics || []).flatMap((t) => t.lessons || []));
-      const totalLessonsCount = allLessons.length;
+    const pct = allLessons > 0 ? Math.round((completed / allLessons) * 100) : 0;
+    return {
+      totalAllLessons: allLessons,
+      totalCompletedLessons: completed,
+      overallCurriculumPct: pct
+    };
+  }, [effectiveEnrolledCourses]);
 
-      const completedCount = allLessons.filter(
-        (l) => l.completedByStudentIds?.includes(currentUser?.id)
-      ).length || course.completedLessons || 0;
+  // =========================================================================
+  // 3. ENROLLED SUBJECTS BREAKDOWN (CLEAN SUBJECT CARDS)
+  // =========================================================================
+  const subjectCardsData = useMemo(() => {
+    if (!effectiveEnrolledCourses || effectiveEnrolledCourses.length === 0) return [];
 
-      const progressPct = totalLessonsCount > 0
-        ? Math.round((completedCount / totalLessonsCount) * 100)
-        : (idx === 0 ? 84 : 72);
+    return effectiveEnrolledCourses.map((c) => {
+      // Find all graded submissions for this specific enrolled course
+      const courseSubmissions = gradedSubmissions.filter(
+        (s) => s.courseId === c.id || (s.subjectName && c.title.toLowerCase().includes(s.subjectName.toLowerCase()))
+      );
 
-      const allTopics = units.flatMap((u) => u.topics || []);
-      const mappedTopics = allTopics.slice(0, 5).map((t, tIdx) => {
-        const topicLessons = t.lessons || [];
-        const isTopicDone = topicLessons.length > 0 && topicLessons.every(
-          (l) => l.completedByStudentIds?.includes(currentUser?.id)
-        );
-        return {
-          title: t.title,
-          status: isTopicDone ? ("completed" as const) : tIdx === 0 ? ("in_progress" as const) : ("upcoming" as const),
-          score: isTopicDone ? "92%" : undefined,
-          progress: isTopicDone ? 100 : tIdx === 0 ? 50 : 0
-        };
-      });
+      let studentAvgScore: number | null = null;
+      if (courseSubmissions.length > 0) {
+        const sum = courseSubmissions.reduce((acc, curr) => acc + curr.percentage, 0);
+        studentAvgScore = Math.round(sum / courseSubmissions.length);
+      }
+
+      const totalLessons = c.totalLessons || 0;
+      const completedLessons = c.completedLessons || 0;
+      const lessonPct = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
 
       return {
-        id: course.id,
-        name: course.title,
-        code: course.code,
-        icon: iconList[idx % iconList.length],
-        progress: progressPct,
-        totalTopics: allTopics.length || 15,
-        completedTopics: Math.round((progressPct / 100) * (allTopics.length || 15)),
-        studyHours: Math.max(12, Math.round(completedCount * 2.5)),
-        status: progressPct >= 80 ? "Ahead of Schedule" : progressPct >= 60 ? "On Track" : "Needs Revision",
-        statusColor: progressPct >= 80 ? "success" : progressPct >= 60 ? "default" : "warning",
-        topics: mappedTopics.length > 0 ? mappedTopics : DEFAULT_SUBJECT_MILESTONES[0].topics
+        id: c.id,
+        title: c.title,
+        code: c.code,
+        teacherName: c.teacherName || "Assigned Tutor",
+        totalLessons,
+        completedLessons,
+        lessonPct,
+        studentAvgScore,
+        gradedTasksCount: courseSubmissions.length
       };
     });
-  }, [courses, currentUser?.id]);
+  }, [effectiveEnrolledCourses, gradedSubmissions]);
 
-  // Competency skills matrix
-  const competencies = [
-    { skill: "Analytical Problem Solving", level: 94, grade: "Exceptional", color: "bg-[#0d5c4d]" },
-    { skill: "Theoretical Recall & Concepts", level: 88, grade: "Proficient", color: "bg-[#0e7490]" },
-    { skill: "Exam Timing & Velocity", level: 82, grade: "Good", color: "bg-[#b47a16]" },
-    { skill: "Assignment Punctuality & Effort", level: 98, grade: "Flawless", color: "bg-[#15803d]" },
-    { skill: "Practical / Lab Rigor", level: 86, grade: "Proficient", color: "bg-[#6366f1]" }
-  ];
+  // =========================================================================
+  // 4. REAL ACTION PLAN (DERIVED FROM ACTUAL PENDING WORK)
+  // =========================================================================
+  const recommendedGoals = useMemo(() => {
+    const goals: Array<{
+      id: string;
+      title: string;
+      subject: string;
+      tag: string;
+      dueDate: string;
+      actionView: string;
+      targetId?: string;
+    }> = [];
 
-  // Milestone Badges
-  const badges = [
-    {
-      id: "b1",
-      title: "Calculus Virtuoso",
-      desc: "Scored >90% in 5 consecutive calculus tests",
-      icon: "🏆",
-      earned: true,
-      earnedDate: "Sep 22, 2026",
-      category: "Maths"
-    },
-    {
-      id: "b2",
-      title: "14-Day Focus Streak",
-      desc: "Studied continuous 14 days without missing a session",
-      icon: "🔥",
-      earned: true,
-      earnedDate: "Active Now",
-      category: "Dedication"
-    },
-    {
-      id: "b3",
-      title: "Fast Solver",
-      desc: "Completed Physics Assessment in top 10% speed bracket",
-      icon: "⚡",
-      earned: true,
-      earnedDate: "Sep 15, 2026",
-      category: "Velocity"
-    },
-    {
-      id: "b4",
-      title: "Digital Scholar",
-      desc: "Accessed & completed 25+ digital library reference modules",
-      icon: "📚",
-      earned: true,
-      earnedDate: "Sep 28, 2026",
-      category: "Research"
-    },
-    {
-      id: "b5",
-      title: "Perfect GPA 4.0 Club",
-      desc: "Maintain over 90% aggregate score in all science subjects",
-      icon: "🎯",
-      earned: false,
-      progress: "88% / 90%",
-      category: "Academic Target"
-    },
-    {
-      id: "b6",
-      title: "Organic Chemistry Guru",
-      desc: "Solve all 40 reaction mechanism worksheets with >85%",
-      icon: "🧪",
-      earned: false,
-      progress: "28 / 40 solved",
-      category: "Chemistry"
-    }
-  ];
+    // 1. Pending written assignments
+    assignmentsSource.forEach((asg) => {
+      const sub = asg.mySubmission;
+      const isPending = !sub || (sub.status !== "submitted" && sub.status !== "marked" && sub.status !== "result_released");
+      if (isPending && asg.topicName !== "ONLINE_QUIZ") {
+        goals.push({
+          id: asg.id,
+          title: `Submit: ${asg.title}`,
+          subject: asg.subjectName || "Coursework",
+          tag: "Pending Homework",
+          dueDate: asg.dueDate ? String(asg.dueDate).split("T")[0].split(" ")[0] : "Due Soon",
+          actionView: "assignments",
+          targetId: asg.id
+        });
+      }
+    });
 
-  // Actionable targets
-  const recommendedGoals = [
-    {
-      title: "Revise Organic Chemistry Functional Groups",
-      subject: "Chemistry",
-      tag: "Priority Revision",
-      timeEst: "45 mins",
-      dueDate: "Tomorrow"
-    },
-    {
-      title: "Complete Vector Algebra Worksheet #4",
-      subject: "Combined Mathematics",
-      tag: "Practice Set",
-      timeEst: "60 mins",
-      dueDate: "In 2 days"
-    },
-    {
-      title: "Attempt Computer Networks Practice Quiz",
-      subject: "ICT",
-      tag: "Mock Assessment",
-      timeEst: "30 mins",
-      dueDate: "Oct 04"
-    }
-  ];
+    // 2. Uncompleted quizzes
+    (quizzes || []).forEach((q: any) => {
+      const isDone = q.userAttempt && (q.userAttempt.status === "submitted" || q.userAttempt.status === "result_released");
+      if (!isDone) {
+        goals.push({
+          id: q.id,
+          title: `Attempt: ${q.title}`,
+          subject: q.subjectName || "Quiz Arena",
+          tag: "Chapter Check",
+          dueDate: "Available Now",
+          actionView: "quizzes",
+          targetId: q.id
+        });
+      }
+    });
+
+    // 3. Upcoming live classes
+    (dashboardData?.upcomingLiveClasses || []).forEach((c: any) => {
+      goals.push({
+        id: c.id,
+        title: `Attend: ${c.title || "Live Masterclass"}`,
+        subject: c.course?.title || "Live Session",
+        tag: "Live Masterclass",
+        dueDate: c.startTime ? new Date(c.startTime).toLocaleDateString() : "Scheduled",
+        actionView: "live_schedule"
+      });
+    });
+
+    return goals.slice(0, 3);
+  }, [assignmentsSource, quizzes, dashboardData?.upcomingLiveClasses]);
 
   const handleGoToCourse = (courseId: string) => {
     setSelectedCourseId(courseId);
     setCurrentView("courses");
   };
 
+  const studentProfile = authUser?.studentProfile as any;
+  const studentIdDisplay =
+    dashboardData?.student?.studentIdNo ||
+    studentProfile?.studentIdNo ||
+    studentProfile?.indexNumber ||
+    (authUser as any)?.studentIdNo ||
+    (currentUser as any)?.studentIdNo ||
+    (currentUser?.id ? `STU-${currentUser.id.slice(0, 6).toUpperCase()}` : "STU-0001");
+
+  const gradeLevelDisplay =
+    dashboardData?.student?.gradeLevel ||
+    studentProfile?.gradeLevel ||
+    (authUser as any)?.grade ||
+    currentUser?.grade ||
+    "Active Term";
+
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-[#0d5c4d] via-[#106b5a] to-[#147966] rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+      {/* 1. Header Banner */}
+      <div className="bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-white/5 rounded-full pointer-events-none blur-2xl" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-white/15 text-xs font-bold tracking-wide backdrop-blur-sm">
-                Term 2 • Academic Year 2026
-              </span>
-              <span className="flex items-center gap-1 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold">
-                <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" /> 14-Day Streak
+              <span className="px-3 py-1 rounded-full bg-white/15 text-xs font-bold tracking-wide backdrop-blur-sm inline-flex items-center gap-1.5 flex-wrap">
+                <span className="font-extrabold text-white">Student ID: {studentIdDisplay}</span>
+                <span className="text-white/60">•</span>
+                <span>{String(gradeLevelDisplay)}</span>
+                <span className="text-white/60">•</span>
+                <span>Academic Year {new Date().getFullYear()}</span>
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
               {t.nav.progress || "Student Progress"} &amp; Analytics
             </h1>
             <p className="text-emerald-100 text-xs sm:text-sm max-w-2xl leading-relaxed">
-              Track your cumulative syllabus milestones, weekly study velocity, cognitive skill competencies, and term target trajectory.
+              Track your real course syllabus completion, evaluated test marks, homework transcripts, and upcoming study tasks.
             </p>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             <Button
               variant="outline"
-              onClick={() => setCurrentView("exams")}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/25 text-xs font-bold"
+              onClick={() => setCurrentView("results")}
+              className="bg-white/10 hover:bg-white/20 text-white border-white/25 text-xs font-bold cursor-pointer"
             >
-              View Exam Transcripts →
+              View Exam Results →
             </Button>
             <Button
               onClick={() => setCurrentView("courses")}
-              className="bg-white text-[#0d5c4d] hover:bg-emerald-50 text-xs font-black shadow-sm"
+              className="bg-white text-[#064E3B] hover:bg-emerald-50 text-xs font-black shadow-sm cursor-pointer"
             >
               Resume Learning
             </Button>
@@ -372,48 +424,59 @@ export function StudentProgressView() {
         </div>
       </div>
 
-      {/* High-Level Executive Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Metric 1: Overall Syllabus */}
-        <Card className="border-[#e6ece8] bg-white p-5 shadow-xs hover:border-[#0d5c4d]/30 transition-all">
+      {/* 2. Top Executive Metrics (2 Clean Essential Cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {/* Metric 1: Overall Syllabus Progress */}
+        <Card className="border-[#E2E8F0] bg-white p-5 shadow-2xs hover:border-[#059669]/30 transition-all rounded-2xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Curriculum Progress</span>
-            <div className="w-9 h-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-bold">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center font-bold">
               <Target className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-[#0d2b26]">78%</span>
-              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                +6% this mo
-              </span>
+              <span className="text-3xl font-black text-[#0F172A]">{overallCurriculumPct}%</span>
+              <Badge
+                variant={overallCurriculumPct >= 80 ? "emeraldOutline" : overallCurriculumPct >= 50 ? "default" : "warning"}
+                className="text-[10px] font-bold"
+              >
+                {overallCurriculumPct >= 80 ? "Ahead" : overallCurriculumPct >= 50 ? "On Track" : "In Progress"}
+              </Badge>
             </div>
-            <p className="text-xs text-slate-500 mt-1 font-medium">50 of 63 chapters completed</p>
-            {/* Progress bar */}
+            <p className="text-xs text-slate-500 mt-1 font-medium">
+              {totalCompletedLessons} of {totalAllLessons} lessons completed across {effectiveEnrolledCourses?.length || 0} enrolled course{effectiveEnrolledCourses?.length === 1 ? "" : "s"}
+            </p>
             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-3">
-              <div className="bg-[#0d5c4d] h-full rounded-full transition-all duration-700" style={{ width: "78%" }} />
+              <div
+                className="bg-[#059669] h-full rounded-full transition-all duration-700"
+                style={{ width: `${Math.min(100, overallCurriculumPct)}%` }}
+              />
             </div>
           </div>
         </Card>
 
-        {/* Metric 2: Assignment Performance & Mastery */}
-        <Card className="border-[#e6ece8] bg-white p-5 shadow-xs hover:border-[#0d5c4d]/30 transition-all">
+        {/* Metric 2: Assessment Accuracy & Evaluated Marks */}
+        <Card className="border-[#E2E8F0] bg-white p-5 shadow-2xs hover:border-[#059669]/30 transition-all rounded-2xl">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assignment Accuracy</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assessment Accuracy</span>
             <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-bold">
               <Award className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-[#0d2b26]">{averageSubmissionScore}%</span>
+              <span className="text-3xl font-black text-[#0F172A]">
+                {gradedSubmissions.length > 0 ? `${averageSubmissionScore}%` : "—"}
+              </span>
               <span className="text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">
-                {gradedSubmissions.length > 0 ? `${gradedSubmissions.length} Graded` : "Distinction"}
+                {gradedSubmissions.length > 0 ? `${gradedSubmissions.length} Evaluated` : "Awaiting Evaluation"}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1 font-medium">
-              {studentSubmissions.length > 0 ? `${studentSubmissions.length} assignments & quizzes submitted` : "Top tier subject submission accuracy"}
+              {realSubmissionsList.length > 0
+                ? `${realSubmissionsList.length} total coursework & quizzes submitted`
+                : "No assessments submitted yet"}
             </p>
             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-3">
               <div
@@ -423,427 +486,458 @@ export function StudentProgressView() {
             </div>
           </div>
         </Card>
-
-        {/* Metric 3: Academic GPA / Rank */}
-        <Card className="border-[#e6ece8] bg-white p-5 shadow-xs hover:border-[#0d5c4d]/30 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Current Term GPA</span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-[#b47a16]">3.92</span>
-              <span className="text-xs font-bold text-slate-400">/ 4.00</span>
-            </div>
-            <p className="text-xs text-emerald-700 font-semibold mt-1">Class Rank #3 (Top 5%)</p>
-            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-3">
-              <div className="bg-amber-500 h-full rounded-full transition-all duration-700" style={{ width: "94%" }} />
-            </div>
-          </div>
-        </Card>
-
-        {/* Metric 4: Focus Streak */}
-        <Card className="border-[#e6ece8] bg-white p-5 shadow-xs hover:border-[#0d5c4d]/30 transition-all">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Learning Streak</span>
-            <div className="w-9 h-9 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold">
-              <Flame className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-orange-600">14 Days</span>
-              <span className="text-xs font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full">
-                🔥 Hot
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-1 font-medium">Personal Best: 21 days</p>
-            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-3">
-              <div className="bg-orange-500 h-full rounded-full transition-all duration-700" style={{ width: "66%" }} />
-            </div>
-          </div>
-        </Card>
       </div>
 
-      {/* Main Grid: Chart & Competencies */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Subject Assessment Analytics Chart */}
-        <Card className="lg:col-span-2 border-[#e6ece8] bg-white shadow-xs">
-          <CardHeader className="p-5 border-b border-[#e6ece8] flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base font-black text-[#0d2b26] flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#0d5c4d]" /> Academic Subject Mastery &amp; Performance
-              </CardTitle>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Real-time subject mastery scores compared to grade benchmark
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold text-slate-600">
-              <button
-                onClick={() => setTimeframe("week")}
-                className={`px-3 py-1 rounded-lg transition-all ${
-                  timeframe === "week" ? "bg-white text-[#0d5c4d] shadow-xs" : "hover:text-slate-900"
-                }`}
-              >
-                Subject Mastery
-              </button>
-              <button
-                onClick={() => setTimeframe("month")}
-                className={`px-3 py-1 rounded-lg transition-all ${
-                  timeframe === "month" ? "bg-white text-[#0d5c4d] shadow-xs" : "hover:text-slate-900"
-                }`}
-              >
-                Term Benchmark
-              </button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-5">
-            <div className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={subjectAnalyticsChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f3" />
-                  <XAxis dataKey="subject" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} unit="%" domain={[0, 100]} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0d2b26",
-                      borderColor: "#0d2b26",
-                      borderRadius: "12px",
-                      color: "#fff",
-                      fontSize: "12px"
-                    }}
-                    formatter={(val, name) => [`${val ?? 0}%`, name === "studentScore" ? "Your Mastery Score" : "Grade Benchmark"]}
-                    labelFormatter={(label) => {
-                      const item = subjectAnalyticsChartData.find((d) => d.subject === String(label));
-                      return item?.fullName || String(label);
-                    }}
-                  />
-                  <Legend
-                    verticalAlign="top"
-                    align="right"
-                    iconType="circle"
-                    formatter={(value) => (
-                      <span className="text-xs font-semibold text-slate-600">
-                        {value === "studentScore" ? "Student Score (%)" : "Grade Benchmark (%)"}
-                      </span>
-                    )}
-                  />
-                  <Bar dataKey="studentScore" fill="#0d5c4d" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="classBenchmark" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+      {/* 3. Enrolled Courses Overview (Replaces the cryptic bar chart with clear human-readable course cards) */}
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+            <Activity className="w-5 h-5 text-[#059669]" /> Enrolled Subject Performance &amp; Progress
+          </h2>
+          <p className="text-xs text-slate-500">
+            Real-time syllabus completion and evaluated marks for your active enrolled courses.
+          </p>
+        </div>
 
-            <div className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-[#e6ece8] text-center">
-              <div className="p-2.5 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-500 font-semibold block">Top Subject</span>
-                <span className="text-sm font-black text-[#0d2b26]">{topSubject.name} ({topSubject.score}%)</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-500 font-semibold block">Average Score</span>
-                <span className="text-sm font-black text-emerald-700">{averageSubmissionScore}% Aggregate</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-slate-50">
-                <span className="text-[11px] text-slate-500 font-semibold block">Academic Standing</span>
-                <span className="text-sm font-black text-[#0d5c4d]">Top 5% Distinction</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {subjectCardsData.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {subjectCardsData.map((subj) => {
+              const grade = subj.studentAvgScore !== null ? getGradeInfo(subj.studentAvgScore) : null;
+              return (
+                <Card key={subj.id} className="border-[#E2E8F0] bg-white rounded-2xl p-5 shadow-2xs hover:border-[#059669]/40 transition-all flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <Badge variant="outline" className="text-[10px] text-slate-500 mb-1">
+                          Code: {subj.code || "Course"}
+                        </Badge>
+                        <h3 className="text-base font-extrabold text-[#0F172A] leading-snug">
+                          {subj.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5 font-medium">
+                          Tutor: <span className="font-bold text-slate-700">{subj.teacherName}</span>
+                        </p>
+                      </div>
 
-        {/* Right 1 Col: Cognitive Competency Matrix */}
-        <Card className="border-[#e6ece8] bg-white shadow-xs">
-          <CardHeader className="p-5 border-b border-[#e6ece8]">
-            <CardTitle className="text-base font-black text-[#0d2b26] flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#0d5c4d]" /> Subject Mastery &amp; Skills
+                      {grade && (
+                        <span className={`px-2.5 py-1 rounded-xl text-xs font-black border ${grade.color} shrink-0`}>
+                          Grade {grade.grade}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Progress & Scores Breakdown */}
+                    <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#E2E8F0]">
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="text-slate-500 font-semibold">Syllabus</span>
+                          <span className="font-black text-[#059669]">{subj.lessonPct}%</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div className="bg-[#059669] h-full rounded-full" style={{ width: `${subj.lessonPct}%` }} />
+                        </div>
+                        <span className="text-[10px] text-slate-400 mt-1 block">
+                          {subj.completedLessons} of {subj.totalLessons} lessons done
+                        </span>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="text-slate-500 font-semibold">Assessment Score</span>
+                          <span className="font-black text-[#0F172A]">
+                            {subj.studentAvgScore !== null ? `${subj.studentAvgScore}%` : "No tests yet"}
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div
+                            className="bg-sky-600 h-full rounded-full"
+                            style={{ width: `${subj.studentAvgScore || 0}%` }}
+                          />
+                        </div>
+                        <span className="text-[10px] text-slate-400 mt-1 block">
+                          {subj.gradedTasksCount > 0 ? `${subj.gradedTasksCount} evaluated` : "Pending assignments"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
+                    <span className="text-[11px] text-slate-500 font-medium">
+                      Curriculum Track
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="emeraldOutline"
+                      onClick={() => handleGoToCourse(subj.id)}
+                      className="text-xs font-bold h-7 px-3 cursor-pointer"
+                    >
+                      <span>Study Course</span>
+                      <ArrowUpRight className="w-3 h-3 ml-1" />
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-[#E2E8F0] space-y-2">
+            <BookOpen className="h-8 w-8 text-slate-300 mx-auto" />
+            <p className="text-xs font-bold text-slate-700">No Enrolled Courses Found</p>
+            <p className="text-xs text-slate-500">Enroll in curriculum subjects to see your performance metrics.</p>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Real Evaluated Assessments & Grade History Table (What Real Students Actually Care About!) */}
+      <Card className="border-[#E2E8F0] bg-white rounded-2xl shadow-2xs overflow-hidden">
+        <CardHeader className="p-5 border-b border-[#E2E8F0] flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base font-black text-[#0F172A] flex items-center gap-2">
+              <FileText className="w-5 h-5 text-[#059669]" /> Evaluated Coursework &amp; Test Marks History
             </CardTitle>
             <p className="text-xs text-slate-500 mt-0.5">
-              Evaluated by teacher rubrics and quiz velocity
-            </p>
-          </CardHeader>
-          <CardContent className="p-5 space-y-4">
-            {competencies.map((c) => (
-              <div key={c.skill} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-700">{c.skill}</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-slate-500 uppercase">{c.grade}</span>
-                    <span className="font-black text-[#0d2b26]">{c.level}%</span>
-                  </div>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div
-                    className={`${c.color} h-full rounded-full transition-all duration-500`}
-                    style={{ width: `${c.level}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-
-            <div className="p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] text-[#0d5c4d] text-xs space-y-1 mt-4">
-              <div className="font-bold flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 shrink-0" /> Academic Advisor Note
-              </div>
-              <p className="text-[11px] leading-relaxed text-emerald-900">
-                Strongest in quantitative problem solving. Recommend spending 30 mins more on theoretical chemical definitions before midterm exams.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Detailed Subject-wise Syllabus Progress */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-black text-[#0d2b26] flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-[#0d5c4d]" /> Subject Syllabus Progress &amp; Chapters
-            </h2>
-            <p className="text-xs text-slate-500">
-              Check completion of specific curriculum units, chapter test scores, and upcoming study modules.
+              Verified teacher scores, marks breakdown, and released results.
             </p>
           </div>
-        </div>
-
-        <div className="space-y-3">
-          {effectiveSubjectMilestones.map((subject) => {
-            const isExpanded = expandedSubject === subject.id;
-            return (
-              <Card
-                key={subject.id}
-                className="border-[#e6ece8] bg-white shadow-xs overflow-hidden transition-all"
-              >
-                {/* Subject Summary Header */}
-                <div
-                  onClick={() => setExpandedSubject(isExpanded ? null : subject.id)}
-                  className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-[#ecf8f5] text-2xl flex items-center justify-center shrink-0 border border-[#c4e9e0]">
-                      {subject.icon}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-base font-black text-[#0d2b26]">{subject.name}</h3>
-                        <Badge
-                          variant={
-                            subject.statusColor === "success"
-                              ? "success"
-                              : subject.statusColor === "warning"
-                              ? "warning"
-                              : "default"
-                          }
-                          className="text-[10px]"
-                        >
-                          {subject.status}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Code: {subject.code} • {subject.completedTopics} of {subject.totalTopics} Chapters Completed • {subject.studyHours}h logged
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-6 sm:justify-end">
-                    <div className="w-36 text-right sm:text-left">
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="text-slate-500 font-bold">Completion</span>
-                        <span className="font-black text-[#0d5c4d]">{subject.progress}%</span>
-                      </div>
-                      <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#0d5c4d] h-full rounded-full transition-all duration-700"
-                          style={{ width: `${subject.progress}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleGoToCourse(subject.id);
-                        }}
-                        className="text-xs font-bold text-[#0d5c4d] border-[#0d5c4d]/30 hover:bg-[#ecf8f5]"
-                      >
-                        Study <ArrowUpRight className="w-3 h-3 ml-1" />
-                      </Button>
-                      <button
-                        type="button"
-                        className="text-slate-400 hover:text-slate-700 p-1"
-                        aria-label="Toggle details"
-                      >
-                        {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Expandable Topic Milestones */}
-                {isExpanded && (
-                  <div className="p-5 pt-0 border-t border-[#e6ece8] bg-[#f8faf9]/50 animate-in slide-in-from-top-2 duration-200">
-                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-3 pt-3">
-                      Curriculum Unit Breakdown:
-                    </h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                      {subject.topics.map((topic, idx) => (
-                        <div
-                          key={idx}
-                          className="p-3 bg-white rounded-xl border border-[#e6ece8] flex items-center justify-between gap-3"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            {topic.status === "completed" ? (
-                              <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
-                              </div>
-                            ) : topic.status === "in_progress" ? (
-                              <div className="w-6 h-6 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 font-bold text-xs">
-                                •
-                              </div>
-                            ) : (
-                              <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center shrink-0 text-xs">
-                                ○
-                              </div>
-                            )}
-                            <div>
-                              <p className="text-xs font-bold text-slate-800">{topic.title}</p>
-                              <span className="text-[10px] text-slate-500 font-medium">
-                                {topic.status === "completed"
-                                  ? "Mastered • Score: " + topic.score
-                                  : topic.status === "in_progress"
-                                  ? `In Progress (${topic.progress}%)`
-                                  : "Scheduled Next"}
-                              </span>
-                            </div>
-                          </div>
-
-                          {topic.status === "in_progress" && (
-                            <Badge variant="warning" className="text-[10px] shrink-0">
-                              Active
-                            </Badge>
-                          )}
-                          {topic.status === "completed" && (
-                            <Badge variant="success" className="text-[10px] shrink-0">
-                              {topic.score}
-                            </Badge>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Gamified Achievements & Badges */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-black text-[#0d2b26] flex items-center gap-2">
-              <Award className="w-5 h-5 text-amber-500" /> Academic Achievements &amp; Milestones
-            </h2>
-            <p className="text-xs text-slate-500">
-              Badges earned through consistent practice, high test marks, and study streak milestones.
-            </p>
-          </div>
-          <Badge variant="warning" className="text-xs font-bold px-3 py-1">
-            4 / 6 Badges Unlocked
+          <Badge variant="emeraldOutline" className="text-xs font-bold px-3 py-1">
+            {gradedSubmissions.length} Evaluated Record{gradedSubmissions.length === 1 ? "" : "s"}
           </Badge>
+        </CardHeader>
+
+        <CardContent className="p-0">
+          {gradedSubmissions.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#F8FAFC] text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-[#E2E8F0]">
+                  <tr>
+                    <th className="p-4 pl-6">Assessment Title</th>
+                    <th className="p-4">Subject</th>
+                    <th className="p-4">Format</th>
+                    <th className="p-4">Marks Obtained</th>
+                    <th className="p-4">Grade / Standing</th>
+                    <th className="p-4">Status</th>
+                    <th className="p-4 pr-6 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0] text-slate-700">
+                  {gradedSubmissions.map((sub) => {
+                    const grade = getGradeInfo(sub.percentage);
+                    return (
+                      <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="p-4 pl-6 font-extrabold text-[#0F172A]">
+                          {sub.title}
+                        </td>
+                        <td className="p-4 text-slate-600 font-medium">
+                          {sub.subjectName}
+                        </td>
+                        <td className="p-4">
+                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                            sub.type === "quiz" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-sky-50 text-sky-700 border border-sky-200"
+                          }`}>
+                            {sub.type === "quiz" ? "Online Quiz" : "Coursework"}
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          <div className="font-black text-[#0F172A] text-sm">
+                            {sub.marksObtained} <span className="text-xs font-normal text-slate-400">/ {sub.maxMarks}</span>
+                          </div>
+                          <span className="text-[10px] font-bold text-emerald-700">{sub.percentage}% Marks</span>
+                        </td>
+                        <td className="p-4">
+                          <span className={`px-2.5 py-1 rounded-lg text-xs font-black border ${grade.color}`}>
+                            Grade {grade.grade} ({grade.label})
+                          </span>
+                        </td>
+                        <td className="p-4">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Result Released
+                          </span>
+                        </td>
+                        <td className="p-4 pr-6 text-right">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              if (sub.type === "quiz") {
+                                setCurrentView("results");
+                              } else {
+                                setSelectedAssignmentId(sub.id);
+                                setCurrentView("assignments");
+                              }
+                            }}
+                            className="text-xs font-bold h-7 px-2.5 cursor-pointer text-[#064E3B] border-emerald-200 hover:bg-emerald-50"
+                          >
+                            View Submission
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="p-8 text-center space-y-2">
+              <CheckCircle2 className="h-8 w-8 text-slate-300 mx-auto" />
+              <p className="text-xs font-bold text-slate-700">No Evaluated Submissions Yet</p>
+              <p className="text-xs text-slate-500">Once your teacher evaluates your homework or quizzes, your marks transcripts will appear here.</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 5. Detailed Subject-wise Syllabus Progress & Chapters */}
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-[#059669]" /> Subject Syllabus Progress &amp; Chapters
+          </h2>
+          <p className="text-xs text-slate-500">
+            Real curriculum units, lesson completions, and study modules from your enrolled courses.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
-          {badges.map((badge) => (
-            <Card
-              key={badge.id}
-              className={`p-4 border transition-all ${
-                badge.earned
-                  ? "bg-white border-[#e6ece8] hover:border-amber-400/50 shadow-xs"
-                  : "bg-slate-50/60 border-dashed border-slate-200 opacity-75"
-              }`}
-            >
-              <div className="flex items-start gap-3.5">
-                <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 ${
-                    badge.earned ? "bg-amber-50 border border-amber-200 shadow-xs" : "bg-slate-100 grayscale"
-                  }`}
+        {effectiveEnrolledCourses && effectiveEnrolledCourses.length > 0 ? (
+          <div className="space-y-3">
+            {effectiveEnrolledCourses.map((course, idx) => {
+              const isExpanded = expandedSubject === course.id;
+              const units = course.units || [];
+              const allTopics = units.flatMap((u: any) => u.topics || []);
+              const allLessons = allTopics.flatMap((t: any) => t.lessons || []);
+              const completedCount = course.completedLessons || 0;
+              const totalLessonsCount = course.totalLessons || allLessons.length;
+              const progressPct = totalLessonsCount > 0
+                ? Math.round((completedCount / totalLessonsCount) * 100)
+                : 0;
+
+              const iconList = ["📐", "⚡", "🧪", "💻", "📚", "🔬"];
+              const courseIcon = iconList[idx % iconList.length];
+
+              return (
+                <Card
+                  key={course.id}
+                  className="border-[#E2E8F0] bg-white shadow-2xs overflow-hidden transition-all rounded-2xl"
                 >
-                  {badge.icon}
-                </div>
-                <div className="space-y-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs font-black text-[#0d2b26]">{badge.title}</span>
-                    {badge.earned ? (
-                      <span className="text-[9px] font-black uppercase text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full">
-                        Unlocked
-                      </span>
-                    ) : (
-                      <span className="text-[9px] font-black uppercase text-slate-500 bg-slate-200 px-1.5 py-0.5 rounded-full">
-                        Locked
-                      </span>
-                    )}
+                  {/* Subject Summary Header */}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setExpandedSubject(isExpanded ? null : course.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setExpandedSubject(isExpanded ? null : course.id);
+                      }
+                    }}
+                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-2xl flex items-center justify-center shrink-0 border border-emerald-200">
+                        {courseIcon}
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-base font-black text-[#0F172A]">{course.title}</h3>
+                          <Badge
+                            variant={progressPct >= 80 ? "emeraldOutline" : progressPct >= 40 ? "warning" : "outline"}
+                            className="text-[10px]"
+                          >
+                            {progressPct >= 80 ? "Ahead of Schedule" : progressPct >= 40 ? "In Progress" : "Starting"}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Tutor: {course.teacherName || "Assigned Tutor"} • {completedCount} of {totalLessonsCount} Lessons Completed
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-6 sm:justify-end">
+                      <div className="w-36 text-right sm:text-left">
+                        <div className="flex items-center justify-between text-xs mb-1">
+                          <span className="text-slate-500 font-bold">Completion</span>
+                          <span className="font-black text-[#059669]">{progressPct}%</span>
+                        </div>
+                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                          <div
+                            className="bg-[#059669] h-full rounded-full transition-all duration-700"
+                            style={{ width: `${Math.min(100, progressPct)}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleGoToCourse(course.id);
+                          }}
+                          className="text-xs font-bold text-[#059669] border-[#059669]/30 hover:bg-emerald-50 cursor-pointer"
+                        >
+                          Study <ArrowUpRight className="w-3 h-3 ml-1" />
+                        </Button>
+                        <button
+                          type="button"
+                          className="text-slate-400 hover:text-slate-700 p-1"
+                          aria-label="Toggle details"
+                        >
+                          {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-slate-500 leading-snug">{badge.desc}</p>
-                  <p className="text-[10px] font-semibold text-slate-400">
-                    {badge.earned ? `Achieved: ${badge.earnedDate}` : `Progress: ${badge.progress}`}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+
+                  {/* Expandable Topic Milestones */}
+                  {isExpanded && (
+                    <div className="p-5 pt-0 border-t border-[#E2E8F0] bg-slate-50/50 animate-in slide-in-from-top-2 duration-200">
+                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-3 pt-3">
+                        Curriculum Syllabus Structure:
+                      </h4>
+
+                      {units.length > 0 ? (
+                        <div className="space-y-3">
+                          {units.map((unit: any, uIdx: number) => (
+                            <div key={unit.id || uIdx} className="space-y-2">
+                              <span className="text-xs font-extrabold text-[#064E3B] flex items-center gap-1.5">
+                                <BookOpen className="h-3.5 w-3.5" /> Unit {uIdx + 1}: {unit.title}
+                              </span>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                {(unit.topics || []).map((topic: any, tIdx: number) => {
+                                  const topicLessons = topic.lessons || [];
+                                  const isTopicDone = topicLessons.length > 0 && topicLessons.every(
+                                    (l: any) => authUser?.id && l.completedByStudentIds?.includes(authUser.id)
+                                  );
+
+                                  return (
+                                    <div
+                                      key={topic.id || tIdx}
+                                      className="p-3 bg-white rounded-xl border border-[#E2E8F0] flex items-center justify-between gap-3"
+                                    >
+                                      <div className="flex items-center gap-2.5">
+                                        {isTopicDone ? (
+                                          <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                          </div>
+                                        ) : (
+                                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center shrink-0 text-xs">
+                                            ○
+                                          </div>
+                                        )}
+                                        <div>
+                                          <p className="text-xs font-bold text-slate-800">{topic.title}</p>
+                                          <span className="text-[10px] text-slate-500 font-medium">
+                                            {topicLessons.length} lesson{topicLessons.length === 1 ? "" : "s"} • {isTopicDone ? "Mastered" : "Scheduled"}
+                                          </span>
+                                        </div>
+                                      </div>
+
+                                      {isTopicDone ? (
+                                        <Badge variant="emeraldOutline" className="text-[10px] shrink-0">
+                                          Completed ✓
+                                        </Badge>
+                                      ) : (
+                                        <Badge variant="outline" className="text-[10px] shrink-0">
+                                          Pending
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="p-4 rounded-xl bg-white border border-dashed border-[#E2E8F0] text-center text-xs text-slate-500">
+                          Syllabus units are being scheduled by the tutor. You can access the lecture recordings in the course room.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-[#E2E8F0] space-y-2">
+            <p className="text-xs font-bold text-slate-700">No Enrolled Courses</p>
+            <p className="text-xs text-slate-500">Your syllabus chapters will appear here once you join your subjects.</p>
+          </div>
+        )}
       </div>
 
-      {/* Action Plan & Recommended Next Steps */}
-      <Card className="border-[#e6ece8] bg-white shadow-xs p-6">
+      {/* 6. Action Plan & Real Recommended Next Steps */}
+      <Card className="border-[#E2E8F0] bg-white shadow-2xs p-6 rounded-2xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-base font-black text-[#0d2b26] flex items-center gap-2">
+            <h3 className="text-base font-black text-[#0F172A] flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600" /> Recommended Study Steps for This Week
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Personalized roadmap to reach your Term 2 target of 85%+ syllabus completion.
+              Personalized action tasks pulled directly from your pending coursework and scheduled classes.
             </p>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={() => setCurrentView("assignments")}
-            className="text-xs font-bold text-slate-700 border-slate-200 hover:bg-slate-50"
+            className="text-xs font-bold text-slate-700 border-slate-200 hover:bg-slate-50 cursor-pointer"
           >
-            All Assignments ({submissions.length})
+            All Assignments ({realSubmissionsList.length} Submitted)
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {recommendedGoals.map((goal, idx) => (
-            <div
-              key={idx}
-              className="p-4 rounded-xl border border-[#e6ece8] bg-[#f8faf9] flex flex-col justify-between hover:border-[#0d5c4d]/40 transition-all group"
-            >
-              <div>
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase mb-2">
-                  <span className="text-[#0d5c4d]">{goal.subject}</span>
-                  <Badge variant="warning" className="text-[9px]">{goal.tag}</Badge>
+        {recommendedGoals.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {recommendedGoals.map((goal) => (
+              <div
+                key={goal.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => {
+                  if (goal.targetId && goal.actionView === "assignments") {
+                    setSelectedAssignmentId(goal.targetId);
+                  }
+                  setCurrentView(goal.actionView);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (goal.targetId && goal.actionView === "assignments") {
+                      setSelectedAssignmentId(goal.targetId);
+                    }
+                    setCurrentView(goal.actionView);
+                  }
+                }}
+                className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col justify-between hover:border-[#059669]/40 hover:bg-white transition-all group cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase mb-2">
+                    <span className="text-[#059669] truncate max-w-[150px]">{goal.subject}</span>
+                    <Badge variant="warning" className="text-[9px]">{goal.tag}</Badge>
+                  </div>
+                  <h4 className="text-xs font-black text-[#0F172A] group-hover:text-[#059669] transition-colors leading-snug">
+                    {goal.title}
+                  </h4>
                 </div>
-                <h4 className="text-xs font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors leading-snug">
-                  {goal.title}
-                </h4>
-              </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold mt-4 pt-3 border-t border-[#e6ece8]">
-                <span>Est: {goal.timeEst}</span>
-                <span className="text-emerald-700 font-bold">{goal.dueDate}</span>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold mt-4 pt-3 border-t border-[#E2E8F0]">
+                  <span>Timeline</span>
+                  <span className="text-emerald-700 font-bold">{goal.dueDate}</span>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-6 rounded-xl bg-emerald-50/50 border border-emerald-200 text-center space-y-1.5">
+            <CheckCircle2 className="h-6 w-6 text-emerald-600 mx-auto" />
+            <p className="text-xs font-bold text-[#0F172A]">All Caught Up!</p>
+            <p className="text-xs text-slate-500">
+              You have no pending assignments or quizzes at this time. Keep reviewing your completed units and watch upcoming lecture streams.
+            </p>
+          </div>
+        )}
       </Card>
     </div>
   );
