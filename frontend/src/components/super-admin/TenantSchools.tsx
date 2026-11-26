@@ -100,7 +100,12 @@ export function TenantSchools({
         /* Tenants Cards Grid */
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {filteredTenants.map((tenant) => {
-          const enabledModulesCount = HIERARCHICAL_MODULES.filter((m) => tenant.enabledFeatures[m.key]).length;
+          const enabledModulesCount = HIERARCHICAL_MODULES.filter((m) => {
+            return (
+              tenant.enabledFeatures[m.key] === true ||
+              m.subOptions.some((s) => tenant.enabledFeatures[s.key] === true)
+            );
+          }).length;
           const isSimulated = tenant.id === activeTenantId;
 
           return (
@@ -186,8 +191,10 @@ export function TenantSchools({
                       <p className="text-sm font-black text-slate-900 mt-0.5">{tenant.studentCount.toLocaleString()}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Active Staff</p>
-                      <p className="text-sm font-black text-slate-900 mt-0.5">{tenant.teacherCount} Staff</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase">Active Courses</p>
+                      <p className="text-sm font-black text-slate-900 mt-0.5">
+                        {tenant.courses?.length ?? 0} {tenant.courses?.length === 1 ? "Course" : "Courses"}
+                      </p>
                     </div>
                     <div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase">Monthly SaaS Fee</p>

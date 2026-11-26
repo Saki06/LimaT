@@ -3,7 +3,7 @@
 import React, { useState, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import { Tenant, FeatureCategory } from "@/types/tenant";
-import { HIERARCHICAL_MODULES } from "@/data/tenantMockData";
+import { HIERARCHICAL_MODULES, buildFullFeatures } from "@/data/tenantMockData";
 import {
   Shield,
   Building2,
@@ -102,7 +102,13 @@ const handleReloadTenants = async () => {
   try {
     const res = await api.tenants.getAll();
     if (res?.data && Array.isArray(res.data)) {
-      const mapped = res.data.map(mapBackendTenant);
+      const mapped = res.data.map((t: Parameters<typeof mapBackendTenant>[0]) => {
+        const item = mapBackendTenant(t);
+        if (Object.keys(item.enabledFeatures || {}).length > 0) {
+          item.enabledFeatures = buildFullFeatures(item.enabledFeatures);
+        }
+        return item;
+      });
       mapped.forEach((t: Tenant) => addTenant(t));
       showToast("Live tenants reloaded from database.");
     }

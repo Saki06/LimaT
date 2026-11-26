@@ -37,7 +37,7 @@ export function FeatureMatrix({
   onBatchToggleSubOptions
 }: FeatureMatrixProps) {
   const [featureSearchQuery, setFeatureSearchQuery] = useState("");
-  const [matrixRoleScope, setMatrixRoleScope] = useState<"all" | "student" | "teacher" | "admin">("all");
+  const [matrixRoleScope, setMatrixRoleScope] = useState<"student" | "teacher" | "admin">("teacher");
 
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -77,55 +77,46 @@ export function FeatureMatrix({
   }
   return (
     <div className="space-y-6">
-      {/* Target Tenant Selector & Preset Bar */}
-      <Card className="border-[#c4e9e0] bg-white shadow-2xs p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div className="space-y-1">
-            <span className="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded bg-[#0d5c4d] text-white">
-              Target Customer Tenant
-            </span>
-            <h2 className="text-xl font-black text-[#0d2b26] flex items-center gap-2 mt-1">
-              {matrixTenant?.name ?? 'No tenant selected'}
-              <span className="text-xs font-mono text-slate-500 font-normal">[{matrixTenant?.code ?? 'NO-TENANT'}]</span>
-            </h2>
-            <p className="text-xs text-slate-500">
-              Toggle individual parent modules and granular sub-features to customize this customer&apos;s exact LMS capabilities.
-            </p>
-          </div>
+      {/* Target Tenant Selector - hidden when viewing Administration & Branding */}
+      {matrixRoleScope !== "admin" && (
+        <Card className="border-[#c4e9e0] bg-white shadow-2xs p-6 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div className="space-y-1">
+              <span className="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded bg-[#0d5c4d] text-white">
+                Target Customer Tenant
+              </span>
+              <h2 className="text-xl font-black text-[#0d2b26] flex items-center gap-2 mt-1">
+                {matrixTenant?.name ?? 'No tenant selected'}
+                <span className="text-xs font-mono text-slate-500 font-normal">[{matrixTenant?.code ?? 'NO-TENANT'}]</span>
+              </h2>
+              <p className="text-xs text-slate-500">
+                Toggle individual parent modules and granular sub-features to customize this customer&apos;s exact LMS capabilities.
+              </p>
+            </div>
 
-          {/* Select Tenant Dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-700">Select Client:</span>
-            <select
-              value={selectedTenantForMatrix}
-              onChange={(e) => onSelectTenantForMatrix(e.target.value)}
-              className="min-h-[44px] md:min-h-0 p-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-hidden focus:border-[#0d5c4d]"
-            >
-              {tenants.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.type})
-                </option>
-              ))}
-            </select>
+            {/* Select Tenant Dropdown */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-slate-700">Select Client:</span>
+              <select
+                value={selectedTenantForMatrix}
+                onChange={(e) => onSelectTenantForMatrix(e.target.value)}
+                className="min-h-[44px] md:min-h-0 p-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-hidden focus:border-[#0d5c4d]"
+              >
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({t.type})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      )}
 
       {/* Role Scope & Search Filter Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
         {/* Separate by Portal / User Type */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-          <button
-            type="button"
-            onClick={() => setMatrixRoleScope("all")}
-            className={`min-h-[44px] py-2 md:min-h-0 md:py-1.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-              matrixRoleScope === "all"
-                ? "bg-[#0d5c4d] text-white shadow-xs"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            🌐 All Modules
-          </button>
           <button
             type="button"
             onClick={() => setMatrixRoleScope("student")}
@@ -157,7 +148,7 @@ export function FeatureMatrix({
                 : "bg-purple-50 text-purple-900 hover:bg-purple-100"
             }`}
           >
-            ⚙️ Tutor Admin &amp; Branding
+            ⚙️ Administration &amp; Branding
           </button>
         </div>
 
@@ -180,9 +171,9 @@ export function FeatureMatrix({
           const categoryModules = HIERARCHICAL_MODULES.filter((m) => {
             const matchesCategory = m.category === category;
             const matchesRole =
-              matrixRoleScope === "all" ||
-              m.targetRole === matrixRoleScope ||
-              m.targetRole === "shared";
+              matrixRoleScope === "admin"
+                ? m.targetRole === "admin"
+                : m.targetRole === matrixRoleScope || m.targetRole === "shared";
             const matchesSearch =
               !featureSearchQuery.trim() ||
               m.label.toLowerCase().includes(featureSearchQuery.toLowerCase()) ||

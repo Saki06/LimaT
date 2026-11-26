@@ -763,7 +763,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
 
         if (result?.data && Array.isArray(result.data)) {
-          const realTenants: Tenant[] = result.data.map(mapBackendTenant);
+          const realTenants: Tenant[] = result.data.map((t: Parameters<typeof mapBackendTenant>[0]) => {
+            const mapped = mapBackendTenant(t);
+            if (Object.keys(mapped.enabledFeatures || {}).length > 0) {
+              mapped.enabledFeatures = buildFullFeatures(mapped.enabledFeatures);
+            }
+            return mapped;
+          });
           if (realTenants.length > 0) {
             setTenants(realTenants);
             setActiveTenantId((prev) =>

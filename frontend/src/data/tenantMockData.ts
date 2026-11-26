@@ -245,11 +245,11 @@ export const HIERARCHICAL_MODULES: TenantModuleConfig[] = [
   // =========================================================================
   {
     key: 'tutor_branding',
-    label: 'Tutor Branding & Creator Monetization',
+    label: 'Administration, Branding & White-Label',
     category: 'Tutor Branding & Monetization',
     targetRole: 'admin',
-    description: 'Personal brand white-labeling, custom domain, automated WhatsApp alerts, and income analytics.',
-    badge: 'Solo Branding',
+    description: 'Brand white-labeling, custom domain, automated WhatsApp alerts, and income analytics.',
+    badge: 'Administration',
     subOptions: [
       {
         key: 'sub_brand_custom_domain',
@@ -294,7 +294,8 @@ export const HIERARCHICAL_MODULES: TenantModuleConfig[] = [
 export const buildFullFeatures = (config: Record<string, boolean>): Record<string, boolean> => {
   const result: Record<string, boolean> = {};
   HIERARCHICAL_MODULES.forEach((mod) => {
-    const isParentEnabled = config[mod.key] ?? false;
+    const hasAnySubEnabled = mod.subOptions.some((sub) => config[sub.key] === true);
+    const isParentEnabled = config[mod.key] === true || (config[mod.key] === undefined && hasAnySubEnabled) || hasAnySubEnabled;
     result[mod.key] = isParentEnabled;
     mod.subOptions.forEach((sub) => {
       if (sub.key === 'sub_tutor_saas_subscription') {
