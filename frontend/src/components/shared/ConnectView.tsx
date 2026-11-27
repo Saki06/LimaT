@@ -379,7 +379,11 @@ export function ConnectView() {
   const [selectedTeacherForSubscribe, setSelectedTeacherForSubscribe] = useState<MarketplaceTeacher | null>(null);
   const [selectedPackageForSubscribe, setSelectedPackageForSubscribe] = useState<MarketplacePackage | null>(null);
   const [selectedPurchaseForReceipt, setSelectedPurchaseForReceipt] = useState<ConnectPurchase | null>(null);
-  const [paymentSuccessToast, setPaymentSuccessToast] = useState<string | null>(null);
+  const [paymentSuccessToast, setPaymentSuccessToast] = useState<{
+    title: string;
+    message: string;
+    type: "success" | "pending";
+  } | null>(null);
 
   // Checkout modal form state (strictly clean - no hardcoded/mock payment data)
   const [paymentMethod, setPaymentMethod] = useState<"card" | "bank_slip">("card");
@@ -553,6 +557,20 @@ export function ConnectView() {
     [purchases, myCourses]
   );
 
+  // Helper to check if a package is awaiting bank slip verification
+  const isPlanPending = React.useCallback(
+    (plan: MarketplacePackage) => {
+      return purchases.some(
+        (p) =>
+          p.status === "pending_slip" &&
+          (p.packageId === plan.id ||
+            p.id === plan.id ||
+            (p.packageName && plan.title && p.packageName.toLowerCase().trim() === plan.title.toLowerCase().trim()))
+      );
+    },
+    [purchases]
+  );
+
   // Tutors who have created and published at least one subscription package/plan
   const tutorsWithPlans = useMemo(() => {
     return teachers.filter((t) => packages.some((pkg) => pkg.teacherId === t.id));
@@ -666,6 +684,7 @@ export function ConnectView() {
 
       if (res?.success && res.data) {
         const d = res.data;
+        const isPending = d.status === 'pending' || d.status === 'pending_slip' || paymentMethod === 'bank_slip';
         const newPurchase: ConnectPurchase = {
           id: d.id,
           teacherId: d.teacherId || item.id,
@@ -677,7 +696,7 @@ export function ConnectView() {
           currency: d.currency || item.currency,
           date: d.date || new Date().toISOString().split('T')[0],
           validUntil: d.validUntil || '2026-12-01',
-          status: 'active',
+          status: isPending ? 'pending_slip' : 'active',
           paymentMethod: d.paymentMethod || (paymentMethod === "card" ? "Card (Visa/Mastercard)" : "Bank Deposit"),
           receiptNo: d.receiptNo,
           meetUrl: d.meetUrl || item.meetUrl,
@@ -685,7 +704,7 @@ export function ConnectView() {
 
         setPurchases((prev) => [newPurchase, ...prev.filter((p) => p.id !== newPurchase.id)]);
 
-        if (selectedTeacherForSubscribe) {
+        if (!isPending && selectedTeacherForSubscribe) {
           setTeachers((prev) =>
             prev.map((t) =>
               t.id === item.id
@@ -699,7 +718,19 @@ export function ConnectView() {
           );
         }
 
-        setPaymentSuccessToast(`Payment Successful! Receipt #${d.receiptNo} issued. Classes & materials unlocked.`);
+        if (isPending) {
+          setPaymentSuccessToast({
+            title: "Slip Submitted",
+            message: `Receipt #${d.receiptNo} generated. Access unlocks upon tutor approval.`,
+            type: "pending",
+          });
+        } else {
+          setPaymentSuccessToast({
+            title: "Payment Successful",
+            message: `Receipt #${d.receiptNo} issued. Classes & materials unlocked.`,
+            type: "success",
+          });
+        }
         resetCheckoutModal();
         setTimeout(() => setPaymentSuccessToast(null), 6000);
       } else {
@@ -809,19 +840,33 @@ export function ConnectView() {
     <div className="space-y-6 animate-in fade-in duration-300 pb-16">
       {/* Toast Notification */}
       {paymentSuccessToast && (
-        <div className="fixed top-20 right-6 z-50 p-4 rounded-2xl bg-[#0d5c4d] text-white shadow-2xl flex items-center gap-3 border border-[#a5f3df] animate-in slide-in-from-top-4 duration-200">
-          <CheckCircle2 className="h-5 w-5 text-[#a5f3df] shrink-0" />
-          <div className="text-xs">
-            <p className="font-extrabold text-sm">Access Granted!</p>
-            <p className="text-slate-200">{paymentSuccessToast}</p>
+        <div
+          className={`fixed top-20 right-6 z-50 max-w-sm px-3.5 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5 border transition-all animate-in slide-in-from-top-3 duration-200 ${
+            paymentSuccessToast.type === "pending"
+              ? "bg-[#0d2b26] border-amber-400/40 text-white"
+              : "bg-[#0d453a] border-emerald-400/30 text-white"
+          }`}
+        >
+          {paymentSuccessToast.type === "pending" ? (
+            <Clock className="h-4 w-4 text-amber-300 shrink-0" />
+          ) : (
+            <CheckCircle2 className="h-4 w-4 text-emerald-300 shrink-0" />
+          )}
+          <div className="text-[11px] min-w-0 flex-1 leading-tight">
+            <span className="font-bold text-xs block text-white">
+              {paymentSuccessToast.title}
+            </span>
+            <span className="text-slate-200 line-clamp-2">
+              {paymentSuccessToast.message}
+            </span>
           </div>
           <button
             type="button"
-            aria-label="Dismiss payment confirmation"
+            aria-label="Dismiss notification"
             onClick={() => setPaymentSuccessToast(null)}
-            className="p-1 hover:bg-white/20 rounded-lg text-white/80"
+            className="p-1 hover:bg-white/20 rounded-md text-white/70 hover:text-white shrink-0 cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
@@ -1179,11 +1224,14 @@ export function ConnectView() {
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                           {teacherPlans.map((plan) => {
                             const isPlanActive = isPlanEnrolled(plan);
+                            const isPending = isPlanPending(plan);
                             return (
                               <div
                                 key={plan.id}
                                 className={`rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all ${isPlanActive
                                   ? "border-2 border-emerald-500/40 bg-emerald-50/20 shadow-xs"
+                                  : isPending
+                                  ? "border-2 border-amber-400/50 bg-amber-50/20 shadow-xs"
                                   : "border border-slate-200 bg-[#f8faf9] hover:border-slate-300 hover:bg-white hover:shadow-xs"
                                   }`}
                               >
@@ -1196,6 +1244,11 @@ export function ConnectView() {
                                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[9px] font-black uppercase shrink-0 flex items-center gap-1">
                                         <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700" />
                                         Enrolled ✓
+                                      </span>
+                                    ) : isPending ? (
+                                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black uppercase shrink-0 flex items-center gap-1">
+                                        <Clock className="h-2.5 w-2.5 text-amber-700" />
+                                        Slip In Review ⏳
                                       </span>
                                     ) : plan.badge ? (
                                       <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold uppercase shrink-0">
@@ -1235,6 +1288,11 @@ export function ConnectView() {
                                   <div className="w-full py-2.5 px-3 rounded-xl bg-emerald-100/70 border border-emerald-300 text-emerald-900 font-black text-xs flex items-center justify-center gap-1.5">
                                     <CheckCircle2 className="h-4 w-4 text-emerald-700" />
                                     <span>Active Plan Enrollment</span>
+                                  </div>
+                                ) : isPending ? (
+                                  <div className="w-full py-2.5 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5">
+                                    <Clock className="h-4 w-4 text-amber-700" />
+                                    <span>Slip Under Tutor Review</span>
                                   </div>
                                 ) : (
                                   <button
@@ -1616,9 +1674,16 @@ export function ConnectView() {
                         <h4 className="font-extrabold text-sm text-[#0d2b26]">
                           {purchase.teacherName}
                         </h4>
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
-                          ACTIVE PLAN
-                        </span>
+                        {purchase.status === "pending_slip" ? (
+                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold flex items-center gap-1">
+                            <Clock className="h-2.5 w-2.5 text-amber-700" />
+                            SLIP PENDING APPROVAL
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
+                            ACTIVE PLAN
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-500">{purchase.subject}</p>
                       <p className="text-[11px] text-slate-400">
@@ -1635,15 +1700,22 @@ export function ConnectView() {
                       <p className="text-[10px] text-slate-400">Next renewal: {purchase.validUntil}</p>
                     </div>
 
-                    <a
-                      href={purchase.meetUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3.5 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs"
-                    >
-                      <Video className="h-3.5 w-3.5" />
-                      Join Meet
-                    </a>
+                    {purchase.status === "pending_slip" ? (
+                      <span className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                        <Clock className="h-3.5 w-3.5 text-amber-700" />
+                        Pending Approval
+                      </span>
+                    ) : (
+                      <a
+                        href={purchase.meetUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <Video className="h-3.5 w-3.5" />
+                        Join Meet
+                      </a>
+                    )}
 
                     <button
                       onClick={() => setSelectedPurchaseForReceipt(purchase)}
@@ -2024,9 +2096,15 @@ export function ConnectView() {
                     <p className="text-[10px] text-slate-500 font-semibold">G.C.E. A/L &amp; School Online Education Platform</p>
                   </div>
                   <div className="text-right">
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
-                      VERIFIED PAID ✓
-                    </span>
+                    {selectedPurchaseForReceipt.status === "pending_slip" ? (
+                      <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-black uppercase">
+                        PENDING APPROVAL ⏳
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
+                        VERIFIED PAID ✓
+                      </span>
+                    )}
                     <p className="text-[11px] font-mono font-bold text-slate-700 mt-1">{selectedPurchaseForReceipt.receiptNo}</p>
                   </div>
                 </div>

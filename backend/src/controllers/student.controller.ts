@@ -51,7 +51,7 @@ const getOrCreateStudentProfile = async (userId: string) => {
         userId,
         studentIdNo,
         gradeLevel: 'Grade 12',
-        section: 'Physical Sciences & Technology',
+        section: null,
       },
     });
 
@@ -727,6 +727,9 @@ export const subscribePackage = async (
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
     const receiptNo = `REC-${year}-${randomSuffix}`;
 
+    const isBankSlip = normalizedMethod === 'BANK_SLIP';
+    const subStatus = isBankSlip ? 'PENDING' : 'ACTIVE';
+
     const subscription = await prisma.packageSubscription.create({
       data: {
         packageId,
@@ -734,21 +737,22 @@ export const subscribePackage = async (
         startDate,
         endDate,
         paidAmount: Number(pkg.price || 0),
-        status: 'ACTIVE',
+        status: subStatus,
         paymentMethod: normalizedMethod,
         receiptNo,
         bankRefNo: bankRefNo || null,
         slipUrl: slipUrl || null,
         slipFileName: slipFileName || null,
-        paymentNotes: paymentNotes || null,
+        paymentNotes: paymentNotes || (isBankSlip ? 'Bank deposit slip submitted, awaiting approval' : null),
       },
       include: {
         package: true,
       },
     });
 
-    // Automatically enroll student in all courses included in this package
-    if (pkg.courses && pkg.courses.length > 0) {
+    // Automatically enroll student in all courses included in this package ONLY FOR CARD PAYMENTS
+    // For BANK_SLIP, enrollment happens after manual approval by tutor/admin
+    if (!isBankSlip && pkg.courses && pkg.courses.length > 0) {
       await Promise.all(
         pkg.courses.map((pc) =>
           prisma.enrollment.upsert({
@@ -770,7 +774,9 @@ export const subscribePackage = async (
 
     res.status(201).json({
       success: true,
-      message: `Subscribed successfully to ${pkg.title}`,
+      message: isBankSlip
+        ? `Bank deposit slip uploaded successfully! Your subscription is pending tutor review.`
+        : `Subscribed successfully to ${pkg.title}`,
       data: subscription,
     });
   } catch (error: any) {
@@ -839,6 +845,8 @@ export const getMyPurchases = async (
       const receiptNo = sub.receiptNo || `REC-2026-${sub.id.substring(0, 6).toUpperCase()}`;
       const now = new Date();
       const isActive = sub.status === 'ACTIVE' && new Date(sub.endDate) > now;
+      const isPending = sub.status === 'PENDING';
+      const statusStr = isPending ? 'pending_slip' : isActive ? 'active' : 'expired';
 
       return {
         id: sub.id,
@@ -853,7 +861,7 @@ export const getMyPurchases = async (
         currency: 'LKR',
         date: sub.createdAt.toISOString().split('T')[0],
         validUntil: sub.endDate.toISOString().split('T')[0],
-        status: isActive ? 'active' : 'expired',
+        status: statusStr,
         paymentMethod: sub.paymentMethod === 'BANK_SLIP' ? 'Bank Deposit (Commercial Bank)' : 'Card (Visa/Mastercard)',
         receiptNo,
         bankRefNo: sub.bankRefNo,
@@ -995,6 +1003,9 @@ export const checkoutPackage = async (
     const randomSuffix = Math.floor(100000 + Math.random() * 900000);
     const receiptNo = `REC-${year}-${randomSuffix}`;
 
+    const isBankSlip = normalizedMethod === 'BANK_SLIP';
+    const subStatus = isBankSlip ? 'PENDING' : 'ACTIVE';
+
     // Check if subscription already exists
     const existing = await prisma.packageSubscription.findFirst({
       where: {
@@ -1008,7 +1019,7 @@ export const checkoutPackage = async (
       subscription = await prisma.packageSubscription.update({
         where: { id: existing.id },
         data: {
-          status: 'ACTIVE',
+          status: subStatus,
           startDate,
           endDate,
           paidAmount: Number(pkg.price || 0),
@@ -1016,8 +1027,8 @@ export const checkoutPackage = async (
           receiptNo,
           bankRefNo: bankRefNo || (normalizedMethod === 'CARD' ? `TXN-CARD-${Date.now().toString().slice(-6)}` : `BOC-${Date.now().toString().slice(-6)}`),
           slipUrl: slipUrl || null,
-          slipFileName: slipFileName || (normalizedMethod === 'BANK_SLIP' ? 'deposit_slip.pdf' : null),
-          paymentNotes: paymentNotes || null,
+          slipFileName: slipFileName || (isBankSlip ? 'deposit_slip.pdf' : null),
+          paymentNotes: paymentNotes || (isBankSlip ? 'Bank deposit slip submitted by student, awaiting tutor approval' : null),
         },
       });
     } else {
@@ -1028,19 +1039,20 @@ export const checkoutPackage = async (
           startDate,
           endDate,
           paidAmount: Number(pkg.price || 0),
-          status: 'ACTIVE',
+          status: subStatus,
           paymentMethod: normalizedMethod,
           receiptNo,
           bankRefNo: bankRefNo || (normalizedMethod === 'CARD' ? `TXN-CARD-${Date.now().toString().slice(-6)}` : `BOC-${Date.now().toString().slice(-6)}`),
           slipUrl: slipUrl || null,
-          slipFileName: slipFileName || (normalizedMethod === 'BANK_SLIP' ? 'deposit_slip.pdf' : null),
-          paymentNotes: paymentNotes || null,
+          slipFileName: slipFileName || (isBankSlip ? 'deposit_slip.pdf' : null),
+          paymentNotes: paymentNotes || (isBankSlip ? 'Bank deposit slip submitted by student, awaiting tutor approval' : null),
         },
       });
     }
 
-    // Automatically enroll student in all courses included in this package
-    if (pkg.courses && pkg.courses.length > 0) {
+    // Automatically enroll student in all courses included in this package ONLY FOR CARD PAYMENTS
+    // For BANK_SLIP, enrollment happens after manual approval by tutor/admin via verifyBankSlip
+    if (!isBankSlip && pkg.courses && pkg.courses.length > 0) {
       await Promise.all(
         pkg.courses.map((pc) =>
           prisma.enrollment.upsert({
@@ -1064,8 +1076,8 @@ export const checkoutPackage = async (
 
     res.status(201).json({
       success: true,
-      message: normalizedMethod === 'BANK_SLIP'
-        ? `Bank deposit slip verified and subscription activated for ${pkg.title}. Receipt #${receiptNo} generated!`
+      message: isBankSlip
+        ? `Bank deposit slip uploaded successfully! Your subscription is pending tutor review and will be activated once approved.`
         : `Online card payment processed successfully for ${pkg.title}. Receipt #${receiptNo} issued!`,
       data: {
         id: subscription.id,
@@ -1819,7 +1831,10 @@ export const getMyLibraryResources = async (
 
     const formatted = resources.map((r) => {
       const isSubOnly = r.visibility === 'SUBSCRIBERS_ONLY';
-      const hasAccess = !isSubOnly || (r.packageId ? subscribedPackageIds.includes(r.packageId) : false);
+      const hasAccess =
+        !isSubOnly ||
+        (r.packageId ? subscribedPackageIds.includes(r.packageId) : false) ||
+        (r.teacherId ? subscribedTeacherIds.includes(r.teacherId) : false);
 
       return {
         id: r.id,

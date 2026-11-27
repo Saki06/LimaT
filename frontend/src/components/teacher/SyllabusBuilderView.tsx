@@ -1421,21 +1421,6 @@ export function SyllabusBuilderView() {
           </Button>
 
           <Button
-            onClick={handleSyncSyllabus}
-            disabled={isSyncing}
-            variant="outline"
-            size="sm"
-            className="border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold gap-1.5 text-xs shadow-2xs h-8 px-3 rounded-xl cursor-pointer shrink-0"
-          >
-            {isSyncing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <UploadCloud className="h-3.5 w-3.5" />
-            )}
-            {isSyncing ? "Saving..." : "Save to Cloud"}
-          </Button>
-
-          <Button
             size="sm"
             onClick={() => handleOpenAddLesson()}
             className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs h-8 px-3.5 rounded-xl cursor-pointer shrink-0"

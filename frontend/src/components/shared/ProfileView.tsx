@@ -728,6 +728,25 @@ export function ProfileView() {
     event.target.value = "";
   };
 
+  const handleSelectSystemAvatar = (url: string, title?: string) => {
+    setProfileData((prev) => ({ ...prev, avatarUrl: url }));
+    if (typeof window !== "undefined") {
+      localStorage.setItem(`lms_avatar_${currentUser.id || currentRole}`, url);
+      if (currentRole === "teacher") {
+        localStorage.setItem("lms_avatar_teacher", url);
+      }
+    }
+    updateAuthUser({ avatarUrl: url });
+    if (currentRole === "student") {
+      api.students.updateMyProfile({ avatarUrl: url }).catch(() => { });
+    }
+    addToast({
+      type: "success",
+      title: "Preset Avatar Selected",
+      message: `${title || "System preset avatar"} applied. Click 'Save Details' to persist.`
+    });
+  };
+
   const [degreeModalState, setDegreeModalState] = useState<{
     isOpen: boolean;
     mode: "add" | "edit";
@@ -1826,134 +1845,182 @@ export function ProfileView() {
         <div className="absolute top-3 right-4 sm:top-5 sm:right-6 flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-bold">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            {currentRole === "teacher" ? "Senior Faculty Member · Active Service" : "Active Enrolled · Term 2"}
+            {currentRole === "teacher"
+              ? "Senior Faculty Member · Active Service"
+              : currentRole === "super_admin"
+                ? "Platform Owner · Active"
+                : "Active Enrolled Student"}
           </span>
         </div>
 
         <div className="relative flex flex-col md:flex-row items-start md:items-center gap-5 sm:gap-6">
-          {/* Avatar with photo preview */}
-          <div className="relative group shrink-0">
-            <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-3xl bg-gradient-to-br from-[#0d5c4d] to-[#16423b] flex items-center justify-center overflow-hidden text-white text-3xl sm:text-4xl font-black shadow-lg shadow-[#0d5c4d]/25 border-4 border-white ring-2 ring-[#0d5c4d]/10">
-              {currentRole === "super_admin" &&
-                (avatarPreviewUrl || savedAvatarImageUrl) ? (
-                <NextImage
-                  src={avatarPreviewUrl || savedAvatarImageUrl || ""}
-                  alt="Super Admin profile picture"
-                  width={112}
-                  height={112}
-                  unoptimized
-                  className="h-full w-full object-cover"
+          {/* Avatar with photo preview & 6 System Presets */}
+          <div className="flex flex-col items-start shrink-0">
+            <div className="relative group">
+              <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-3xl bg-gradient-to-br from-[#0d5c4d] to-[#16423b] flex items-center justify-center overflow-hidden text-white text-3xl sm:text-4xl font-black shadow-lg shadow-[#0d5c4d]/25 border-4 border-white ring-2 ring-[#0d5c4d]/10">
+                {currentRole === "super_admin" &&
+                  (avatarPreviewUrl || savedAvatarImageUrl) ? (
+                  <NextImage
+                    src={avatarPreviewUrl || savedAvatarImageUrl || ""}
+                    alt="Super Admin profile picture"
+                    width={112}
+                    height={112}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
+                ) : profileData.avatarUrl ? (
+                  <NextImage
+                    src={profileData.avatarUrl}
+                    alt={profileData.name}
+                    width={112}
+                    height={112}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  profileData.name ? profileData.name.charAt(0).toUpperCase() : "T"
+                )}
+              </div>
+
+              {currentRole === "super_admin" && (
+                <input
+                  id="super-admin-avatar-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleAvatarFileChange}
+                  className="hidden"
+                  aria-label="Select profile picture"
                 />
-              ) : profileData.avatarUrl ? (
-                <NextImage
-                  src={profileData.avatarUrl}
-                  alt={profileData.name}
-                  width={112}
-                  height={112}
-                  unoptimized
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                profileData.name ? profileData.name.charAt(0).toUpperCase() : "T"
               )}
-            </div>
 
-            {currentRole === "super_admin" && (
-              <input
-                id="super-admin-avatar-input"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleAvatarFileChange}
-                className="hidden"
-                aria-label="Select profile picture"
-              />
-            )}
+              {currentRole !== "super_admin" && (
+                <input
+                  id="teacher-avatar-file-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleTeacherAvatarFileChange}
+                  className="hidden"
+                  aria-label="Select profile picture"
+                />
+              )}
 
-            {currentRole !== "super_admin" && (
-              <input
-                id="teacher-avatar-file-input"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleTeacherAvatarFileChange}
-                className="hidden"
-                aria-label="Select profile picture"
-              />
-            )}
+              {currentRole === "super_admin" ? (
+                isEditing && (
+                  <label
+                    htmlFor="super-admin-avatar-input"
+                    className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#f3b738] text-slate-900 flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
+                    title="Change Avatar Photo"
+                  >
+                    <Camera className="h-4 w-4" />
+                  </label>
+                )
+              ) : (
+                isEditing && (
+                  <label
+                    htmlFor="teacher-avatar-file-input"
+                    className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
+                    title="Change Profile Photo"
+                  >
+                    <Camera className="h-4 w-4" />
+                  </label>
+                )
+              )}
 
-            {currentRole === "super_admin" ? (
-              isEditing && (
-                <label
-                  htmlFor="super-admin-avatar-input"
-                  className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#f3b738] text-slate-900 flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
-                  title="Change Avatar Photo"
-                >
-                  <Camera className="h-4 w-4" />
-                </label>
-              )
-            ) : (
-              isEditing && (
-                <label
-                  htmlFor="teacher-avatar-file-input"
-                  className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
-                  title="Change Profile Photo"
-                >
-                  <Camera className="h-4 w-4" />
-                </label>
-              )
-            )}
-
-            {currentRole !== "super_admin" && isEditing && profileData.avatarUrl && (
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileData((prev) => ({ ...prev, avatarUrl: "" }));
-                  if (typeof window !== "undefined") {
-                    localStorage.removeItem(`lms_avatar_${currentUser.id || currentRole}`);
-                  }
-                  updateAuthUser({ avatarUrl: "" });
-                  if (currentRole === "student") {
-                    api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
-                  }
-                  addToast({ type: "info", title: "Photo Removed", message: currentRole === "student" ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
-                }}
-                title="Remove profile picture"
-                className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-
-            {currentRole === "super_admin" &&
-              isEditing &&
-              savedAvatarUrl && (
+              {currentRole !== "super_admin" && isEditing && profileData.avatarUrl && (
                 <button
                   type="button"
-                  onClick={handleDeleteAvatar}
-                  disabled={isSavingProfile}
+                  onClick={() => {
+                    setProfileData((prev) => ({ ...prev, avatarUrl: "" }));
+                    if (typeof window !== "undefined") {
+                      localStorage.removeItem(`lms_avatar_${currentUser.id || currentRole}`);
+                    }
+                    updateAuthUser({ avatarUrl: "" });
+                    if (currentRole === "student") {
+                      api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                    }
+                    addToast({ type: "info", title: "Photo Removed", message: currentRole === "student" ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
+                  }}
                   title="Remove profile picture"
-                  aria-label="Remove profile picture"
-                  className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 6h18" />
-                    <path d="M8 6V4h8v2" />
-                    <path d="M19 6l-1 14H6L5 6" />
-                    <path d="M10 11v5" />
-                    <path d="M14 11v5" />
-                  </svg>
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
+
+              {currentRole === "super_admin" &&
+                isEditing &&
+                savedAvatarUrl && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteAvatar}
+                    disabled={isSavingProfile}
+                    title="Remove profile picture"
+                    aria-label="Remove profile picture"
+                    className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4h8v2" />
+                      <path d="M19 6l-1 14H6L5 6" />
+                      <path d="M10 11v5" />
+                      <path d="M14 11v5" />
+                    </svg>
+                  </button>
+                )}
+            </div>
+
+            {/* 6 System Presets Selector when Editing */}
+            {isEditing && (
+              <div className="mt-3.5 space-y-1.5 max-w-[280px]">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                  <Sparkles className="h-3 w-3 text-amber-500" />
+                  <span>Choose Preset Avatar (6 Styles):</span>
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {EDUCATOR_AVATARS.map((preset, idx) => {
+                    const isSelected = profileData.avatarUrl === preset.url;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => handleSelectSystemAvatar(preset.url, preset.title)}
+                        title={preset.title}
+                        className={`group relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer hover:scale-110 shadow-2xs ${
+                          isSelected
+                            ? "border-[#0d5c4d] ring-2 ring-[#0d5c4d]/30 scale-105"
+                            : "border-slate-200 hover:border-[#0d5c4d]/60 opacity-80 hover:opacity-100"
+                        }`}
+                      >
+                        <NextImage
+                          src={preset.url}
+                          alt={preset.title}
+                          width={40}
+                          height={40}
+                          unoptimized
+                          className="h-full w-full object-cover"
+                        />
+                        {isSelected && (
+                          <div className="absolute inset-0 bg-[#0d5c4d]/40 flex items-center justify-center">
+                            <Check className="h-3.5 w-3.5 text-white drop-shadow stroke-[3]" />
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
           {/* User Details */}
 

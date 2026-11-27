@@ -23,11 +23,13 @@ import {
   Paperclip,
   X,
   FileCode,
-  Lock
+  Lock,
+  Edit3
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { CountdownBadge } from "@/components/shared/CountdownBadge";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -116,10 +118,14 @@ export function AssignmentViews() {
     };
   }, [fetchAssignments]);
 
-  // Use live backend data
+  // Use live backend data (excluding online quizzes & auto-removing expired coursework whose due date has passed)
   const combinedAssignments = useMemo<AssignmentWithMySubmission[]>(() => {
-    if (isLoaded) return backendAssignments;
-    return assignments.length > 0 ? assignments : backendAssignments;
+    const raw = isLoaded ? backendAssignments : (assignments.length > 0 ? assignments : backendAssignments);
+    return (raw || []).filter((a) => {
+      if (a.topicName === "ONLINE_QUIZ") return false;
+      const isPastDue = a.dueDate ? new Date(a.dueDate).getTime() <= Date.now() : false;
+      return !isPastDue;
+    });
   }, [isLoaded, backendAssignments, assignments]);
 
   const currentAssignment = useMemo(() => {
@@ -162,7 +168,7 @@ export function AssignmentViews() {
     return getSubmissionForAssignment(currentAssignment);
   }, [currentAssignment, getSubmissionForAssignment]);
 
-  // Filtered list
+  // Filtered list (strictly active coursework whose due date has not passed)
   const filteredAssignments = useMemo(() => {
     return combinedAssignments.filter((asg) => {
       const sub = getSubmissionForAssignment(asg);
@@ -195,7 +201,7 @@ export function AssignmentViews() {
     });
   }, [combinedAssignments, activeFilter, searchQuery, getSubmissionForAssignment]);
 
-  // Metrics
+  // Metrics (only counts active unexpired coursework)
   const totalCount = combinedAssignments.length;
   const gradedCount = combinedAssignments.filter((a) => {
     const sub = getSubmissionForAssignment(a);
@@ -205,7 +211,10 @@ export function AssignmentViews() {
     const sub = getSubmissionForAssignment(a);
     return sub && (sub.status === "submitted" || sub.status === "marked");
   }).length;
-  const pendingCount = totalCount - gradedCount - submittedCount;
+  const pendingCount = combinedAssignments.filter((a) => {
+    const sub = getSubmissionForAssignment(a);
+    return !sub;
+  }).length;
 
   // React Hook Form for submission modal
   const {
@@ -231,6 +240,28 @@ export function AssignmentViews() {
     }
   }, [currentAssignment, currentSubmission, setValue]);
 
+  const canEditSubmission = Boolean(
+    currentSubmission &&
+    currentSubmission.status !== "result_released" &&
+    (!currentAssignment?.dueDate || new Date(currentAssignment.dueDate).getTime() > Date.now())
+  );
+
+  const handleOpenEditSubmission = () => {
+    if (!currentSubmission) return;
+    if (currentSubmission.fileAttachmentName) {
+      setSelectedFileName(currentSubmission.fileAttachmentName);
+      setSelectedFileSize("Attached Document");
+    }
+    if (currentSubmission.fileAttachmentUrl) {
+      setSelectedFileDataUrl(currentSubmission.fileAttachmentUrl);
+    }
+    if (currentSubmission.textContent) {
+      setValue("textContent", currentSubmission.textContent);
+    }
+    setDeclaredHonorCode(true);
+    setIsSubmitModalOpen(true);
+  };
+
   const onSubmit = async (data: SubmissionFormData) => {
     if (!currentAssignment) return;
     if (!selectedFileName && !selectedFileDataUrl && !data.textContent?.trim()) {
@@ -243,6 +274,8 @@ export function AssignmentViews() {
     }
     setIsSubmitting(true);
     try {
+      const isEditingExisting = Boolean(currentSubmission);
+
       // Single submission entry point via AppContext (handles validation, API, and state sync)
       await submitAssignment(
         currentAssignment.id,
@@ -253,6 +286,14 @@ export function AssignmentViews() {
 
       // Re-fetch fresh live assignments
       await fetchAssignments();
+
+      addToast({
+        type: "success",
+        title: isEditingExisting ? "Submission Updated" : "Coursework Submitted",
+        message: isEditingExisting
+          ? "Your coursework submission has been updated successfully."
+          : "Your coursework has been submitted to your instructor for grading."
+      });
 
       setIsSubmitModalOpen(false);
       reset();
@@ -399,8 +440,15 @@ export function AssignmentViews() {
 
             {currentAssignment && !currentSubmission && (
               <Button
-                onClick={() => setIsSubmitModalOpen(true)}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs"
+                onClick={() => {
+                  setSelectedFileName("");
+                  setSelectedFileSize("");
+                  setSelectedFileDataUrl("");
+                  setValue("textContent", "");
+                  setDeclaredHonorCode(false);
+                  setIsSubmitModalOpen(true);
+                }}
+                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs cursor-pointer"
               >
                 <UploadCloud className="h-4 w-4" />
                 <span>Submit Coursework</span>
@@ -547,9 +595,14 @@ export function AssignmentViews() {
 
                     <div className="mt-2.5 flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
                       <span className="font-semibold text-slate-600">Weight: {asg.maxMarks} Marks</span>
-                      <span className="flex items-center gap-1 font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md text-[11px]">
-                        <Clock className="h-3 w-3" /> Due: {dueFormatted}
-                      </span>
+                      {sub ? (
+                        <span className="inline-flex items-center gap-1 font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[11px]">
+                          <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0" />
+                          <span>{sub.status === "result_released" ? "Graded" : "Submitted"}</span>
+                        </span>
+                      ) : (
+                        <CountdownBadge dueDate={asg.dueDate} />
+                      )}
                     </div>
                   </div>
                 );
@@ -573,10 +626,15 @@ export function AssignmentViews() {
                     </span>
                   </div>
 
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-xl border border-amber-200">
-                    <Clock className="h-3.5 w-3.5" />
-                    Deadline: {currentAssignment.dueDate ? new Date(currentAssignment.dueDate).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" }) : "Open Submission"}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-200">
+                      <Clock className="h-3.5 w-3.5 text-slate-500" />
+                      Due: {currentAssignment.dueDate ? new Date(currentAssignment.dueDate).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" }) : "Open Submission"}
+                    </span>
+                    {!currentSubmission && (
+                      <CountdownBadge dueDate={currentAssignment.dueDate} />
+                    )}
+                  </div>
                 </div>
 
                 <CardTitle className="text-xl font-black text-[#0d2b26] mt-3 tracking-tight">
@@ -694,7 +752,7 @@ export function AssignmentViews() {
                       })()
                     ) : (
                       /* Under Review Callout */
-                      <div className="rounded-2xl border border-amber-300 bg-amber-50/50 p-4 flex items-center justify-between gap-3">
+                      <div className="rounded-2xl border border-amber-300 bg-amber-50/50 p-4 flex items-center justify-between gap-3 flex-wrap">
                         <div className="flex items-center gap-3">
                           <div className="h-9 w-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
                             <Clock className="h-4 w-4" />
@@ -708,19 +766,46 @@ export function AssignmentViews() {
                             </p>
                           </div>
                         </div>
+
+                        {canEditSubmission && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={handleOpenEditSubmission}
+                            className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white text-xs font-bold gap-1.5 rounded-xl h-8 px-3 shadow-xs cursor-pointer"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                            <span>Edit / Resubmit</span>
+                          </Button>
+                        )}
                       </div>
                     )}
 
                     {/* Student's Submitted Content Box */}
                     <div className="rounded-2xl border border-[#e6ece8] bg-[#f8faf9] p-5 space-y-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
                         <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
                           <FileCheck className="h-4 w-4 text-[#0d5c4d]" />
                           Your Submitted Solution
                         </h4>
-                        <span className="text-[11px] font-mono text-slate-400">
-                          {currentSubmission.submittedAt ? new Date(currentSubmission.submittedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-mono text-slate-400">
+                            {currentSubmission.submittedAt ? new Date(currentSubmission.submittedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}
+                          </span>
+                          {canEditSubmission && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={handleOpenEditSubmission}
+                              className="h-7 px-2.5 text-xs font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-[#ecf8f5] rounded-lg gap-1 cursor-pointer"
+                              title="Update your submitted answer or upload a new sheet"
+                            >
+                              <Edit3 className="h-3 w-3" />
+                              <span>Edit Submission</span>
+                            </Button>
+                          )}
+                        </div>
                       </div>
 
                       {(() => {
@@ -806,6 +891,25 @@ export function AssignmentViews() {
                       )}
                     </div>
                   </div>
+                ) : (currentAssignment.dueDate && new Date(currentAssignment.dueDate).getTime() <= Date.now()) ? (
+                  /* Past Due / Closed State */
+                  <div className="rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/50 p-8 text-center space-y-3">
+                    <div className="mx-auto h-12 w-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+                      <Lock className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-extrabold text-rose-900">
+                        Submission Window Closed
+                      </h4>
+                      <p className="text-xs text-rose-600 mt-1 max-w-md mx-auto">
+                        The submission deadline for this coursework has passed. Contact your tutor if you need a deadline extension.
+                      </p>
+                    </div>
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-100/80 border border-rose-200 text-xs font-semibold text-rose-700">
+                      <Clock className="h-3.5 w-3.5" />
+                      <span>Deadline Expired</span>
+                    </div>
+                  </div>
                 ) : (
                   /* Not Submitted State */
                   <div className="rounded-2xl border-2 border-dashed border-[#c4e9e0] bg-[#ecf8f5]/40 p-8 text-center space-y-3">
@@ -852,7 +956,7 @@ export function AssignmentViews() {
       <Modal
         isOpen={isSubmitModalOpen}
         onClose={() => setIsSubmitModalOpen(false)}
-        title={t.academic.submitAssignment || "Submit Coursework"}
+        title={currentSubmission ? "Edit Coursework Submission" : (t.academic.submitAssignment || "Submit Coursework")}
         description={currentAssignment?.title}
         maxWidth="max-w-2xl"
       >
@@ -941,10 +1045,16 @@ export function AssignmentViews() {
             <Button
               type="submit"
               disabled={isSubmitting || !declaredHonorCode}
-              className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white gap-2 font-bold rounded-xl text-xs px-5 shadow-sm"
+              className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white gap-2 font-bold rounded-xl text-xs px-5 shadow-sm cursor-pointer"
             >
               <Send className={`h-3.5 w-3.5 ${isSubmitting ? "animate-spin" : ""}`} />
-              <span>{isSubmitting ? "Submitting Work..." : "Submit to Instructor"}</span>
+              <span>
+                {isSubmitting
+                  ? "Saving Work..."
+                  : currentSubmission
+                  ? "Save Updated Submission"
+                  : "Submit to Instructor"}
+              </span>
             </Button>
           </div>
         </form>

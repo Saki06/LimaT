@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useApp } from "@/context/AppContext";
 import type { QuizAttemptRecord } from "@/types/lms";
 import {
@@ -11,17 +11,27 @@ import {
   ArrowRight,
   RotateCcw,
   Sparkles,
-  BookOpen
+  BookOpen,
+  Lock
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { CountdownBadge } from "@/components/shared/CountdownBadge";
 
 export function QuizViews() {
   const { quizzes, selectedQuizId, setSelectedQuizId, submitQuizAttempt, t } = useApp();
 
-  const currentQuiz = quizzes.find((q) => q.id === selectedQuizId) || quizzes[0] || null;
+  // Once due date is finished, automatically remove from student quiz portal (results viewed in Academic Progress)
+  const availableQuizzes = useMemo(() => {
+    return quizzes.filter((q) => {
+      const isPastDue = q.dueDate ? new Date(q.dueDate).getTime() <= Date.now() : false;
+      return !isPastDue;
+    });
+  }, [quizzes]);
+
+  const currentQuiz = availableQuizzes.find((q) => q.id === selectedQuizId) || availableQuizzes[0] || null;
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<QuizAttemptRecord["answers"]>({});
@@ -121,10 +131,10 @@ export function QuizViews() {
       </div>
 
       {/* Quiz Selector when multiple quizzes exist */}
-      {!isPlaying && quizzes.length > 1 && (
+      {!isPlaying && availableQuizzes.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          {quizzes.map((qz) => {
-            const isSelected = (selectedQuizId || quizzes[0]?.id) === qz.id;
+          {availableQuizzes.map((qz) => {
+            const isSelected = (selectedQuizId || availableQuizzes[0]?.id) === qz.id;
             const hasAttempted = qz.userAttempt?.score !== undefined;
 
             return (
@@ -170,11 +180,16 @@ export function QuizViews() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
           <Card className="border-[#e6ece8] bg-white shadow-xs">
             <CardHeader className="p-6 border-b border-[#e6ece8]">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-bold text-[#0d5c4d]">{currentQuiz.subjectName}</span>
-                <Badge variant="warning">
-                  {currentQuiz.durationMinutes} Minutes
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {currentQuiz.dueDate && (
+                    <CountdownBadge dueDate={currentQuiz.dueDate} />
+                  )}
+                  <Badge variant="warning">
+                    {currentQuiz.durationMinutes} Minutes
+                  </Badge>
+                </div>
               </div>
               <CardTitle className="text-xl font-black text-[#0d2b26] mt-2">
                 {currentQuiz.title}
@@ -216,15 +231,31 @@ export function QuizViews() {
                       <BookOpen className="h-3.5 w-3.5 mr-1.5" />
                       View Explanations
                     </Button>
-                    <Button
-                      onClick={handleStartQuiz}
-                      size="sm"
-                      className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
-                      Retake Exam
-                    </Button>
+                    {currentQuiz.allowRetake ? (
+                      <Button
+                        onClick={handleStartQuiz}
+                        size="sm"
+                        className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
+                        Retake Exam
+                      </Button>
+                    ) : (
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-xs font-semibold">
+                        <Lock className="h-3.5 w-3.5 text-slate-400" />
+                        <span>Single Attempt (Retakes Disabled)</span>
+                      </div>
+                    )}
                   </div>
+                </div>
+              ) : (currentQuiz.dueDate && new Date(currentQuiz.dueDate).getTime() <= Date.now()) ? (
+                <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">
+                  <p className="text-xs text-rose-800 font-bold uppercase tracking-wider">
+                    Quiz Window Closed
+                  </p>
+                  <p className="text-xs text-rose-600">
+                    The scheduled deadline for this quiz has expired. Ask your tutor if you need extra time to complete this quiz.
+                  </p>
                 </div>
               ) : (
                 <Button

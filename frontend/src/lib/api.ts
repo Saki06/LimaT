@@ -1213,6 +1213,19 @@ export const api = {
       });
       return res.json();
     },
+
+    async extendDeadline(id: string, data: { extensionHours?: number; newDueDate?: string }) {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/assignments/${id}/extend-deadline`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(data),
+      });
+      return res.json();
+    },
   },
 
   // Library Resources (Past Papers, Tutes, Books with Access Control)
@@ -1386,6 +1399,19 @@ export const api = {
         throw new Error(payload?.message || `Quiz attempt submission failed (${res.status})`);
       }
       return payload;
+    },
+
+    async extendDeadline(id: string, data: { extensionHours?: number; newDueDate?: string }) {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/quizzes/${id}/extend-deadline`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(data),
+      });
+      return res.json();
     },
   },
 

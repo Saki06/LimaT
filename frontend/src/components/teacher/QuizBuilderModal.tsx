@@ -48,6 +48,7 @@ export function QuizBuilderModal({
   const [subjectName, setSubjectName] = useState(courses[0]?.title || "");
   const [instructions, setInstructions] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(15);
+  const [allowRetake, setAllowRetake] = useState(false);
   const [dueDate, setDueDate] = useState("2026-11-15 23:59");
   const [status, setStatus] = useState<"draft" | "published">("published");
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => [
@@ -75,6 +76,7 @@ export function QuizBuilderModal({
         setSubjectName(quizToEdit.subjectName);
         setInstructions(quizToEdit.instructions);
         setDurationMinutes(quizToEdit.durationMinutes);
+        setAllowRetake(Boolean(quizToEdit.allowRetake));
         setDueDate(quizToEdit.dueDate);
         setStatus(quizToEdit.status);
         setQuestions(
@@ -94,6 +96,7 @@ export function QuizBuilderModal({
         setSubjectName(defaultCourse?.title || "");
         setInstructions("All questions are mandatory. Please read each question carefully.");
         setDurationMinutes(15);
+        setAllowRetake(false);
         setDueDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]);
         setStatus("published");
         setQuestions([
@@ -269,6 +272,7 @@ export function QuizBuilderModal({
       subjectName: subjectName || courses.find((c) => c.id === courseId)?.title || "General",
       instructions: instructions.trim() || "Follow exam instructions.",
       durationMinutes: Number(durationMinutes) || 15,
+      allowRetake: Boolean(allowRetake),
       dueDate: dueDate || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
       status: status,
       totalQuestions: questions.length,
@@ -353,7 +357,7 @@ export function QuizBuilderModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5 text-[#0d5c4d]" /> Time Limit (Minutes)
@@ -377,6 +381,18 @@ export function QuizBuilderModal({
                 placeholder="YYYY-MM-DD HH:mm"
                 className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-mono text-slate-800"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700">Student Retake Policy</label>
+              <select
+                value={allowRetake ? "allowed" : "disallowed"}
+                onChange={(e) => setAllowRetake(e.target.value === "allowed")}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white text-slate-800 font-semibold"
+              >
+                <option value="disallowed">🔒 Single Attempt Only</option>
+                <option value="allowed">🔄 Allow Student Retakes</option>
+              </select>
             </div>
 
             <div className="space-y-1.5">

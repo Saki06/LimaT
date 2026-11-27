@@ -202,7 +202,7 @@ interface BackendPackageItem {
 }
 
 export function TeacherConnectView() {
-  const { currentUser, fetchCourses, isFeatureEnabled } = useApp();
+  const { currentUser, authUser, fetchCourses, isFeatureEnabled, addToast } = useApp();
 
   // Active tab inside Teacher Connect Hub - Default to Packages or restore from URL/localStorage
   const [activeTab, setActiveTab] = useState<TeacherConnectTab>("packages");
@@ -279,12 +279,19 @@ export function TeacherConnectView() {
   useEffect(() => {
     const loadPackages = async () => {
       try {
-        const res = await api.packages.getAll();
+        // In Teacher Studio, fetch tutor's own packages
+        const res = await api.packages.getMyPackages();
         if (res && res.success && Array.isArray(res.data)) {
           const loaded = res.data.map(mapBackendPackageToFrontend);
           setPackages(loaded);
         } else {
-          setPackages([]);
+          // Fallback if not loaded
+          const allRes = await api.packages.getAll();
+          if (allRes && allRes.success && Array.isArray(allRes.data)) {
+            setPackages(allRes.data.map(mapBackendPackageToFrontend));
+          } else {
+            setPackages([]);
+          }
         }
       } catch (e) {
         console.warn("Could not load backend packages:", e);
@@ -313,7 +320,7 @@ export function TeacherConnectView() {
       "Recorded Video Lessons Archive",
       "Printable Study Notes & Tutes (PDF)"
     ],
-    liveClassesPerWeek: 1,
+    liveClassesPerWeek: 0,
     status: "active" as "active" | "draft",
     badge: ""
   };
@@ -528,14 +535,37 @@ export function TeacherConnectView() {
     if (!deletingPackage) return;
     try {
       if (!deletingPackage.id.startsWith("pkg_")) {
-        await api.packages.delete(deletingPackage.id);
+        const res = await api.packages.delete(deletingPackage.id);
+        if (res && res.success === false) {
+          const errMsg = res.message || "Failed to delete package from server.";
+          showToast(errMsg);
+          if (addToast) {
+            addToast({
+              type: "error",
+              title: "Cannot Delete Package",
+              message: errMsg,
+            });
+          }
+          setDeletingPackage(null);
+          return;
+        }
       }
-    } catch (err) {
+      setPackages((prev) => prev.filter((p) => p.id !== deletingPackage.id));
+      showToast(`Package "${deletingPackage.title}" deleted.`);
+    } catch (err: any) {
       console.warn("Backend error deleting package:", err);
+      const errMsg = err?.message || "Failed to delete package.";
+      showToast(errMsg);
+      if (addToast) {
+        addToast({
+          type: "error",
+          title: "Delete Failed",
+          message: errMsg,
+        });
+      }
+    } finally {
+      setDeletingPackage(null);
     }
-    setPackages((prev) => prev.filter((p) => p.id !== deletingPackage.id));
-    showToast(`Package "${deletingPackage.title}" deleted.`);
-    setDeletingPackage(null);
   };
 
   const handleTogglePackageStatus = (pkgId: string) => {
@@ -1111,10 +1141,12 @@ export function TeacherConnectView() {
                             </div>
                             <div>
                               <p className="font-bold text-slate-900">{sub.studentName}</p>
-                              <p className="text-[11px] text-slate-500 flex items-center gap-1">
-                                <Building className="h-3 w-3 text-slate-400" />
-                                {sub.school}
-                              </p>
+                              {sub.school ? (
+                                <p className="text-[11px] text-slate-500 flex items-center gap-1">
+                                  <Building className="h-3 w-3 text-slate-400" />
+                                  {sub.school}
+                                </p>
+                              ) : null}
                             </div>
                           </div>
                         </td>
@@ -1123,7 +1155,9 @@ export function TeacherConnectView() {
                         <td className="p-4 font-semibold text-slate-700">
                           <div>
                             <p>{sub.grade}</p>
-                            <p className="text-[10px] text-slate-400 font-normal">{sub.stream}</p>
+                            {sub.stream ? (
+                              <p className="text-[10px] text-slate-400 font-normal">{sub.stream}</p>
+                            ) : null}
                           </div>
                         </td>
 
@@ -1230,7 +1264,7 @@ export function TeacherConnectView() {
                     </div>
                     <div>
                       <p>{sub.studentName}</p>
-                      <p className="text-xs text-slate-500 font-normal">{sub.school}</p>
+                      {sub.school ? <p className="text-xs text-slate-500 font-normal">{sub.school}</p> : null}
                     </div>
                   </CardTitle>
                 </CardHeader>
@@ -1304,8 +1338,8 @@ export function TeacherConnectView() {
                 <span className="font-bold text-slate-900">{selectedSlipSub.studentName}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-semibold">School &amp; Grade:</span>
-                <span className="font-bold text-slate-700">{selectedSlipSub.school} ({selectedSlipSub.grade})</span>
+                <span className="text-slate-500 font-semibold">{selectedSlipSub.school ? "School & Grade:" : "Grade:"}</span>
+                <span className="font-bold text-slate-700">{selectedSlipSub.school ? `${selectedSlipSub.school} (${selectedSlipSub.grade})` : selectedSlipSub.grade}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-semibold">Enrolled Plan:</span>
@@ -1518,11 +1552,13 @@ export function TeacherConnectView() {
               </label>
               <input
                 type="number"
-                min="500"
+                min="0"
                 step="100"
+                placeholder="e.g. 2500"
                 required
-                value={packageFormData.monthlyFeeLkr}
-                onChange={(e) => setPackageFormData({ ...packageFormData, monthlyFeeLkr: Number(e.target.value) })}
+                value={packageFormData.monthlyFeeLkr === 0 ? "" : packageFormData.monthlyFeeLkr}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setPackageFormData({ ...packageFormData, monthlyFeeLkr: e.target.value === "" ? 0 : Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
@@ -1544,10 +1580,12 @@ export function TeacherConnectView() {
               <label className="block text-xs font-bold text-slate-700 mb-1">Live Classes / Wk</label>
               <input
                 type="number"
-                min="1"
+                min="0"
                 max="10"
-                value={packageFormData.liveClassesPerWeek}
-                onChange={(e) => setPackageFormData({ ...packageFormData, liveClassesPerWeek: Number(e.target.value) })}
+                placeholder="e.g. 2"
+                value={packageFormData.liveClassesPerWeek === 0 ? "" : packageFormData.liveClassesPerWeek}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setPackageFormData({ ...packageFormData, liveClassesPerWeek: e.target.value === "" ? 0 : Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
@@ -1793,11 +1831,13 @@ export function TeacherConnectView() {
               </label>
               <input
                 type="number"
-                min="500"
+                min="0"
                 step="100"
+                placeholder="e.g. 2500"
                 required
-                value={packageFormData.monthlyFeeLkr}
-                onChange={(e) => setPackageFormData({ ...packageFormData, monthlyFeeLkr: Number(e.target.value) })}
+                value={packageFormData.monthlyFeeLkr === 0 ? "" : packageFormData.monthlyFeeLkr}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setPackageFormData({ ...packageFormData, monthlyFeeLkr: e.target.value === "" ? 0 : Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
@@ -1819,10 +1859,12 @@ export function TeacherConnectView() {
               <label className="block text-xs font-bold text-slate-700 mb-1">Live Classes / Wk</label>
               <input
                 type="number"
-                min="1"
+                min="0"
                 max="10"
-                value={packageFormData.liveClassesPerWeek}
-                onChange={(e) => setPackageFormData({ ...packageFormData, liveClassesPerWeek: Number(e.target.value) })}
+                placeholder="e.g. 2"
+                value={packageFormData.liveClassesPerWeek === 0 ? "" : packageFormData.liveClassesPerWeek}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setPackageFormData({ ...packageFormData, liveClassesPerWeek: e.target.value === "" ? 0 : Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>

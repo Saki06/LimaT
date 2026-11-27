@@ -24,6 +24,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CountdownBadge } from "@/components/shared/CountdownBadge";
 import {
   EmeraldKpiCard,
   EmeraldSectionHeader,
@@ -237,12 +238,15 @@ export function StudentDashboard() {
     };
   }, [fetchDashboard]);
 
-  // Filter out quizzes from pending homework assignments & purge any already-submitted assignments
+  // Filter out quizzes from pending homework assignments, purge any already-submitted assignments, and auto-hide past-due items
   const filteredPendingAssignments = useMemo(() => {
-    // 1. If dashboardData is available from backend, trust it but cross-check with submission status
+    const isPastDue = (dueDate?: string) => (dueDate ? new Date(dueDate).getTime() <= Date.now() : false);
+
+    // 1. If dashboardData is available from backend, trust it but cross-check with submission status & dueDate
     if (dashboardData && Array.isArray(dashboardData.pendingAssignments)) {
       return dashboardData.pendingAssignments
         .filter((a: any) => a.topicName !== "ONLINE_QUIZ")
+        .filter((a: any) => !isPastDue(a.dueDate))
         .filter((a: any) => {
           const matching = (assignments || []).find((ca) => ca.id === a.id);
           const sub = matching?.mySubmission;
@@ -259,6 +263,7 @@ export function StudentDashboard() {
     // 2. Fallback to AppContext assignments only if dashboardData is not yet loaded
     return (assignments || [])
       .filter((a: any) => a.topicName !== "ONLINE_QUIZ")
+      .filter((a: any) => !isPastDue(a.dueDate))
       .filter((a: any) => {
         const sub = a.mySubmission;
         if (!sub) return true;
@@ -287,11 +292,12 @@ export function StudentDashboard() {
   // Learning Feed State
   const [activeFeedFilter, setActiveFeedFilter] = useState<string>("all");
 
-  // Split quizzes into uncompleted vs completed for this student
+  // Split quizzes into uncompleted vs completed for this student (auto-hide expired quizzes)
   const uncompletedQuizzes = useMemo(() => {
-    return (quizzes || []).filter(
-      (q: any) => !q.userAttempt || q.userAttempt.status === "available"
-    );
+    return (quizzes || []).filter((q: any) => {
+      if (q.dueDate && new Date(q.dueDate).getTime() <= Date.now()) return false;
+      return !q.userAttempt || q.userAttempt.status === "available";
+    });
   }, [quizzes]);
 
   const completedQuizzes = useMemo(() => {
@@ -809,9 +815,7 @@ export function StudentDashboard() {
                               asg.subjectName ||
                               "Assignment"}
                           </span>
-                          <span className="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md font-mono font-bold shrink-0">
-                            Due: {dueDateStr}
-                          </span>
+                          <CountdownBadge dueDate={asg.dueDate} />
                         </div>
                         <p className="text-xs font-semibold text-[#0F172A] line-clamp-1 group-hover:underline">
                           {asg.title}

@@ -24,6 +24,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CountdownBadge } from "@/components/shared/CountdownBadge";
 
 interface StudentDashboardOverview {
   student?: {
@@ -180,12 +181,17 @@ export function StudentProgressView() {
       type: "assignment" | "quiz";
     }> = [];
 
-    // From assignments
+    const seenIds = new Set<string>();
+
+    // 1. From assignments (pure written coursework - filter out online quizzes)
     assignmentsSource.forEach((asg) => {
+      if (asg.topicName === "ONLINE_QUIZ") return;
+
       const sub = asg.mySubmission || (submissions || []).find(
         (s: any) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
       );
       if (sub && isSubmissionCompleted(sub)) {
+        seenIds.add(asg.id);
         const marks = typeof sub.marksObtained === "number" ? sub.marksObtained : undefined;
         const max = asg.maxMarks || 100;
         const pct = marks !== undefined ? Math.round((marks / max) * 100) : 0;
@@ -205,8 +211,11 @@ export function StudentProgressView() {
       }
     });
 
-    // From quizzes
+    // 2. From quizzes (online quizzes only - prevent duplicate entry)
     (quizzes || []).forEach((q: any) => {
+      if (seenIds.has(q.id)) return;
+      seenIds.add(q.id);
+
       const att = q.userAttempt;
       if (att && isSubmissionCompleted(att)) {
         const marks = typeof att.score === "number" ? att.score : undefined;
@@ -320,6 +329,7 @@ export function StudentProgressView() {
       subject: string;
       tag: string;
       dueDate: string;
+      rawDueDate?: string;
       actionView: string;
       targetId?: string;
     }> = [];
@@ -333,14 +343,16 @@ export function StudentProgressView() {
         (s: any) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
       );
       const isPending = !isSubmissionCompleted(sub);
+      const isPastDue = asg.dueDate ? new Date(asg.dueDate).getTime() <= Date.now() : false;
 
-      if (isPending) {
+      if (isPending && !isPastDue) {
         goals.push({
           id: asg.id,
           title: `Submit: ${asg.title}`,
           subject: asg.subjectName || "Coursework",
           tag: "Pending Homework",
           dueDate: asg.dueDate ? String(asg.dueDate).split("T")[0].split(" ")[0] : "Due Soon",
+          rawDueDate: asg.dueDate,
           actionView: "assignments",
           targetId: asg.id
         });
@@ -350,13 +362,15 @@ export function StudentProgressView() {
     // 2. Uncompleted quizzes
     (quizzes || []).forEach((q: any) => {
       const isDone = q.userAttempt && isSubmissionCompleted(q.userAttempt);
-      if (!isDone) {
+      const isPastDue = q.dueDate ? new Date(q.dueDate).getTime() <= Date.now() : false;
+      if (!isDone && !isPastDue) {
         goals.push({
           id: q.id,
           title: `Attempt: ${q.title}`,
           subject: q.subjectName || "Quiz Arena",
           tag: "Chapter Check",
-          dueDate: "Available Now",
+          dueDate: q.dueDate ? String(q.dueDate).split("T")[0].split(" ")[0] : "Available Now",
+          rawDueDate: q.dueDate,
           actionView: "quizzes",
           targetId: q.id
         });
@@ -954,7 +968,11 @@ export function StudentProgressView() {
 
                 <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold mt-4 pt-3 border-t border-[#E2E8F0]">
                   <span>Timeline</span>
-                  <span className="text-emerald-700 font-bold">{goal.dueDate}</span>
+                  {goal.rawDueDate ? (
+                    <CountdownBadge dueDate={goal.rawDueDate} />
+                  ) : (
+                    <span className="text-emerald-700 font-bold">{goal.dueDate}</span>
+                  )}
                 </div>
               </div>
             ))}

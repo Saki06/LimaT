@@ -202,6 +202,7 @@ export interface Quiz {
   title: string;
   instructions: string;
   durationMinutes: number;
+  allowRetake?: boolean;
   dueDate: string;
   status: 'draft' | 'published';
   totalQuestions: number;
@@ -577,7 +578,7 @@ export interface ConnectPurchase {
   currency: string;
   date: string;
   validUntil: string;
-  status: 'active' | 'expired';
+  status: 'active' | 'expired' | 'pending_slip';
   paymentMethod: string;
   receiptNo: string;
   meetUrl: string;

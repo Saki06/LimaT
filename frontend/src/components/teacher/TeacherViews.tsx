@@ -139,7 +139,8 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     fetchLibraryResources,
     teacherProfile,
     refreshTeacherProfile,
-    isFeatureEnabled
+    isFeatureEnabled,
+    addToast
   } = useApp();
 
   // Make sure the tutor's own profile (with their subject specializations) is loaded
@@ -262,6 +263,73 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const [resourceViewerZoom, setResourceViewerZoom] = useState<number>(100);
   const [isRefreshingResources, setIsRefreshingResources] = useState(false);
   const [isRefreshingQuizzes, setIsRefreshingQuizzes] = useState(false);
+
+  // Extend Deadline State & Handler
+  const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
+  const [extendingItem, setExtendingItem] = useState<{ id: string; title: string; dueDate?: string; isQuiz?: boolean } | null>(null);
+  const [extensionOption, setExtensionOption] = useState<"+4h" | "+6h" | "+24h" | "+48h" | "custom">("+6h");
+  const [customExtensionDate, setCustomExtensionDate] = useState<string>("");
+  const [isExtendingLoading, setIsExtendingLoading] = useState(false);
+
+  const handleOpenExtendModal = (item: { id: string; title: string; dueDate?: string }, isQuiz: boolean = false) => {
+    setExtendingItem({ ...item, isQuiz });
+    setExtensionOption("+6h");
+    setCustomExtensionDate("");
+    setIsExtendModalOpen(true);
+  };
+
+  const handleConfirmExtendDeadline = async () => {
+    if (!extendingItem) return;
+    try {
+      setIsExtendingLoading(true);
+      const payload: { extensionHours?: number; newDueDate?: string } = {};
+      if (extensionOption === "+4h") payload.extensionHours = 4;
+      else if (extensionOption === "+6h") payload.extensionHours = 6;
+      else if (extensionOption === "+24h") payload.extensionHours = 24;
+      else if (extensionOption === "+48h") payload.extensionHours = 48;
+      else if (extensionOption === "custom") {
+        if (!customExtensionDate) {
+          addToast({ type: "error", title: "Date Required", message: "Please select a custom deadline date & time." });
+          setIsExtendingLoading(false);
+          return;
+        }
+        payload.newDueDate = new Date(customExtensionDate).toISOString();
+      }
+
+      if (extendingItem.isQuiz) {
+        await api.quizzes.extendDeadline(extendingItem.id, payload);
+        await fetchQuizzes();
+      } else {
+        await api.assignments.extendDeadline(extendingItem.id, payload);
+        await fetchAssignments();
+      }
+
+      addToast({
+        type: "success",
+        title: "Deadline Extended",
+        message: `Successfully extended deadline for "${extendingItem.title}". Students now have more time to submit.`
+      });
+      setIsExtendModalOpen(false);
+      setExtendingItem(null);
+    } catch (err: any) {
+      addToast({
+        type: "error",
+        title: "Extension Failed",
+        message: err.message || "Could not extend submission deadline."
+      });
+    } finally {
+      setIsExtendingLoading(false);
+    }
+  };
+
+  // Release Results Confirmation Modal State
+  const [isReleaseConfirmModalOpen, setIsReleaseConfirmModalOpen] = useState(false);
+
+  const handleConfirmRelease = () => {
+    if (!activeSubmission) return;
+    gradeSubmission(activeSubmission.id, Number(marksInput), feedbackInput, true);
+    setIsReleaseConfirmModalOpen(false);
+  };
 
   // Sync tab if currentView changes externally from sidebar
   useEffect(() => {
@@ -2220,13 +2288,24 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                             Save &amp; Next <ChevronRight className="h-3.5 w-3.5 ml-1" />
                           </Button>
 
-                          <Button
-                            onClick={() => handleSaveGrade(true)}
-                            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-sm cursor-pointer"
-                          >
-                            <Send className="h-4 w-4" />
-                            {t.academic.releaseResults}
-                          </Button>
+                          {activeSubmission.status === "result_released" ? (
+                            <Button
+                              onClick={() => setIsReleaseConfirmModalOpen(true)}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 text-xs shadow-sm cursor-pointer"
+                              title="Results already released. Click to update marks/feedback and re-release."
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              <span>Released</span>
+                            </Button>
+                          ) : (
+                            <Button
+                              onClick={() => setIsReleaseConfirmModalOpen(true)}
+                              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-sm cursor-pointer"
+                            >
+                              <Send className="h-4 w-4" />
+                              <span>{t.academic.releaseResults || "Release Results to Student"}</span>
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2473,6 +2552,17 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               <span>Edit</span>
                             </Button>
 
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenExtendModal(asg, false)}
+                              className="border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-bold gap-1 cursor-pointer h-8"
+                              title="Extend Submission Deadline"
+                            >
+                              <Clock className="h-3.5 w-3.5" />
+                              <span>Extend</span>
+                            </Button>
+
                             <button
                               onClick={() => {
                                 if (confirm(`Remove assignment "${asg.title}"?`)) {
@@ -2561,6 +2651,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               </Badge>
                               <Badge variant="outline" className="text-xs font-mono font-bold">
                                 {quiz.totalMarks} Marks
+                              </Badge>
+                              <Badge variant="outline" className={`text-[11px] font-bold ${
+                                quiz.allowRetake
+                                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                  : "bg-slate-50 text-slate-600 border-slate-200"
+                              }`}>
+                                {quiz.allowRetake ? "🔄 Retakes Allowed" : "🔒 1 Attempt Only"}
                               </Badge>
                             </div>
                           </div>
@@ -2695,6 +2792,42 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                                 <span>Edit</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenExtendModal(quiz, true)}
+                                className="border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-bold gap-1 cursor-pointer h-8"
+                                title="Extend Submission Deadline"
+                              >
+                                <Clock className="h-3.5 w-3.5" />
+                                <span>Extend</span>
+                              </Button>
+
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={async () => {
+                                  const nextState = !quiz.allowRetake;
+                                  await updateQuiz(quiz.id, { allowRetake: nextState });
+                                  addToast({
+                                    type: "success",
+                                    title: nextState ? "Retakes Allowed" : "Retakes Disabled",
+                                    message: nextState
+                                      ? `Students are now allowed to retake "${quiz.title}".`
+                                      : `Retakes disabled for "${quiz.title}". Candidates can only submit once.`
+                                  });
+                                }}
+                                className={`text-xs font-bold gap-1 cursor-pointer h-8 ${
+                                  quiz.allowRetake
+                                    ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100"
+                                    : "border-slate-200 text-slate-600 bg-slate-50 hover:bg-slate-100"
+                                }`}
+                                title={quiz.allowRetake ? "Click to lock to single attempt" : "Click to allow student retakes"}
+                              >
+                                <RotateCcw className="h-3 w-3" />
+                                <span>{quiz.allowRetake ? "Retakes Allowed" : "No Retake"}</span>
                               </Button>
 
                               <button
@@ -5254,6 +5387,183 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   <Download className="h-3.5 w-3.5" /> Download Full Document
                 </Button>
               </div>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Extend Deadline Modal */}
+      {isExtendModalOpen && extendingItem && (
+        <Modal
+          isOpen={isExtendModalOpen}
+          onClose={() => {
+            if (!isExtendingLoading) {
+              setIsExtendModalOpen(false);
+              setExtendingItem(null);
+            }
+          }}
+          title={`Extend Deadline — ${extendingItem.isQuiz ? "Online Quiz" : "Assignment"}`}
+        >
+          <div className="space-y-5 p-1">
+            <div className="rounded-2xl bg-amber-50/70 border border-amber-200 p-4">
+              <div className="flex items-start gap-3">
+                <div className="h-9 w-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-black text-amber-900">{extendingItem.title}</h4>
+                  <p className="text-xs text-amber-700 mt-0.5">
+                    Current Due Date: <span className="font-bold">{extendingItem.dueDate ? new Date(extendingItem.dueDate).toLocaleString() : "None"}</span>
+                  </p>
+                  <p className="text-[11px] text-amber-600 mt-1">
+                    Extending will immediately restore this coursework on the student portal and update their live countdown timer.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-2">
+                Choose Extra Time / Extension Duration:
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { id: "+4h", label: "+4 Hours", desc: "Short grace window" },
+                  { id: "+6h", label: "+6 Hours", desc: "Recommended extra window" },
+                  { id: "+24h", label: "+1 Day (24h)", desc: "Next day submission" },
+                  { id: "+48h", label: "+2 Days (48h)", desc: "Weekend extension" },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setExtensionOption(opt.id as any)}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                      extensionOption === opt.id
+                        ? "bg-[#0d5c4d] text-white border-[#0d5c4d] shadow-sm"
+                        : "bg-white text-slate-700 border-slate-200 hover:border-[#0d5c4d]/50"
+                    }`}
+                  >
+                    <p className="text-xs font-black">{opt.label}</p>
+                    <p className={`text-[10px] mt-0.5 ${extensionOption === opt.id ? "text-emerald-100" : "text-slate-500"}`}>
+                      {opt.desc}
+                    </p>
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-3">
+                <button
+                  type="button"
+                  onClick={() => setExtensionOption("custom")}
+                  className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between text-xs font-bold ${
+                    extensionOption === "custom"
+                      ? "bg-[#ecf8f5] border-[#0d5c4d] text-[#0d5c4d]"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <span>Pick a specific Custom Date &amp; Time</span>
+                  <span className="text-[11px] font-semibold">Custom &rarr;</span>
+                </button>
+
+                {extensionOption === "custom" && (
+                  <div className="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      New Due Date &amp; Time:
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={customExtensionDate}
+                      onChange={(e) => setCustomExtensionDate(e.target.value)}
+                      className="w-full h-10 px-3 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={isExtendingLoading}
+                onClick={() => {
+                  setIsExtendModalOpen(false);
+                  setExtendingItem(null);
+                }}
+                className="text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                disabled={isExtendingLoading}
+                onClick={handleConfirmExtendDeadline}
+                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
+              >
+                <Clock className="h-3.5 w-3.5" />
+                <span>{isExtendingLoading ? "Extending..." : "Apply Extension"}</span>
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* Confirmation Modal for Releasing Results to Student */}
+      {isReleaseConfirmModalOpen && activeSubmission && (
+        <Modal
+          isOpen={isReleaseConfirmModalOpen}
+          onClose={() => setIsReleaseConfirmModalOpen(false)}
+          title="Confirm Result Release"
+        >
+          <div className="space-y-4 p-1">
+            <div className="p-4 rounded-2xl bg-[#ecf8f5] border border-[#c4e9e0] space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 uppercase">Student</span>
+                <span className="text-xs font-black text-[#0d2b26]">{activeSubmission.studentName}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-500 uppercase">Coursework</span>
+                <span className="text-xs font-bold text-slate-700 truncate max-w-[260px]">{activeSubmission.assignmentTitle}</span>
+              </div>
+              <div className="flex items-center justify-between pt-1 border-t border-[#c4e9e0]">
+                <span className="text-xs font-bold text-slate-500 uppercase">Score to Release</span>
+                <span className="text-sm font-black text-[#0d5c4d]">
+                  {marksInput} / {activeSubmission.maxMarks} Marks
+                </span>
+              </div>
+            </div>
+
+            {feedbackInput ? (
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <span className="text-[11px] font-bold uppercase text-slate-500 block">Feedback to Student:</span>
+                <p className="text-slate-700 italic leading-relaxed whitespace-pre-wrap">&ldquo;{feedbackInput}&rdquo;</p>
+              </div>
+            ) : null}
+
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <p>
+                Once released, <strong>{activeSubmission.studentName}</strong> will immediately receive this grade and feedback in their student portal.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsReleaseConfirmModalOpen(false)}
+                className="text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleConfirmRelease}
+                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                <span>Confirm &amp; Release</span>
+              </Button>
             </div>
           </div>
         </Modal>

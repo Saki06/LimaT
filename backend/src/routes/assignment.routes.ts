@@ -9,6 +9,7 @@ import {
   gradeSubmission,
   getAssignmentSubmissions,
   getTeacherSubmissions,
+  extendAssignmentDeadline,
 } from '../controllers/assignment.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
 
@@ -43,5 +44,8 @@ router.patch('/submissions/:submissionId/grade', requireRoles('TEACHER', 'ADMIN'
 
 // 8. Get all submissions for an assignment (Teacher / Admin)
 router.get('/:id/submissions', requireRoles('TEACHER', 'ADMIN', 'SUPER_ADMIN'), getAssignmentSubmissions);
+
+// 9. Extend assignment or quiz deadline (Teacher / Admin)
+router.patch('/:id/extend-deadline', requireRoles('TEACHER', 'ADMIN', 'SUPER_ADMIN'), extendAssignmentDeadline);
 
 export default router;

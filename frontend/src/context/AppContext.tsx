@@ -1685,11 +1685,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToasts((prev) => [...prev, { ...toast, id }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4500);
+    setToasts((prev) => {
+      // Prevent duplicate identical toast notifications within active stack
+      const isDuplicate = prev.some(
+        (t) => t.title === toast.title && t.message === toast.message && t.type === toast.type
+      );
+      if (isDuplicate) return prev;
+
+      const id = Math.random().toString(36).substring(2, 9);
+      setTimeout(() => {
+        setToasts((current) => current.filter((t) => t.id !== id));
+      }, 4500);
+
+      return [...prev, { ...toast, id }];
+    });
   }, [setToasts]);
 
   const removeToast = useCallback((id: string) => {
@@ -3547,24 +3556,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleSaveResource = (id: string) => {
-    setSavedResourceIds((prev) => {
-      const isSaved = prev.includes(id);
-      if (isSaved) {
-        addToast({
-          type: 'info',
-          title: 'Removed from Saved Resources',
-          message: 'Item has been removed from your saved shelf.'
-        });
-        return prev.filter((rId) => rId !== id);
-      } else {
-        addToast({
-          type: 'success',
-          title: 'Saved to My Resources!',
-          message: 'Item has been bookmarked to your personal library shelf.'
-        });
-        return [...prev, id];
-      }
-    });
+    const isSaved = savedResourceIds.includes(id);
+    if (isSaved) {
+      setSavedResourceIds((prev) => prev.filter((rId) => rId !== id));
+      addToast({
+        type: 'info',
+        title: 'Removed from Saved Resources',
+        message: 'Item has been removed from your saved shelf.'
+      });
+    } else {
+      setSavedResourceIds((prev) => [...prev, id]);
+      addToast({
+        type: 'success',
+        title: 'Saved to My Resources!',
+        message: 'Item has been bookmarked to your personal library shelf.'
+      });
+    }
   };
 
   const createLibraryResource = (resource: Partial<LibraryResource>) => {

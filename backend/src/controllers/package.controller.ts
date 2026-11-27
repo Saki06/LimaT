@@ -276,6 +276,29 @@ export const getMyPackages = async (req: AuthenticatedRequest, res: Response): P
     });
 
     if (!teacherProfile) {
+      if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
+        const packages = await prisma.package.findMany({
+          orderBy: { createdAt: 'desc' },
+          include: {
+            courses: {
+              include: {
+                course: {
+                  select: {
+                    id: true,
+                    title: true,
+                    code: true,
+                  },
+                },
+              },
+            },
+            _count: {
+              select: { subscriptions: true },
+            },
+          },
+        });
+        res.status(200).json({ success: true, data: packages });
+        return;
+      }
       res.status(200).json({ success: true, data: [] });
       return;
     }
@@ -736,16 +759,20 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
         ? `${s.student.user.firstName[0] || 'S'}${(s.student.user.lastName || 'C')[0] || ''}`.toUpperCase()
         : 'SC';
 
-      return {
-        id: s.id,
-        studentId: s.studentId,
-        studentName,
-        studentInitials: initials,
-        studentEmail: s.student?.user?.email || '',
-        avatarColor: 'bg-emerald-600',
-        grade: s.student?.gradeLevel || 'Grade 12 (A/L)',
-        stream: 'Physical Science',
-        school: s.student?.schoolName || 'Ananda College, Colombo',
+        const studentGrade = s.student?.gradeLevel || 'Student';
+        const rawSection = s.student?.section || '';
+        const studentStream = rawSection && rawSection !== studentGrade ? rawSection : '';
+
+        return {
+          id: s.id,
+          studentId: s.studentId,
+          studentName,
+          studentInitials: initials,
+          studentEmail: s.student?.user?.email || '',
+          avatarColor: 'bg-emerald-600',
+          grade: studentGrade,
+          stream: studentStream,
+          school: s.student?.schoolName || '',
         subscribedDate: s.startDate
           ? new Date(s.startDate).toISOString().split('T')[0]
           : new Date().toISOString().split('T')[0],
@@ -771,7 +798,7 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
       formatted = formatted.filter(
         (sub: any) =>
           sub.studentName.toLowerCase().includes(q) ||
-          sub.school.toLowerCase().includes(q) ||
+          (sub.school && sub.school.toLowerCase().includes(q)) ||
           sub.planName.toLowerCase().includes(q)
       );
     }
@@ -854,6 +881,15 @@ export const verifyBankSlip = async (req: AuthenticatedRequest, res: Response): 
             studentId: subscription.studentId,
           },
           update: {},
+        });
+      }
+    } else if (!isApprove && subscription.package?.courses) {
+      for (const item of subscription.package.courses) {
+        await prisma.enrollment.deleteMany({
+          where: {
+            courseId: item.courseId,
+            studentId: subscription.studentId,
+          },
         });
       }
     }

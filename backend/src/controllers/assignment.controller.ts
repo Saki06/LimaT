@@ -930,3 +930,63 @@ export const getTeacherSubmissions = async (req: AuthenticatedRequest, res: Resp
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
 };
+
+/**
+ * 9. Extend Assignment or Quiz Deadline
+ * PATCH /api/assignments/:id/extend-deadline
+ * Restricted to: TEACHER, ADMIN, SUPER_ADMIN
+ */
+export const extendAssignmentDeadline = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    const user = req.user;
+    if (!user) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+
+    const id = req.params.id as string;
+    const { extensionHours, newDueDate } = req.body;
+
+    const existing = await prisma.assignment.findUnique({
+      where: { id },
+    });
+
+    if (!existing || (user.tenantId && existing.tenantId !== user.tenantId)) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    let finalDueDate: Date;
+    if (newDueDate) {
+      finalDueDate = new Date(newDueDate);
+      if (isNaN(finalDueDate.getTime())) {
+        res.status(400).json({ success: false, message: 'Invalid newDueDate format' });
+        return;
+      }
+    } else if (extensionHours && Number(extensionHours) > 0) {
+      const baseTime = existing.dueDate && new Date(existing.dueDate) > new Date()
+        ? new Date(existing.dueDate).getTime()
+        : Date.now();
+      finalDueDate = new Date(baseTime + Number(extensionHours) * 60 * 60 * 1000);
+    } else {
+      res.status(400).json({ success: false, message: 'Please provide extensionHours or newDueDate' });
+      return;
+    }
+
+    const updated = await prisma.assignment.update({
+      where: { id },
+      data: {
+        dueDate: finalDueDate,
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Deadline extended successfully to ${finalDueDate.toISOString()}`,
+      data: updated,
+    });
+  } catch (error: any) {
+    console.error('Error extending assignment deadline:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};

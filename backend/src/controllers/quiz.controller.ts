@@ -61,6 +61,7 @@ const formatQuiz = (a: any, studentProfileId?: string) => {
 
   const questions = Array.isArray(parsedMeta.questions) ? parsedMeta.questions : [];
   const durationMinutes = Number(parsedMeta.durationMinutes) || 15;
+  const allowRetake = parsedMeta.allowRetake === true;
 
   const attempts = (a.submissions || []).map((sub: any) => {
     let subData: any = {};
@@ -133,6 +134,7 @@ const formatQuiz = (a: any, studentProfileId?: string) => {
     title: a.title,
     instructions: a.instructions || 'Answer all questions within the allocated time limit.',
     durationMinutes,
+    allowRetake,
     dueDate: a.dueDate
       ? new Date(a.dueDate).toISOString().replace('T', ' ').substring(0, 16)
       : '2026-11-15 23:59',
@@ -375,6 +377,7 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       courseId,
       subjectName,
       durationMinutes = 15,
+      allowRetake = false,
       dueDate,
       status = 'published',
       totalMarks,
@@ -438,6 +441,7 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
 
     const metadataJson = JSON.stringify({
       durationMinutes: Number(durationMinutes) || 15,
+      allowRetake: Boolean(allowRetake),
       questions: Array.isArray(questions) ? questions : [],
     });
 
@@ -493,6 +497,7 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       courseId,
       subjectName,
       durationMinutes,
+      allowRetake,
       dueDate,
       status,
       totalMarks,
@@ -515,9 +520,14 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
     const updatedQuestions = questions !== undefined ? questions : existingMeta.questions || [];
     const updatedDuration =
       durationMinutes !== undefined ? Number(durationMinutes) : existingMeta.durationMinutes || 15;
+    const updatedAllowRetake =
+      allowRetake !== undefined
+        ? Boolean(allowRetake)
+        : existingMeta.allowRetake === true;
 
     const metadataJson = JSON.stringify({
       durationMinutes: updatedDuration,
+      allowRetake: updatedAllowRetake,
       questions: updatedQuestions,
     });
 
@@ -688,6 +698,23 @@ export const submitQuizAttempt = async (
     else if (percentage >= 35) grade = 'S';
 
     const student = await getOrCreateStudentProfile(user.userId);
+
+    const existingSubmission = await prisma.assignmentSubmission.findUnique({
+      where: {
+        assignmentId_studentId: {
+          assignmentId: actualQuizId,
+          studentId: student.id,
+        },
+      },
+    });
+
+    if (existingSubmission && !parsedMeta.allowRetake) {
+      res.status(403).json({
+        success: false,
+        message: 'Retakes are not allowed for this quiz by your tutor.',
+      });
+      return;
+    }
 
     const submissionData = {
       marksObtained: score,
