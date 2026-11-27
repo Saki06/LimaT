@@ -51,6 +51,7 @@ export function StudentProgressView() {
     authUser,
     courses,
     assignments,
+    submissions,
     quizzes,
     t,
     setCurrentView,
@@ -152,6 +153,14 @@ export function StudentProgressView() {
   // =========================================================================
   // 1. REAL ASSESSMENT SCORES & SUBMISSIONS
   // =========================================================================
+  const currentStudentId = currentUser?.id || authUser?.userId || authUser?.id;
+
+  const isSubmissionCompleted = (sub?: any) => {
+    if (!sub) return false;
+    const st = String(sub.status || "").toLowerCase().trim();
+    return st === "submitted" || st === "marked" || st === "result_released";
+  };
+
   const assignmentsSource = useMemo(() => {
     return liveAssignments.length > 0 ? liveAssignments : (assignments || []);
   }, [liveAssignments, assignments]);
@@ -173,8 +182,10 @@ export function StudentProgressView() {
 
     // From assignments
     assignmentsSource.forEach((asg) => {
-      const sub = asg.mySubmission;
-      if (sub && (sub.status === "submitted" || sub.status === "marked" || sub.status === "result_released")) {
+      const sub = asg.mySubmission || (submissions || []).find(
+        (s: any) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
+      );
+      if (sub && isSubmissionCompleted(sub)) {
         const marks = typeof sub.marksObtained === "number" ? sub.marksObtained : undefined;
         const max = asg.maxMarks || 100;
         const pct = marks !== undefined ? Math.round((marks / max) * 100) : 0;
@@ -185,7 +196,7 @@ export function StudentProgressView() {
           subjectName: asg.subjectName || "Written Homework",
           marksObtained: marks,
           maxMarks: max,
-          status: sub.status,
+          status: String(sub.status || "submitted").toLowerCase(),
           percentage: pct,
           submittedAt: sub.submittedAt || sub.markedAt,
           teacherFeedback: sub.teacherFeedback,
@@ -197,7 +208,7 @@ export function StudentProgressView() {
     // From quizzes
     (quizzes || []).forEach((q: any) => {
       const att = q.userAttempt;
-      if (att && (att.status === "submitted" || att.status === "result_released")) {
+      if (att && isSubmissionCompleted(att)) {
         const marks = typeof att.score === "number" ? att.score : undefined;
         const max = q.maxMarks || 50;
         const pct = marks !== undefined ? Math.round((marks / max) * 100) : 0;
@@ -208,7 +219,7 @@ export function StudentProgressView() {
           subjectName: q.subjectName || "Online Quiz",
           marksObtained: marks,
           maxMarks: max,
-          status: att.status,
+          status: String(att.status || "submitted").toLowerCase(),
           percentage: pct,
           submittedAt: att.submittedAt,
           type: "quiz"
@@ -217,7 +228,7 @@ export function StudentProgressView() {
     });
 
     return list;
-  }, [assignmentsSource, quizzes]);
+  }, [assignmentsSource, submissions, quizzes, currentStudentId]);
 
   const gradedSubmissions = useMemo(() => {
     return realSubmissionsList.filter((s) => s.marksObtained !== undefined);
@@ -315,9 +326,15 @@ export function StudentProgressView() {
 
     // 1. Pending written assignments
     assignmentsSource.forEach((asg) => {
-      const sub = asg.mySubmission;
-      const isPending = !sub || (sub.status !== "submitted" && sub.status !== "marked" && sub.status !== "result_released");
-      if (isPending && asg.topicName !== "ONLINE_QUIZ") {
+      if (asg.status && String(asg.status).toLowerCase() === "draft") return;
+      if (asg.topicName === "ONLINE_QUIZ") return;
+
+      const sub = asg.mySubmission || (submissions || []).find(
+        (s: any) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
+      );
+      const isPending = !isSubmissionCompleted(sub);
+
+      if (isPending) {
         goals.push({
           id: asg.id,
           title: `Submit: ${asg.title}`,
@@ -332,7 +349,7 @@ export function StudentProgressView() {
 
     // 2. Uncompleted quizzes
     (quizzes || []).forEach((q: any) => {
-      const isDone = q.userAttempt && (q.userAttempt.status === "submitted" || q.userAttempt.status === "result_released");
+      const isDone = q.userAttempt && isSubmissionCompleted(q.userAttempt);
       if (!isDone) {
         goals.push({
           id: q.id,
@@ -359,7 +376,7 @@ export function StudentProgressView() {
     });
 
     return goals.slice(0, 3);
-  }, [assignmentsSource, quizzes, dashboardData?.upcomingLiveClasses]);
+  }, [assignmentsSource, submissions, quizzes, dashboardData?.upcomingLiveClasses, currentStudentId]);
 
   const handleGoToCourse = (courseId: string) => {
     setSelectedCourseId(courseId);
