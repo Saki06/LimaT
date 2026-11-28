@@ -36,6 +36,8 @@ import {
   Loader2
 } from "lucide-react";
 import { TozyAnimatedMascot } from "@/components/tozy";
+import { GatewayScene } from "./gateway/GatewayScene";
+import { PortalPanel } from "./gateway/PortalPanel";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 
@@ -1695,7 +1697,7 @@ export function LandingView({
       {/* Active when portalType === "gateway"                                       */}
       {/* ========================================================================= */}
       {portalType === "gateway" && (
-        <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] overflow-x-hidden">
+        <div className="newtoz-gateway relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] overflow-x-hidden">
           {/* Luminous Ambient Lighting Orbs */}
           <div className="absolute -top-20 -left-20 w-[450px] h-[450px] rounded-full bg-emerald-300/40 blur-3xl pointer-events-none" />
           <div className="absolute -top-16 -right-16 w-[450px] h-[450px] rounded-full bg-[#38bdf8]/30 blur-3xl pointer-events-none" />
@@ -1745,17 +1747,20 @@ export function LandingView({
 
           <main className="relative z-10 flex-1 flex flex-col justify-between px-3 sm:px-6 lg:px-8 py-2 sm:py-3 max-w-6xl lg:max-w-7xl mx-auto w-full">
             {/* Tozy Mascot & Welcome Header */}
-            <div className="text-center space-y-1.5 pt-0.5 sm:pt-1 flex flex-col items-center">
-              {/* Animated Floating Tozy Mascot with Wings and Speech */}
-              <div className="relative mt-12 mb-0.5">
-                <TozyAnimatedMascot
-                  size="md"
-                  showSpeech={true}
-                  speechText="Shape Your Future! Pick your portal below ✨"
-                />
+            <div className="gateway-hero relative text-center flex flex-col items-center justify-center">
+              <div className="gateway-scene-stage">
+                <GatewayScene />
+                {/* Animated Floating Tozy Mascot with Wings and Speech */}
+                <div className="gateway-mascot relative z-10">
+                  <TozyAnimatedMascot
+                    size="lg"
+                    showSpeech={true}
+                    speechText="Shape Your Future! Pick your portal below ✨"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-1">
+              <div className="relative z-10 space-y-1 px-3 pt-4 pb-2">
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#0d2b26]">
                   Welcome to <span className="text-[#0d5c4d]">Newtoz!</span>
                 </h1>
@@ -1771,7 +1776,7 @@ export function LandingView({
             {/* 4 Clean Role Cards: Row 1 (Student | Tutor), Row 2 (Parent | Admin) on 2-col mobile grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5 my-1.5 sm:my-3 max-w-6xl mx-auto w-full items-stretch">
               {/* CARD 1 (Row 1, Col 1): STUDENT */}
-              <div className="group rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl transition-all duration-300 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
+              <PortalPanel index={0} className="group rounded-2xl sm:rounded-3xl border-2 border-emerald-100 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
                 {/* Tozy Buddy Badge */}
                 <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-emerald-50 text-[#0d5c4d] text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-200/80 inline-flex items-center gap-1 self-end sm:self-auto">
                   <span>🐘</span>
@@ -1805,10 +1810,10 @@ export function LandingView({
                 <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
                   Shape your future, learn anytime, fly high!
                 </p>
-              </div>
+              </PortalPanel>
 
               {/* CARD 2 (Row 1, Col 2): TUTOR */}
-              <div className="group rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100 hover:border-[#b47a16] shadow-sm hover:shadow-xl transition-all duration-300 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
+              <PortalPanel index={1} className="group rounded-2xl sm:rounded-3xl border-2 border-amber-100 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
                 {/* Tozy Buddy Badge */}
                 <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-amber-50 text-amber-800 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-200/80 inline-flex items-center gap-1 self-end sm:self-auto">
                   <span>🐘</span>
@@ -1842,10 +1847,10 @@ export function LandingView({
                 <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
                   Teach, broadcast notices, manage batches &amp; fees.
                 </p>
-              </div>
+              </PortalPanel>
 
               {/* CARD 3 (Row 2, Col 1): PARENT */}
-              <div className="group rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-slate-200 hover:border-[#1e3a5f] shadow-sm hover:shadow-xl transition-all duration-300 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
+              <PortalPanel index={2} className="group rounded-2xl sm:rounded-3xl border-2 border-slate-200 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
                 {/* Tozy Buddy Badge */}
                 <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-sky-50 text-[#1e3a5f] text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-sky-200/80 inline-flex items-center gap-1 self-end sm:self-auto">
                   <span>🐘</span>
@@ -1879,10 +1884,10 @@ export function LandingView({
                 <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
                   Support, monitor, be part of their journey.
                 </p>
-              </div>
+              </PortalPanel>
 
               {/* CARD 4 (Row 2, Col 2): ADMIN */}
-              <div className="group rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-slate-200 hover:border-[#1e293b] shadow-sm hover:shadow-xl transition-all duration-300 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
+              <PortalPanel index={3} className="group rounded-2xl sm:rounded-3xl border-2 border-slate-200 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
                 {/* Tozy Buddy Badge */}
                 <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-slate-100 text-slate-800 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-300/80 inline-flex items-center gap-1 self-end sm:self-auto">
                   <span>🐘</span>
@@ -1916,7 +1921,7 @@ export function LandingView({
                 <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
                   Campus governance, school operations &amp; analytics.
                 </p>
-              </div>
+              </PortalPanel>
             </div>
 
             {/* Clean Minimal Bottom Footer */}
