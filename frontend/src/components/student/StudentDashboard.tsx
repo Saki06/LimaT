@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
 import {
   BookOpen,
   CheckCircle2,
@@ -161,6 +162,11 @@ interface StudentDashboardOverview {
 }
 
 export function StudentDashboard() {
+  const { authUser } = useApp();
+  return <StudentDashboardForUser key={authUser?.id ?? ""} userId={authUser?.id} />;
+}
+
+function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
   const {
     currentUser,
     authUser,
@@ -186,31 +192,32 @@ export function StudentDashboard() {
       .toUpperCase() || "T";
 
   const [isLiveClassModalOpen, setIsLiveClassModalOpen] = useState(false);
-  const [dashboardData, setDashboardData] = useState<StudentDashboardOverview | null>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem(`newtoz_student_dashboard_${authUser?.id || "cache"}`);
-        if (cached) return JSON.parse(cached);
-      } catch {}
-    }
-    return null;
-  });
+  const [dashboardData, setDashboardData] = useState<StudentDashboardOverview | null>(
+    () => readStudentCache<StudentDashboardOverview>(userId, "dashboard")
+  );
   const [isLoadingDashboard, setIsLoadingDashboard] = useState<boolean>(() => !dashboardData);
+  const hasDashboardData = useRef(Boolean(dashboardData));
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   // Fetch real-time student dashboard metrics from backend
   const fetchDashboard = useCallback(async (showToast = false) => {
     try {
-      if (!dashboardData) {
+      if (!hasDashboardData.current) {
         setIsLoadingDashboard(true);
       }
       const res = await api.students.getDashboardOverview();
+      if (!isMounted.current) return;
       if (res && res.success && res.data) {
+        hasDashboardData.current = true;
         setDashboardData(res.data);
-        if (typeof window !== "undefined") {
-          try {
-            sessionStorage.setItem(`newtoz_student_dashboard_${authUser?.id || "cache"}`, JSON.stringify(res.data));
-          } catch {}
-        }
+        writeStudentCache(userId, "dashboard", res.data);
         if (showToast) {
           addToast({
             type: "success",
@@ -222,9 +229,9 @@ export function StudentDashboard() {
     } catch (err) {
       console.warn("Using offline / context student dashboard metrics:", err);
     } finally {
-      setIsLoadingDashboard(false);
+      if (isMounted.current) setIsLoadingDashboard(false);
     }
-  }, [addToast, authUser?.id, dashboardData]);
+  }, [addToast, userId]);
 
   useEffect(() => {
     let cancelled = false;

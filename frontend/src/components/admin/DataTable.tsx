@@ -28,7 +28,22 @@ export function DataTable<T extends { id: string }>({ columns, rows, loading = f
           <tr>{columns.map((column) => <th key={column.key} className="px-5 py-4 font-bold">{column.header}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-[#eef2ef]">
-          {rows.map((row) => <tr key={row.id} onClick={() => onRowClick?.(row)} className={cnRow(Boolean(onRowClick))}>{columns.map((column) => <td key={column.key} className="px-5 py-4">{column.render(row)}</td>)}</tr>)}
+          {rows.map((row) => (
+            <tr
+              key={row.id}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              tabIndex={onRowClick ? 0 : undefined}
+              onKeyDown={onRowClick ? (event) => {
+                if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault();
+                  onRowClick(row);
+                }
+              } : undefined}
+              className={cnRow(Boolean(onRowClick))}
+            >
+              {columns.map((column) => <td key={column.key} className="px-5 py-4">{column.render(row)}</td>)}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -36,5 +51,5 @@ export function DataTable<T extends { id: string }>({ columns, rows, loading = f
 }
 
 function cnRow(clickable: boolean) {
-  return clickable ? 'cursor-pointer transition-colors hover:bg-[#f7fbf9] focus-within:bg-[#f7fbf9]' : 'transition-colors hover:bg-[#f7fbf9]';
+  return clickable ? 'cursor-pointer transition-colors hover:bg-[#f7fbf9] focus-within:bg-[#f7fbf9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-700' : 'transition-colors hover:bg-[#f7fbf9]';
 }

@@ -45,9 +45,11 @@ export function TozyAnimatedMascot({
     if (onClick) onClick();
   };
 
+  const MascotContainer = interactive ? "button" : "div";
+
   return (
     <div
-      className={`relative inline-flex flex-col items-center select-none ${className}`}
+      className={`tozy-mascot relative inline-flex flex-col items-center select-none ${className}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -69,10 +71,12 @@ export function TozyAnimatedMascot({
         </div>
       )}
 
-      <div
+      <MascotContainer
+        type={interactive ? "button" : undefined}
+        aria-label={interactive ? "Give Tozy a friendly high-five" : undefined}
         onClick={interactive ? handleClick : undefined}
         className={`relative ${sizeDimensions.wrapper} flex items-center justify-center ${
-          interactive ? "cursor-pointer" : ""
+          interactive ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700" : ""
         } animate-tozy-float transition-transform duration-300 ${
           isHovered ? "scale-105" : "scale-100"
         }`}
@@ -163,7 +167,7 @@ export function TozyAnimatedMascot({
         <div className="absolute -top-1 -right-1 z-20 pointer-events-none animate-tozy-sparkle">
           <Sparkles className="w-3.5 h-3.5 text-amber-400 fill-amber-300" />
         </div>
-      </div>
+      </MascotContainer>
     </div>
   );
 }

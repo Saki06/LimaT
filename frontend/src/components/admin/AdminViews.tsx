@@ -1763,11 +1763,19 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {pagedStaff.map((member: AdminStaffRecord) => (
                       <tr
                         key={member.id}
+                        tabIndex={0}
                         onClick={() => {
                           setSelectedStaff(member);
                           setStaffDrawerTab("profile");
                         }}
-                        className="cursor-pointer transition-colors hover:bg-[#f8faf9]"
+                        onKeyDown={(event) => {
+                          if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                            event.preventDefault();
+                            setSelectedStaff(member);
+                            setStaffDrawerTab("profile");
+                          }
+                        }}
+                        className="cursor-pointer transition-colors hover:bg-[#f8faf9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-700"
                       >
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
@@ -2017,7 +2025,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </div>}
 
           {hubTab === "hubs" && <Card className="overflow-visible">
-            <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-[#e6ece8] bg-[#f8faf9] text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Teacher</th><th className="px-5 py-4">Subjects</th><th className="px-5 py-4">Subscribers</th><th className="px-5 py-4">Posts this month</th><th className="px-5 py-4">Status</th><th className="px-5 py-4">Actions</th></tr></thead><tbody className="divide-y divide-[#eef2ef]">{teacherHubs.length === 0 ? (<tr><td colSpan={6} className="py-8 text-center text-sm text-slate-500">No teacher hubs registered yet.</td></tr>) : teacherHubs.map((hub) => <tr key={hub.id} onClick={() => setSelectedHubId(hub.id)} className="cursor-pointer hover:bg-[#f8faf9]"><td className="px-5 py-4 font-bold">{hub.teacherName}</td><td className="px-5 py-4">{hub.subjects.join(", ")}</td><td className="px-5 py-4">{hub.subscriberCount}</td><td className="px-5 py-4">{hub.postsThisMonth}</td><td className="px-5 py-4"><Badge variant={hub.status === "active" ? "success" : hub.status === "paused" ? "warning" : "destructive"}>{hub.status}</Badge></td><td className="px-5 py-4" onClick={(event) => event.stopPropagation()}><div className="flex gap-2"><button type="button" className="text-xs font-bold text-[#0d5c4d]" onClick={() => { setSelectedHubId(hub.id); setHubAction(hub.status === "active" ? "pause" : "suspend"); }}> {hub.status === "active" ? "Pause" : "Suspend"} </button><button type="button" className="text-xs font-bold text-rose-600" onClick={() => { setSelectedHubId(hub.id); setHubAction("suspend"); }}>Suspend</button></div></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-[#e6ece8] bg-[#f8faf9] text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Teacher</th><th className="px-5 py-4">Subjects</th><th className="px-5 py-4">Subscribers</th><th className="px-5 py-4">Posts this month</th><th className="px-5 py-4">Status</th><th className="px-5 py-4">Actions</th></tr></thead><tbody className="divide-y divide-[#eef2ef]">{teacherHubs.length === 0 ? (<tr><td colSpan={6} className="py-8 text-center text-sm text-slate-500">No teacher hubs registered yet.</td></tr>) : teacherHubs.map((hub) => <tr key={hub.id} onClick={() => setSelectedHubId(hub.id)} className="cursor-pointer hover:bg-[#f8faf9]"><td className="px-5 py-4 font-bold"><button type="button" aria-label={`View ${hub.teacherName} subscribers`} onClick={(event) => { event.stopPropagation(); setSelectedHubId(hub.id); }} className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">{hub.teacherName}</button></td><td className="px-5 py-4">{hub.subjects.join(", ")}</td><td className="px-5 py-4">{hub.subscriberCount}</td><td className="px-5 py-4">{hub.postsThisMonth}</td><td className="px-5 py-4"><Badge variant={hub.status === "active" ? "success" : hub.status === "paused" ? "warning" : "destructive"}>{hub.status}</Badge></td><td className="px-5 py-4" onClick={(event) => event.stopPropagation()}><div className="flex gap-2"><button type="button" className="text-xs font-bold text-[#0d5c4d]" onClick={() => { setSelectedHubId(hub.id); setHubAction(hub.status === "active" ? "pause" : "suspend"); }}> {hub.status === "active" ? "Pause" : "Suspend"} </button><button type="button" className="text-xs font-bold text-rose-600" onClick={() => { setSelectedHubId(hub.id); setHubAction("suspend"); }}>Suspend</button></div></td></tr>)}</tbody></table></div>
           </Card>}
         </div>
       )}
@@ -3240,7 +3248,32 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
       {selectedStaff && <div className="fixed inset-0 z-50"><button type="button" aria-label="Close staff drawer" onClick={() => setSelectedStaff(null)} className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" /><aside className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl sm:p-8"><div className="flex items-start justify-between border-b border-[#e6ece8] pb-5"><div><p className="text-xs font-bold uppercase tracking-wide text-[#b47a16]">{selectedStaff.role === "coach" ? "Coach" : "Teacher"}</p><h2 className="mt-1 text-xl font-black text-[#0d2b26]">{selectedStaff.name}</h2><p className="text-sm text-slate-500">{selectedStaff.email}</p></div><button type="button" aria-label="Close staff details drawer" onClick={() => setSelectedStaff(null)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div><div className="mt-5 flex gap-2">{(selectedStaff.role === "coach" ? ["profile", "sports", "schedule", "connect"] : ["profile", "subjects", "workload", "connect"]).map((tab) => <button key={tab} type="button" onClick={() => setStaffDrawerTab(tab)} className={`rounded-full px-3 py-2 text-xs font-bold capitalize ${staffDrawerTab === tab ? "bg-[#0d5c4d] text-white" : "bg-slate-100 text-slate-600"}`}>{tab === "subjects" ? "Subjects & Classes" : tab === "sports" ? "Sports & Teams" : tab}</button>)}</div><div className="mt-6 space-y-4">{staffDrawerTab === "profile" && <div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Staff ID</p><p className="font-bold">{selectedStaff.staffId}</p></div><div><p className="text-xs text-slate-500">Phone</p><p className="font-bold">{selectedStaff.phone || "Not provided"}</p></div><div><p className="text-xs text-slate-500">Joining date</p><p className="font-bold">{selectedStaff.joiningDate || "Not provided"}</p></div><div><p className="text-xs text-slate-500">Status</p><Badge variant={selectedStaff.status === "active" ? "success" : "warning"}>{selectedStaff.status.replace("_", " ")}</Badge></div></div>}{staffDrawerTab === "subjects" && <div><p className="mb-2 text-sm font-black">Subjects & Classes</p><p className="text-sm text-slate-600">{selectedStaff.subjects?.join(", ") || "No subjects assigned"}</p><p className="mt-4 text-sm text-slate-600">{selectedStaff.classes?.join(", ") || "No classes assigned"}</p></div>}{staffDrawerTab === "sports" && <div><p className="mb-2 text-sm font-black">Sports & Teams</p><p className="text-sm text-slate-600">{selectedStaff.sport || "No sport assigned"}</p><p className="mt-4 text-sm text-slate-600">{selectedStaff.teams?.join(", ") || "No teams assigned"}</p></div>}{staffDrawerTab === "workload" && <div><p className="text-sm font-black">Current workload</p><p className="mt-2 text-4xl font-black text-[#0d5c4d]">{selectedStaff.workload}%</p></div>}{staffDrawerTab === "schedule" && <div><p className="text-sm font-black">Availability</p><p className="mt-2 text-sm text-slate-600">{selectedStaff.availability || "Schedule not provided"}</p></div>}{staffDrawerTab === "connect" && <div><p className="text-sm font-black">Connect activity</p><p className="mt-2 text-sm text-slate-600">Hub oversight is available in Admin Connect Hub. Teacher activity and subscriber records remain school-scoped.</p></div>}</div></aside></div>}
 
-      {hubAction && <Modal isOpen={Boolean(hubAction)} onClose={() => { setHubAction(null); setHubReason(""); }} title="Confirm Connect Hub action" description="A reason is required and the action is recorded in the audit log."><textarea value={hubReason} onChange={(event) => setHubReason(event.target.value)} placeholder="Reason" className="min-h-24 w-full rounded-xl border border-slate-200 p-3 text-sm" /><div className="mt-4 flex justify-end gap-3"><Button variant="outline" onClick={() => setHubAction(null)}>Cancel</Button><Button onClick={() => { if (!hubReason.trim()) { addToast({ type: "error", title: "Reason required" }); return; } if (hubAction === "pause" || hubAction === "suspend") setHubStatus(selectedHubId || "", hubAction === "pause" ? "paused" : "suspended", hubReason); else if (hubAction === "hide" || hubAction === "remove" || hubAction === "warn" || hubAction === "dismiss") actOnHubFlag(selectedHubId || "", hubAction, hubReason); setHubAction(null); setHubReason(""); addToast({ type: "success", title: "Connect action recorded" }); }}>Confirm</Button></div></Modal>}
+      {hubAction && (
+        <Modal isOpen onClose={() => { setHubAction(null); setHubReason(""); }} title="Confirm Connect Hub action" description="A reason is required.">
+          <textarea value={hubReason} onChange={(event) => setHubReason(event.target.value)} placeholder="Reason" className="min-h-24 w-full rounded-xl border border-slate-200 p-3 text-sm" />
+          <div className="mt-4 flex justify-end gap-3">
+            <Button variant="outline" onClick={() => setHubAction(null)}>Cancel</Button>
+            <Button onClick={() => {
+              if (!hubReason.trim()) {
+                addToast({ type: "error", title: "Reason required" });
+                return;
+              }
+              let saved = false;
+              if (hubAction === "pause" || hubAction === "suspend") {
+                saved = setHubStatus(selectedHubId || "", hubAction === "pause" ? "paused" : "suspended", hubReason);
+              } else if (hubAction === "hide" || hubAction === "remove" || hubAction === "warn" || hubAction === "dismiss") {
+                saved = actOnHubFlag(selectedHubId || "", hubAction, hubReason);
+              } else {
+                addToast({ type: "error", title: "Hub action unavailable" });
+              }
+              if (!saved) return;
+              setHubAction(null);
+              setHubReason("");
+              addToast({ type: "success", title: "Connect action recorded" });
+            }}>Confirm</Button>
+          </div>
+        </Modal>
+      )}
 
       {selectedHubId && activeHub && !hubAction && <Modal isOpen={Boolean(selectedHubId)} onClose={() => setSelectedHubId(null)} title={`${activeHub.teacherName} subscribers`} description={`${hubSubscriptions.length} subscribers`}><div className="space-y-3">{hubSubscriptions.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No subscribers.</p>}{hubSubscriptions.map((subscription) => <div key={subscription.id} className="flex items-center justify-between rounded-xl border border-[#e6ece8] p-3"><div><p className="text-sm font-bold">{subscription.studentName}</p><p className="text-xs text-slate-500">{subscription.grade} · {subscription.subscribedDate}</p></div><Button size="sm" variant="outline" onClick={() => removeSubscription(subscription.id, "Removed by administrator")}>Remove</Button></div>)}</div></Modal>}
 
