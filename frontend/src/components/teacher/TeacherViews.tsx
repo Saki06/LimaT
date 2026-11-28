@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { downloadResourceDocument } from "@/lib/resourceDownload";
 import {
   BookOpen,
   Users,
@@ -516,29 +517,18 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     });
   }, [myTeacherResources, resourceTypeFilter, resourceVisibilityFilter, resourceSearch]);
 
-  const handleDownloadResource = (resource: LibraryResource) => {
+  const handleDownloadResource = async (resource: LibraryResource) => {
     recordResourceDownload(resource.id);
-    const sampleContent = `========================================================\n` +
-      `${resource.title.toUpperCase()}\n` +
-      `Subject: ${resource.subject} | Type: ${resource.resourceType.toUpperCase()}\n` +
-      `Author: ${resource.author} | Year: ${resource.year || '2025/2026'}\n` +
-      `Access: ${resource.visibility === 'subscribers_only' ? 'Subscribers Only' : 'Public'}\n` +
-      `========================================================\n\n` +
-      `Description:\n${resource.description}\n\n` +
-      (resource.markingSchemeNotes ? `Marking Scheme Notes:\n${resource.markingSchemeNotes}\n\n` : '') +
-      `Table of Contents:\n` +
-      (resource.tableOfContents?.map((t) => `- Page ${t.page}: ${t.title}`).join('\n') || '- Section 1: Theory Notes\n- Section 2: Model Questions') +
-      `\n\n[Certified by LMS Educator Faculty]`;
-
-    const blob = new Blob([sampleContent], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${resource.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    addToast({
+      type: "success",
+      title: "Download Initiated",
+      message: `Downloading "${resource.title}". Check your downloads folder.`
+    });
+    try {
+      await downloadResourceDocument(resource);
+    } catch (err) {
+      console.error("Download error:", err);
+    }
   };
 
   // New lesson form state with full multi-format upload support

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useApp } from "@/context/AppContext";
 import { LibraryResource, LibraryResourceType } from "@/types/lms";
 import { api } from "@/lib/api";
+import { downloadResourceDocument } from "@/lib/resourceDownload";
 import {
   Library,
   BookOpen,
@@ -505,7 +506,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   };
 
   // Download Resource with Subscriber Check
-  const handleDownloadResource = (res: LibraryResource) => {
+  const handleDownloadResource = async (res: LibraryResource) => {
     if (!isResourceUnlocked(res)) {
       setLockedResourceModal(res);
       return;
@@ -519,21 +520,10 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
       return;
     }
 
-    if (res.fileUrl) {
-      const link = document.createElement("a");
-      link.href = res.fileUrl;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.download = res.fileName || `${res.title.replace(/\s+/g, "_")}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-
     addToast({
       type: "success",
       title: "Download Initiated",
-      message: `Downloading "${res.title}" (${res.fileSize || "PDF"}).`
+      message: `Downloading "${res.title}" (${res.fileSize || "PDF"}). Check your browser downloads folder.`
     });
 
     setBackendResources((prev) =>
@@ -541,6 +531,12 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
     );
 
     recordResourceDownload(res.id);
+
+    try {
+      await downloadResourceDocument(res);
+    } catch (err) {
+      console.error("Physical download error:", err);
+    }
   };
 
   // Launch Reader
@@ -2828,7 +2824,25 @@ function TeacherUploadModal({
   const [topic, setTopic] = useState(resource?.topic || "");
   const [category, setCategory] = useState(resource?.category || "Advanced Level");
   const [fileType, setFileType] = useState(resource?.fileType || "PDF");
-  const [fileSize] = useState(resource?.fileSize || "4.5 MB");
+  const [fileSize, setFileSize] = useState(resource?.fileSize || "4.5 MB");
+  const [fileUrl, setFileUrl] = useState<string | null>(resource?.fileUrl || null);
+  const [fileName, setFileName] = useState<string>(resource?.fileName || "");
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setFileName(file.name);
+      const ext = file.name.split(".").pop()?.toUpperCase() || "PDF";
+      setFileType(ext);
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setFileSize(`${sizeMb} MB`);
+      const reader = new FileReader();
+      reader.onload = () => {
+        setFileUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
   const [visibility, setVisibility] = useState<"public" | "subscribers_only" | "class_only" | "private">(
     resource?.visibility || "subscribers_only"
   );
@@ -2951,6 +2965,8 @@ function TeacherUploadModal({
         topic: resourceType === "tute" ? topic : undefined,
         category: resourceType === "past_paper" ? "Past Papers & Model Exams" : category,
         coverImage,
+        fileUrl: fileUrl || undefined,
+        fileName: fileName || `${title.trim().replace(/\s+/g, "_")}.${fileType.toLowerCase()}`,
         fileType,
         fileSize,
         visibility: isSubOnly ? "subscribers_only" : "public",
@@ -3293,16 +3309,40 @@ function TeacherUploadModal({
             </div>
           </div>
 
-          {/* Resource File Upload Simulation */}
+          {/* Resource File Upload Section */}
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-700">Resource File *</label>
-            <div className="border-2 border-dashed border-[#c4e9e0] bg-[#f6f9f7] rounded-xl p-4 text-center space-y-1">
-              <UploadCloud className="h-6 w-6 text-[#0d5c4d] mx-auto" />
-              <p className="font-bold text-[#0d2b26]">File Attached & Ready</p>
-              <p className="text-[10px] text-slate-400">
-                Format: {fileType} · Allocated: {fileSize}
-              </p>
+            <div className="flex items-center justify-between">
+              <label className="font-bold text-slate-700">Resource File *</label>
+              {fileUrl && (
+                <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1">
+                  <Check className="h-3 w-3" /> Ready for student download
+                </span>
+              )}
             </div>
+            <label className="block border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-[#f6f9f7] hover:bg-[#edf7f4] rounded-xl p-4 text-center space-y-1 cursor-pointer transition-colors">
+              <input
+                type="file"
+                accept=".pdf,.doc,.docx,.epub"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <UploadCloud className="h-6 w-6 text-[#0d5c4d] mx-auto" />
+              {fileName ? (
+                <>
+                  <p className="font-bold text-[#0d2b26]">{fileName}</p>
+                  <p className="text-[10px] text-emerald-700 font-medium">
+                    Attached · {fileType} · {fileSize} · Click to replace
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-bold text-[#0d2b26]">Click to Choose File from Device</p>
+                  <p className="text-[10px] text-slate-400">
+                    PDF, DOCX, or EPUB (or auto-generates examination template on download)
+                  </p>
+                </>
+              )}
+            </label>
             <div className="flex items-center gap-3 pt-1">
               <span className="text-[11px] text-slate-500 font-semibold">Format:</span>
               {(["PDF", "EPUB", "DOCX"] as const).map((fmt) => (
