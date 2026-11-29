@@ -232,7 +232,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     ];
 
     teacherCourses.forEach((c) => {
-      const label = `📚 ${c.title}${c.code ? ` (${c.code})` : ""}`;
+      const label = `📚 ${c.title}`;
       const value = c.title;
       if (!list.some((item) => item.value === value)) {
         list.push({ label, value });
@@ -251,6 +251,12 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
     return list;
   }, [teacherCourses, tutorPackages]);
+
+  // Only regular written assignments (excluding online quizzes which are handled in Quizzes tab)
+  const writtenAssignments = useMemo(
+    () => (assignments || []).filter((a) => a.topicName !== "ONLINE_QUIZ" && a.attachmentName !== "QUIZ_CONFIG"),
+    [assignments]
+  );
 
   const [activeTab, setActiveTab] = useState<"home" | "grading" | "assignments" | "analytics">(
     currentView === "assignments" || currentView === "quizzes" || currentView === "resources" || currentView === "materials" || currentView === "library"
@@ -2337,69 +2343,55 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
         <div className="space-y-5">
           {/* SubTab Segmented Controller: Assignments vs Quizzes vs Resources */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 bg-[#f8faf9] border border-[#e6ece8] rounded-2xl">
-            <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  setCourseworkSubTab("assignments");
-                  setCurrentView("assignments");
-                }}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  courseworkSubTab === "assignments"
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                }`}
-              >
-                <FileText className="h-4 w-4" />
-                <span>Written Assignments ({assignments.length})</span>
-              </button>
-
-              {(isFeatureEnabled("sub_syllabus_quizzes") || isFeatureEnabled("sub_assign_model_exams")) && (
+            {courseworkSubTab === "resources" ? (
+              <div className="flex items-center gap-2 px-2.5 py-1">
+                <BookOpen className="h-4 w-4 text-[#0d5c4d]" />
+                <span className="text-xs font-bold text-slate-800">
+                  Past Papers, Tutes &amp; Study Materials ({myTeacherResources.length})
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-x-auto">
                 <button
                   type="button"
                   onClick={() => {
-                    setCourseworkSubTab("quizzes");
-                    setCurrentView("quizzes");
+                    setCourseworkSubTab("assignments");
+                    setCurrentView("assignments");
                   }}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    courseworkSubTab === "quizzes"
+                    courseworkSubTab === "assignments"
                       ? "bg-[#0d5c4d] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                   }`}
                 >
-                  <GraduationCap className="h-4 w-4" />
-                  <span>Online Quizzes & MCQs ({quizzes.length})</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                    courseworkSubTab === "quizzes" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
-                  }`}>
-                    Interactive
-                  </span>
+                  <FileText className="h-4 w-4" />
+                  <span>Written Assignments ({writtenAssignments.length})</span>
                 </button>
-              )}
 
-              {(isFeatureEnabled("past_papers_library") || isFeatureEnabled("sub_syllabus_past_papers")) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCourseworkSubTab("resources");
-                    setCurrentView("library");
-                  }}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    courseworkSubTab === "resources"
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                  }`}
-                >
-                  <BookOpen className="h-4 w-4" />
-                  <span>Tutes & Study Materials ({myTeacherResources.length})</span>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                    courseworkSubTab === "resources" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
-                  }`}>
-                    Hub
-                  </span>
-                </button>
-              )}
-            </div>
+                {(isFeatureEnabled("sub_syllabus_quizzes") || isFeatureEnabled("sub_assign_model_exams")) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCourseworkSubTab("quizzes");
+                      setCurrentView("quizzes");
+                    }}
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                      courseworkSubTab === "quizzes"
+                        ? "bg-[#0d5c4d] text-white shadow-xs"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                    }`}
+                  >
+                    <GraduationCap className="h-4 w-4" />
+                    <span>Online Quizzes &amp; MCQs ({quizzes.length})</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                      courseworkSubTab === "quizzes" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
+                    }`}>
+                      Interactive
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {courseworkSubTab === "assignments" ? (
               <Button
@@ -2476,37 +2468,44 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {assignments.map((asg) => {
-                  const submissionCount = submissions.filter((s) => s.assignmentId === asg.id).length;
-                  const pendingCount = submissions.filter(
-                    (s) => s.assignmentId === asg.id && s.status === "submitted"
-                  ).length;
-                  const enrolledCount = totalEnrolledStudents > 0 ? totalEnrolledStudents : 0;
-                  const progressPct = enrolledCount > 0
-                    ? Math.min(100, Math.round((submissionCount / enrolledCount) * 100))
-                    : (submissionCount > 0 ? 100 : 0);
+              {writtenAssignments.length === 0 ? (
+                <div className="text-center py-12 border-2 border-dashed border-slate-200 rounded-2xl p-6 bg-slate-50/50">
+                  <FileText className="h-8 w-8 text-slate-300 mx-auto mb-2" />
+                  <p className="text-sm font-bold text-slate-600">No Written Assignments Published</p>
+                  <p className="text-xs text-slate-400 mt-1">Click &quot;+ Create Assignment&quot; to publish your first homework or coursework task.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {writtenAssignments.map((asg) => {
+                    const submissionCount = submissions.filter((s) => s.assignmentId === asg.id).length;
+                    const pendingCount = submissions.filter(
+                      (s) => s.assignmentId === asg.id && s.status === "submitted"
+                    ).length;
+                    const enrolledCount = totalEnrolledStudents > 0 ? totalEnrolledStudents : 0;
+                    const progressPct = enrolledCount > 0
+                      ? Math.min(100, Math.round((submissionCount / enrolledCount) * 100))
+                      : (submissionCount > 0 ? 100 : 0);
 
-                  return (
-                    <Card key={asg.id} className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
-                      <CardHeader className="p-5 pb-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] border border-[#c4e9e0] px-2.5 py-0.5 rounded-full">
-                              📚 {asg.subjectName || teacherCourses[0]?.title || "Course"}
-                            </span>
-                            <Badge variant="outline" className="text-[10px] font-bold text-slate-700 bg-slate-50 border-slate-200">
-                              {asg.topicName}
+                    return (
+                      <Card key={asg.id} className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
+                        <CardHeader className="p-5 pb-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+                              <span className="text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] border border-[#c4e9e0] px-2.5 py-0.5 rounded-full truncate">
+                                📚 {asg.subjectName || teacherCourses[0]?.title || "Course"}
+                              </span>
+                              <Badge variant="outline" className="text-[10px] font-bold text-slate-700 bg-slate-50 border-slate-200 truncate">
+                                {asg.topicName}
+                              </Badge>
+                            </div>
+                            <Badge variant="outline" className="text-xs font-mono font-bold whitespace-nowrap shrink-0">
+                              {asg.maxMarks} Marks
                             </Badge>
                           </div>
-                          <Badge variant="outline" className="text-xs font-mono font-bold">
-                            {asg.maxMarks} Marks
-                          </Badge>
-                        </div>
-                        <CardTitle className="text-base font-black text-[#0d2b26] mt-2">
-                          {asg.title}
-                        </CardTitle>
-                      </CardHeader>
+                          <CardTitle className="text-base font-black text-[#0d2b26] mt-2">
+                            {asg.title}
+                          </CardTitle>
+                        </CardHeader>
                       <CardContent className="p-5 pt-0 space-y-4">
                         <p className="text-xs text-slate-600 line-clamp-2">
                           {asg.instructions}
@@ -2603,8 +2602,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   );
                 })}
               </div>
-            </div>
-          )}
+            )}
+          </div>
+        )}
 
           {/* SUB-VIEW 2: Online Quizzes & MCQ Arena */}
           {courseworkSubTab === "quizzes" && (isFeatureEnabled("sub_syllabus_quizzes") || isFeatureEnabled("sub_assign_model_exams")) && (
@@ -2659,7 +2659,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               >
                                 {quiz.status === "published" ? "🟢 Published" : "🟡 Draft"}
                               </Badge>
-                              <Badge variant="outline" className="text-xs font-mono font-bold">
+                              <Badge variant="outline" className="text-xs font-mono font-bold whitespace-nowrap shrink-0">
                                 {quiz.totalMarks} Marks
                               </Badge>
                               <Badge variant="outline" className={`text-[11px] font-bold ${
@@ -3420,7 +3420,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               >
                 {(teacherCourses.length > 0 ? teacherCourses : courses).map((c) => (
                   <option key={c.id} value={c.id}>
-                    📚 {c.title} ({c.code || c.className || "A/L"})
+                    📚 {c.title}
                   </option>
                 ))}
               </select>
@@ -3601,7 +3601,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               >
                 {(teacherCourses.length > 0 ? teacherCourses : courses).map((c) => (
                   <option key={c.id} value={c.id}>
-                    📚 {c.title} ({c.code || c.className || "A/L"})
+                    📚 {c.title}
                   </option>
                 ))}
               </select>
@@ -3787,7 +3787,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               >
                 {(teacherCourses.length > 0 ? teacherCourses : courses).map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.title} ({c.code})
+                    {c.title}
                   </option>
                 ))}
               </select>

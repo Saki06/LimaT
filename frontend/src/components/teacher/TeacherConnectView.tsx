@@ -25,7 +25,11 @@ import {
   Trash2,
   Edit3,
   Check,
-  RefreshCw
+  RefreshCw,
+  ZoomIn,
+  ZoomOut,
+  Download,
+  Maximize2
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -366,6 +370,43 @@ export function TeacherConnectView() {
 
   // Selected slip for approval modal
   const [selectedSlipSub, setSelectedSlipSub] = useState<TeacherSubscriber | null>(null);
+  const [isSlipLightboxOpen, setIsSlipLightboxOpen] = useState(false);
+  const [slipZoom, setSlipZoom] = useState(100);
+
+  const handleOpenSlipExternal = (url?: string) => {
+    if (!url) return;
+    if (url.startsWith("data:")) {
+      try {
+        const parts = url.split(";base64,");
+        const contentType = parts[0].split(":")[1] || "image/jpeg";
+        const raw = window.atob(parts[1]);
+        const uInt8Array = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; ++i) {
+          uInt8Array[i] = raw.charCodeAt(i);
+        }
+        const blob = new Blob([uInt8Array], { type: contentType });
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, "_blank");
+      } catch {
+        const win = window.open("");
+        if (win) {
+          win.document.write(`<img src="${url}" style="max-width:100%;height:auto;display:block;margin:auto;" alt="Deposit Slip"/>`);
+        }
+      }
+    } else {
+      window.open(url, "_blank");
+    }
+  };
+
+  const handleDownloadSlip = (url?: string, filename?: string) => {
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename || `Bank_Slip_${Date.now()}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
 
   // Toast notification
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -844,11 +885,8 @@ export function TeacherConnectView() {
           {/* Header Toolbar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
             <div>
-              <div className="flex items-center gap-2">
+              <div>
                 <h3 className="text-base font-extrabold text-[#0d2b26]">Tuition &amp; Course Fee Packages</h3>
-                <span className="px-2 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-extrabold border border-[#c4e9e0]">
-                  CRUD Studio
-                </span>
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 Configure student monthly subscription tiers, pricing, live class schedules, and included perks.
@@ -923,11 +961,6 @@ export function TeacherConnectView() {
                   <CardHeader className="p-5 pb-3 border-b border-slate-100/80 bg-gradient-to-b from-[#f8faf9] to-white">
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {pkg.badge && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[10px] font-black uppercase tracking-wider">
-                            ★ {pkg.badge}
-                          </span>
-                        )}
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider border ${pkg.status === "active"
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200"
@@ -1202,7 +1235,7 @@ export function TeacherConnectView() {
                         {/* Actions */}
                         <td className="p-4 pr-6 text-right">
                           <div className="flex items-center justify-end gap-1.5">
-                            {sub.status === "pending_slip" && (
+                            {sub.status === "pending_slip" ? (
                               <Button
                                 size="sm"
                                 onClick={() => setSelectedSlipSub(sub)}
@@ -1210,12 +1243,17 @@ export function TeacherConnectView() {
                               >
                                 Review Slip
                               </Button>
-                            )}
-
-                            {sub.status !== "pending_slip" && (
-                              <span className="text-[11px] text-slate-500 font-semibold px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">
-                                Attendance {sub.attendanceRate}%
-                              </span>
+                            ) : sub.slipUrl ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setSelectedSlipSub(sub)}
+                                className="border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-bold h-7 px-2.5 shadow-2xs cursor-pointer"
+                              >
+                                View Slip
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-slate-400 font-medium">—</span>
                             )}
                           </div>
                         </td>
@@ -1327,12 +1365,40 @@ export function TeacherConnectView() {
       <Modal
         isOpen={!!selectedSlipSub}
         onClose={() => setSelectedSlipSub(null)}
-        title="Review Bank Deposit Slip"
-        description="Verify the bank transaction seal and activate the student's tuition subscription."
+        title={
+          selectedSlipSub?.status === "active"
+            ? "Verified Bank Deposit Slip"
+            : selectedSlipSub?.status === "expired"
+            ? "Expired Bank Deposit Slip"
+            : "Review Bank Deposit Slip"
+        }
+        description={
+          selectedSlipSub?.status === "active"
+            ? "This student's subscription is already approved and currently active."
+            : selectedSlipSub?.status === "expired"
+            ? "This subscription has expired or was declined."
+            : "Verify the bank transaction seal and activate the student's tuition subscription."
+        }
       >
         {selectedSlipSub && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500 font-semibold">Subscription Status:</span>
+                {selectedSlipSub.status === "active" ? (
+                  <Badge className="bg-emerald-50 text-emerald-800 border-emerald-200 text-[10px] font-bold">
+                    <CheckCircle2 className="h-3 w-3 mr-1" /> Approved &amp; Active
+                  </Badge>
+                ) : selectedSlipSub.status === "pending_slip" ? (
+                  <Badge className="bg-amber-50 text-amber-800 border-amber-200 text-[10px] font-bold">
+                    <Clock className="h-3 w-3 mr-1" /> Pending Approval
+                  </Badge>
+                ) : (
+                  <Badge className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] font-bold">
+                    Expired / Declined
+                  </Badge>
+                )}
+              </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-semibold">Student Name:</span>
                 <span className="font-bold text-slate-900">{selectedSlipSub.studentName}</span>
@@ -1353,29 +1419,74 @@ export function TeacherConnectView() {
                 <span className="text-slate-500 font-semibold">Bank Reference #:</span>
                 <span className="font-mono font-bold text-emerald-800">{selectedSlipSub.slipReference || "BOC-TXN-994102"}</span>
               </div>
+              {selectedSlipSub.validUntil && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 font-semibold">Valid Until:</span>
+                  <span className="font-mono font-semibold text-slate-700">{selectedSlipSub.validUntil}</span>
+                </div>
+              )}
             </div>
 
             {/* Deposit Slip Preview */}
-            <div className="p-4 rounded-2xl border-2 border-dashed border-[#c4e9e0] bg-[#ecf8f5]/50 text-center space-y-2">
+            <div className="p-4 rounded-2xl border-2 border-dashed border-[#c4e9e0] bg-[#ecf8f5]/50 text-center space-y-3">
               {selectedSlipSub.slipUrl ? (
-                <div className="space-y-2">
-                  <Image
-                    src={selectedSlipSub.slipUrl}
-                    alt="Bank Deposit Slip"
-                    width={480}
-                    height={192}
-                    unoptimized
-                    className="max-h-48 w-auto mx-auto rounded-xl border border-slate-200 object-contain shadow-2xs bg-white"
-                  />
-                  <div className="flex items-center justify-center gap-2">
-                    <a
-                      href={selectedSlipSub.slipUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] font-bold text-[#0d5c4d] hover:underline flex items-center gap-1"
+                <div className="space-y-3">
+                  <div
+                    onClick={() => {
+                      setSlipZoom(100);
+                      setIsSlipLightboxOpen(true);
+                    }}
+                    className="relative group max-w-md mx-auto rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs cursor-pointer hover:border-[#0d5c4d]/60 transition-all"
+                    title="Click to view full image in high resolution"
+                  >
+                    <Image
+                      src={selectedSlipSub.slipUrl}
+                      alt="Bank Deposit Slip"
+                      width={480}
+                      height={220}
+                      unoptimized
+                      className="max-h-52 w-auto mx-auto rounded-xl object-contain transition-transform group-hover:scale-[1.02]"
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-bold gap-1.5 backdrop-blur-[1px]">
+                      <Maximize2 className="h-4 w-4" />
+                      <span>Click to Enlarge / Zoom In</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSlipZoom(100);
+                        setIsSlipLightboxOpen(true);
+                      }}
+                      className="text-xs font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-[#ecf8f5] flex items-center gap-1.5 h-8 px-3 rounded-xl cursor-pointer"
                     >
-                      <ExternalLink className="h-3 w-3" /> Open Full Image
-                    </a>
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      <span>Enlarge View</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleOpenSlipExternal(selectedSlipSub.slipUrl)}
+                      className="text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-1.5 h-8 px-3 rounded-xl cursor-pointer"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Open in New Tab</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleDownloadSlip(selectedSlipSub.slipUrl, selectedSlipSub.slipFileName || `${selectedSlipSub.studentName}_Slip.jpg`)}
+                      className="text-xs font-bold text-slate-700 hover:bg-slate-100 flex items-center gap-1.5 h-8 px-3 rounded-xl cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Download</span>
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -1390,33 +1501,152 @@ export function TeacherConnectView() {
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleRejectSlip(selectedSlipSub.id)}
-                className="text-xs font-bold border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer"
-              >
-                Decline Slip
-              </Button>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setSelectedSlipSub(null)}
-                  className="text-xs font-bold"
-                >
-                  Close
-                </Button>
-                <Button
-                  onClick={() => handleApproveSlip(selectedSlipSub.id)}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold shadow-xs cursor-pointer"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve &amp; Activate
-                </Button>
-              </div>
+              {selectedSlipSub.status === "pending_slip" ? (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleRejectSlip(selectedSlipSub.id)}
+                    className="text-xs font-bold border-rose-200 text-rose-700 hover:bg-rose-50 cursor-pointer"
+                  >
+                    Decline Slip
+                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => setSelectedSlipSub(null)}
+                      className="text-xs font-bold"
+                    >
+                      Close
+                    </Button>
+                    <Button
+                      onClick={() => handleApproveSlip(selectedSlipSub.id)}
+                      className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold shadow-xs cursor-pointer"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve &amp; Activate
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <div className="w-full flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                    <CheckCircle2 className="h-4 w-4" /> Already Approved &amp; Active
+                  </span>
+                  <Button
+                    variant="outline"
+                    onClick={() => setSelectedSlipSub(null)}
+                    className="text-xs font-bold px-4"
+                  >
+                    Close
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
         )}
       </Modal>
+
+      {/* Lightbox / Fullscreen Image Viewer Modal */}
+      {isSlipLightboxOpen && selectedSlipSub?.slipUrl && (
+        <div
+          className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-between p-4 sm:p-6 animate-in fade-in duration-200"
+          onClick={() => setIsSlipLightboxOpen(false)}
+        >
+          {/* Lightbox Header Bar */}
+          <div
+            className="w-full max-w-5xl flex items-center justify-between text-white pb-3 border-b border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div>
+              <h3 className="font-bold text-sm sm:text-base text-white flex items-center gap-2">
+                <Receipt className="h-4 w-4 text-emerald-400" />
+                <span>{selectedSlipSub.studentName}&apos;s Deposit Slip</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {selectedSlipSub.planName} &bull; {selectedSlipSub.currency} {selectedSlipSub.amount.toLocaleString()} &bull; Ref: {selectedSlipSub.slipReference || "N/A"}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Zoom Controls */}
+              <div className="flex items-center gap-1 bg-white/10 rounded-xl p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSlipZoom((z) => Math.max(50, z - 25))}
+                  className="p-1 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="h-4 w-4 text-white" />
+                </button>
+                <span className="font-mono text-xs px-2 select-none text-slate-200">{slipZoom}%</span>
+                <button
+                  type="button"
+                  onClick={() => setSlipZoom((z) => Math.min(250, z + 25))}
+                  className="p-1 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="h-4 w-4 text-white" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSlipZoom(100)}
+                  className="px-2 py-0.5 text-[10px] font-bold hover:bg-white/20 rounded-lg transition-colors cursor-pointer text-slate-300"
+                  title="Reset Zoom"
+                >
+                  100%
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleDownloadSlip(selectedSlipSub.slipUrl, selectedSlipSub.slipFileName || `${selectedSlipSub.studentName}_Slip.jpg`)}
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                title="Download Slip"
+              >
+                <Download className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsSlipLightboxOpen(false)}
+                className="p-2 rounded-xl bg-white/10 hover:bg-rose-600 text-white transition-colors cursor-pointer ml-1"
+                title="Close Viewer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Lightbox Image Container */}
+          <div
+            className="flex-1 w-full max-w-5xl flex items-center justify-center overflow-auto p-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                transform: `scale(${slipZoom / 100})`,
+                transformOrigin: "center center",
+                transition: "transform 0.15s ease-out"
+              }}
+              className="max-h-[80vh] max-w-full"
+            >
+              <img
+                src={selectedSlipSub.slipUrl}
+                alt="Bank Deposit Slip Full View"
+                className="max-h-[75vh] w-auto max-w-full mx-auto object-contain rounded-xl shadow-2xl border border-white/10"
+              />
+            </div>
+          </div>
+
+          {/* Lightbox Footer Tip */}
+          <div
+            className="text-center text-[11px] text-slate-400 pt-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span>Tip: Use the zoom buttons to inspect bank seal, reference number, and payment details clearly. Click anywhere outside or &apos;X&apos; to close.</span>
+          </div>
+        </div>
+      )}
       {/* =================================================================== */}
       {/* MODAL 1: CREATE NEW TUITION PACKAGE                                 */}
       {/* =================================================================== */}

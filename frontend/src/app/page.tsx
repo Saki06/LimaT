@@ -19,6 +19,7 @@ import {
 } from "@/components/student";
 import {
   TeacherViews,
+  TeacherNavbar,
   TeacherConnectView,
   SyllabusBuilderView,
   LiveScheduleView,
@@ -284,6 +285,26 @@ export default function HomePage() {
         <StudentNavbar />
 
         {/* Full-width Learning Workspace without redundant sidebar */}
+        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+            <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
+          </main>
+        </div>
+
+        {/* Floating Notifications */}
+        <ToastContainer />
+      </div>
+    );
+  }
+
+  // Dedicated Two-Level Horizontal Navigation for Teacher Portal (Matching Student Portal Layout)
+  if (currentRole === "teacher") {
+    return (
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+        {/* Two-Level Teacher Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
+        <TeacherNavbar />
+
+        {/* Full-width Teaching Workspace without redundant sidebar */}
         <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
           <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>

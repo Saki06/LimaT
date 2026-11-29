@@ -1387,7 +1387,7 @@ export function SyllabusBuilderView() {
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
               <span className="text-xs font-bold uppercase tracking-wider text-[#0d5c4d]">
-                Curriculum Architecture &bull; Tutor Studio
+                Curriculum Architecture
               </span>
             </div>
             <h1 className="text-2xl font-black text-[#0d2b26] mt-1">Syllabus Builder</h1>
@@ -1432,7 +1432,7 @@ export function SyllabusBuilderView() {
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
             <span className="text-xs font-bold uppercase tracking-wider text-[#0d5c4d]">
-              Curriculum Architecture &bull; Tutor Studio
+              Curriculum Architecture
             </span>
           </div>
           <h1 className="text-2xl font-black text-[#0d2b26] mt-1">Syllabus Builder</h1>
@@ -1452,11 +1452,11 @@ export function SyllabusBuilderView() {
                 setActiveCourseId(e.target.value);
                 setSelectedCourseId(e.target.value);
               }}
-              className="bg-transparent text-xs font-bold text-[#0d2b26] focus:outline-none cursor-pointer max-w-[200px] truncate"
+              className="bg-transparent text-xs font-bold text-[#0d2b26] focus:outline-none cursor-pointer max-w-[280px] truncate"
             >
               {visibleCourses.map((crs) => (
                 <option key={crs.id} value={crs.id}>
-                  {crs.title} ({crs.code})
+                  {crs.title}
                 </option>
               ))}
             </select>
@@ -1485,14 +1485,7 @@ export function SyllabusBuilderView() {
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-lg bg-[#0d5c4d] text-white font-mono font-bold text-xs">
-                  {activeCourse.code}
-                </span>
-                <span className="text-xs text-slate-500 font-semibold">
-                  {activeCourse.gradeName} &bull; {activeCourse.className}
-                </span>
-              </div>
+
               <h2 className="text-xl font-black text-[#0d2b26]">
                 {activeCourse.title}
               </h2>

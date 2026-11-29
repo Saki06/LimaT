@@ -2064,12 +2064,13 @@ export const api = {
 
   // Announcements & Notice Board API
   announcements: {
-    async getAll(params?: { search?: string; priority?: string; audience?: string; role?: string }) {
+    async getAll(params?: { search?: string; priority?: string; audience?: string; role?: string; tenantId?: string }) {
       const query = new URLSearchParams();
       if (params?.search) query.append('search', params.search);
       if (params?.priority) query.append('priority', params.priority);
       if (params?.audience) query.append('audience', params.audience);
       if (params?.role) query.append('role', params.role);
+      if (params?.tenantId) query.append('tenantId', params.tenantId);
 
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/announcements?${query.toString()}`, {

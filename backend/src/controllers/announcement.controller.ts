@@ -37,6 +37,15 @@ export const getAnnouncements = async (
       andConditions.push({
         OR: [{ targetRole: 'STUDENT' }, { targetRole: null }],
       });
+    } else if (role === 'TEACHER') {
+      // Teachers see all tenant notices: teacher guidelines, student batch notices, and platform-wide circulars
+      andConditions.push({
+        OR: [
+          { targetRole: 'TEACHER' },
+          { targetRole: 'STUDENT' },
+          { targetRole: null },
+        ],
+      });
     } else if (role && role !== 'ALL') {
       andConditions.push({
         OR: [{ targetRole: role as any }, { targetRole: null }],

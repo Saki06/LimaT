@@ -1842,16 +1842,16 @@ export function ProfileView() {
       <div className="relative rounded-3xl bg-white border border-[#e2eae5] p-5 sm:p-7 shadow-[0_12px_32px_-8px_rgba(13,92,77,0.08)] overflow-hidden">
         {/* Background decorative gradient */}
         <div className="absolute top-0 right-0 w-96 h-36 bg-gradient-to-l from-[#ecf8f5] via-[#f4faf7]/60 to-transparent pointer-events-none rounded-tr-3xl" />
-        <div className="absolute top-3 right-4 sm:top-5 sm:right-6 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-bold">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            {currentRole === "teacher"
-              ? "Senior Faculty Member · Active Service"
-              : currentRole === "super_admin"
+        {currentRole !== "teacher" && (
+          <div className="absolute top-3 right-4 sm:top-5 sm:right-6 flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-bold">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              {currentRole === "super_admin"
                 ? "Platform Owner · Active"
                 : "Active Enrolled Student"}
-          </span>
-        </div>
+            </span>
+          </div>
+        )}
 
         <div className="relative flex flex-col md:flex-row items-start md:items-center gap-5 sm:gap-6">
           {/* Avatar with photo preview & 6 System Presets */}
@@ -2029,13 +2029,13 @@ export function ProfileView() {
               <h2 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
                 {profileData.fullName}
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[11px] font-bold capitalize">
-                {currentRole === "teacher"
-                  ? "Verified Tutor & Creator"
-                  : currentRole === "super_admin"
+              {currentRole !== "teacher" && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[11px] font-bold capitalize">
+                  {currentRole === "super_admin"
                     ? "Master Super Admin • Platform Owner"
                     : currentRole}
-              </span>
+                </span>
+              )}
               <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
                 {currentRole === "student"
                   ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
@@ -2404,9 +2404,6 @@ export function ProfileView() {
                             <Mail className="h-3.5 w-3.5 text-slate-400" />
                             <span>{profileData.email}</span>
                           </a>
-                          <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                            <CheckCircle2 className="h-3 w-3" /> Verified
-                          </span>
                         </div>
                       </div>
                       <div>
@@ -3857,16 +3854,7 @@ export function ProfileView() {
               </div>
             </div>
 
-            {/* Payout Security Notice */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-bold text-slate-800">256-Bit Bank Grade Encryption</span>
-                <p className="leading-relaxed">
-                  Your banking information is encrypted at rest using industry standard AES-256 protocols. LimaT uses this information strictly to transfer verified student tuition payments and generate formal income invoices.
-                </p>
-              </div>
-            </div>
+
           </div>
         </div>
       )}

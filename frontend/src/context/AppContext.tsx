@@ -1117,14 +1117,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fetchAnnouncements = useCallback(async () => {
     try {
-      const res = await api.announcements.getAll({ role: currentRole.toUpperCase() });
+      const res = await api.announcements.getAll({
+        role: currentRole.toUpperCase(),
+        tenantId: activeTenantId || undefined,
+      });
       if (res.success && Array.isArray(res.data)) {
         setAnnouncements(res.data);
       }
     } catch (err) {
       console.warn('Could not load announcements from backend:', err);
     }
-  }, [currentRole]);
+  }, [currentRole, activeTenantId]);
 
   const mapBackendCourseToFrontend = useCallback((c: BackendCourseRecord): Course => {
     const teacherName = c.teacher?.user
