@@ -208,6 +208,7 @@ export interface Quiz {
   totalQuestions: number;
   totalMarks: number;
   questions: QuizQuestion[];
+  topicName?: string;
   userAttempt?: {
     status: 'available' | 'in_progress' | 'submitted' | 'result_released';
     score?: number;

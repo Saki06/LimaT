@@ -4,8 +4,8 @@ import React, { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import { useApp } from "@/context/AppContext";
 import { LibraryResource, LibraryResourceType } from "@/types/lms";
-import { api } from "@/lib/api";
-import { downloadResourceDocument } from "@/lib/resourceDownload";
+import { api, API_BASE_URL } from "@/lib/api";
+import { downloadResourceDocument, generateResourcePdfBytes, extractPdfPageCount } from "@/lib/resourceDownload";
 import {
   Library,
   BookOpen,
@@ -41,7 +41,8 @@ import {
   Award,
   Play,
   Pause,
-  RotateCcw
+  RotateCcw,
+  ExternalLink
 } from "lucide-react";
 
 interface StudentPackageSub {
@@ -98,6 +99,9 @@ interface TutorPackageOption {
   subject?: string;
 }
 
+// Comprehensive list of exam years for past papers (2027 down to 2000)
+const EXAM_YEARS: number[] = Array.from({ length: 2027 - 1999 }, (_, i) => 2027 - i);
+
 interface LibraryViewsProps {
   initialTab?: "all" | "past_papers" | "tutes" | "books" | "saved" | "manage";
 }
@@ -145,15 +149,72 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   const [sortBy, setSortBy] = useState<"recent" | "popular" | "rating" | "title">("recent");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
+  const handleTabSelect = (tab: "all" | "past_papers" | "tutes" | "books" | "saved" | "manage") => {
+    setActiveTab(tab);
+    setSelectedType("all");
+    setSelectedYear("all");
+    setSelectedMedium("all");
+    setSelectedExamType("all");
+  };
+
   // Modals & Viewers
   const [selectedBook, setSelectedBook] = useState<LibraryResource | null>(null);
   const [selectedTute, setSelectedTute] = useState<LibraryResource | null>(null);
   const [selectedPastPaper, setSelectedPastPaper] = useState<LibraryResource | null>(null);
+  const [detectedPastPaperPages, setDetectedPastPaperPages] = useState<number | null>(null);
   const [pastPaperTab, setPastPaperTab] = useState<"question_paper" | "marking_scheme" | "timed_practice">("question_paper");
   const [practiceTimeRemaining, setPracticeTimeRemaining] = useState<number>(10800); // 3 Hours
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const [activeReaderResource, setActiveReaderResource] = useState<LibraryResource | null>(null);
   const [activeViewerResource, setActiveViewerResource] = useState<LibraryResource | null>(null);
+
+  // Dynamic real page count detection for past paper modal
+  useEffect(() => {
+    if (!selectedPastPaper) {
+      setDetectedPastPaperPages(null);
+      return;
+    }
+
+    let isSubscribed = true;
+    const isPdf =
+      selectedPastPaper.fileType?.toLowerCase() === "pdf" ||
+      selectedPastPaper.fileName?.toLowerCase().endsWith(".pdf") ||
+      (selectedPastPaper.fileUrl && (selectedPastPaper.fileUrl.startsWith("data:application/pdf") || selectedPastPaper.fileUrl.includes(".pdf")));
+
+    if (selectedPastPaper.fileUrl && isPdf) {
+      extractPdfPageCount(selectedPastPaper.fileUrl)
+        .then((count) => {
+          if (isSubscribed) {
+            if (count && count > 0) {
+              setDetectedPastPaperPages(count);
+            } else if (selectedPastPaper.pageCount && selectedPastPaper.pageCount !== 18) {
+              setDetectedPastPaperPages(selectedPastPaper.pageCount);
+            } else {
+              setDetectedPastPaperPages(null);
+            }
+          }
+        })
+        .catch(() => {
+          if (isSubscribed) {
+            setDetectedPastPaperPages(
+              selectedPastPaper.pageCount && selectedPastPaper.pageCount !== 18
+                ? selectedPastPaper.pageCount
+                : null
+            );
+          }
+        });
+    } else {
+      setDetectedPastPaperPages(
+        selectedPastPaper.pageCount && selectedPastPaper.pageCount !== 18
+          ? selectedPastPaper.pageCount
+          : null
+      );
+    }
+
+    return () => {
+      isSubscribed = false;
+    };
+  }, [selectedPastPaper]);
 
   // Locked Resource Access Modal & Active Subscriptions for Students
   const [lockedResourceModal, setLockedResourceModal] = useState<LibraryResource | null>(null);
@@ -201,6 +262,28 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   const [, setViewerCurrentPage] = useState(1);
   const [viewerZoom, setViewerZoom] = useState(100);
 
+  const viewerDocumentUrl = useMemo(() => {
+    if (!activeViewerResource) return null;
+    if (activeViewerResource.fileUrl) {
+      if (
+        activeViewerResource.fileUrl.startsWith("http") ||
+        activeViewerResource.fileUrl.startsWith("data:") ||
+        activeViewerResource.fileUrl.startsWith("blob:")
+      ) {
+        return activeViewerResource.fileUrl;
+      }
+      const baseUrl = API_BASE_URL.replace(/\/api\/?$/, "");
+      return `${baseUrl}${activeViewerResource.fileUrl.startsWith("/") ? "" : "/"}${activeViewerResource.fileUrl}`;
+    }
+    try {
+      const bytes = generateResourcePdfBytes(activeViewerResource);
+      const blob = new Blob([bytes as any], { type: "application/pdf" });
+      return URL.createObjectURL(blob);
+    } catch {
+      return null;
+    }
+  }, [activeViewerResource]);
+
   // Live Backend Resources Fetching
   const [backendResources, setBackendResources] = useState<LibraryResource[]>([]);
 
@@ -245,7 +328,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             fileUrl: item.fileUrl,
             fileType: item.fileType || "PDF",
             fileSize: item.fileSize || "2.4 MB",
-            pageCount: item.pageCount || 18,
+            pageCount: item.pageCount || undefined,
             uploadedDate: item.createdAt ? item.createdAt.split("T")[0] : "2026-10-15",
             status: item.status || "published",
             visibility: item.visibility || "public",
@@ -302,22 +385,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         return false;
       }
 
-      // Exclude past papers from general Library view
-      if (initialTab !== "past_papers" && resource.resourceType === "past_paper") {
-        return false;
-      }
-      if (initialTab === "past_papers" && resource.resourceType !== "past_paper") {
-        return false;
-      }
-
       // Tab filter
       if (activeTab === "books" && resource.resourceType !== "book") return false;
       if (activeTab === "tutes" && resource.resourceType !== "tute") return false;
       if (activeTab === "past_papers" && resource.resourceType !== "past_paper") return false;
       if (activeTab === "saved" && !savedResourceIds.includes(resource.id)) return false;
-
-      // Type filter (within All or other tabs)
-      if (selectedType !== "all" && resource.resourceType !== selectedType) return false;
 
       // Year filter (for past papers)
       if (selectedYear !== "all" && resource.year && resource.year.toString() !== selectedYear) return false;
@@ -568,74 +640,49 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-[#a5f3df]">
-              <Sparkles className="h-3.5 w-3.5 text-[#f3b738]" />
-              <span>Dedicated Educational Repository</span>
-              <span className="h-1 w-1 rounded-full bg-white/40" />
-              <span>Faculty & Author Approved</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               {activeTab === "past_papers"
-                ? "My Learning → Past Papers & Schemes"
+                ? "Study Library → Past Papers"
                 : currentRole === "teacher"
-                  ? "Teacher Workspace → Library"
+                  ? "Teacher Workspace → Study Library"
                   : currentRole === "admin"
-                    ? "Admin Control → Library Repository"
-                    : "Student Workspace → Library"}
+                    ? "Admin Control → Study Library"
+                    : "Student Workspace → Study Library"}
             </h1>
             <p className="text-sm text-emerald-100/80 leading-relaxed">
               {activeTab === "past_papers"
-                ? "Official G.C.E. Advanced Level & Ordinary Level past exam papers, certified marking schemes, and interactive timed practice."
-                : "Explore textbooks, curriculum study packs, revision tutes, and model examination papers published by Sri Lanka’s top teachers and faculty educators."}
+                ? "Official G.C.E. Advanced Level & Ordinary Level past exam papers, questions, and resources."
+                : "Explore textbooks, curriculum study packs, revision tutes, and past examination papers in one unified study space."}
             </p>
           </div>
 
           {/* Quick Action Badges & Role Controls */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/15 text-xs">
-              {initialTab === "past_papers" ? (
-                <>
-                  <div className="text-center px-2 border-r border-white/20">
-                    <p className="text-lg font-bold text-white">
-                      {combinedResources.filter((r) => r.resourceType === "past_paper").length}
-                    </p>
-                    <p className="text-[10px] text-emerald-200">Past Papers</p>
-                  </div>
-                  <div className="text-center px-2 border-r border-white/20">
-                    <p className="text-lg font-bold text-[#f3b738]">
-                      {combinedResources.filter((r) => r.resourceType === "past_paper" && r.examType?.includes("Advanced")).length}
-                    </p>
-                    <p className="text-[10px] text-emerald-200">G.C.E. A/L</p>
-                  </div>
-                  <div className="text-center px-2">
-                    <p className="text-lg font-bold text-[#86efac]">
-                      {combinedResources.filter((r) => r.resourceType === "past_paper" && r.hasMarkingScheme).length}
-                    </p>
-                    <p className="text-[10px] text-emerald-200">Marking Schemes</p>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="text-center px-2 border-r border-white/20">
-                    <p className="text-lg font-bold text-white">
-                      {combinedResources.filter((r) => r.resourceType !== "past_paper").length}
-                    </p>
-                    <p className="text-[10px] text-emerald-200">Total Items</p>
-                  </div>
-                  <div className="text-center px-2 border-r border-white/20">
-                    <p className="text-lg font-bold text-[#86efac]">
-                      {combinedResources.filter((r) => r.resourceType === "tute").length}
-                    </p>
-                    <p className="text-[10px] text-emerald-200">Tutes</p>
-                  </div>
-                  <div className="text-center px-2">
-                    <p className="text-lg font-bold text-purple-200">
-                      {combinedResources.filter((r) => r.resourceType === "book").length}
-                    </p>
-                    <p className="text-[10px] text-emerald-200">Books</p>
-                  </div>
-                </>
-              )}
+              <div className="text-center px-2.5 border-r border-white/20">
+                <p className="text-lg font-bold text-white">
+                  {combinedResources.length}
+                </p>
+                <p className="text-[10px] text-emerald-200">Total Items</p>
+              </div>
+              <div className="text-center px-2.5 border-r border-white/20">
+                <p className="text-lg font-bold text-[#f3b738]">
+                  {combinedResources.filter((r) => r.resourceType === "past_paper").length}
+                </p>
+                <p className="text-[10px] text-emerald-200">Past Papers</p>
+              </div>
+              <div className="text-center px-2.5 border-r border-white/20">
+                <p className="text-lg font-bold text-[#86efac]">
+                  {combinedResources.filter((r) => r.resourceType === "tute").length}
+                </p>
+                <p className="text-[10px] text-emerald-200">Tutes</p>
+              </div>
+              <div className="text-center px-2.5">
+                <p className="text-lg font-bold text-purple-200">
+                  {combinedResources.filter((r) => r.resourceType === "book").length}
+                </p>
+                <p className="text-[10px] text-emerald-200">Books</p>
+              </div>
             </div>
 
             {/* Teacher / Author Management Button */}
@@ -657,69 +704,68 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         {/* Navigation Tabs Bar */}
         <div className="mt-8 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-1.5 bg-black/20 backdrop-blur-md p-1 rounded-xl border border-white/10">
-            {initialTab === "past_papers" ? (
-              <div className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-[#0d5c4d] shadow-xs">
-                <Award className="h-3.5 w-3.5 text-amber-500" />
-                <span>
-                  Past Papers &amp; Schemes ({libraryResources.filter((r) => r.resourceType === "past_paper" && r.status === "published").length})
-                </span>
-              </div>
-            ) : (
-              <>
-                <button
-                  onClick={() => setActiveTab("all")}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === "all"
-                    ? "bg-white text-[#0d5c4d] shadow-xs"
-                    : "text-emerald-100 hover:text-white hover:bg-white/10"
-                    }`}
-                >
-                  All Resources ({libraryResources.filter((r) => r.resourceType !== "past_paper" && r.status === "published").length})
-                </button>
-                <button
-                  onClick={() => setActiveTab("tutes")}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "tutes"
-                    ? "bg-white text-[#0d5c4d] shadow-xs"
-                    : "text-emerald-100 hover:text-white hover:bg-white/10"
-                    }`}
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  <span>Tutes / Study Packs</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab("books")}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "books"
-                    ? "bg-white text-[#0d5c4d] shadow-xs"
-                    : "text-emerald-100 hover:text-white hover:bg-white/10"
-                    }`}
-                >
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Books</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab("saved")}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "saved"
-                    ? "bg-white text-[#0d5c4d] shadow-xs"
-                    : "text-emerald-100 hover:text-white hover:bg-white/10"
-                    }`}
-                >
-                  <Bookmark className="h-3.5 w-3.5" />
-                  <span>My Saved ({savedResourceIds.length})</span>
-                </button>
+            <button
+              onClick={() => handleTabSelect("all")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === "all"
+                ? "bg-white text-[#0d5c4d] shadow-xs"
+                : "text-emerald-100 hover:text-white hover:bg-white/10"
+                }`}
+            >
+              All Resources ({libraryResources.filter((r) => r.status === "published").length})
+            </button>
+            <button
+              onClick={() => handleTabSelect("past_papers")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "past_papers"
+                ? "bg-white text-[#0d5c4d] shadow-xs"
+                : "text-emerald-100 hover:text-white hover:bg-white/10"
+                }`}
+            >
+              <Award className="h-3.5 w-3.5" />
+              <span>Past Papers ({libraryResources.filter((r) => r.resourceType === "past_paper" && r.status === "published").length})</span>
+            </button>
+            <button
+              onClick={() => handleTabSelect("tutes")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "tutes"
+                ? "bg-white text-[#0d5c4d] shadow-xs"
+                : "text-emerald-100 hover:text-white hover:bg-white/10"
+                }`}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Tutes / Study Packs ({libraryResources.filter((r) => r.resourceType === "tute" && r.status === "published").length})</span>
+            </button>
+            <button
+              onClick={() => handleTabSelect("books")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "books"
+                ? "bg-white text-[#0d5c4d] shadow-xs"
+                : "text-emerald-100 hover:text-white hover:bg-white/10"
+                }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Books ({libraryResources.filter((r) => r.resourceType === "book" && r.status === "published").length})</span>
+            </button>
+            <button
+              onClick={() => handleTabSelect("saved")}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "saved"
+                ? "bg-white text-[#0d5c4d] shadow-xs"
+                : "text-emerald-100 hover:text-white hover:bg-white/10"
+                }`}
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              <span>My Saved ({savedResourceIds.length})</span>
+            </button>
 
-                {/* Author / Teacher Management Tab */}
-                {(currentRole === "teacher" || currentRole === "admin") && (
-                  <button
-                    onClick={() => setActiveTab("manage")}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "manage"
-                      ? "bg-[#f3b738] text-[#0d2b26] shadow-xs"
-                      : "text-[#f3b738] hover:bg-[#f3b738]/20"
-                      }`}
-                  >
-                    <Layers className="h-3.5 w-3.5" />
-                    <span>Teacher Management</span>
-                  </button>
-                )}
-              </>
+            {/* Author / Teacher Management Tab */}
+            {(currentRole === "teacher" || currentRole === "admin") && (
+              <button
+                onClick={() => handleTabSelect("manage")}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "manage"
+                  ? "bg-[#f3b738] text-[#0d2b26] shadow-xs"
+                  : "text-[#f3b738] hover:bg-[#f3b738]/20"
+                  }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                <span>Teacher Management</span>
+              </button>
             )}
           </div>
 
@@ -1108,20 +1154,6 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 ))}
               </select>
 
-              {/* Category Filter */}
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="py-2.5 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20"
-              >
-                <option value="all">All Categories</option>
-                {availableCategories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-
               {/* Sort By */}
               <select
                 value={sortBy}
@@ -1132,66 +1164,22 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 <option value="popular">Most Popular</option>
                 <option value="title">Alphabetical (A-Z)</option>
               </select>
+
+              {(searchQuery || selectedSubject !== "all") && activeTab !== "past_papers" && (
+                <button
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedSubject("all");
+                  }}
+                  className="text-xs text-rose-600 font-bold hover:underline px-2 py-1"
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
 
-            {/* Quick Type Filter Pills - only shown in Library, removed in pastpaper section */}
-            {initialTab !== "past_papers" && (
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#f0f4f1] text-xs">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-400 font-medium mr-1">Resource Type:</span>
-                  <button
-                    onClick={() => setSelectedType("all")}
-                    className={`px-3 py-1 rounded-lg font-bold transition-all ${selectedType === "all"
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                  >
-                    All
-                  </button>
-                  <button
-                    onClick={() => setSelectedType("book")}
-                    className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${selectedType === "book"
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                  >
-                    <BookOpen className="h-3 w-3" />
-                    <span>Books</span>
-                  </button>
-                  <button
-                    onClick={() => setSelectedType("tute")}
-                    className={`px-3 py-1 rounded-lg font-bold transition-all flex items-center gap-1 ${selectedType === "tute"
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                      }`}
-                  >
-                    <FileText className="h-3 w-3" />
-                    <span>Tutes / Study Materials</span>
-                  </button>
-                </div>
-
-                {/* Reset Filters button if any filter is active */}
-                {(searchQuery ||
-                  selectedSubject !== "all" ||
-                  selectedCategory !== "all" ||
-                  selectedType !== "all") && (
-                    <button
-                      onClick={() => {
-                        setSearchQuery("");
-                        setSelectedSubject("all");
-                        setSelectedCategory("all");
-                        setSelectedType("all");
-                      }}
-                      className="text-xs text-rose-600 font-bold hover:underline"
-                    >
-                      Clear all filters
-                    </button>
-                  )}
-              </div>
-            )}
-
             {/* Specialized Past Paper Secondary Filter Bar */}
-            {(activeTab === "past_papers" || selectedType === "past_paper") && (
+            {activeTab === "past_papers" && (
               <div className="pt-3 border-t border-[#f0f4f1] flex flex-wrap items-center justify-between gap-3 bg-[#f8faf9] p-3 rounded-xl border border-[#eef3f0]">
                 <div className="flex items-center gap-2 flex-wrap text-xs">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-[#0d5c4d] mr-1">
@@ -1206,12 +1194,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     className="py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
                   >
                     <option value="all">All Exam Years</option>
-                    <option value="2025">2025 (Latest)</option>
-                    <option value="2024">2024</option>
-                    <option value="2023">2023</option>
-                    <option value="2022">2022</option>
-                    <option value="2021">2021</option>
-                    <option value="2020">2020</option>
+                    {EXAM_YEARS.map((y) => (
+                      <option key={y} value={String(y)}>
+                        {y}{y === 2026 ? " (Upcoming)" : y === 2025 ? " (Latest)" : ""}
+                      </option>
+                    ))}
                   </select>
 
                   {/* Medium selector */}
@@ -1255,63 +1242,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </div>
 
                 <span className="text-[11px] text-slate-500 font-medium">
-                  Showing {filteredResources.length} Past Papers with Marking Schemes
+                  Showing {filteredResources.length} Past Papers
                 </span>
               </div>
             )}
           </div>
-
-          {/* POPULAR RESOURCES SPOTLIGHT (Shown when viewing "all" with no search query) */}
-          {activeTab === "all" && !searchQuery && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold text-[#0d2b26] flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-amber-500 fill-amber-500" />
-                  <span>Popular Resources</span>
-                </h3>
-                <span className="text-xs text-slate-400 font-medium">Most read by students this term</span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {popularResources.map((res) => (
-                  <div
-                    key={res.id}
-                    onClick={() => handleOpenResource(res)}
-                    className="group bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs hover:shadow-md hover:border-[#c4e9e0] transition-all cursor-pointer flex gap-4 items-center"
-                  >
-                    <div className="relative w-16 h-22 shrink-0 rounded-lg overflow-hidden bg-slate-100 shadow-sm border border-slate-200">
-                      <Image
-                        src={res.coverImage}
-                        alt={res.title}
-                        width={64}
-                        height={88}
-                        unoptimized
-                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                      <span className="absolute bottom-1 right-1 px-1 py-0.2 rounded text-[8px] font-bold bg-black/60 text-white uppercase">
-                        {res.fileType}
-                      </span>
-                    </div>
-
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-full">
-                          {res.subject}
-                        </span>
-                      </div>
-                      <h4 className="font-bold text-xs text-[#0d2b26] line-clamp-2 group-hover:text-[#0d5c4d] transition-colors">
-                        {res.title}
-                      </h4>
-                      <p className="text-[11px] text-slate-500 line-clamp-1">{res.author}</p>
-                      <p className="text-[10px] text-slate-400">
-                        {res.viewsCount} reads · {res.downloadsCount} downloads
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* MAIN RESOURCES GRID / LIST */}
           <div className="space-y-4">
@@ -1393,7 +1328,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                                   : "bg-[#0d5c4d]/90 text-white"
                                 }`}
                             >
-                              {isPastPaper ? "Past Paper & Scheme" : isBook ? "Book" : "Tute"}
+                              {isPastPaper ? "Past Paper" : isBook ? "Book" : "Tute"}
                             </span>
 
                             {isSubOnly && !unlocked && (
@@ -1437,13 +1372,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between gap-1 text-[11px] text-slate-400">
                             <span className="line-clamp-1">{res.category}</span>
-                            {res.hasMarkingScheme ? (
-                              <span className="text-[10px] font-black text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                Scheme Included ✓
-                              </span>
-                            ) : (
-                              <span>{res.uploadedDate}</span>
-                            )}
+                            <span>{res.uploadedDate}</span>
                           </div>
 
                           <h4
@@ -1495,8 +1424,8 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                               >
                                 {isPastPaper ? (
                                   <>
-                                    <Award className="h-3.5 w-3.5" />
-                                    <span>Solve &amp; View Scheme</span>
+                                    <FileText className="h-3.5 w-3.5" />
+                                    <span>View Past Paper</span>
                                   </>
                                 ) : isBook ? (
                                   <>
@@ -1948,8 +1877,8 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             <div className="p-6 border-b border-[#e6ece8] flex items-center justify-between bg-[#fbfcfb]">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-black text-[11px] uppercase tracking-wider flex items-center gap-1">
-                  <Award className="w-3.5 h-3.5 text-amber-700" />
-                  Past Paper &amp; Official Scheme
+                  <FileText className="w-3.5 h-3.5 text-amber-700" />
+                  Past Paper
                 </span>
                 <span className="text-xs font-bold text-slate-500">
                   {selectedPastPaper.subject} • {selectedPastPaper.year || 2025}
@@ -1980,202 +1909,53 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   {selectedPastPaper.title}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Published by <strong className="text-slate-700">{selectedPastPaper.author}</strong> • Standard Time: {selectedPastPaper.timeAllowedMinutes || 180} Mins (3 Hours)
+                  Published by <strong className="text-slate-700">{selectedPastPaper.author}</strong>
                 </p>
               </div>
-
-              <div className="flex items-center gap-2 self-start">
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Marking Scheme Verified
-                </span>
-              </div>
             </div>
 
-            {/* Modal Navigation Tabs */}
-            <div className="px-6 pt-3 border-b border-[#eef4f1] flex items-center gap-2 overflow-x-auto">
-              <button
-                onClick={() => setPastPaperTab("question_paper")}
-                className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 ${pastPaperTab === "question_paper"
-                  ? "border-[#0d5c4d] text-[#0d5c4d]"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Question Paper</span>
-              </button>
-              <button
-                onClick={() => setPastPaperTab("marking_scheme")}
-                className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 ${pastPaperTab === "marking_scheme"
-                  ? "border-[#0d5c4d] text-[#0d5c4d]"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-              >
-                <Award className="w-3.5 h-3.5 text-amber-500" />
-                <span>Official Marking Scheme &amp; Rubric</span>
-              </button>
-              <button
-                onClick={() => setPastPaperTab("timed_practice")}
-                className={`pb-3 px-3 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 ${pastPaperTab === "timed_practice"
-                  ? "border-[#0d5c4d] text-[#0d5c4d]"
-                  : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
-              >
-                <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Timed Practice Simulator (3h)</span>
-              </button>
-            </div>
-
-            {/* Body per Tab */}
+            {/* Modal Body */}
             <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto text-xs">
-              {/* TAB 1: QUESTION PAPER */}
-              {pastPaperTab === "question_paper" && (
-                <div className="space-y-4">
-                  <p className="text-slate-600 leading-relaxed">
-                    {selectedPastPaper.description}
-                  </p>
+              <p className="text-slate-600 leading-relaxed">
+                {selectedPastPaper.description}
+              </p>
 
-                  <div className="bg-[#f8faf9] p-4 rounded-2xl border border-[#eef4f1] grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]">
-                    <div>
-                      <span className="text-slate-400 font-bold uppercase block text-[9px]">Exam Year</span>
-                      <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.year || 2025}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 font-bold uppercase block text-[9px]">Language Medium</span>
-                      <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.medium || "Tamil"}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 font-bold uppercase block text-[9px]">Total Pages</span>
-                      <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.pageCount} Pages</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 font-bold uppercase block text-[9px]">File Size</span>
-                      <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.fileSize}</span>
-                    </div>
-                  </div>
-
-                  {selectedPastPaper.sampleContent && selectedPastPaper.sampleContent.length > 0 ? (
-                    <div className="space-y-3">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Question Paper Extract:
-                      </h4>
-                      {selectedPastPaper.sampleContent.map((sample, idx) => (
-                        <div key={idx} className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-                          <h5 className="font-bold text-[#0d2b26]">{sample.chapterTitle}</h5>
-                          <pre className="font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-sans">
-                            {sample.text}
-                          </pre>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
-                      Complete question paper formatted according to official Department of Examinations specifications.
-                    </div>
-                  )}
+              <div className={`bg-[#f8faf9] p-4 rounded-2xl border border-[#eef4f1] grid grid-cols-2 ${detectedPastPaperPages ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 text-[11px]`}>
+                <div>
+                  <span className="text-slate-400 font-bold uppercase block text-[9px]">Exam Year</span>
+                  <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.year || 2025}</span>
                 </div>
-              )}
-
-              {/* TAB 2: MARKING SCHEME */}
-              {pastPaperTab === "marking_scheme" && (
-                <div className="space-y-4">
-                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
-                    <Award className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-bold">Official Department Chief Examiner Marking Scheme</p>
-                      <p className="text-[11px] text-amber-800 mt-0.5">
-                        {selectedPastPaper.markingSchemeNotes || "Complete mark distribution scheme showing partial marks awarded for formulas, substitution, and final numerical accuracy."}
-                      </p>
-                    </div>
-                  </div>
-
-                  {selectedPastPaper.sampleContent && selectedPastPaper.sampleContent.length > 0 ? (
-                    <div className="space-y-3">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Marking Rubric Breakdown:
-                      </h4>
-                      {selectedPastPaper.sampleContent.map((sample, idx) => (
-                        <div key={idx} className="bg-[#fcfdfc] p-4 rounded-xl border border-emerald-200 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="font-black text-[#0d5c4d]">{sample.chapterTitle}</span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                              Official Key
-                            </span>
-                          </div>
-                          <pre className="font-mono text-xs text-slate-700 whitespace-pre-wrap leading-relaxed font-sans bg-white p-3 rounded-lg border border-slate-100">
-                            {sample.text}
-                          </pre>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="p-6 text-center bg-slate-50 rounded-xl border border-slate-200 text-slate-500">
-                      Step-by-step marking scheme attached to this publication.
-                    </div>
-                  )}
+                <div>
+                  <span className="text-slate-400 font-bold uppercase block text-[9px]">Language Medium</span>
+                  <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.medium || "Tamil"}</span>
                 </div>
-              )}
-
-              {/* TAB 3: TIMED PRACTICE SIMULATOR */}
-              {pastPaperTab === "timed_practice" && (
-                <div className="space-y-4">
-                  <div className="bg-[#0a2e26] text-white p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
-                    <div className="space-y-1 text-center sm:text-left">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                        Examination Simulation Countdown
-                      </span>
-                      <p className="text-3xl font-mono font-black tracking-widest text-[#f3b738]">
-                        {formatTimer(practiceTimeRemaining)}
-                      </p>
-                      <p className="text-xs text-emerald-200">
-                        Standard Time: 3 Hours • {isTimerRunning ? "Timer Running" : "Timer Paused"}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setIsTimerRunning(!isTimerRunning)}
-                        className={`px-4 py-2.5 rounded-xl font-black text-xs flex items-center gap-1.5 shadow-sm transition-all ${isTimerRunning
-                          ? "bg-rose-600 hover:bg-rose-700 text-white"
-                          : "bg-[#f3b738] hover:bg-[#e0a424] text-[#0d2b26]"
-                          }`}
-                      >
-                        {isTimerRunning ? (
-                          <>
-                            <Pause className="w-3.5 h-3.5" /> Pause Timer
-                          </>
-                        ) : (
-                          <>
-                            <Play className="w-3.5 h-3.5 fill-current" /> Start Exam Timer
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          setIsTimerRunning(false);
-                          setPracticeTimeRemaining((selectedPastPaper.timeAllowedMinutes || 180) * 60);
-                        }}
-                        className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
-                        title="Reset Timer"
-                      >
-                        <RotateCcw className="w-4 h-4" />
-                      </button>
-                    </div>
+                {detectedPastPaperPages ? (
+                  <div>
+                    <span className="text-slate-400 font-bold uppercase block text-[9px]">Total Pages</span>
+                    <span className="font-black text-[#0d2b26] text-sm">
+                      {detectedPastPaperPages} {detectedPastPaperPages === 1 ? "Page" : "Pages"}
+                    </span>
                   </div>
+                ) : null}
+              </div>
 
-                  <div className="space-y-2">
-                    <label className="font-bold text-slate-700 text-xs">
-                      Candidate Answer Scratchpad / Working Notes:
-                    </label>
-                    <textarea
-                      rows={6}
-                      placeholder="Type your workings, intermediate derivations, or step numbers here as you solve under timed exam conditions..."
-                      className="w-full p-4 rounded-xl border border-slate-300 text-xs font-mono bg-[#fcfdfc] focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
-                    />
-                    <p className="text-[11px] text-slate-400">
-                      When finished, switch to the <strong>Official Marking Scheme</strong> tab to self-evaluate and award marks for each step.
-                    </p>
-                  </div>
+              {selectedPastPaper.sampleContent && selectedPastPaper.sampleContent.length > 0 ? (
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Question Paper Extract:
+                  </h4>
+                  {selectedPastPaper.sampleContent.map((sample, idx) => (
+                    <div key={idx} className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                      <h5 className="font-bold text-[#0d2b26]">{sample.chapterTitle}</h5>
+                      <pre className="font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-sans">
+                        {sample.text}
+                      </pre>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+                  Complete question paper formatted for examinations.
                 </div>
               )}
             </div>
@@ -2200,7 +1980,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors"
                   >
                     <Download className="h-4 w-4" />
-                    <span>Download Paper + Scheme ({selectedPastPaper.fileSize})</span>
+                    <span>Download Paper</span>
                   </button>
                 )}
 
@@ -2495,6 +2275,19 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </button>
               </div>
 
+              {viewerDocumentUrl && (
+                <a
+                  href={viewerDocumentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors"
+                  title="Open file in separate tab"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>Open in Tab</span>
+                </a>
+              )}
+
               {activeViewerResource.allowDownload && (
                 <button
                   onClick={() => handleDownloadResource(activeViewerResource)}
@@ -2516,70 +2309,52 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
           </div>
 
-          {/* Document Content Simulation */}
-          <div className="flex-1 bg-slate-800 overflow-y-auto p-4 sm:p-8 flex justify-center items-start">
-            <div
-              style={{ transform: `scale(${viewerZoom / 100})`, transformOrigin: "top center" }}
-              className="bg-white rounded-xl shadow-2xl p-8 sm:p-12 max-w-2xl w-full text-slate-800 space-y-6 transition-transform duration-150"
-            >
-              {/* Header on page */}
-              <div className="border-b-2 border-[#0d5c4d] pb-4 flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-[#0d5c4d]">
-                    Sri Lanka Senior Secondary Education · LimaT Smart Book
-                  </span>
-                  <h2 className="text-xl font-extrabold text-[#0d2b26] mt-0.5">
-                    {activeViewerResource.title}
-                  </h2>
-                </div>
-                <div className="text-right">
-                  <span className="text-xs font-bold text-slate-700">
-                    {activeViewerResource.subject}
-                  </span>
-                  <p className="text-[10px] text-slate-400">{activeViewerResource.uploadedDate}</p>
-                </div>
-              </div>
-
-              {/* Tute Highlights Card */}
-              <div className="bg-[#ecf8f5] p-4 rounded-xl border border-[#c4e9e0] space-y-2">
-                <h4 className="text-xs font-bold text-[#0d5c4d] uppercase tracking-wider flex items-center gap-1.5">
-                  <FileCheck className="h-4 w-4" />
-                  <span>Topic Objectives & Formula Summary</span>
-                </h4>
-                <p className="text-xs text-slate-700 leading-relaxed">
-                  {activeViewerResource.description}
-                </p>
-              </div>
-
-              {/* Sample Sheet Content */}
-              {activeViewerResource.sampleContent && activeViewerResource.sampleContent[0] && (
-                <div className="space-y-4">
-                  <h4 className="text-sm font-bold text-[#0d2b26]">
-                    {activeViewerResource.sampleContent[0].chapterTitle}
-                  </h4>
-                  <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-700 leading-relaxed space-y-3 font-mono">
-                    <p>{activeViewerResource.sampleContent[0].text}</p>
+          {/* Real PDF & Document Full Viewer */}
+          <div className="flex-1 bg-slate-900 overflow-hidden flex flex-col items-center justify-center p-2 sm:p-4">
+            {viewerDocumentUrl ? (
+              activeViewerResource.fileType?.toLowerCase().includes("doc") ? (
+                <div className="w-full h-full flex flex-col items-center justify-center bg-white rounded-2xl p-8 text-center space-y-4 max-w-xl mx-auto shadow-2xl">
+                  <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                    <FileText className="w-8 h-8" />
+                  </div>
+                  <h3 className="text-lg font-bold text-slate-800">
+                    {activeViewerResource.fileName || activeViewerResource.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 max-w-md leading-relaxed">
+                    Word document ({activeViewerResource.fileSize}). Preview via Google Docs viewer or download the original file to view and edit in Word.
+                  </p>
+                  <div className="flex items-center justify-center gap-3 pt-2">
+                    <a
+                      href={`https://docs.google.com/viewer?url=${encodeURIComponent(viewerDocumentUrl)}&embedded=true`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" /> Open in Google Docs
+                    </a>
+                    {activeViewerResource.allowDownload && (
+                      <button
+                        onClick={() => handleDownloadResource(activeViewerResource)}
+                        className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs flex items-center gap-2 transition-colors"
+                      >
+                        <Download className="w-4 h-4" /> Download File
+                      </button>
+                    )}
                   </div>
                 </div>
-              )}
-
-              {/* Key formulas sheet */}
-              <div className="space-y-2 pt-2 border-t border-slate-100">
-                <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                  Verified Exam Notes
-                </h4>
-                <ul className="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
-                  <li>Formulas verified under GCE curriculum framework.</li>
-                  <li>Check all algebraic bounds and non-zero denominators before final steps.</li>
-                  <li>Refer to teacher feedback sessions for marking scheme allocations.</li>
-                </ul>
+              ) : (
+                <iframe
+                  src={`${viewerDocumentUrl}#toolbar=1&navpanes=1`}
+                  className="w-full h-full rounded-2xl bg-white border-0 shadow-2xl"
+                  title={activeViewerResource.title}
+                />
+              )
+            ) : (
+              <div className="text-center text-slate-400 space-y-2">
+                <FileText className="w-12 h-12 mx-auto text-slate-600 animate-pulse" />
+                <p className="text-sm font-semibold">Loading document preview...</p>
               </div>
-
-              <div className="pt-6 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-400">
-                <span>Author: {activeViewerResource.author}</span>
-                <span>Page 1 of {activeViewerResource.pageCount || 24}</span>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       )}
@@ -2825,10 +2600,12 @@ function TeacherUploadModal({
   const [category, setCategory] = useState(resource?.category || "Advanced Level");
   const [fileType, setFileType] = useState(resource?.fileType || "PDF");
   const [fileSize, setFileSize] = useState(resource?.fileSize || "4.5 MB");
+  const [pageCount, setPageCount] = useState<number | undefined>(resource?.pageCount);
   const [fileUrl, setFileUrl] = useState<string | null>(resource?.fileUrl || null);
   const [fileName, setFileName] = useState<string>(resource?.fileName || "");
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       setFileName(file.name);
@@ -2836,11 +2613,40 @@ function TeacherUploadModal({
       setFileType(ext);
       const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
       setFileSize(`${sizeMb} MB`);
-      const reader = new FileReader();
-      reader.onload = () => {
-        setFileUrl(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      setIsUploadingFile(true);
+      setError(null);
+
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        extractPdfPageCount(file).then((count) => {
+          if (count && count > 0) {
+            setPageCount(count);
+          }
+        });
+      }
+
+      try {
+        const uploadRes = await api.resources.uploadFile(file);
+        if (uploadRes?.success && uploadRes.data?.fileUrl) {
+          setFileUrl(uploadRes.data.fileUrl);
+          if (uploadRes.data.fileName) setFileName(uploadRes.data.fileName);
+          if (uploadRes.data.fileSize) setFileSize(uploadRes.data.fileSize);
+        } else {
+          const reader = new FileReader();
+          reader.onload = () => {
+            setFileUrl(reader.result as string);
+          };
+          reader.readAsDataURL(file);
+        }
+      } catch (err: any) {
+        console.warn("Direct upload fallback to data URL:", err);
+        const reader = new FileReader();
+        reader.onload = () => {
+          setFileUrl(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+      } finally {
+        setIsUploadingFile(false);
+      }
     }
   };
   const [visibility, setVisibility] = useState<"public" | "subscribers_only" | "class_only" | "private">(
@@ -2939,6 +2745,10 @@ function TeacherUploadModal({
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (publish: boolean) => {
+    if (isUploadingFile) {
+      setError("Please wait for file upload to finish before saving.");
+      return;
+    }
     if (!title.trim()) {
       setError("Please provide a resource title.");
       return;
@@ -2969,6 +2779,7 @@ function TeacherUploadModal({
         fileName: fileName || `${title.trim().replace(/\s+/g, "_")}.${fileType.toLowerCase()}`,
         fileType,
         fileSize,
+        pageCount: pageCount || undefined,
         visibility: isSubOnly ? "subscribers_only" : "public",
         packageId: isSubOnly ? selectedPackageId : undefined,
         packageName: isSubOnly ? selectedPackageName : undefined,
@@ -3089,7 +2900,7 @@ function TeacherUploadModal({
                     onChange={(e) => setYear(Number(e.target.value))}
                     className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-semibold"
                   >
-                    {[2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018].map((y) => (
+                    {EXAM_YEARS.map((y) => (
                       <option key={y} value={y}>
                         {y}
                       </option>
@@ -3324,21 +3135,27 @@ function TeacherUploadModal({
                 type="file"
                 accept=".pdf,.doc,.docx,.epub"
                 onChange={handleFileUpload}
+                disabled={isUploadingFile}
                 className="hidden"
               />
               <UploadCloud className="h-6 w-6 text-[#0d5c4d] mx-auto" />
-              {fileName ? (
+              {isUploadingFile ? (
+                <>
+                  <p className="font-bold text-[#0d5c4d] animate-pulse">Uploading {fileName} ({fileSize})...</p>
+                  <p className="text-[10px] text-slate-500">Please wait while the file is attached</p>
+                </>
+              ) : fileUrl ? (
                 <>
                   <p className="font-bold text-[#0d2b26]">{fileName}</p>
-                  <p className="text-[10px] text-emerald-700 font-medium">
-                    Attached · {fileType} · {fileSize} · Click to replace
+                  <p className="text-[10px] text-emerald-700 font-semibold">
+                    ✓ Attached &amp; Saved · {fileType} · {fileSize} · Click to replace
                   </p>
                 </>
               ) : (
                 <>
                   <p className="font-bold text-[#0d2b26]">Click to Choose File from Device</p>
                   <p className="text-[10px] text-slate-400">
-                    PDF, DOCX, or EPUB (or auto-generates examination template on download)
+                    PDF, DOCX, or EPUB up to 100 MB
                   </p>
                 </>
               )}

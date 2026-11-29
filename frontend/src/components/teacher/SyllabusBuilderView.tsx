@@ -25,13 +25,59 @@ import {
   Copy,
   Download,
   ChevronLeft,
-  PlayCircle
+  PlayCircle,
+  HelpCircle,
+  ClipboardList
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { Lesson } from "@/types/lms";
+
+const normalizeStr = (str?: string | null): string => {
+  if (!str) return "";
+  return str
+    .toLowerCase()
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D-]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const isItemForTopic = (
+  item: { title?: string; topicName?: string; instructions?: string },
+  unitTitle: string,
+  topicTitle: string
+): boolean => {
+  const normUnit = normalizeStr(unitTitle);
+  const normTopic = normalizeStr(topicTitle);
+  const normItemTopic = normalizeStr(item.topicName);
+  const normTitle = normalizeStr(item.title);
+
+  if (normItemTopic.includes("•")) {
+    const parts = normItemTopic.split("•").map((p) => p.trim());
+    const unitPart = parts[0];
+    const topicPart = parts.slice(1).join("•").trim();
+
+    const unitMatch = normUnit.includes(unitPart) || unitPart.includes(normUnit);
+    const topicMatch = normTopic.includes(topicPart) || topicPart.includes(normTopic);
+
+    if (unitMatch && topicMatch) return true;
+    if (!unitMatch && unitPart.length > 2) return false;
+  }
+
+  if (normItemTopic && normItemTopic !== "general topic" && normItemTopic !== "online_quiz") {
+    if (normItemTopic === normTopic || normTopic.includes(normItemTopic) || normItemTopic.includes(normTopic)) {
+      return true;
+    }
+  }
+
+  if (normTitle && normTopic && (normTitle.includes(normTopic) || normTopic.includes(normTitle))) {
+    return true;
+  }
+
+  return false;
+};
 
 export function SyllabusBuilderView() {
   const {
@@ -52,7 +98,10 @@ export function SyllabusBuilderView() {
     addToast,
     currentUser,
     currentRole,
-    isFeatureEnabled
+    isFeatureEnabled,
+    quizzes,
+    assignments,
+    setCurrentView
   } = useApp();
 
   // If viewed by an individual teacher, show only their assigned batches
@@ -633,6 +682,7 @@ export function SyllabusBuilderView() {
     setLessonTitle("");
     setLessonDescription("");
     setLessonBody("");
+    setLessonVideoUrl("");
     setUploadedMainFile(null);
     setSupplementaryFiles([]);
     setIsCreateLessonModalOpen(true);
@@ -1749,6 +1799,45 @@ export function SyllabusBuilderView() {
                               ))}
                             </div>
                           )}
+
+                          {/* Associated Quizzes & Assignments for this topic */}
+                          {(() => {
+                            const topicQuizzes = (quizzes || []).filter((q) =>
+                              (q.courseId === activeCourse.id || normalizeStr(q.subjectName) === normalizeStr(activeCourse.title)) &&
+                              isItemForTopic(q, unit.title, topic.title)
+                            );
+                            const topicAssignments = (assignments || []).filter((a) =>
+                              (a.courseId === activeCourse.id || normalizeStr(a.subjectName) === normalizeStr(activeCourse.title)) &&
+                              isItemForTopic(a, unit.title, topic.title)
+                            );
+
+                            if (topicQuizzes.length === 0 && topicAssignments.length === 0) return null;
+
+                            return (
+                              <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
+                                {topicQuizzes.map((quiz) => (
+                                  <div
+                                    key={`tb-quiz-${quiz.id}`}
+                                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-xs text-purple-900 font-semibold"
+                                  >
+                                    <HelpCircle className="h-3.5 w-3.5 text-purple-600" />
+                                    <span className="truncate max-w-[200px]">{quiz.title}</span>
+                                    <Badge variant="outline" className="text-[9px] bg-white text-purple-700">Quiz</Badge>
+                                  </div>
+                                ))}
+                                {topicAssignments.map((asg) => (
+                                  <div
+                                    key={`tb-asg-${asg.id}`}
+                                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold"
+                                  >
+                                    <ClipboardList className="h-3.5 w-3.5 text-amber-600" />
+                                    <span className="truncate max-w-[200px]">{asg.title}</span>
+                                    <Badge variant="outline" className="text-[9px] bg-white text-amber-700">Task</Badge>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </div>
                       ))
                     )}

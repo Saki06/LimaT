@@ -356,14 +356,7 @@ export function TimetableView() {
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-emerald-200 backdrop-blur-md border border-white/15">
-              <Calendar className="h-3.5 w-3.5 text-emerald-300" />
-              <span>Academic Timetable</span>
-              <span className="h-1 w-1 rounded-full bg-emerald-400" />
-              <span className="text-emerald-300 font-bold">2026/2027 Term 3</span>
-            </div>
-
-            <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl text-white">
+            <h1 className="text-2xl font-black tracking-tight sm:text-3xl text-white">
               Student Weekly Timetable
             </h1>
             <p className="mt-1 text-sm text-emerald-100/90 leading-relaxed">

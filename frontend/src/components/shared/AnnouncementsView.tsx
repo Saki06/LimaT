@@ -510,9 +510,9 @@ export function AnnouncementsView() {
       )}
 
       {/* ============================================================ */}
-      {/* 2. SEARCH & ADVANCED FILTER CONTROLS BAR */}
+      {/* 2. SEARCH & CLEAN FILTER TOOLBAR */}
       {/* ============================================================ */}
-      <div className="bg-white p-4 rounded-2xl border border-[#e6ece8] shadow-2xs space-y-3">
+      <div className="bg-white p-3 sm:p-4 rounded-2xl border border-[#e6ece8] shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Keyword Search */}
           <div className="relative flex-1 max-w-md">
@@ -522,7 +522,7 @@ export function AnnouncementsView() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search announcements by title, keyword, or author..."
-              className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#f8faf9] border border-[#e2eae5] text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d] transition-all"
+              className="w-full h-10 pl-10 pr-9 rounded-xl bg-[#f8faf9] border border-[#e2eae5] text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d] transition-all"
             />
             {searchQuery && (
               <button
@@ -536,111 +536,63 @@ export function AnnouncementsView() {
             )}
           </div>
 
-          {/* Priority Filters */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider hidden sm:inline">Priority:</span>
-            <div className="flex items-center bg-[#f8faf9] border border-[#e2eae5] rounded-xl p-1 shadow-2xs">
-              {[
-                { id: "all", label: "All" },
-                { id: "urgent", label: "Urgent" },
-                { id: "high", label: "High" },
-                { id: "normal", label: "Normal" }
-              ].map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setFilterPriority(p.id)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    filterPriority === p.id
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
-                      : "text-slate-600 hover:text-[#0d5c4d]"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+          {/* Clean Dropdown Filters */}
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Category Select */}
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value as "all" | "exam" | "holiday" | "academic" | "sports")}
+              className="h-10 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+            >
+              <option value="all">All Categories</option>
+              <option value="exam">Exams & Timetables</option>
+              <option value="holiday">Holidays & Closures</option>
+              <option value="academic">Academic Masterclasses</option>
+              <option value="sports">Sports & Athletics</option>
+            </select>
+
+            {/* Priority Select */}
+            <select
+              value={filterPriority}
+              onChange={(e) => setFilterPriority(e.target.value as any)}
+              className="h-10 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+            >
+              <option value="all">All Priorities</option>
+              <option value="urgent">Urgent Priority</option>
+              <option value="high">High Priority</option>
+              <option value="normal">Normal Priority</option>
+            </select>
+
+            {/* Audience filter: only show for admin or teacher if needed */}
+            {(!isStudent || isAdmin) && (
+              <select
+                value={filterAudience}
+                onChange={(e) => setFilterAudience(e.target.value as any)}
+                className="h-10 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+              >
+                <option value="all">All Audiences</option>
+                <option value="common">Platform-Wide</option>
+                <option value="teachers">Tutors & Coaches</option>
+                <option value="students">Students & Subscribers</option>
+              </select>
+            )}
+
+            {/* Clear Filters Reset */}
+            {(searchQuery || selectedCategory !== "all" || filterPriority !== "all" || filterAudience !== "all") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSelectedCategory("all");
+                  setFilterPriority("all");
+                  setFilterAudience("all");
+                }}
+                className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline px-2 py-1 cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
           </div>
-        </div>
-
-        {/* Target Audience Filter Tabs */}
-        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Audience Reach:</span>
-
-          <button
-            onClick={() => setFilterAudience("all")}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              filterAudience === "all"
-                ? "bg-[#0d2b26] text-white"
-                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}
-          >
-            All Broadcasts ({announcements.length})
-          </button>
-
-          <button
-            onClick={() => setFilterAudience("common")}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              filterAudience === "common"
-                ? "bg-[#0d5c4d] text-white"
-                : "bg-[#ecf8f5] text-[#0d5c4d] hover:bg-[#d8f2eb]"
-            }`}
-          >
-            <Globe className="h-3 w-3" />
-            Platform-Wide ({wholeSchoolCount})
-          </button>
-
-          {/* Tutors tab */}
-          {(!isStudent || isAdmin) && (
-            <button
-              onClick={() => setFilterAudience("teachers")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                filterAudience === "teachers"
-                  ? "bg-indigo-600 text-white"
-                  : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
-              }`}
-            >
-              <Lock className="h-3 w-3" />
-              Tutors & Coaches ({teachersCount})
-            </button>
-          )}
-
-          {/* Students Only tab */}
-          <button
-            onClick={() => setFilterAudience("students")}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              filterAudience === "students"
-                ? "bg-sky-600 text-white"
-                : "bg-sky-50 text-sky-700 hover:bg-sky-100"
-            }`}
-          >
-            <GraduationCap className="h-3 w-3" />
-            Students & Subscribers ({studentsCount})
-          </button>
-        </div>
-
-        {/* Category Pill Filters (Exams, Holidays, Academics, Sports) */}
-        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Notice Category:</span>
-
-          {([
-            { id: "all", label: "All Categories" },
-            { id: "exam", label: "📝 Exams & Timetables" },
-            { id: "holiday", label: "🏖️ Holidays & Closures" },
-            { id: "academic", label: "📚 Academic Masterclasses" },
-            { id: "sports", label: "🏆 Sports & Athletics" },
-          ] as const).map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                selectedCategory === cat.id
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -810,11 +762,6 @@ export function AnnouncementsView() {
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="text-[11px] text-[#0d5c4d] font-bold flex items-center gap-1 bg-[#ecf8f5] px-2 py-0.5 rounded-md border border-[#c4e9e0]">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                        Verified Platform Notice
-                      </span>
-
                       <button
                         type="button"
                         onClick={() => setPreviewCircular(ann)}

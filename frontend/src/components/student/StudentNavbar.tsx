@@ -272,7 +272,6 @@ export function StudentNavbar() {
                 unoptimized
                 className="w-full h-full object-cover rounded-[14px] bg-white"
               />
-              <span className="absolute -top-1 -right-1 text-xs animate-bounce pointer-events-none">✨</span>
             </div>
 
             {/* Brand Title and Tagline */}
@@ -280,10 +279,6 @@ export function StudentNavbar() {
               <div className="flex items-center gap-2">
                 <span className="font-black text-lg sm:text-xl tracking-tight text-[#064E3B] leading-none">
                   Newtoz
-                </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#D1FAE5] text-[#064E3B] border border-emerald-200 uppercase tracking-wider">
-                  <Sparkles className="h-2.5 w-2.5 text-[#059669]" />
-                  Student Portal
                 </span>
               </div>
               <p className="text-[9px] uppercase tracking-widest text-slate-500 font-bold hidden sm:block mt-1 leading-none">
@@ -732,26 +727,13 @@ export function StudentNavbar() {
                     type="button"
                     onClick={() => handleNavigate("library")}
                     className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "library"
+                      currentView === "library" || currentView === "past_papers" || currentView === "pastPapers"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
                     }`}
                   >
                     <Library className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                     <span>Study Library</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate("past_papers")}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "past_papers" || currentView === "pastPapers"
-                        ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
-                        : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                    }`}
-                  >
-                    <Layers className="h-3.5 w-3.5 text-[#059669] shrink-0" />
-                    <span>Past Papers & Tutes</span>
                   </button>
 
                   <button
@@ -1023,7 +1005,7 @@ export function StudentNavbar() {
                     type="button"
                     onClick={() => handleNavigate("library")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "library"
+                      currentView === "library" || currentView === "past_papers" || currentView === "pastPapers"
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
@@ -1031,22 +1013,6 @@ export function StudentNavbar() {
                     <div className="flex items-center gap-3">
                       <Library className="h-4 w-4 text-[#059669]" />
                       <span>Study Library</span>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-slate-300" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate("past_papers")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "past_papers" || currentView === "pastPapers"
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Layers className="h-4 w-4 text-[#059669]" />
-                      <span>Past Papers & Tutes</span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-slate-300" />
                   </button>

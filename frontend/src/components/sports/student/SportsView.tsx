@@ -741,7 +741,6 @@ export function SportsView({
                   onClick={() => setActiveTab("registration")}
                   className="bg-[#f3b738] hover:bg-[#dfa224] text-[#0d2b26] font-black text-xs shadow-md flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl cursor-pointer"
                 >
-                  <Sparkles className="h-4 w-4 text-[#0d2b26]" />
                   <span>+ Register for Championship</span>
                 </Button>
               )}

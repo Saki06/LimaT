@@ -62,6 +62,26 @@ import { Assignment, Course, Announcement, Quiz, QuizAttemptRecord, LibraryResou
 import { QuizBuilderModal } from "./QuizBuilderModal";
 import { ResourceUploadModal } from "./ResourceUploadModal";
 
+const toDatetimeLocalValue = (val?: string | null): string => {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (trimmed.includes("T")) return trimmed.slice(0, 16);
+  if (trimmed.includes(" ")) return trimmed.replace(" ", "T").slice(0, 16);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return `${trimmed}T23:59`;
+  try {
+    const d = new Date(trimmed);
+    if (!isNaN(d.getTime())) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const hours = String(d.getHours()).padStart(2, "0");
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+  } catch {}
+  return trimmed;
+};
+
 interface TeacherPackageItem {
   id?: string;
   title?: string;
@@ -3478,24 +3498,12 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 Due Date &amp; Time
               </label>
               <input
-                type="text"
-                value={newDueDate}
+                type="datetime-local"
+                value={toDatetimeLocalValue(newDueDate)}
                 onChange={(e) => setNewDueDate(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Due Date & Time
-            </label>
-            <input
-              type="text"
-              value={newDueDate}
-              onChange={(e) => setNewDueDate(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
-            />
           </div>
 
           <div>
@@ -3671,24 +3679,12 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 Due Date &amp; Time
               </label>
               <input
-                type="text"
-                value={editDueDate}
+                type="datetime-local"
+                value={toDatetimeLocalValue(editDueDate)}
                 onChange={(e) => setEditDueDate(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              Due Date & Time
-            </label>
-            <input
-              type="text"
-              value={editDueDate}
-              onChange={(e) => setEditDueDate(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
-            />
           </div>
 
           <div>

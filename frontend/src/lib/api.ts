@@ -1267,6 +1267,20 @@ export const api = {
       return res.json();
     },
 
+    async uploadFile(file: File) {
+      const token = api.token.get();
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`${API_BASE_URL}/resources/upload-file`, {
+        method: 'POST',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: formData,
+      });
+      return res.json();
+    },
+
     async create(data: ResourcePayload) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/resources`, {

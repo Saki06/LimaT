@@ -21,13 +21,19 @@ import {
   ExternalLink,
   Plus,
   Package,
-  Users
+  Users,
+  HelpCircle,
+  ClipboardList,
+  CheckSquare,
+  Clock,
+  Calendar,
+  AlertCircle
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
-import { Lesson, Course, SyllabusUnit } from "@/types/lms";
+import { Lesson, Course, SyllabusUnit, Quiz, Assignment } from "@/types/lms";
 
 interface BackendStudentCourseItem {
   id: string;
@@ -65,6 +71,127 @@ interface StudentPackageSubscriptionItem {
   } | null;
 }
 
+const normalizeStr = (str?: string | null): string => {
+  if (!str) return "";
+  return str
+    .toLowerCase()
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D-]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const formatDisplayDateTime = (dateStr?: string | null): { date: string; time?: string } => {
+  if (!dateStr) return { date: "Flexible Deadline" };
+  try {
+    const normalized = dateStr.includes("T") ? dateStr : dateStr.replace(" ", "T");
+    const d = new Date(normalized);
+    if (!isNaN(d.getTime())) {
+      const datePart = d.toLocaleDateString("en-US", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
+      const timePart = d.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      });
+      return { date: datePart, time: timePart };
+    }
+  } catch {}
+  return { date: dateStr };
+};
+
+const isItemForTopic = (
+  item: { title?: string; topicName?: string; instructions?: string },
+  unitTitle: string,
+  topicTitle: string
+): boolean => {
+  const normUnit = normalizeStr(unitTitle);
+  const normTopic = normalizeStr(topicTitle);
+  const normItemTopic = normalizeStr(item.topicName);
+  const normTitle = normalizeStr(item.title);
+
+  // Compound topic string e.g. "The Human Body • Topic 2.1 – Human Digestive System"
+  if (normItemTopic.includes("•")) {
+    const parts = normItemTopic.split("•").map((p) => p.trim());
+    const unitPart = parts[0];
+    const topicPart = parts.slice(1).join("•").trim();
+
+    const unitMatch = normUnit.includes(unitPart) || unitPart.includes(normUnit);
+    const topicMatch = normTopic.includes(topicPart) || topicPart.includes(normTopic);
+
+    if (unitMatch && topicMatch) return true;
+    if (!unitMatch && unitPart.length > 2) return false;
+  }
+
+  // Direct topic title match
+  if (normItemTopic && normItemTopic !== "general topic" && normItemTopic !== "online_quiz") {
+    if (normItemTopic === normTopic || normTopic.includes(normItemTopic) || normItemTopic.includes(normTopic)) {
+      return true;
+    }
+  }
+
+  // Title mentions topic
+  if (normTitle && normTopic && (normTitle.includes(normTopic) || normTopic.includes(normTitle))) {
+    return true;
+  }
+
+  return false;
+};
+
+const isItemForUnitOnly = (
+  item: { title?: string; topicName?: string; instructions?: string },
+  unit: any,
+  allUnits: any[]
+): boolean => {
+  const normUnit = normalizeStr(unit.title);
+  const normItemTopic = normalizeStr(item.topicName);
+  const normTitle = normalizeStr(item.title);
+
+  // If it matches ANY topic in this unit, it is topic-specific, not unit-level
+  const hasTopicInThisUnit = (unit.topics || []).some((t: any) =>
+    isItemForTopic(item, unit.title, t.title)
+  );
+  if (hasTopicInThisUnit) return false;
+
+  // If it belongs to ANY topic in ANY other unit, definitely DO NOT show here!
+  const belongsToOtherUnitTopic = (allUnits || []).some((otherU: any) =>
+    otherU.id !== unit.id &&
+    (otherU.topics || []).some((t: any) => isItemForTopic(item, otherU.title, t.title))
+  );
+  if (belongsToOtherUnitTopic) return false;
+
+  // If compound topic:
+  if (normItemTopic.includes("•")) {
+    const parts = normItemTopic.split("•").map((p) => p.trim());
+    const unitPart = parts[0];
+    const matchesOtherUnit = (allUnits || []).some((otherU: any) =>
+      otherU.id !== unit.id &&
+      (normalizeStr(otherU.title).includes(unitPart) || unitPart.includes(normalizeStr(otherU.title)))
+    );
+    if (matchesOtherUnit) return false;
+
+    if (normUnit.includes(unitPart) || unitPart.includes(normUnit)) {
+      return true;
+    }
+  }
+
+  // Direct match to unit title
+  if (normItemTopic && normItemTopic !== "general topic" && normItemTopic !== "online_quiz") {
+    if (normItemTopic === normUnit || normItemTopic.includes(normUnit) || normUnit.includes(normItemTopic)) {
+      return true;
+    }
+  }
+
+  if (normTitle && (normTitle.includes(normUnit) || normUnit.includes(normTitle))) {
+    return true;
+  }
+
+  // Never broadcast unassigned/general assessments to every unit!
+  return false;
+};
+
 export function CourseViews() {
   const {
     selectedCourseId,
@@ -76,13 +203,22 @@ export function CourseViews() {
     authUser,
     addToast,
     setCurrentView,
-    isFeatureEnabled
+    isFeatureEnabled,
+    assignments,
+    quizzes
   } = useApp();
 
   const [isInsideSyllabus, setIsInsideSyllabus] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<"text" | "slides" | "video" | "pdf">("text");
   const [currentSlideIndex, setCurrentSlideIndex] = useState(1);
   const [expandedUnitId, setExpandedUnitId] = useState<string>("");
+  const [selectedAssessment, setSelectedAssessment] = useState<{
+    type: "quiz" | "assignment";
+    quiz?: Quiz;
+    assignment?: Assignment;
+    unitTitle?: string;
+    topicTitle?: string;
+  } | null>(null);
 
   // Live Backend Courses & Package Subscriptions State (with instant SWR cache)
   const [backendCourses, setBackendCourses] = useState<BackendStudentCourseItem[]>(() => {
@@ -386,6 +522,7 @@ export function CourseViews() {
 
   const handleOpenCourse = (courseId: string) => {
     setSelectedCourseId(courseId);
+    setSelectedAssessment(null);
     const targetCourse = enrolledCourses.find((c) => c.id === courseId);
     if (targetCourse?.units?.[0]?.topics?.[0]?.lessons?.[0]) {
       setSelectedLessonId(targetCourse.units[0].topics[0].lessons[0].id);
@@ -402,17 +539,89 @@ export function CourseViews() {
 
   const [renderNowMs] = useState(() => Date.now());
 
+  // Helper to extract embeddable URLs for YouTube, Vimeo, etc.
+  const getEmbedVideoUrl = (url?: string | null): string | null => {
+    if (!url || typeof url !== "string") return null;
+    const trimmed = url.trim();
+    try {
+      if (trimmed.includes("youtube.com/watch")) {
+        const urlObj = new URL(trimmed);
+        const v = urlObj.searchParams.get("v");
+        if (v) return `https://www.youtube.com/embed/${v}`;
+      }
+      if (trimmed.includes("youtu.be/")) {
+        const id = trimmed.split("youtu.be/")[1]?.split("?")[0]?.split("/")[0];
+        if (id) return `https://www.youtube.com/embed/${id}`;
+      }
+      if (trimmed.includes("youtube.com/embed/")) {
+        return trimmed;
+      }
+      if (trimmed.includes("vimeo.com/")) {
+        const id = trimmed.split("vimeo.com/")[1]?.split("?")[0]?.split("/")[0];
+        if (id) return `https://player.vimeo.com/video/${id}`;
+      }
+    } catch {
+      const ytMatch = trimmed.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+      if (ytMatch && ytMatch[1]) {
+        return `https://www.youtube.com/embed/${ytMatch[1]}`;
+      }
+    }
+    return null;
+  };
+
+  // Check which content formats the tutor actually provided for this active lesson
+  const videoAttachment = activeLesson?.attachments?.find(
+    (a) => a.type?.toLowerCase().includes("video") || a.name?.toLowerCase().match(/\.(mp4|webm|mov|mkv|avi)$/i)
+  ) || (activeLesson?.contentType === "video" && activeLesson?.attachments?.[0]?.name?.toLowerCase().match(/\.(mp4|webm|mov|mkv|avi)$/i) ? activeLesson.attachments[0] : null);
+
+  // If the tutor uploaded an actual video file, prioritize the uploaded video!
+  const directVideoUrl = videoAttachment?.url || (activeLesson?.videoUrl && (activeLesson.videoUrl.match(/\.(mp4|webm|mov|mkv|avi)($|\?)/i) || activeLesson.videoUrl.startsWith("blob:") || activeLesson.videoUrl.startsWith("data:")) ? activeLesson.videoUrl : null);
+  const embedVideoUrl = !directVideoUrl && activeLesson?.videoUrl ? getEmbedVideoUrl(activeLesson.videoUrl) : null;
+  const videoSourceUrl = directVideoUrl || activeLesson?.videoUrl?.trim() || "";
+
+  const slidesAttachment = activeLesson?.attachments?.find(
+    (a) => a.type?.toLowerCase().match(/(ppt|presentation|slide)/i) || a.name?.toLowerCase().match(/\.(pptx|ppt|pdf)$/i)
+  ) || (activeLesson?.contentType === "slides" ? activeLesson?.attachments?.[0] : null);
+
+  const hasPdf = Boolean(
+    activeLesson?.contentType === "pdf" ||
+    (activeLesson?.attachments && activeLesson.attachments.some((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf")))
+  );
+
+  const hasVideo = Boolean(
+    activeLesson?.contentType === "video" ||
+    (Boolean(activeLesson?.videoUrl && activeLesson.videoUrl.trim().length > 0 && !activeLesson.videoUrl.includes("example.com/placeholder"))) ||
+    Boolean(videoAttachment)
+  );
+
+  const hasSlides = Boolean(
+    activeLesson?.contentType === "slides" ||
+    Boolean(slidesAttachment) ||
+    (activeLesson?.attachments && activeLesson.attachments.some((a) => a.name?.toLowerCase().endsWith(".pptx") || a.name?.toLowerCase().endsWith(".ppt")))
+  );
+
+  const hasText = Boolean(
+    activeLesson?.contentType === "rich_text" ||
+    (!hasPdf && !hasVideo && !hasSlides)
+  );
+
+  const availableTabsCount = [hasPdf, hasVideo, hasSlides, hasText].filter(Boolean).length;
+
   useEffect(() => {
     let cancelled = false;
     if (activeLesson) {
       Promise.resolve().then(() => {
         if (cancelled) return;
-        if (activeLesson.contentType === "pdf") {
+        if (hasPdf && (activeLesson.contentType === "pdf" || (!hasText && !hasVideo && !hasSlides))) {
           setActiveTab("pdf");
-        } else if (activeLesson.contentType === "slides") {
-          setActiveTab("slides");
-        } else if (activeLesson.contentType === "video") {
+        } else if (hasVideo && activeLesson.contentType === "video") {
           setActiveTab("video");
+        } else if (hasSlides && activeLesson.contentType === "slides") {
+          setActiveTab("slides");
+        } else if (hasText) {
+          setActiveTab("text");
+        } else if (hasPdf) {
+          setActiveTab("pdf");
         } else {
           setActiveTab("text");
         }
@@ -422,7 +631,7 @@ export function CourseViews() {
     return () => {
       cancelled = true;
     };
-  }, [activeLesson]);
+  }, [activeLesson, hasPdf, hasVideo, hasSlides, hasText]);
 
   const totalStreamLessons = enrolledCourses.reduce((acc, c) => acc + c.totalLessons, 0);
   const totalStreamCompleted = enrolledCourses.reduce((acc, c) => acc + c.completedLessons, 0);
@@ -714,29 +923,8 @@ export function CourseViews() {
               </button>
               <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-1 flex items-center gap-2">
                 <span>{currentCourse?.title || "Course Syllabus"}</span>
-                {currentCourse?.code && (
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] font-mono font-bold">
-                    {currentCourse.code}
-                  </span>
-                )}
               </h1>
               <p className="text-xs text-slate-500">Instructor: {currentCourse?.teacherName || "Assigned Tutor"}</p>
-            </div>
-
-            {/* Quick Switcher between Subjects */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {enrolledCourses.map((c) => (
-                <button
-                  key={c.id}
-                  onClick={() => handleOpenCourse(c.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${selectedCourseId === c.id
-                    ? "bg-[#0d5c4d] text-white shadow-sm"
-                    : "bg-white text-slate-700 hover:text-[#0d5c4d] border border-[#e6ece8] shadow-2xs"
-                    }`}
-                >
-                  {c.code}
-                </button>
-              ))}
             </div>
           </div>
 
@@ -805,13 +993,16 @@ export function CourseViews() {
                                   <div className="space-y-1">
                                     {topic.lessons && topic.lessons.length > 0 ? (
                                       topic.lessons.map((lesson) => {
-                                        const isSelected = selectedLessonId === lesson.id;
+                                        const isSelected = !selectedAssessment && selectedLessonId === lesson.id;
                                         const isDone = isLessonCompleted(lesson);
 
                                         return (
                                           <button
                                             key={lesson.id}
-                                            onClick={() => setSelectedLessonId(lesson.id)}
+                                            onClick={() => {
+                                              setSelectedAssessment(null);
+                                              setSelectedLessonId(lesson.id);
+                                            }}
                                             className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
                                               ? "bg-[#ecf8f5] text-[#0d5c4d] shadow-2xs font-bold"
                                               : "text-slate-600 hover:bg-slate-100/70"
@@ -825,16 +1016,87 @@ export function CourseViews() {
                                               )}
                                               <span className="truncate">{lesson.title}</span>
                                             </div>
-                                            <span className="text-[10px] text-slate-400 font-normal shrink-0">
-                                              {lesson.slidesCount ? `${lesson.slidesCount * 2}m` : "15m"}
-                                            </span>
                                           </button>
                                         );
                                       })
-                                    ) : (
-                                      <p className="text-[11px] text-slate-400 italic px-2 py-1">
-                                        No lessons in this topic yet.
-                                      </p>
+                                    ) : null}
+
+                                    {/* Topic-specific Quizzes */}
+                                    {(quizzes || [])
+                                      .filter((q) =>
+                                        (q.courseId === currentCourse?.id || normalizeStr(q.subjectName) === normalizeStr(currentCourse?.title)) &&
+                                        isItemForTopic(q, unit.title, topic.title)
+                                      )
+                                      .map((quiz) => {
+                                        const isSelected = selectedAssessment?.type === "quiz" && selectedAssessment.quiz?.id === quiz.id;
+                                        const isAttempted = quiz.userAttempt?.status === "submitted" || quiz.userAttempt?.score !== undefined;
+
+                                        return (
+                                          <button
+                                            key={`quiz-${quiz.id}`}
+                                            onClick={() => setSelectedAssessment({
+                                              type: "quiz",
+                                              quiz,
+                                              unitTitle: unit.title,
+                                              topicTitle: topic.title
+                                            })}
+                                            className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
+                                              ? "bg-purple-100/90 text-purple-900 border border-purple-300 shadow-2xs font-bold"
+                                              : "text-slate-700 bg-purple-50/50 hover:bg-purple-100/60 border border-purple-100/80"
+                                              }`}
+                                          >
+                                            <div className="flex items-center gap-2 truncate">
+                                              <HelpCircle className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                                              <span className="truncate">{quiz.title}</span>
+                                            </div>
+                                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${isAttempted ? "bg-emerald-100 text-emerald-800" : "bg-purple-100 text-purple-800"}`}>
+                                              {isAttempted ? "Done" : "Quiz"}
+                                            </span>
+                                          </button>
+                                        );
+                                      })}
+
+                                    {/* Topic-specific Assignments */}
+                                    {(assignments || [])
+                                      .filter((a) =>
+                                        (a.courseId === currentCourse?.id || normalizeStr(a.subjectName) === normalizeStr(currentCourse?.title)) &&
+                                        isItemForTopic(a, unit.title, topic.title)
+                                      )
+                                      .map((assignment) => {
+                                        const isSelected = selectedAssessment?.type === "assignment" && selectedAssessment.assignment?.id === assignment.id;
+                                        const isSubmitted = Boolean(assignment.mySubmission);
+
+                                        return (
+                                          <button
+                                            key={`asg-${assignment.id}`}
+                                            onClick={() => setSelectedAssessment({
+                                              type: "assignment",
+                                              assignment,
+                                              unitTitle: unit.title,
+                                              topicTitle: topic.title
+                                            })}
+                                            className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
+                                              ? "bg-amber-100/90 text-amber-900 border border-amber-300 shadow-2xs font-bold"
+                                              : "text-slate-700 bg-amber-50/50 hover:bg-amber-100/60 border border-amber-100/80"
+                                              }`}
+                                          >
+                                            <div className="flex items-center gap-2 truncate">
+                                              <ClipboardList className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                                              <span className="truncate">{assignment.title}</span>
+                                            </div>
+                                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${isSubmitted ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                                              {isSubmitted ? "Submitted" : "Task"}
+                                            </span>
+                                          </button>
+                                        );
+                                      })}
+
+                                    {(!topic.lessons || topic.lessons.length === 0) &&
+                                      (quizzes || []).filter((q) => (q.courseId === currentCourse?.id || normalizeStr(q.subjectName) === normalizeStr(currentCourse?.title)) && isItemForTopic(q, unit.title, topic.title)).length === 0 &&
+                                      (assignments || []).filter((a) => (a.courseId === currentCourse?.id || normalizeStr(a.subjectName) === normalizeStr(currentCourse?.title)) && isItemForTopic(a, unit.title, topic.title)).length === 0 && (
+                                        <p className="text-[11px] text-slate-400 italic px-2 py-1">
+                                          No lessons in this topic yet.
+                                        </p>
                                     )}
                                   </div>
                                 </div>
@@ -844,11 +1106,170 @@ export function CourseViews() {
                                 No topics in this unit yet.
                               </p>
                             )}
+
+                            {/* Unit General Assessments if any */}
+                            {(() => {
+                              const unitQuizzes = (quizzes || []).filter((q) =>
+                                (q.courseId === currentCourse?.id || normalizeStr(q.subjectName) === normalizeStr(currentCourse?.title)) &&
+                                isItemForUnitOnly(q, unit, currentCourse?.units || [])
+                              );
+                              const unitAssignments = (assignments || []).filter((a) =>
+                                (a.courseId === currentCourse?.id || normalizeStr(a.subjectName) === normalizeStr(currentCourse?.title)) &&
+                                isItemForUnitOnly(a, unit, currentCourse?.units || [])
+                              );
+
+                              if (unitQuizzes.length === 0 && unitAssignments.length === 0) return null;
+
+                              return (
+                                <div className="pt-2 border-t border-slate-200/60 space-y-1">
+                                  <p className="text-[10px] font-bold text-slate-400 px-2 uppercase tracking-wider">
+                                    Unit Assessments &amp; Tasks
+                                  </p>
+                                  {unitQuizzes.map((quiz) => {
+                                    const isSelected = selectedAssessment?.type === "quiz" && selectedAssessment.quiz?.id === quiz.id;
+                                    const isAttempted = quiz.userAttempt?.status === "submitted" || quiz.userAttempt?.score !== undefined;
+                                    return (
+                                      <button
+                                        key={`unit-quiz-${quiz.id}`}
+                                        onClick={() => setSelectedAssessment({
+                                          type: "quiz",
+                                          quiz,
+                                          unitTitle: unit.title,
+                                          topicTitle: "Unit Assessment"
+                                        })}
+                                        className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
+                                          ? "bg-purple-100 text-purple-900 border border-purple-300 font-bold"
+                                          : "text-slate-700 bg-purple-50/50 hover:bg-purple-100/60 border border-purple-100"
+                                          }`}
+                                      >
+                                        <div className="flex items-center gap-2 truncate">
+                                          <HelpCircle className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                                          <span className="truncate">{quiz.title}</span>
+                                        </div>
+                                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${isAttempted ? "bg-emerald-100 text-emerald-800" : "bg-purple-100 text-purple-800"}`}>
+                                          {isAttempted ? "Done" : "Quiz"}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
+                                  {unitAssignments.map((assignment) => {
+                                    const isSelected = selectedAssessment?.type === "assignment" && selectedAssessment.assignment?.id === assignment.id;
+                                    const isSubmitted = Boolean(assignment.mySubmission);
+                                    return (
+                                      <button
+                                        key={`unit-asg-${assignment.id}`}
+                                        onClick={() => setSelectedAssessment({
+                                          type: "assignment",
+                                          assignment,
+                                          unitTitle: unit.title,
+                                          topicTitle: "Coursework Task"
+                                        })}
+                                        className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
+                                          ? "bg-amber-100 text-amber-900 border border-amber-300 font-bold"
+                                          : "text-slate-700 bg-amber-50/50 hover:bg-amber-100/60 border border-amber-100"
+                                          }`}
+                                      >
+                                        <div className="flex items-center gap-2 truncate">
+                                          <ClipboardList className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                                          <span className="truncate">{assignment.title}</span>
+                                        </div>
+                                        <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${isSubmitted ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                                          {isSubmitted ? "Submitted" : "Task"}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              );
+                            })()}
                           </div>
                         )}
                       </div>
                     );
                   })}
+
+                  {/* Course-Wide Assessments (General assessments not attached to any single unit or topic) */}
+                  {(() => {
+                    const allUnits = currentCourse?.units || [];
+                    const courseWideQuizzes = (quizzes || []).filter((q) =>
+                      (q.courseId === currentCourse?.id || normalizeStr(q.subjectName) === normalizeStr(currentCourse?.title)) &&
+                      !allUnits.some((u: any) =>
+                        isItemForUnitOnly(q, u, allUnits) ||
+                        (u.topics || []).some((t: any) => isItemForTopic(q, u.title, t.title))
+                      )
+                    );
+                    const courseWideAssignments = (assignments || []).filter((a) =>
+                      (a.courseId === currentCourse?.id || normalizeStr(a.subjectName) === normalizeStr(currentCourse?.title)) &&
+                      !allUnits.some((u: any) =>
+                        isItemForUnitOnly(a, u, allUnits) ||
+                        (u.topics || []).some((t: any) => isItemForTopic(a, u.title, t.title))
+                      )
+                    );
+
+                    if (courseWideQuizzes.length === 0 && courseWideAssignments.length === 0) return null;
+
+                    return (
+                      <div className="p-3 bg-white border border-[#e6ece8] rounded-2xl space-y-2 shadow-2xs mt-2">
+                        <p className="text-[10px] font-bold text-slate-400 px-1 uppercase tracking-wider">
+                          Course-Wide Assessments &amp; Tasks
+                        </p>
+                        {courseWideQuizzes.map((quiz) => {
+                          const isSelected = selectedAssessment?.type === "quiz" && selectedAssessment.quiz?.id === quiz.id;
+                          const isAttempted = quiz.userAttempt?.status === "submitted" || quiz.userAttempt?.score !== undefined;
+                          return (
+                            <button
+                              key={`cw-quiz-${quiz.id}`}
+                              onClick={() => setSelectedAssessment({
+                                type: "quiz",
+                                quiz,
+                                unitTitle: currentCourse?.title || "Course",
+                                topicTitle: "General Assessment"
+                              })}
+                              className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
+                                ? "bg-purple-100 text-purple-900 border border-purple-300 font-bold"
+                                : "text-slate-700 bg-purple-50/50 hover:bg-purple-100/60 border border-purple-100"
+                                }`}
+                            >
+                              <div className="flex items-center gap-2 truncate">
+                                <HelpCircle className="h-3.5 w-3.5 text-purple-600 shrink-0" />
+                                <span className="truncate">{quiz.title}</span>
+                              </div>
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${isAttempted ? "bg-emerald-100 text-emerald-800" : "bg-purple-100 text-purple-800"}`}>
+                                {isAttempted ? "Done" : "Quiz"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                        {courseWideAssignments.map((assignment) => {
+                          const isSelected = selectedAssessment?.type === "assignment" && selectedAssessment.assignment?.id === assignment.id;
+                          const isSubmitted = Boolean(assignment.mySubmission);
+                          return (
+                            <button
+                              key={`cw-asg-${assignment.id}`}
+                              onClick={() => setSelectedAssessment({
+                                type: "assignment",
+                                assignment,
+                                unitTitle: currentCourse?.title || "Course",
+                                topicTitle: "General Coursework"
+                              })}
+                              className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
+                                ? "bg-amber-100 text-amber-900 border border-amber-300 font-bold"
+                                : "text-slate-700 bg-amber-50/50 hover:bg-amber-100/60 border border-amber-100"
+                                }`}
+                            >
+                              <div className="flex items-center gap-2 truncate">
+                                <ClipboardList className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                                <span className="truncate">{assignment.title}</span>
+                              </div>
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${isSubmitted ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                                {isSubmitted ? "Submitted" : "Task"}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 <div className="p-8 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-[#e6ece8]">
@@ -859,7 +1280,283 @@ export function CourseViews() {
 
             {/* Right: Rich Lesson Viewer (8 Cols) */}
             <div className="lg:col-span-8">
-              {activeLesson ? (
+              {selectedAssessment ? (
+                selectedAssessment.type === "quiz" && selectedAssessment.quiz ? (
+                  /* INLINE COURSE QUIZ DETAILS PANEL */
+                  <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
+                    <CardHeader className="p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
+                      <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
+                        <span className="text-slate-500 font-medium">
+                          {(() => {
+                            const q = selectedAssessment.quiz;
+                            if (q.topicName && q.topicName.includes("•")) {
+                              return q.topicName;
+                            }
+                            const u = selectedAssessment.unitTitle || currentCourse?.title || "Course";
+                            const t = q.topicName || selectedAssessment.topicTitle || "Quiz";
+                            return `${u} • ${t}`;
+                          })()}
+                        </span>
+                        <Badge variant="outline" className="text-xs font-bold bg-purple-50 text-purple-700 border-purple-200 flex items-center gap-1.5">
+                          <HelpCircle className="h-3.5 w-3.5 text-purple-600" />
+                          Interactive Unit Quiz
+                        </Badge>
+                      </div>
+
+                      <CardTitle className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-2">
+                        {selectedAssessment.quiz.title}
+                      </CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="p-6 space-y-6">
+                      {/* Stat Grid */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center">
+                          <p className="text-[10px] font-black uppercase text-black">Questions</p>
+                          <p className="text-base font-black text-black mt-0.5">
+                            {selectedAssessment.quiz.questions?.length || selectedAssessment.quiz.totalQuestions || 0} Qs
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center">
+                          <p className="text-[10px] font-black uppercase text-black">Time Allowed</p>
+                          <p className="text-base font-black text-black mt-0.5">
+                            {selectedAssessment.quiz.durationMinutes || 15} Mins
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center">
+                          <p className="text-[10px] font-black uppercase text-black">Total Marks</p>
+                          <p className="text-base font-black text-black mt-0.5">
+                            {selectedAssessment.quiz.totalMarks || 100} Pts
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center">
+                          <div className="flex items-center gap-1.5 text-black mb-1">
+                            <Calendar className="h-3.5 w-3.5 text-black" />
+                            <span className="text-[11px] font-black uppercase tracking-wider text-black">Deadline</span>
+                          </div>
+                          {(() => {
+                            const formatted = formatDisplayDateTime(selectedAssessment.quiz.dueDate);
+                            return (
+                              <div className="flex flex-col items-center">
+                                <span className="text-sm font-black text-black">
+                                  {formatted.date}
+                                </span>
+                                {formatted.time && (
+                                  <span className="text-xs font-bold text-black flex items-center gap-1 mt-0.5">
+                                    <Clock className="h-3 w-3 text-black" />
+                                    {formatted.time}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      </div>
+
+                      {/* Instructions Card */}
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Quiz Instructions:</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                          {selectedAssessment.quiz.instructions || "Please complete all multiple choice and short questions before the timer expires. Your score will be recorded automatically."}
+                        </p>
+                      </div>
+
+                      {/* User attempt result if completed */}
+                      {selectedAssessment.quiz.userAttempt?.score !== undefined && (
+                        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2.5">
+                            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                            <div>
+                              <p className="font-bold text-emerald-900">Quiz Completed</p>
+                              <p className="text-emerald-700">
+                                Your Score: {selectedAssessment.quiz.userAttempt.score} / {selectedAssessment.quiz.totalMarks || 100}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge className="bg-emerald-600 text-white font-bold text-xs">
+                            Submitted
+                          </Badge>
+                        </div>
+                      )}
+
+                      {/* Action buttons */}
+                      <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-slate-100">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedAssessment(null)}
+                          className="text-xs font-bold gap-1.5 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" />
+                          <span>Back to Lessons</span>
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          onClick={() => setCurrentView("quizzes")}
+                          className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-2 px-5 py-2 rounded-xl shadow-xs cursor-pointer"
+                        >
+                          <span>🚀 Open in Quiz Portal &amp; Take Quiz</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : selectedAssessment.type === "assignment" && selectedAssessment.assignment ? (
+                  /* INLINE COURSE ASSIGNMENT DETAILS PANEL */
+                  <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
+                    <CardHeader className="p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
+                      <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
+                        <span className="text-slate-500 font-medium">
+                          {(() => {
+                            const asg = selectedAssessment.assignment;
+                            if (asg.topicName && asg.topicName.includes("•")) {
+                              return asg.topicName;
+                            }
+                            const u = selectedAssessment.unitTitle || currentCourse?.title || "Course";
+                            const t = asg.topicName || selectedAssessment.topicTitle || "Task";
+                            return `${u} • ${t}`;
+                          })()}
+                        </span>
+                        <Badge variant="outline" className="text-xs font-bold bg-amber-50 text-amber-700 border-amber-200 flex items-center gap-1.5">
+                          <ClipboardList className="h-3.5 w-3.5 text-amber-600" />
+                          Coursework Assignment
+                        </Badge>
+                      </div>
+
+                      <CardTitle className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-2">
+                        {selectedAssessment.assignment.title}
+                      </CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="p-6 space-y-6">
+                      {/* Stat Grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
+                          <div className="flex items-center gap-1.5 text-black mb-1">
+                            <Calendar className="h-3.5 w-3.5 text-black" />
+                            <span className="text-[11px] font-black uppercase tracking-wider text-black">Due Date</span>
+                          </div>
+                          {(() => {
+                            const formatted = formatDisplayDateTime(selectedAssessment.assignment.dueDate);
+                            return (
+                              <div className="flex flex-col items-center">
+                                <span className="text-sm font-black text-black">
+                                  {formatted.date}
+                                </span>
+                                {formatted.time && (
+                                  <span className="text-xs font-bold text-black flex items-center gap-1 mt-0.5">
+                                    <Clock className="h-3 w-3 text-black" />
+                                    {formatted.time}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
+                        </div>
+                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
+                          <div className="flex items-center gap-1.5 text-black mb-1">
+                            <BookOpen className="h-3.5 w-3.5 text-black" />
+                            <span className="text-[11px] font-black uppercase tracking-wider text-black">Target Topic</span>
+                          </div>
+                          <p className="text-xs font-bold text-black max-w-full px-2 truncate" title={selectedAssessment.assignment.topicName || currentCourse?.title}>
+                            {selectedAssessment.assignment.topicName || currentCourse?.title}
+                          </p>
+                        </div>
+                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
+                          <div className="flex items-center gap-1.5 text-black mb-1">
+                            <CheckSquare className="h-3.5 w-3.5 text-black" />
+                            <span className="text-[11px] font-black uppercase tracking-wider text-black">Status</span>
+                          </div>
+                          <span className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold ${
+                            selectedAssessment.assignment.mySubmission
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-amber-100 text-amber-800"
+                          }`}>
+                            {selectedAssessment.assignment.mySubmission ? "Submitted ✓" : "Pending Submission"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Instructions */}
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Assignment Instructions:</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                          {selectedAssessment.assignment.instructions || "Please complete the assignment according to your syllabus requirements and submit your solution."}
+                        </p>
+                      </div>
+
+                      {/* Attached Handout if any */}
+                      {selectedAssessment.assignment.attachmentName && (
+                        <div className="p-3.5 rounded-xl bg-[#f8faf9] border border-[#e2eae5] flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2">
+                            <FileUp className="h-4 w-4 text-[#0d5c4d]" />
+                            <span className="font-bold text-slate-800">{selectedAssessment.assignment.attachmentName}</span>
+                          </div>
+                          <Badge variant="outline" className="text-[10px] text-slate-500 font-mono">
+                            Assignment Handout
+                          </Badge>
+                        </div>
+                      )}
+
+                      {/* Submission status */}
+                      {selectedAssessment.assignment.mySubmission ? (
+                        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2.5">
+                            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                            <div>
+                              <p className="font-bold text-emerald-900">Your Submission Received</p>
+                              <p className="text-emerald-700 text-[11px]">
+                                Submitted on {selectedAssessment.assignment.mySubmission.submittedAt || "Course Record"}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge className="bg-emerald-600 text-white font-bold text-xs">
+                            Submitted
+                          </Badge>
+                        </div>
+                      ) : (
+                        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-2.5">
+                            <Clock className="h-5 w-5 text-amber-600 shrink-0" />
+                            <div>
+                              <p className="font-bold text-amber-900">Submission Pending</p>
+                              <p className="text-amber-700 text-[11px]">
+                                Complete this coursework and upload your document.
+                              </p>
+                            </div>
+                          </div>
+                          <Badge variant="outline" className="bg-white text-amber-800 border-amber-300 font-bold text-xs">
+                            Due Soon
+                          </Badge>
+                        </div>
+                      )}
+
+                      {/* Action buttons */}
+                      <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-slate-100">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedAssessment(null)}
+                          className="text-xs font-bold gap-1.5 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" />
+                          <span>Back to Lessons</span>
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          onClick={() => setCurrentView("assignments")}
+                          className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-2 px-5 py-2 rounded-xl shadow-xs cursor-pointer"
+                        >
+                          <span>✍️ Open in Assignments &amp; Submit</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : null
+              ) : activeLesson ? (
                 <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
                   <CardHeader className="p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
                     <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
@@ -894,56 +1591,71 @@ export function CourseViews() {
                       {activeLesson.title}
                     </CardTitle>
 
-                    {/* Format Switcher Tabs: Text vs PDF vs Slides vs Video */}
-                    <div className="flex items-center gap-2 pt-4 flex-wrap">
-                      <button
-                        onClick={() => setActiveTab("text")}
-                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "text"
-                          ? "bg-[#0d5c4d] text-white shadow-2xs"
-                          : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
-                          }`}
-                      >
-                        <FileText className="h-3.5 w-3.5" />
-                        <span>Interactive Theory</span>
-                      </button>
+                    {/* Format Switcher Tabs: ONLY show formats that the tutor actually provided */}
+                    {availableTabsCount > 1 ? (
+                      <div className="flex items-center gap-2 pt-4 flex-wrap">
+                        {hasText && (
+                          <button
+                            onClick={() => setActiveTab("text")}
+                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "text"
+                              ? "bg-[#0d5c4d] text-white shadow-2xs"
+                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              }`}
+                          >
+                            <FileText className="h-3.5 w-3.5" />
+                            <span>Interactive Theory</span>
+                          </button>
+                        )}
 
-                      {isFeatureEnabled("sub_syllabus_digital_books") && (
-                        <button
-                          onClick={() => setActiveTab("pdf")}
-                          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "pdf"
-                            ? "bg-[#0d5c4d] text-white shadow-2xs"
-                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
-                            }`}
-                        >
-                          <FileUp className="h-3.5 w-3.5" />
-                          <span>PDF &amp; Worksheets</span>
-                        </button>
-                      )}
+                        {hasPdf && isFeatureEnabled("sub_syllabus_digital_books") && (
+                          <button
+                            onClick={() => setActiveTab("pdf")}
+                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "pdf"
+                              ? "bg-[#0d5c4d] text-white shadow-2xs"
+                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              }`}
+                          >
+                            <FileUp className="h-3.5 w-3.5" />
+                            <span>PDF &amp; Worksheets</span>
+                          </button>
+                        )}
 
-                      <button
-                        onClick={() => setActiveTab("slides")}
-                        className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "slides"
-                          ? "bg-[#0d5c4d] text-white shadow-2xs"
-                          : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
-                          }`}
-                      >
-                        <Presentation className="h-3.5 w-3.5" />
-                        <span>Classroom Slides</span>
-                      </button>
+                        {hasSlides && (
+                          <button
+                            onClick={() => setActiveTab("slides")}
+                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "slides"
+                              ? "bg-[#0d5c4d] text-white shadow-2xs"
+                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              }`}
+                          >
+                            <Presentation className="h-3.5 w-3.5" />
+                            <span>Classroom Slides</span>
+                          </button>
+                        )}
 
-                      {isFeatureEnabled("sub_syllabus_video") && (
-                        <button
-                          onClick={() => setActiveTab("video")}
-                          className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "video"
-                            ? "bg-[#0d5c4d] text-white shadow-2xs"
-                            : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
-                            }`}
-                        >
-                          <PlayCircle className="h-3.5 w-3.5" />
-                          <span>Video Lecture</span>
-                        </button>
-                      )}
-                    </div>
+                        {hasVideo && isFeatureEnabled("sub_syllabus_video") && (
+                          <button
+                            onClick={() => setActiveTab("video")}
+                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "video"
+                              ? "bg-[#0d5c4d] text-white shadow-2xs"
+                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              }`}
+                          >
+                            <PlayCircle className="h-3.5 w-3.5" />
+                            <span>Video Lecture</span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="pt-3">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]">
+                          {hasPdf && <><FileUp className="h-3.5 w-3.5" /> PDF Coursework &amp; Study Material</>}
+                          {hasVideo && <><PlayCircle className="h-3.5 w-3.5" /> Video Lecture</>}
+                          {hasSlides && <><Presentation className="h-3.5 w-3.5" /> Slide Deck Presentation</>}
+                          {hasText && <><FileText className="h-3.5 w-3.5" /> Theory Lecture Notes</>}
+                        </span>
+                      </div>
+                    )}
                   </CardHeader>
 
                   <CardContent className="p-6 space-y-6">
@@ -1016,65 +1728,197 @@ export function CourseViews() {
 
                     {activeTab === "slides" && (
                       <div className="space-y-4">
-                        <div className="aspect-video w-full rounded-2xl bg-[#0d2b26] text-white p-8 flex flex-col justify-between shadow-md relative overflow-hidden">
-                          <div className="flex items-center justify-between text-xs text-emerald-300">
-                            <span className="font-bold tracking-wider uppercase">
-                              {currentCourse?.title} • SLIDE {currentSlideIndex} OF {activeLesson.slidesCount || 3}
-                            </span>
-                            <span className="bg-white/10 px-2.5 py-0.5 rounded-full border border-white/20">
-                              Official Notes
-                            </span>
+                        {/* If slides attachment is a PDF */}
+                        {slidesAttachment && (slidesAttachment.name?.toLowerCase().endsWith(".pdf") || slidesAttachment.type === "PDF") ? (
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-purple-50/60 border border-purple-200/80 text-xs">
+                              <div className="flex items-center gap-2 min-w-0 flex-1">
+                                <Presentation className="h-4 w-4 text-purple-600 shrink-0" />
+                                <span className="font-bold text-slate-800 truncate" title={slidesAttachment.name}>{slidesAttachment.name}</span>
+                                <span className="text-[10px] text-slate-500 font-mono shrink-0">({slidesAttachment.size || "PDF Slides"})</span>
+                              </div>
+                              {slidesAttachment.url && (
+                                <a
+                                  href={slidesAttachment.url}
+                                  download={slidesAttachment.name}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  <span>Download Slides</span>
+                                </a>
+                              )}
+                            </div>
+                            {slidesAttachment.url && (
+                              <div className="w-full h-[620px] rounded-2xl overflow-hidden border border-[#c4e9e0] bg-slate-100 shadow-xs">
+                                <iframe
+                                  src={slidesAttachment.url}
+                                  className="w-full h-full border-0"
+                                  title={slidesAttachment.name || "Presentation Deck"}
+                                />
+                              </div>
+                            )}
                           </div>
+                        ) : slidesAttachment ? (
+                          /* If slides attachment is PPTX / PPT */
+                          <div className="space-y-4">
+                            {/* PowerPoint Presentation Header Banner */}
+                            <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-50 via-white to-purple-50/30 border border-purple-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                                <div className="h-12 w-12 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 shadow-2xs">
+                                  <Presentation className="h-6 w-6" />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                                    <h4 className="text-sm font-bold text-slate-900 truncate" title={slidesAttachment.name}>
+                                      {slidesAttachment.name}
+                                    </h4>
+                                    <Badge variant="outline" className="text-[10px] font-bold text-purple-700 bg-purple-50 border-purple-200 shrink-0 whitespace-nowrap">
+                                      PowerPoint Presentation
+                                    </Badge>
+                                  </div>
+                                  <p className="text-xs text-slate-500 mt-0.5 truncate">
+                                    Official Lecture Slide Deck &bull; {slidesAttachment.size || "Presentation File"}
+                                  </p>
+                                </div>
+                              </div>
 
-                          <div className="space-y-3 max-w-xl">
-                            <h3 className="text-xl sm:text-2xl font-black text-white">
-                              {activeLesson.title}
-                            </h3>
-                            <p className="text-sm text-emerald-100/90 leading-relaxed whitespace-pre-line line-clamp-4">
-                              {activeLesson.description || activeLesson.contentBody || "Lecture slides and essential study notes for this lesson."}
-                            </p>
-                          </div>
+                              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                                {slidesAttachment.url && (
+                                  <a
+                                    href={slidesAttachment.url}
+                                    download={slidesAttachment.name}
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                                  >
+                                    <Download className="h-4 w-4" />
+                                    <span>Download Slide Deck</span>
+                                  </a>
+                                )}
+                                {slidesAttachment.url && slidesAttachment.url.startsWith("http") && !slidesAttachment.url.includes("localhost") && (
+                                  <a
+                                    href={`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(slidesAttachment.url)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-300 bg-white hover:bg-purple-50 text-purple-700 font-bold text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" />
+                                    <span>Open in Office Viewer</span>
+                                  </a>
+                                )}
+                              </div>
+                            </div>
 
-                          <div className="flex items-center justify-between pt-4 border-t border-white/15 text-xs">
-                            <span className="text-emerald-200">
-                              Instructor: {currentCourse?.teacherName || "Assigned Tutor"}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <button
-                                disabled={currentSlideIndex <= 1}
-                                onClick={() => setCurrentSlideIndex((prev) => prev - 1)}
-                                className="px-2.5 py-1 rounded bg-white/20 hover:bg-white/30 disabled:opacity-30 text-white font-bold cursor-pointer"
-                              >
-                                Prev Slide
-                              </button>
-                              <button
-                                disabled={currentSlideIndex >= (activeLesson.slidesCount || 3)}
-                                onClick={() => setCurrentSlideIndex((prev) => prev + 1)}
-                                className="px-2.5 py-1 rounded bg-[#f3b738] hover:bg-[#e0a424] disabled:opacity-30 text-slate-950 font-bold cursor-pointer"
-                              >
-                                Next Slide
-                              </button>
+                            {/* Public Office Online iframe if applicable */}
+                            {slidesAttachment.url && slidesAttachment.url.startsWith("https://") && !slidesAttachment.url.includes("localhost") && (
+                              <div className="w-full h-[580px] rounded-2xl overflow-hidden border border-purple-200 shadow-sm bg-white">
+                                <iframe
+                                  src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(slidesAttachment.url)}`}
+                                  className="w-full h-full border-0"
+                                  title={slidesAttachment.name}
+                                />
+                              </div>
+                            )}
+
+                            {/* Presentation Topic & Lecture Summary */}
+                            <div className="p-5 rounded-2xl bg-white border border-[#e2eae5] space-y-3">
+                              <div className="flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 pb-2">
+                                <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0d5c4d]">
+                                  Slide Topics &amp; Lecture Highlights
+                                </span>
+                                <span className="text-slate-400">Instructor: {currentCourse?.teacherName || "Assigned Tutor"}</span>
+                              </div>
+                              <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                                {activeLesson.description || activeLesson.contentBody || "Download the attached slide deck above to follow along with the classroom presentation."}
+                              </p>
                             </div>
                           </div>
-                        </div>
+                        ) : (
+                          /* Fallback presentation card if no file attached */
+                          <div className="p-6 text-center text-xs text-slate-500 bg-white rounded-xl border border-[#e2eae5]">
+                            No presentation slide deck uploaded for this lesson yet.
+                          </div>
+                        )}
                       </div>
                     )}
 
                     {activeTab === "video" && isFeatureEnabled("sub_syllabus_video") && (
-                      <div className="rounded-2xl border border-[#e6ece8] bg-[#f8faf9] p-6 text-center space-y-4">
-                        {activeLesson.videoUrl ? (
-                          <div className="h-64 rounded-xl bg-[#0d2b26] flex flex-col items-center justify-center relative group overflow-hidden shadow-xs">
+                      <div className="space-y-4">
+                        {directVideoUrl ? (
+                          /* Direct HTML5 Video Player for tutor's uploaded video */
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-3 text-xs px-1 min-w-0">
+                              <span className="font-bold text-slate-800 flex items-center gap-1.5 min-w-0 truncate">
+                                <PlayCircle className="h-4 w-4 text-blue-600 shrink-0" />
+                                <span className="truncate" title={videoAttachment?.name || "Uploaded Lecture Recording"}>
+                                  {videoAttachment?.name || "Uploaded Lecture Recording"}
+                                </span>
+                              </span>
+                              {videoAttachment?.url && (
+                                <a
+                                  href={videoAttachment.url}
+                                  download={videoAttachment.name || "lecture_video.mp4"}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  <span>Download Video</span>
+                                </a>
+                              )}
+                            </div>
+                            <div className="w-full aspect-video rounded-2xl overflow-hidden border border-[#c4e9e0] bg-black shadow-md flex items-center justify-center">
+                              <video
+                                controls
+                                playsInline
+                                className="w-full h-full object-contain"
+                                src={directVideoUrl}
+                              >
+                                Your browser does not support HTML5 video playback.
+                              </video>
+                            </div>
+                          </div>
+                        ) : embedVideoUrl ? (
+                          /* YouTube or Vimeo Embed Player when tutor provided a stream URL */
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between text-xs px-1">
+                              <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                                <PlayCircle className="h-4 w-4 text-rose-600" />
+                                Video Lecture Stream
+                              </span>
+                              {activeLesson.videoDuration && (
+                                <span className="text-[11px] text-slate-500 font-mono">
+                                  Duration: {activeLesson.videoDuration}
+                                </span>
+                              )}
+                            </div>
+                            <div className="w-full aspect-video rounded-2xl overflow-hidden border border-[#c4e9e0] bg-black shadow-md">
+                              <iframe
+                                src={embedVideoUrl}
+                                className="w-full h-full border-0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                                title={activeLesson.title}
+                              />
+                            </div>
+                          </div>
+                        ) : videoSourceUrl ? (
+                          /* Other External Video Link */
+                          <div className="w-full aspect-video rounded-2xl overflow-hidden border border-[#c4e9e0] bg-slate-900 shadow-md flex flex-col items-center justify-center p-6 text-white text-center space-y-4">
+                            <div className="h-16 w-16 rounded-full bg-[#f3b738] flex items-center justify-center text-slate-950 shadow-lg">
+                              <PlayCircle className="h-10 w-10 text-slate-950 fill-current" />
+                            </div>
+                            <div className="max-w-md space-y-1">
+                              <p className="font-bold text-sm text-white">External Video Lecture Recording</p>
+                              <p className="text-xs text-slate-300">Click below to open the video lecture stream</p>
+                            </div>
                             <a
-                              href={activeLesson.videoUrl}
+                              href={videoSourceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="h-16 w-16 rounded-full bg-[#f3b738] flex items-center justify-center text-slate-950 shadow-lg group-hover:scale-110 transition-transform cursor-pointer"
+                              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
                             >
-                              <PlayCircle className="h-10 w-10 text-slate-950 fill-current" />
+                              <ExternalLink className="h-4 w-4" />
+                              <span>Open Lecture Video</span>
                             </a>
-                            <span className="absolute bottom-3 left-4 text-xs font-semibold text-white bg-black/60 px-2.5 py-1 rounded-lg">
-                              {activeLesson.videoDuration || "Classroom Recording"}
-                            </span>
                           </div>
                         ) : (
                           <div className="h-48 rounded-xl bg-[#f0f4f1] border border-dashed border-[#c4e9e0] flex flex-col items-center justify-center text-slate-400 p-6 space-y-2">
@@ -1083,19 +1927,20 @@ export function CourseViews() {
                             <p className="text-[11px] text-slate-400">The instructor has not uploaded a video recording for this lesson yet.</p>
                           </div>
                         )}
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white p-3 rounded-xl border border-[#e2eae5]">
+
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white p-3.5 rounded-xl border border-[#e2eae5]">
                           <span className="font-medium">
                             Instructor: {currentCourse?.teacherName || "Assigned Tutor"}
                           </span>
-                          {activeLesson.videoUrl && (
+                          {videoSourceUrl && (
                             <a
-                              href={activeLesson.videoUrl}
+                              href={videoSourceUrl}
                               target="_blank"
                               rel="noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ecf8f5] hover:bg-[#d6f0ea] text-[#0d5c4d] font-bold border border-[#c4e9e0] transition-colors"
                             >
                               <ExternalLink className="h-3 w-3" />
-                              <span>Open Lecture Stream</span>
+                              <span>Open Video in New Tab</span>
                             </a>
                           )}
                         </div>
@@ -1109,32 +1954,47 @@ export function CourseViews() {
                           Attached Resources &amp; Study Materials:
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {activeLesson.attachments.map((att, i) => (
-                            <div
-                              key={i}
-                              className="flex items-center justify-between p-3 rounded-xl bg-[#f8faf9] border border-[#e6ece8] text-xs"
-                            >
-                              <div className="flex items-center gap-2 text-slate-800 font-medium">
-                                <FileText className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                                <span className="truncate max-w-[200px]">{att.name}</span>
+                          {activeLesson.attachments.map((att, i) => {
+                            const isPdf = att.type === "PDF" || att.name?.toLowerCase().endsWith(".pdf");
+                            const isPpt = att.name?.toLowerCase().match(/\.(pptx|ppt)$/i) || att.type?.toLowerCase().includes("presentation");
+                            const isVid = att.name?.toLowerCase().match(/\.(mp4|webm|mov|mkv)$/i) || att.type?.toLowerCase().includes("video");
+
+                            return (
+                              <div
+                                key={i}
+                                className="flex items-center justify-between p-3 rounded-xl bg-[#f8faf9] border border-[#e6ece8] text-xs"
+                              >
+                                <div className="flex items-center gap-2 text-slate-800 font-medium">
+                                  {isPdf ? (
+                                    <FileUp className="h-4 w-4 text-rose-500 shrink-0" />
+                                  ) : isPpt ? (
+                                    <Presentation className="h-4 w-4 text-purple-600 shrink-0" />
+                                  ) : isVid ? (
+                                    <PlayCircle className="h-4 w-4 text-blue-500 shrink-0" />
+                                  ) : (
+                                    <FileText className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                                  )}
+                                  <span className="truncate max-w-[200px]">{att.name}</span>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="text-[10px] text-slate-500 font-mono font-bold">
+                                    {att.size}
+                                  </span>
+                                  {att.url && (
+                                    <a
+                                      href={att.url}
+                                      download={att.name}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-[#0d5c4d] hover:text-[#0a473b] p-1 cursor-pointer"
+                                    >
+                                      <Download className="h-3.5 w-3.5" />
+                                    </a>
+                                  )}
+                                </div>
                               </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[10px] text-slate-500 font-mono font-bold">
-                                  {att.size}
-                                </span>
-                                {att.url && (
-                                  <a
-                                    href={att.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-[#0d5c4d] hover:text-[#0a473b] p-1"
-                                  >
-                                    <Download className="h-3.5 w-3.5" />
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       </div>
                     )}

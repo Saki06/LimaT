@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "@/lib/api";
+
 /**
  * Resource Download Utility
  * Provides physical browser download functionality for educational materials, past papers,
@@ -275,14 +277,19 @@ export async function downloadResourceDocument(resource: DownloadableResource): 
     }
   }
 
-  // 2. If fileUrl is a valid non-mock HTTP/HTTPS link, fetch and download as Blob
+  // 2. If fileUrl is a valid non-mock HTTP/HTTPS or backend API link, fetch and download as Blob
   if (
     resource.fileUrl &&
-    resource.fileUrl.startsWith("http") &&
+    (resource.fileUrl.startsWith("http") || resource.fileUrl.startsWith("/")) &&
     !resource.fileUrl.includes("example.com")
   ) {
     try {
-      const resp = await fetch(resource.fileUrl);
+      const baseUrl = API_BASE_URL.replace(/\/api\/?$/, "");
+      const fullUrl = resource.fileUrl.startsWith("http")
+        ? resource.fileUrl
+        : `${baseUrl}${resource.fileUrl.startsWith("/") ? "" : "/"}${resource.fileUrl}`;
+
+      const resp = await fetch(fullUrl);
       if (resp.ok) {
         const blob = await resp.blob();
         const objUrl = URL.createObjectURL(blob);
@@ -308,3 +315,70 @@ export async function downloadResourceDocument(resource: DownloadableResource): 
     return false;
   }
 }
+
+/**
+ * Extracts the exact page count from a PDF buffer, Blob, File, or base64 data URL.
+ */
+export async function extractPdfPageCount(
+  source: ArrayBuffer | Blob | File | string
+): Promise<number | null> {
+  try {
+    let arrayBuffer: ArrayBuffer;
+    if (typeof source === "string") {
+      if (source.startsWith("data:")) {
+        const base64Data = source.split(",")[1];
+        if (!base64Data) return null;
+        const binaryStr = atob(base64Data);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+          bytes[i] = binaryStr.charCodeAt(i);
+        }
+        arrayBuffer = bytes.buffer;
+      } else {
+        const resp = await fetch(source, { method: "GET" });
+        if (!resp.ok) return null;
+        arrayBuffer = await resp.arrayBuffer();
+      }
+    } else if (source instanceof Blob || source instanceof File) {
+      arrayBuffer = await source.arrayBuffer();
+    } else {
+      arrayBuffer = source;
+    }
+
+    const text = new TextDecoder("latin1").decode(new Uint8Array(arrayBuffer));
+
+    // 1. Root or tree /Pages catalog count: /Type /Pages ... /Count N
+    const countMatches = [...text.matchAll(/\/Type\s*\/Pages[^>]*?\/Count\s+(\d+)/gi)];
+    if (countMatches.length > 0) {
+      const counts = countMatches
+        .map((m) => parseInt(m[1], 10))
+        .filter((n) => !isNaN(n) && n > 0);
+      if (counts.length > 0) {
+        return Math.max(...counts);
+      }
+    }
+
+    // 2. Loose /Count N matches
+    const looseCounts = [...text.matchAll(/\/Count\s+(\d+)/g)];
+    if (looseCounts.length > 0) {
+      const counts = looseCounts
+        .map((m) => parseInt(m[1], 10))
+        .filter((n) => !isNaN(n) && n > 0);
+      if (counts.length > 0) {
+        return Math.max(...counts);
+      }
+    }
+
+    // 3. Fallback: count individual page objects /Type /Page
+    const pageMatches = text.match(/\/Type\s*\/Page\b(?!\s*s)/gi);
+    if (pageMatches && pageMatches.length > 0) {
+      return pageMatches.length;
+    }
+
+    return null;
+  } catch (err) {
+    console.warn("Could not determine PDF page count:", err);
+    return null;
+  }
+}
+

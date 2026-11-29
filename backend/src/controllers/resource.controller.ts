@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
+import path from 'path';
+import fs from 'fs';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { resourceDirectory } from '../middlewares/resourceUpload.middleware';
 
 /**
  * Helper to ensure a TeacherProfile exists for a user
@@ -737,6 +740,8 @@ export const recordResourceView = async (req: Request, res: Response): Promise<v
   }
 };
 
+
+
 /**
  * 7. Record Resource Download
  * POST /api/resources/:id/download
@@ -753,3 +758,58 @@ export const recordResourceDownload = async (req: Request, res: Response): Promi
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
 };
+
+/**
+ * 8. Upload Resource File (Multipart / Binary)
+ * POST /api/resources/upload-file
+ */
+export const uploadResourceFileController = async (req: Request, res: Response): Promise<void> => {
+  try {
+    if (!req.file) {
+      res.status(400).json({ success: false, message: 'No file uploaded' });
+      return;
+    }
+    const sizeMb = (req.file.size / (1024 * 1024)).toFixed(1);
+    const fileUrl = `/api/resources/files/${req.file.filename}`;
+    res.status(200).json({
+      success: true,
+      data: {
+        fileUrl,
+        fileName: req.file.originalname,
+        fileSize: `${sizeMb} MB`,
+        fileType: path.extname(req.file.originalname).replace('.', '').toUpperCase() || 'PDF',
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'File upload error' });
+  }
+};
+
+/**
+ * 9. Download / Stream Resource File
+ * GET /api/resources/files/:filename
+ */
+export const downloadResourceFileController = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const filename = req.params.filename;
+    if (typeof filename !== 'string') {
+      res.status(400).json({ success: false, message: 'Invalid filename' });
+      return;
+    }
+    const safeFilename = path.basename(filename);
+    const filePath = path.join(resourceDirectory, safeFilename);
+
+    if (!fs.existsSync(filePath)) {
+      res.status(404).json({ success: false, message: 'File not found on server' });
+      return;
+    }
+
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.download(filePath, safeFilename);
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message || 'Failed to download file' });
+  }
+};
+
+

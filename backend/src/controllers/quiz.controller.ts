@@ -142,6 +142,7 @@ const formatQuiz = (a: any, studentProfileId?: string) => {
     totalQuestions: questions.length,
     totalMarks: Number(a.maxMarks) || questions.length * 10,
     questions,
+    topicName: parsedMeta.topicName || '',
     userAttempt,
     attempts,
   };
@@ -382,6 +383,7 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       status = 'published',
       totalMarks,
       questions = [],
+      topicName,
     } = req.body;
 
     if (!title || !title.trim()) {
@@ -443,6 +445,7 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       durationMinutes: Number(durationMinutes) || 15,
       allowRetake: Boolean(allowRetake),
       questions: Array.isArray(questions) ? questions : [],
+      topicName: topicName ? String(topicName).trim() : undefined,
     });
 
     let parsedDueDate: Date | null = null;
@@ -502,6 +505,7 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       status,
       totalMarks,
       questions,
+      topicName,
     } = req.body;
 
     const existing = await prisma.assignment.findUnique({ where: { id } });
@@ -524,11 +528,16 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       allowRetake !== undefined
         ? Boolean(allowRetake)
         : existingMeta.allowRetake === true;
+    const updatedTopicName =
+      topicName !== undefined
+        ? (topicName ? String(topicName).trim() : '')
+        : existingMeta.topicName;
 
     const metadataJson = JSON.stringify({
       durationMinutes: updatedDuration,
       allowRetake: updatedAllowRetake,
       questions: updatedQuestions,
+      topicName: updatedTopicName,
     });
 
     const updateData: any = {

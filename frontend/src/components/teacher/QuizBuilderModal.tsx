@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   HelpCircle,
   Plus,
@@ -24,6 +24,26 @@ interface QuizBuilderModalProps {
   onSave: (quizData: Partial<Quiz>) => void;
 }
 
+const toDatetimeLocalValue = (val?: string | null): string => {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (trimmed.includes("T")) return trimmed.slice(0, 16);
+  if (trimmed.includes(" ")) return trimmed.replace(" ", "T").slice(0, 16);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return `${trimmed}T23:59`;
+  try {
+    const d = new Date(trimmed);
+    if (!isNaN(d.getTime())) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const hours = String(d.getHours()).padStart(2, "0");
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+  } catch {}
+  return trimmed;
+};
+
 const DEFAULT_NEW_QUESTION: QuizQuestion = {
   id: "q_new_1",
   questionText: "",
@@ -46,6 +66,8 @@ export function QuizBuilderModal({
   const [title, setTitle] = useState("");
   const [courseId, setCourseId] = useState("");
   const [subjectName, setSubjectName] = useState(courses[0]?.title || "");
+  const [topicName, setTopicName] = useState("");
+  const [customTopic, setCustomTopic] = useState("");
   const [instructions, setInstructions] = useState("");
   const [durationMinutes, setDurationMinutes] = useState(15);
   const [allowRetake, setAllowRetake] = useState(false);
@@ -57,6 +79,17 @@ export function QuizBuilderModal({
   const [activeQuestionIdx, setActiveQuestionIdx] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const coursesRef = useRef(courses);
+
+  const selectedCourse = useMemo(() => {
+    return courses.find((c) => c.id === courseId) || courses[0];
+  }, [courses, courseId]);
+
+  const quizAvailableTopics = useMemo(() => {
+    if (!selectedCourse?.units || selectedCourse.units.length === 0) return [];
+    return selectedCourse.units.flatMap((u) =>
+      u.topics.map((t) => `${u.title} • ${t.title}`)
+    );
+  }, [selectedCourse]);
 
   useEffect(() => {
     coursesRef.current = courses;
@@ -74,6 +107,8 @@ export function QuizBuilderModal({
         setTitle(quizToEdit.title);
         setCourseId(quizToEdit.courseId);
         setSubjectName(quizToEdit.subjectName);
+        setTopicName(quizToEdit.topicName || "");
+        setCustomTopic("");
         setInstructions(quizToEdit.instructions);
         setDurationMinutes(quizToEdit.durationMinutes);
         setAllowRetake(Boolean(quizToEdit.allowRetake));
@@ -94,6 +129,8 @@ export function QuizBuilderModal({
         setTitle("");
         setCourseId(defaultCourse?.id || "");
         setSubjectName(defaultCourse?.title || "");
+        setTopicName("");
+        setCustomTopic("");
         setInstructions("All questions are mandatory. Please read each question carefully.");
         setDurationMinutes(15);
         setAllowRetake(false);
@@ -266,10 +303,13 @@ export function QuizBuilderModal({
       }
     }
 
+    const finalTopic = topicName === "__custom__" ? customTopic || "General Topic" : topicName;
+
     const payload: Partial<Quiz> = {
       title: title.trim(),
       courseId: courseId || courses[0]?.id || "",
       subjectName: subjectName || courses.find((c) => c.id === courseId)?.title || "General",
+      topicName: finalTopic,
       instructions: instructions.trim() || "Follow exam instructions.",
       durationMinutes: Number(durationMinutes) || 15,
       allowRetake: Boolean(allowRetake),
@@ -357,6 +397,47 @@ export function QuizBuilderModal({
             </div>
           </div>
 
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Syllabus Unit / Topic
+            </label>
+            {quizAvailableTopics.length > 0 ? (
+              <div className="space-y-1.5">
+                <select
+                  value={topicName}
+                  onChange={(e) => setTopicName(e.target.value)}
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white text-slate-800 font-semibold"
+                >
+                  <option value="">🎯 General Course Quiz (All Units)</option>
+                  {quizAvailableTopics.map((topStr) => (
+                    <option key={topStr} value={topStr}>
+                      {topStr}
+                    </option>
+                  ))}
+                  <option value="__custom__">✍️ Other / Custom Topic...</option>
+                </select>
+                {topicName === "__custom__" && (
+                  <input
+                    type="text"
+                    required
+                    placeholder="Type custom unit / topic name..."
+                    value={customTopic}
+                    onChange={(e) => setCustomTopic(e.target.value)}
+                    className="w-full text-xs p-2 rounded-xl bg-amber-50/50 border border-amber-300 text-slate-900"
+                  />
+                )}
+              </div>
+            ) : (
+              <input
+                type="text"
+                value={topicName}
+                onChange={(e) => setTopicName(e.target.value)}
+                placeholder="e.g. Unit 1: Quadratic Functions"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-semibold text-slate-800"
+              />
+            )}
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
@@ -373,13 +454,12 @@ export function QuizBuilderModal({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Submission Due Date</label>
+              <label className="text-xs font-bold text-slate-700">Submission Due Date &amp; Time</label>
               <input
-                type="text"
-                value={dueDate}
+                type="datetime-local"
+                value={toDatetimeLocalValue(dueDate)}
                 onChange={(e) => setDueDate(e.target.value)}
-                placeholder="YYYY-MM-DD HH:mm"
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-mono text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-mono text-slate-800 bg-white cursor-pointer"
               />
             </div>
 

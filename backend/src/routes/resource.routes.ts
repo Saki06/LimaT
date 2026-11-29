@@ -7,7 +7,10 @@ import {
   deleteResource,
   recordResourceView,
   recordResourceDownload,
+  uploadResourceFileController,
+  downloadResourceFileController,
 } from '../controllers/resource.controller';
+import { uploadResourceFileMiddleware } from '../middlewares/resourceUpload.middleware';
 import {
   authenticateToken,
   optionalAuthenticateToken,
@@ -15,6 +18,18 @@ import {
 } from '../middlewares/auth.middleware';
 
 const router = Router();
+
+// Upload raw resource file (PDF, Office, etc. up to 100MB)
+router.post(
+  '/upload-file',
+  authenticateToken,
+  requireRoles('TEACHER', 'ADMIN', 'SUPER_ADMIN'),
+  uploadResourceFileMiddleware.single('file'),
+  uploadResourceFileController
+);
+
+// Serve / download uploaded resource file
+router.get('/files/:filename', downloadResourceFileController);
 
 // 1. List educational resources (Public + Subscribers-Only access control)
 router.get('/', optionalAuthenticateToken, getResources);

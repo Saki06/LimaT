@@ -284,7 +284,6 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
               unoptimized
               className="w-full h-full object-cover rounded-[14px] bg-white"
             />
-            <span className="absolute -top-1 -right-1 text-xs animate-bounce pointer-events-none">✨</span>
           </div>
           <div className="min-w-0">
             <span className="font-black text-base sm:text-xl tracking-tight text-[#0d2b26] block leading-tight">
