@@ -234,6 +234,7 @@ export function StudentNavbar() {
     currentView === "quizzes" ||
     currentView === "exams" ||
     currentView === "results";
+  const isConnectActive = currentView === "connect";
   const isAnnouncementsActive = currentView === "announcements";
   const isSportsActive = currentView === "sports" || currentView === "sports_tournaments";
   const isMoreActive = [
@@ -243,7 +244,7 @@ export function StudentNavbar() {
     "timetable",
     "student_timetable",
     "progress",
-    "connect"
+    "announcements"
   ].includes(currentView);
 
   return (
@@ -670,19 +671,21 @@ export function StudentNavbar() {
               )}
             </div>
 
-            {/* 6. Announcements */}
-            <button
-              type="button"
-              onClick={() => handleNavigate("announcements")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                isAnnouncementsActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-              }`}
-            >
-              <Bell className="h-3.5 w-3.5 shrink-0" />
-              <span>Announcements</span>
-            </button>
+            {/* 6. Find Tutors (Connect) */}
+            {isFeatureEnabled("tuition_subscriptions") && (
+              <button
+                type="button"
+                onClick={() => handleNavigate("connect")}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  isConnectActive
+                    ? "bg-[#059669] text-white shadow-xs"
+                    : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5 shrink-0" />
+                <span>Find Tutors (Connect)</span>
+              </button>
+            )}
 
             {/* 7. Sports & Tournaments */}
             <button
@@ -762,20 +765,18 @@ export function StudentNavbar() {
                     <span>Learning Progress</span>
                   </button>
 
-                  {isFeatureEnabled("tuition_subscriptions") && (
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("connect")}
-                      className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                        currentView === "connect"
-                          ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
-                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                      }`}
-                    >
-                      <Users className="h-3.5 w-3.5 text-[#059669] shrink-0" />
-                      <span>Find Tutors (Connect)</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate("announcements")}
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
+                      currentView === "announcements"
+                        ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
+                        : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
+                    }`}
+                  >
+                    <Bell className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                    <span>Announcements</span>
+                  </button>
                 </div>
               )}
             </div>
