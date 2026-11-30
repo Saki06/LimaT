@@ -44,6 +44,7 @@ import { Tenant } from '@/types/tenant';
 import { TENANT_PRESETS, buildFullFeatures } from '@/data/tenantMockData';
 import { getTranslation } from '@/lib/i18n';
 import { api, AuthResponse, StoredUser } from '@/lib/api';
+import { clearStudentCaches } from '@/lib/studentCache';
 import { mapBackendTenant } from '@/lib/tenantMapper';
 
 interface ToastMessage {
@@ -1591,6 +1592,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logoutUser = () => {
+    clearStudentCaches();
     const activeToken = api.token.get();
     if (activeToken) {
       void api.auth.logout(activeToken).catch(() => { });

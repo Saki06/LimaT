@@ -100,7 +100,7 @@ export function LandingView({
   onEnterApp,
   initialPortal
 }: {
-  onEnterApp: () => void;
+  onEnterApp: (role: SupportedRole) => void;
   initialPortal?: PortalType;
 }) {
   const { setCurrentRole, addToast, landingPortal, setLandingPortal, loginUser, loginWithGoogle, registerUser } = useApp();
@@ -184,7 +184,7 @@ export function LandingView({
                   const res = await currentProps.loginWithGoogle(response.credential, targetRole);
                   if (res.success) {
                     currentProps.setAuthMode("closed");
-                    currentProps.onEnterApp();
+                    currentProps.onEnterApp(targetRole);
                   } else {
                     currentProps.addToast({
                       type: "error",
@@ -265,11 +265,7 @@ export function LandingView({
       ? "Enter a valid email (e.g. name@gmail.com)"
       : "";
 
-  // Sri Lankan Parent-Specific Sign In & Registration States
-  const [parentLoginMethod] = useState<"password" | "otp">("password");
-  const [parentOtpSent, setParentOtpSent] = useState(false);
-  const [parentOtpCode] = useState("");
-
+  // Sri Lankan Parent-Specific Registration States
   const [parentTitle, setParentTitle] = useState("Mrs.");
   const [parentRelation, setParentRelation] = useState("Mother");
   const [parentPhone, setParentPhone] = useState("");
@@ -364,51 +360,13 @@ export function LandingView({
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (selectedRole === "parent" && parentLoginMethod === "otp" && !parentOtpSent) {
-      if (!loginEmail.trim()) {
-        addToast({
-          type: "error",
-          title: "Mobile Number Required",
-          message: "Please enter your registered mobile number to receive your SMS OTP."
-        });
-        return;
-      }
-      setParentOtpSent(true);
-      addToast({
-        type: "success",
-        title: "SMS OTP Dispatched",
-        message: `A 6-digit verification code has been sent via SMS to ${loginEmail}.`
-      });
-      return;
-    }
-
-    if (selectedRole === "parent" && parentLoginMethod === "otp" && parentOtpSent) {
-      if (parentOtpCode.trim().length !== 6) {
-        addToast({
-          type: "error",
-          title: "Invalid OTP Code",
-          message: "Please enter the complete 6-digit SMS verification code."
-        });
-        return;
-      }
-      setCurrentRole("parent");
-      setAuthMode("closed");
-      addToast({
-        type: "success",
-        title: "Login Successful",
-        message: "Welcome to Parent Guardian Desk! Live attendance and fee receipts loaded."
-      });
-      onEnterApp();
-      return;
-    }
-
     // Try real backend authentication
     setIsSubmitting(true);
     try {
       const res = await loginUser(loginEmail.trim().toLowerCase(), loginPassword, backendRoleMap[selectedRole]);
       if (res.success) {
         setAuthMode("closed");
-        onEnterApp();
+        onEnterApp(selectedRole);
         return;
       } else {
         if (res.requiresEmailVerification) {
@@ -522,7 +480,7 @@ export function LandingView({
         }
         if (res.success) {
           setAuthMode("closed");
-          onEnterApp();
+          onEnterApp("parent");
           return;
         } else {
           if (res.requiresEmailVerification) {
@@ -617,7 +575,7 @@ export function LandingView({
         }
         if (res.success) {
           setAuthMode("closed");
-          onEnterApp();
+          onEnterApp(selectedRole);
           return;
         } else {
           if (res.requiresEmailVerification) {
@@ -653,7 +611,7 @@ export function LandingView({
       title: "Account Created Successfully!",
       message: `Welcome, ${signupName || rolePresetCredentials[selectedRole].name}! Your ${selectedRole === "student" ? "Student" : selectedRole === "teacher" ? "Tutor" : selectedRole} profile has been initialized.`
     });
-    onEnterApp();
+    onEnterApp(selectedRole);
   };
 
   // =========================================================================
@@ -1789,7 +1747,7 @@ export function LandingView({
             {/* Tozy Mascot & Welcome Header */}
             <div className="text-center space-y-1.5 pt-0.5 sm:pt-1 flex flex-col items-center">
               {/* Animated Floating Tozy Mascot with Wings and Speech */}
-              <div className="relative mb-0.5">
+              <div className="relative mt-12 mb-0.5">
                 <TozyAnimatedMascot
                   size="md"
                   showSpeech={true}
@@ -1823,7 +1781,7 @@ export function LandingView({
                 {/* Brush-Splash Character Illustration */}
                 <div className="relative w-20 h-20 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-1 sm:mt-2">
                   <Image
-                    src="/images/student_brush_portrait.jpg"
+                    src="/images/student_portal_transparent.webp"
                     alt="Student learning with Newtoz"
                     width={160}
                     height={160}
@@ -1860,7 +1818,7 @@ export function LandingView({
                 {/* Teacher / Educator Character Illustration */}
                 <div className="relative w-20 h-20 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-1 sm:mt-2">
                   <Image
-                    src="/images/tutor_brush_portrait.jpg"
+                    src="/images/tutor_portal_transparent.webp"
                     alt="Teacher and Tutor educator with Newtoz"
                     width={160}
                     height={160}
@@ -1897,7 +1855,7 @@ export function LandingView({
                 {/* Brush-Splash Character Illustration */}
                 <div className="relative w-20 h-20 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-1 sm:mt-2">
                   <Image
-                    src="/images/parent_brush_portrait.jpg"
+                    src="/images/parent_portal_transparent.webp"
                     alt="Parent reviewing student progress with Newtoz"
                     width={160}
                     height={160}
@@ -1934,7 +1892,7 @@ export function LandingView({
                 {/* Administrator Character Illustration */}
                 <div className="relative w-20 h-20 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-1 sm:mt-2">
                   <Image
-                    src="/images/admin_brush_portrait.jpg"
+                    src="/images/admin_portal_transparent.webp"
                     alt="School Principal and Administrator with Newtoz"
                     width={160}
                     height={160}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { api } from '@/lib/api';
 import {
@@ -102,10 +102,10 @@ interface AdminContextValue {
   hubFlags: HubFlag[];
   hubSettings: HubSettings;
   auditLog: HubAuditEntry[];
-  setHubStatus: (id: string, status: TeacherHubStatus, reason: string) => void;
-  actOnHubFlag: (id: string, action: HubFlagAction, reason: string) => void;
-  removeSubscription: (id: string, reason: string) => void;
-  updateHubSettings: (settings: HubSettings) => void;
+  setHubStatus: (id: string, status: TeacherHubStatus, reason: string) => boolean;
+  actOnHubFlag: (id: string, action: HubFlagAction, reason: string) => boolean;
+  removeSubscription: (id: string, reason: string) => boolean;
+  updateHubSettings: (settings: HubSettings) => boolean;
   updateDirectoryStatus: (id: string, status: AdminRecordStatus) => void;
   saveSchoolSettings: (settings: Partial<SchoolSettingsData>) => Promise<boolean>;
 }
@@ -118,7 +118,7 @@ export function useHubSettings() { return useAdmin().hubSettings; }
 const AdminContext = createContext<AdminContextValue | undefined>(undefined);
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const { currentUser, addToast } = useApp();
+  const { currentUser, authUser, authToken, addToast } = useApp();
   const [staff, setStaff] = useState<AdminStaffRecord[]>([]);
   const [directory, setDirectory] = useState<AdminDirectoryUser[]>([]);
   const [overviewData, setOverviewData] = useState<AdminOverviewData | null>(null);
@@ -126,9 +126,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
 
   const [teacherHubs, setTeacherHubs] = useState<TeacherHub[]>([]);
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
-  const [hubFlags, setHubFlags] = useState<HubFlag[]>([]);
-  const [hubSettings, setHubSettings] = useState<HubSettings>(() => {
+  const [subscriptions] = useState<Subscription[]>([]);
+  const [hubFlags] = useState<HubFlag[]>([]);
+  const [hubSettings] = useState<HubSettings>(() => {
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem('lms_hub_settings');
@@ -145,11 +145,16 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       allowDirectMessages: true,
     };
   });
-  const [auditLog, setAuditLog] = useState<HubAuditEntry[]>([]);
+  const [auditLog] = useState<HubAuditEntry[]>([]);
   const schoolId = currentUser.schoolId || 'sch_apex_01';
+  const userId = authUser?.id;
+  const role = authUser?.role;
+  const requestGeneration = useRef(0);
 
   // Fetch live staff, students directory, overview KPIs, and settings from backend
   const fetchAllAdminData = useCallback(async () => {
+    if (!authToken || !userId || (role !== 'ADMIN' && role !== 'SUPER_ADMIN')) return;
+    const generation = requestGeneration.current;
     setIsLoading(true);
     try {
       const [staffRes, studentsRes, overviewRes, settingsRes] = await Promise.allSettled([
@@ -158,6 +163,28 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         api.admin.getOverview(),
         api.admin.getSettings(),
       ]);
+
+      if (generation !== requestGeneration.current) return;
+      const failures = [
+        ['staff', staffRes],
+        ['students', studentsRes],
+        ['overview', overviewRes],
+        ['settings', settingsRes],
+      ] as const;
+      const failedNames: string[] = [];
+      for (const [name, result] of failures) {
+        if (result.status === 'rejected') {
+          failedNames.push(name);
+          console.error(`Failed to load admin ${name}:`, result.reason);
+        }
+      }
+      if (failedNames.length > 0) {
+        addToast({
+          type: 'error',
+          title: 'Some admin data could not be loaded',
+          message: `Failed to load: ${failedNames.join(', ')}.`,
+        });
+      }
 
       if (staffRes.status === 'fulfilled' && Array.isArray(staffRes.value)) {
         setStaff(staffRes.value);
@@ -194,23 +221,33 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         setSchoolSettings(settingsRes.value);
       }
     } catch (err) {
-      console.error('Failed to sync admin data from backend:', err);
+      if (generation === requestGeneration.current) {
+        console.error('Failed to sync admin data from backend:', err);
+        addToast({ type: 'error', title: 'Failed to sync admin data.' });
+      }
     } finally {
-      setIsLoading(false);
+      if (generation === requestGeneration.current) setIsLoading(false);
     }
-  }, []);
+  }, [addToast, authToken, role, schoolId, userId]);
 
   useEffect(() => {
     let cancelled = false;
     Promise.resolve().then(() => {
       if (!cancelled) {
+        setStaff([]);
+        setDirectory([]);
+        setOverviewData(null);
+        setSchoolSettings(null);
+        setTeacherHubs([]);
+        setIsLoading(false);
         void fetchAllAdminData();
       }
     });
     return () => {
       cancelled = true;
+      requestGeneration.current += 1;
     };
-  }, [schoolId, fetchAllAdminData]);
+  }, [fetchAllAdminData]);
 
   const value = useMemo<AdminContextValue>(() => ({
     schoolId,
@@ -357,29 +394,23 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       return false;
     },
 
-    setHubStatus: (id, status, reason) => {
-      setTeacherHubs((hubs) => hubs.map((hub) => hub.id === id ? { ...hub, status } : hub));
-      setAuditLog((entries) => [...entries, { id: `audit_${Date.now()}`, schoolId, adminId: currentUser.id, action: status, targetId: id, reason, createdAt: new Date().toISOString() }]);
+    setHubStatus: () => {
+      addToast({ type: 'error', title: 'Hub status unavailable', message: 'The backend does not support hub status changes or audit records yet.' });
+      return false;
     },
-    actOnHubFlag: (id, action, reason) => {
-      const status = action === 'dismiss' ? 'dismissed' : action === 'hide' ? 'hidden' : action === 'remove' ? 'removed' : 'warned';
-      setHubFlags((flags) => flags.map((flag) => flag.id === id ? { ...flag, status, actionReason: reason } : flag));
-      setAuditLog((entries) => [...entries, { id: `audit_${Date.now()}`, schoolId, adminId: currentUser.id, action, targetId: id, reason, createdAt: new Date().toISOString() }]);
+    actOnHubFlag: () => {
+      addToast({ type: 'error', title: 'Hub moderation unavailable', message: 'The backend does not support hub moderation or audit records yet.' });
+      return false;
     },
-    removeSubscription: (id, reason) => {
-      setSubscriptions((items) => items.map((item) => item.id === id ? { ...item, status: 'removed' } : item));
-      setAuditLog((entries) => [...entries, { id: `audit_${Date.now()}`, schoolId, adminId: currentUser.id, action: 'remove_subscriber', targetId: id, reason, createdAt: new Date().toISOString() }]);
+    removeSubscription: () => {
+      addToast({ type: 'error', title: 'Subscriber removal unavailable', message: 'The backend does not support hub subscriber removal or audit records yet.' });
+      return false;
     },
-    updateHubSettings: (settings) => {
-      setHubSettings({ ...settings, schoolId });
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('lms_hub_settings', JSON.stringify({ ...settings, schoolId }));
-        } catch {}
-      }
-      setAuditLog((entries) => [...entries, { id: `audit_${Date.now()}`, schoolId, adminId: currentUser.id, action: 'settings_change', targetId: schoolId, createdAt: new Date().toISOString() }]);
+    updateHubSettings: () => {
+      addToast({ type: 'error', title: 'Hub settings unavailable', message: 'The backend does not support hub settings or audit records yet.' });
+      return false;
     }
-  }), [addToast, auditLog, currentUser.id, directory, fetchAllAdminData, hubFlags, hubSettings, isLoading, overviewData, schoolId, schoolSettings, staff, subscriptions, teacherHubs]);
+  }), [addToast, auditLog, directory, fetchAllAdminData, hubFlags, hubSettings, isLoading, overviewData, schoolId, schoolSettings, staff, subscriptions, teacherHubs]);
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }

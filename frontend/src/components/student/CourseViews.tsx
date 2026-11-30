@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
 import {
   BookOpen,
   CheckCircle2,
@@ -193,6 +194,11 @@ const isItemForUnitOnly = (
 };
 
 export function CourseViews() {
+  const { authUser } = useApp();
+  return <CourseViewsForUser key={authUser?.id ?? ""} userId={authUser?.id} />;
+}
+
+function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   const {
     selectedCourseId,
     setSelectedCourseId,
@@ -221,24 +227,12 @@ export function CourseViews() {
   } | null>(null);
 
   // Live Backend Courses & Package Subscriptions State (with instant SWR cache)
-  const [backendCourses, setBackendCourses] = useState<BackendStudentCourseItem[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem("newtoz_student_my_courses");
-        if (cached) return JSON.parse(cached);
-      } catch { }
-    }
-    return [];
-  });
-  const [studentPackages, setStudentPackages] = useState<StudentPackageSubscriptionItem[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem("newtoz_student_my_packages");
-        if (cached) return JSON.parse(cached);
-      } catch { }
-    }
-    return [];
-  });
+  const [backendCourses, setBackendCourses] = useState<BackendStudentCourseItem[]>(
+    () => readStudentCache<BackendStudentCourseItem[]>(userId, "courses") ?? []
+  );
+  const [studentPackages, setStudentPackages] = useState<StudentPackageSubscriptionItem[]>(
+    () => readStudentCache<StudentPackageSubscriptionItem[]>(userId, "packages") ?? []
+  );
   const [activeViewTab, setActiveViewTab] = useState<"courses" | "packages">("courses");
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState<boolean>(false);
   const [allCatalogCourses, setAllCatalogCourses] = useState<BackendStudentCourseItem[]>([]);
@@ -256,19 +250,11 @@ export function CourseViews() {
         if (isMounted) {
           if (coursesRes.success && Array.isArray(coursesRes.data)) {
             setBackendCourses(coursesRes.data);
-            if (typeof window !== "undefined") {
-              try {
-                sessionStorage.setItem("newtoz_student_my_courses", JSON.stringify(coursesRes.data));
-              } catch { }
-            }
+            writeStudentCache(userId, "courses", coursesRes.data);
           }
           if (packagesRes.success && Array.isArray(packagesRes.data)) {
             setStudentPackages(packagesRes.data);
-            if (typeof window !== "undefined") {
-              try {
-                sessionStorage.setItem("newtoz_student_my_packages", JSON.stringify(packagesRes.data));
-              } catch { }
-            }
+            writeStudentCache(userId, "packages", packagesRes.data);
           }
         }
       } catch (err) {
@@ -279,7 +265,7 @@ export function CourseViews() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [userId]);
 
   // Fetch catalog when opening enrollment modal
   const handleOpenEnrollModal = async () => {

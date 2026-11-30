@@ -22,6 +22,21 @@ const sizeMap: Record<string, string> = {
   full: "max-w-5xl"
 };
 
+const openDialogs: HTMLElement[] = [];
+let previousBodyOverflow = "";
+
+function getFocusableElements(dialog: HTMLElement) {
+  return Array.from(dialog.querySelectorAll<HTMLElement>(
+    'a[href], area[href], button, input, select, textarea, iframe, [tabindex], [contenteditable="true"]'
+  )).filter((element) =>
+    element.tabIndex >= 0 &&
+    !element.matches(":disabled") &&
+    !element.closest('[inert], [hidden], [aria-hidden="true"]') &&
+    element.getClientRects().length > 0 &&
+    getComputedStyle(element).visibility !== "hidden"
+  );
+}
+
 export function Modal({
   isOpen,
   onClose,
@@ -32,19 +47,95 @@ export function Modal({
   size
 }: ModalProps) {
   const effectiveMaxWidth = size ? (sizeMap[size] || maxWidth) : maxWidth;
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const onCloseRef = React.useRef(onClose);
+  const [initiallyFocused] = React.useState<HTMLElement | null>(() =>
+    typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null
+  );
+  const lastFocusedRef = React.useRef(initiallyFocused);
+  const initialFocusRef = React.useRef<HTMLElement | null>(null);
+  const titleId = React.useId();
+  const descriptionId = React.useId();
+
+  React.useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  React.useLayoutEffect(() => {
+    if (isOpen) return;
+    const rememberFocus = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement &&
+          event.target.closest('[role="dialog"]')?.getAttribute("aria-labelledby") !== titleId) {
+        lastFocusedRef.current = event.target;
+      }
     };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
+    if (document.activeElement instanceof HTMLElement) {
+      lastFocusedRef.current = document.activeElement;
     }
-    return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener("focusin", rememberFocus);
+    return () => document.removeEventListener("focusin", rememberFocus);
+  }, [isOpen, titleId]);
+
+  React.useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+
+    const activeElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const trigger = activeElement && dialog.contains(activeElement) ? lastFocusedRef.current : activeElement;
+    if (openDialogs.length === 0) {
+      previousBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+    }
+    openDialogs.push(dialog);
+    if (activeElement && dialog.contains(activeElement)) {
+      initialFocusRef.current = activeElement;
+    } else if (initialFocusRef.current && dialog.contains(initialFocusRef.current)) {
+      initialFocusRef.current.focus();
+    } else {
+      dialog.focus();
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (openDialogs[openDialogs.length - 1] !== dialog) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current();
+      } else if (e.key === "Tab") {
+        const focusable = getFocusableElements(dialog);
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        const activeIsFocusable = active instanceof HTMLElement && focusable.includes(active);
+        if (!first || !last) {
+          e.preventDefault();
+          dialog.focus();
+        } else if (e.shiftKey && (active === first || !activeIsFocusable)) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && (active === last || !activeIsFocusable)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
-  }, [isOpen, onClose]);
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+      const wasTop = openDialogs[openDialogs.length - 1] === dialog;
+      const index = openDialogs.indexOf(dialog);
+      if (index !== -1) openDialogs.splice(index, 1);
+      if (openDialogs.length === 0) document.body.style.overflow = previousBodyOverflow;
+      if (wasTop) {
+        const topDialog = openDialogs[openDialogs.length - 1];
+        if (trigger?.isConnected && (!topDialog || topDialog.contains(trigger))) {
+          trigger.focus();
+        } else {
+          topDialog?.focus();
+        }
+      }
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -58,6 +149,12 @@ export function Modal({
 
       {/* Modal Dialog */}
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
         className={cn(
           "relative z-50 w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-[#c4e9e0] bg-white p-4 sm:p-7 shadow-2xl animate-in zoom-in-95 duration-200 my-auto",
           effectiveMaxWidth
@@ -65,9 +162,9 @@ export function Modal({
       >
         <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-[#e6ece8] shrink-0">
           <div className="pr-2">
-            <h2 className="text-lg sm:text-xl font-black text-[#0d2b26]">{title}</h2>
+            <h2 id={titleId} className="text-lg sm:text-xl font-black text-[#0d2b26]">{title}</h2>
             {description && (
-              <p className="text-xs text-slate-500 mt-0.5 sm:mt-1">{description}</p>
+              <p id={descriptionId} className="text-xs text-slate-500 mt-0.5 sm:mt-1">{description}</p>
             )}
           </div>
           <button
