@@ -115,6 +115,9 @@ export interface ParentChildProfile {
   overallAverage: number;
   classRank: number;
   totalStudents: number;
+  attendanceRate?: number;
+  presentDays?: number;
+  totalDays?: number;
   enrolments: ChildTuitionEnrolment[];
   invoices: TuitionInvoice[];
   paperMarks: TutorPaperMarkRecord[];
