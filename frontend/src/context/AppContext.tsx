@@ -605,13 +605,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(next));
         } catch { }
       }
-      // Persist to backend database so changes apply across all devices & browsers
-      void api.subscription.updatePaymentMethods(next).catch((err) => {
-        console.warn('Failed to persist payment settings to database:', err);
-      });
+      // Persist to backend database only for Super Admin (other roles just sync local cache)
+      if (currentRole === 'super_admin') {
+        void api.subscription.updatePaymentMethods(next).catch((err) => {
+          console.warn('Failed to persist payment settings to database:', err);
+        });
+      }
       return next;
     });
-  }, []);
+  }, [currentRole]);
 
   // Sync payment settings from backend database on mount and on window focus
   useEffect(() => {

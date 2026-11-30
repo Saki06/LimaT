@@ -16,7 +16,6 @@ import {
   Clock,
   MessageSquare,
   Download,
-  Printer,
   ChevronRight,
   PlusCircle,
   ExternalLink,
@@ -29,6 +28,37 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
+
+const SRI_LANKAN_BANKS = [
+  "Bank of Ceylon (BOC)",
+  "People's Bank",
+  "Commercial Bank of Ceylon",
+  "Hatton National Bank (HNB)",
+  "Sampath Bank PLC",
+  "Seylan Bank PLC",
+  "National Savings Bank (NSB)",
+  "Nations Trust Bank (NTB)",
+  "National Development Bank (NDB)",
+  "DFCC Bank PLC",
+  "Pan Asia Banking Corporation",
+  "Union Bank of Colombo",
+  "Amana Bank PLC",
+  "Cargills Bank Limited",
+  "Sanasa Development Bank (SDB)",
+  "Regional Development Bank (RDB)",
+  "State Mortgage & Investment Bank (SMIB)",
+  "Housing Development Finance Corporation (HDFC)",
+  "HSBC Sri Lanka",
+  "Standard Chartered Bank",
+  "Citibank N.A.",
+  "State Bank of India (SBI)",
+  "Indian Bank",
+  "Indian Overseas Bank",
+  "Habib Bank Limited",
+  "MCB Bank Limited",
+  "Public Bank Berhad",
+  "Deutsche Bank AG"
+];
 
 type ParentTab = "overview" | "tuition_classes" | "fees" | "progress" | "circulars";
 type ParentChildrenResponse = {
@@ -194,9 +224,9 @@ export function ParentDashboardView() {
       }
 
       addToast({
-        type: "success",
-        title: "Student Linked!",
-        message: res.message || "Student profile linked to your Parent Portal."
+        type: res?.requiresApproval ? "info" : "success",
+        title: res?.requiresApproval ? "Verification Request Sent!" : "Student Linked!",
+        message: res.message || "Guardian link request dispatched to your child."
       });
       setLinkStudentInput("");
       setIsLinkChildModalOpen(false);
@@ -216,6 +246,13 @@ export function ParentDashboardView() {
     childrenList.find((c) => c.id === selectedChildId) ||
     childrenList[0] ||
     EMPTY_CHILD_PROFILE;
+
+  const uniqueTutorsCount = useMemo(() => {
+    const teachers = new Set(
+      (activeChild.enrolments || []).map((e) => e.teacherName.toLowerCase().trim()).filter(Boolean)
+    );
+    return teachers.size;
+  }, [activeChild.enrolments]);
 
   // Map currentView to internal active tab
   const getInitialTab = (): ParentTab => {
@@ -307,8 +344,10 @@ export function ParentDashboardView() {
   // Deposit Slip Upload Form State
   const [depositTutor, setDepositTutor] = useState(activeChild.enrolments[0]?.teacherName || "");
   const [depositMonth, setDepositMonth] = useState(currentMonthStr);
-  const [depositAmount, setDepositAmount] = useState(activeChild.enrolments[0]?.monthlyFeeLkr || 0);
-  const [depositBank, setDepositBank] = useState("Commercial Bank of Ceylon");
+  const [depositAmount, setDepositAmount] = useState<number | "">(
+    activeChild.enrolments[0]?.monthlyFeeLkr || ""
+  );
+  const [depositBank, setDepositBank] = useState("Bank of Ceylon (BOC)");
   const [depositBranch, setDepositBranch] = useState("");
   const [depositRefNumber, setDepositRefNumber] = useState("");
   const [depositDate, setDepositDate] = useState(todayIsoStr);
@@ -325,11 +364,11 @@ export function ParentDashboardView() {
       setInvoices(activeChild.invoices || []);
       if ((activeChild.enrolments || []).length > 0) {
         setDepositTutor(activeChild.enrolments[0].teacherName);
-        setDepositAmount(activeChild.enrolments[0].monthlyFeeLkr);
+        setDepositAmount(activeChild.enrolments[0].monthlyFeeLkr || "");
         setLeaveTutor(activeChild.enrolments[0].teacherName);
       } else {
         setDepositTutor("");
-        setDepositAmount(0);
+        setDepositAmount("");
         setLeaveTutor("");
       }
     });
@@ -376,7 +415,7 @@ export function ParentDashboardView() {
     addToast({
       type: "success",
       title: "Bank Deposit Slip Uploaded!",
-      message: `Deposit slip of LKR ${depositAmount.toLocaleString()} submitted to ${depositTutor}. Temporary class access unlocked!`
+      message: `Deposit slip of LKR ${Number(depositAmount || 0).toLocaleString()} submitted to ${depositTutor}. Temporary class access unlocked!`
     });
 
     try {
@@ -481,10 +520,6 @@ export function ParentDashboardView() {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           {/* Identity & Portal Title */}
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-emerald-200">
-              <span className="text-sm">👨‍👩‍👧</span>
-              <span>LimaT Tutor SaaS • Parent &amp; Guardian Command Desk</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
               Tuition Batches &amp; Fee Tracking
             </h1>
@@ -498,7 +533,7 @@ export function ParentDashboardView() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 px-2 sm:px-3 text-center sm:text-left shrink-0">
               Select Child:
             </span>
-            <div className="flex items-center gap-2 overflow-x-auto min-w-0 py-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0 py-0.5">
               {childrenList.length === 0 ? (
                 <span className="px-3 py-1.5 rounded-xl bg-white/10 text-emerald-100 text-xs font-semibold">
                   No linked students yet
@@ -511,22 +546,27 @@ export function ParentDashboardView() {
                       key={child.id}
                       type="button"
                       onClick={() => handleChildSwitch(child.id)}
-                      className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        isSelected
-                          ? "bg-white text-[#082a24] shadow-lg scale-102 font-black"
-                          : "bg-white/10 text-white hover:bg-white/20 hover:text-emerald-100"
-                      }`}
+                      className={`h-10 flex items-center gap-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 ${isSelected
+                        ? "bg-white text-[#082a24] shadow-lg font-black"
+                        : "bg-white/10 text-white hover:bg-white/20 hover:text-emerald-100"
+                        }`}
                     >
                       <div
-                        className={`h-7 w-7 rounded-lg flex items-center justify-center font-black text-xs ${
-                          isSelected ? "bg-[#0d5c4d] text-white" : "bg-white/20 text-white"
-                        }`}
+                        className={`h-6.5 w-6.5 rounded-lg flex items-center justify-center font-black text-[11px] shrink-0 ${isSelected ? "bg-[#0d5c4d] text-white" : "bg-white/20 text-white"
+                          }`}
                       >
-                        {child.avatarText}
+                        {child.avatarText || "ST"}
                       </div>
-                      <div className="text-left">
-                        <p className="leading-tight">{child.name}</p>
-                        <p className={`text-[10px] ${isSelected ? "text-slate-600" : "text-emerald-200/80"}`}>
+                      <div className="text-left leading-tight">
+                        <div className="flex items-center gap-1.5">
+                          <p className="whitespace-nowrap font-bold">{child.name}</p>
+                          {child.isPendingApproval && (
+                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 font-black shrink-0">
+                              Pending
+                            </span>
+                          )}
+                        </div>
+                        <p className={`text-[10px] whitespace-nowrap ${isSelected ? "text-slate-600 font-semibold" : "text-emerald-200/80"}`}>
                           {child.admissionNo || child.grade}
                         </p>
                       </div>
@@ -534,31 +574,49 @@ export function ParentDashboardView() {
                   );
                 })
               )}
+            </div>
 
+            {/* Compact Link Child & Refresh Actions */}
+            <div className="flex items-center gap-1.5 shrink-0 self-center">
               <button
                 type="button"
                 onClick={() => setIsLinkChildModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#f3b738] hover:bg-[#e5a92a] text-slate-950 text-xs font-black transition-all cursor-pointer shrink-0"
+                className="h-8 flex items-center gap-1 px-2.5 rounded-lg bg-[#f3b738] hover:bg-[#e5a92a] text-slate-950 text-[11px] font-black transition-all cursor-pointer shrink-0 shadow-xs"
                 title="Link a Child Student Account"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
-                <span>Link Student</span>
+                <span className="whitespace-nowrap">Link Child</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fetchParentData(true)}
+                disabled={isLoading}
+                className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                title="Refresh Children Records"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
               </button>
             </div>
-
-            {/* Live Refresh Button */}
-            <button
-              type="button"
-              onClick={() => fetchParentData(true)}
-              disabled={isLoading}
-              className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer flex items-center justify-center shrink-0 self-center"
-              title="Refresh Children Records"
-            >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-            </button>
           </div>
         </div>
       </div>
+
+      {activeChild.isPendingApproval && (
+        <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-xs">
+          <div className="p-2.5 rounded-xl bg-amber-100 text-amber-900 shrink-0 mt-0.5">
+            <Clock className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-black text-amber-950">
+              Child Linking Request Pending Student Approval
+            </h3>
+            <p className="text-xs text-amber-800 mt-1 leading-relaxed font-medium">
+              A security verification request has been sent to <strong>{activeChild.name}</strong> ({activeChild.admissionNo}). To safeguard student privacy, their tuition courses, fee receipts, and marks will be unlocked as soon as the student approves the request in their portal or via email.
+            </p>
+          </div>
+        </div>
+      )}
 
       {childrenList.length === 0 && !isLoading && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#c4e9e0] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -598,9 +656,11 @@ export function ParentDashboardView() {
               </div>
               <div className="mt-3">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-[#0d2b26]">{activeChild.enrolments.length} Tutors</span>
+                  <span className="text-3xl font-black text-[#0d2b26]">
+                    {uniqueTutorsCount} {uniqueTutorsCount === 1 ? "Tutor" : "Tutors"}
+                  </span>
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                    Active Cohorts
+                    {activeChild.enrolments.length} {activeChild.enrolments.length === 1 ? "Package" : "Packages"}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">Theory &amp; Model Paper Batches</p>
@@ -632,8 +692,8 @@ export function ParentDashboardView() {
                   {(activeChild.pendingSlipsCount ?? 0) > 0
                     ? `${activeChild.pendingSlipsCount} Slip(s) Under Review`
                     : (activeChild.enrolments || []).length > 0
-                    ? "All Paid & Active"
-                    : "No Active Subscriptions"}
+                      ? "All Paid & Active"
+                      : "No Active Subscriptions"}
                 </p>
               </div>
             </div>
@@ -801,638 +861,655 @@ export function ParentDashboardView() {
                 </p>
               </div>
             ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {activeChild.enrolments.map((enrol) => (
-                <div
-                  key={enrol.id}
-                  className="rounded-2xl border border-[#c4e9e0] bg-[#fdfefe] p-5 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`h-11 w-11 rounded-xl ${enrol.avatarColor} text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs`}
-                        >
-                          {enrol.initials}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {activeChild.enrolments.map((enrol) => (
+                  <div
+                    key={enrol.id}
+                    className="rounded-2xl border border-[#c4e9e0] bg-[#fdfefe] p-5 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className="h-11 w-11 rounded-xl bg-[#0d5c4d] text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs overflow-hidden"
+                          >
+                            {enrol.avatarUrl ? (
+                              <img
+                                src={enrol.avatarUrl}
+                                alt={enrol.teacherName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span>{enrol.initials || "ED"}</span>
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="font-extrabold text-sm text-[#0d2b26]">{enrol.teacherName}</h3>
+                            <p className="text-xs font-semibold text-slate-500">{enrol.subject}</p>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="font-extrabold text-sm text-[#0d2b26]">{enrol.teacherName}</h3>
-                          <p className="text-xs font-semibold text-slate-500">{enrol.subject}</p>
-                        </div>
-                      </div>
 
-                      <span
-                        className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                          enrol.feeStatus === "paid"
+                        <span
+                          className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${enrol.feeStatus === "paid"
                             ? "bg-emerald-100 text-emerald-800"
                             : enrol.feeStatus === "pending_slip"
-                            ? "bg-amber-100 text-amber-800 animate-pulse"
-                            : "bg-red-100 text-red-800"
-                        }`}
-                      >
-                        {enrol.feeStatus === "paid" ? "Paid & Active" : enrol.feeStatus === "pending_slip" ? "Slip In Review" : "Overdue"}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed font-medium">
-                      {enrol.packageName}
-                    </p>
-
-                    <div className="p-3 rounded-xl bg-[#f6f9f7] border border-slate-200/80 space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Monthly Fee:</span>
-                        <span className="font-black text-[#0d2b26]">LKR {enrol.monthlyFeeLkr.toLocaleString()}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Access Valid:</span>
-                        <span className="font-bold text-slate-700">{enrol.validUntil}</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Attendance:</span>
-                        <span className="font-black text-emerald-700">{enrol.attendanceRate}% ({enrol.attendedSessions}/{enrol.totalSessions} Sessions)</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Latest Assignment Score:</span>
-                        <span className="font-black text-[#0d5c4d]">
-                          {enrol.latestPaperMark > 0 ? `${enrol.latestPaperMark}/${enrol.latestPaperMax}` : "No assignment graded yet"}
+                              ? "bg-amber-100 text-amber-800 animate-pulse"
+                              : "bg-red-100 text-red-800"
+                            }`}
+                        >
+                          {enrol.feeStatus === "paid" ? "Paid & Active" : enrol.feeStatus === "pending_slip" ? "Slip In Review" : "Overdue"}
                         </span>
                       </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                        {enrol.packageName}
+                      </p>
+
+                      <div className="p-3 rounded-xl bg-[#f6f9f7] border border-slate-200/80 space-y-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">Monthly Fee:</span>
+                          <span className="font-black text-[#0d2b26]">LKR {enrol.monthlyFeeLkr.toLocaleString()}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">Access Valid:</span>
+                          <span className="font-bold text-slate-700">{enrol.validUntil}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">Attendance:</span>
+                          <span className="font-black text-emerald-700">{enrol.attendanceRate}% ({enrol.attendedSessions}/{enrol.totalSessions} Sessions)</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-500">Latest Assignment Score:</span>
+                          <span className="font-black text-[#0d5c4d]">
+                            {enrol.latestPaperMark > 0 ? `${enrol.latestPaperMark}/${enrol.latestPaperMax}` : "No assignment graded yet"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
+                      {enrol.feeStatus === "pending_slip" ? (
+                        <button
+                          type="button"
+                          onClick={() => handleTabChange("fees")}
+                          className="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <Clock className="h-3.5 w-3.5" />
+                          <span>Slip Status</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDepositTutor(enrol.teacherName);
+                            setDepositAmount(enrol.monthlyFeeLkr);
+                            setIsDepositModalOpen(true);
+                          }}
+                          className="flex-1 py-2 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                          <UploadCloud className="h-3.5 w-3.5 text-amber-300" />
+                          <span>Upload Next Slip</span>
+                        </button>
+                      )}
+
+                      {enrol.whatsappGroupUrl && (
+                        <a
+                          href={enrol.whatsappGroupUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="py-2 px-3 rounded-xl border border-slate-200 text-emerald-700 hover:bg-emerald-50 text-xs font-bold transition-colors flex items-center gap-1"
+                          title="Tutor WhatsApp Community"
+                        >
+                          <MessageSquare className="h-3.5 w-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
                     </div>
                   </div>
-
-                  <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
-                    {enrol.feeStatus === "pending_slip" ? (
-                      <button
-                        type="button"
-                        onClick={() => handleTabChange("fees")}
-                        className="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        <Clock className="h-3.5 w-3.5" />
-                        <span>Slip Status</span>
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDepositTutor(enrol.teacherName);
-                          setDepositAmount(enrol.monthlyFeeLkr);
-                          setIsDepositModalOpen(true);
-                        }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
-                      >
-                        <UploadCloud className="h-3.5 w-3.5 text-amber-300" />
-                        <span>Upload Next Slip</span>
-                      </button>
-                    )}
-
-                    {enrol.whatsappGroupUrl && (
-                      <a
-                        href={enrol.whatsappGroupUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="py-2 px-3 rounded-xl border border-slate-200 text-emerald-700 hover:bg-emerald-50 text-xs font-bold transition-colors flex items-center gap-1"
-                        title="Tutor WhatsApp Community"
-                      >
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        <span>WhatsApp</span>
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
-      )}
+      )
+      }
 
       {/* ========================================================= */}
       {/* TAB 2: ENROLLED TUTORS & BATCH DETAILS                    */}
       {/* ========================================================= */}
-      {activeTab === "tuition_classes" && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-black text-[#0d2b26]">Active Masterclass Cohorts</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Detailed roster of individual educators, live schedules, and syllabus packages for {activeChild.name}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsDepositModalOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-black shadow-sm transition-all flex items-center gap-2 shrink-0 cursor-pointer"
-            >
-              <UploadCloud className="h-4 w-4 text-[#f3b738]" />
-              <span>Submit Monthly Deposit Slip</span>
-            </button>
-          </div>
-
-          {activeChild.enrolments.length === 0 ? (
-            <div className="bg-white rounded-3xl p-8 border border-dashed border-slate-200 text-center space-y-2">
-              <p className="text-sm font-bold text-slate-700">No Active Masterclass Cohorts</p>
-              <p className="text-xs text-slate-500">
-                No enrolled tutors found for {activeChild.name}.
-              </p>
-            </div>
-          ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {activeChild.enrolments.map((enrol) => (
-              <div
-                key={enrol.id}
-                className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/50 transition-all flex flex-col justify-between space-y-4"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`h-12 w-12 rounded-2xl ${enrol.avatarColor} text-white font-black text-base flex items-center justify-center shadow-xs`}>
-                        {enrol.initials}
-                      </div>
-                      <div>
-                        <h3 className="font-extrabold text-base text-[#0d2b26]">{enrol.teacherName}</h3>
-                        <p className="text-xs font-bold text-slate-500">{enrol.subject}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 text-xs">
-                    <div className="p-3 rounded-xl bg-[#f8faf9] border border-slate-100">
-                      <p className="text-[11px] font-bold text-slate-500 uppercase">Enrolled Cohort</p>
-                      <p className="font-extrabold text-slate-900 mt-0.5">{enrol.batch}</p>
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-[#f8faf9] border border-slate-100">
-                      <p className="text-[11px] font-bold text-slate-500 uppercase">Live Lecture Schedule</p>
-                      <p className="font-bold text-[#0d5c4d] mt-0.5">{enrol.liveClassSchedule}</p>
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-[#f8faf9] border border-slate-100 flex items-center justify-between">
-                      <div>
-                        <p className="text-[11px] font-bold text-slate-500 uppercase">Platform Link</p>
-                        <p className="font-bold text-slate-800">{enrol.platform}</p>
-                      </div>
-                      {enrol.meetingUrl && enrol.meetingUrl !== "#" ? (
-                        <a
-                          href={enrol.meetingUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3 py-1 rounded-lg bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a483c] flex items-center gap-1"
-                        >
-                          <span>Join</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </a>
-                      ) : (
-                        <span className="text-[11px] font-semibold text-slate-400">Not Scheduled</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500 font-medium">Direct Contact:</span>
-                    <span className="font-bold text-slate-800">{enrol.tutorPhone}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-500 font-medium">Attendance:</span>
-                    <span className="font-black text-[#0d5c4d]">{enrol.attendanceRate}% ({enrol.attendedSessions}/{enrol.totalSessions})</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* TAB 3: FEES, INVOICES & BANK DEPOSIT SLIPS                */}
-      {/* ========================================================= */}
-      {activeTab === "fees" && (
-        <div className="space-y-6">
-          {/* Tuition Fee Clearance Overview Card */}
-          <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-[#0d2b26] to-[#082a24] p-6 sm:p-7 text-white shadow-lg border border-emerald-900/40 relative overflow-hidden">
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Tuition Subscription &amp; Bank Slip Clearance</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                  Monthly Tuition Payment Ledger
-                </h2>
-                <p className="text-xs text-slate-300 font-medium max-w-xl">
-                  Bank deposit slips uploaded by parents are verified by tutors to ensure uninterrupted access to live streams, tute couriers, and model paper grading.
+      {
+        activeTab === "tuition_classes" && (
+          <div className="space-y-6">
+            <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-black text-[#0d2b26]">Active Masterclass Cohorts</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Detailed roster of individual educators, live schedules, and syllabus packages for {activeChild.name}
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              {activeChild.enrolments.length === 0 ? (
+                <div className="bg-white rounded-3xl p-8 border border-dashed border-slate-200 text-center space-y-2">
+                  <p className="text-sm font-bold text-slate-700">No Active Masterclass Cohorts</p>
+                  <p className="text-xs text-slate-500">
+                    No enrolled tutors found for {activeChild.name}.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  {activeChild.enrolments.map((enrol) => (
+                    <div
+                      key={enrol.id}
+                      className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/50 transition-all flex flex-col justify-between space-y-4"
+                    >
+                      <div className="space-y-4">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="h-12 w-12 rounded-2xl bg-[#0d5c4d] text-white font-black text-base flex items-center justify-center shadow-xs overflow-hidden">
+                              {enrol.avatarUrl ? (
+                                <img
+                                  src={enrol.avatarUrl}
+                                  alt={enrol.teacherName}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <span>{enrol.initials || "ED"}</span>
+                              )}
+                            </div>
+                            <div>
+                              <h3 className="font-extrabold text-base text-[#0d2b26]">{enrol.teacherName}</h3>
+                              <p className="text-xs font-bold text-slate-500">{enrol.subject}</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2 text-xs">
+                          <div className="p-3 rounded-xl bg-[#f8faf9] border border-slate-100">
+                            <p className="text-[11px] font-bold text-slate-500 uppercase">Enrolled Cohort</p>
+                            <p className="font-extrabold text-slate-900 mt-0.5">{enrol.batch}</p>
+                          </div>
+
+                          <div className="p-3 rounded-xl bg-[#f8faf9] border border-slate-100">
+                            <p className="text-[11px] font-bold text-slate-500 uppercase">Live Lecture Schedule</p>
+                            <p className="font-bold text-[#0d5c4d] mt-0.5">{enrol.liveClassSchedule}</p>
+                          </div>
+
+                          <div className="p-3 rounded-xl bg-[#f8faf9] border border-slate-100 flex items-center justify-between">
+                            <div>
+                              <p className="text-[11px] font-bold text-slate-500 uppercase">Platform Link</p>
+                              <p className="font-bold text-slate-800">{enrol.platform}</p>
+                            </div>
+                            {enrol.meetingUrl && enrol.meetingUrl !== "#" ? (
+                              <a
+                                href={enrol.meetingUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-3 py-1 rounded-lg bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a483c] flex items-center gap-1"
+                              >
+                                <span>Join</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-slate-400">Not Scheduled</span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-slate-100 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-500 font-medium">Direct Contact:</span>
+                          <span className="font-bold text-slate-800">{enrol.tutorPhone}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-500 font-medium">Attendance:</span>
+                          <span className="font-black text-[#0d5c4d]">{enrol.attendanceRate}% ({enrol.attendedSessions}/{enrol.totalSessions})</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            )}
+
+
+
+            {/* ========================================================= */}
+            {/* TAB 5: ASSIGNMENTS & ASSESSMENT MARKS                     */}
+            {/* ========================================================= */}
+            {activeTab === "progress" && (
+              <div className="space-y-6">
+                {/* Header Controls */}
+                <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="p-2 rounded-xl bg-emerald-50 text-[#0d5c4d]">
+                        <Award className="h-5 w-5" />
+                      </span>
+                      <h2 className="text-xl font-black text-[#0d2b26]">Assignments &amp; Assessment Marks</h2>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Graded assignments, scores, and tutor feedback for {activeChild.name}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#f4f7f5] text-slate-700 font-black uppercase text-[10px]">
+                      <tr>
+                        <th className="py-3 px-4">Invoice #</th>
+                        <th className="py-3 px-4">Tutor &amp; Subject</th>
+                        <th className="py-3 px-4">Month</th>
+                        <th className="py-3 px-4">Amount</th>
+                        <th className="py-3 px-4">Payment Method</th>
+                        <th className="py-3 px-4">Bank / Slip Ref</th>
+                        <th className="py-3 px-4 text-center">Status</th>
+                        <th className="py-3 px-4 text-right">Receipt</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium">
+                      {invoices.length === 0 ? (
+                        <tr>
+                          <td colSpan={8} className="py-8 px-4 text-center text-slate-500">
+                            No tuition invoices or bank deposit slips recorded yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        invoices.map((inv) => (
+                          <tr key={inv.id} className="hover:bg-slate-50 transition-colors">
+                            <td className="py-3.5 px-4 font-black text-slate-900">{inv.invoiceNumber}</td>
+                            <td className="py-3.5 px-4">
+                              <span className="font-bold text-slate-800">{inv.teacherName}</span>
+                              <span className="block text-[10px] text-slate-500">{inv.subject}</span>
+                            </td>
+                            <td className="py-3.5 px-4 font-bold text-slate-700">{inv.month}</td>
+                            <td className="py-3.5 px-4 font-black text-[#0d2b26]">LKR {inv.amountLkr.toLocaleString()}</td>
+                            <td className="py-3.5 px-4">
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
+                                {inv.paymentMethod.replace("_", " ")}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <span className="font-bold text-slate-700">{inv.slipRefNumber || "N/A"}</span>
+                              {inv.bankName && <span className="block text-[10px] text-slate-500">{inv.bankName}</span>}
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              <span
+                                className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${inv.status === "cleared"
+                                  ? "bg-emerald-100 text-emerald-800"
+                                  : inv.status === "under_review"
+                                    ? "bg-amber-100 text-amber-800 animate-pulse"
+                                    : "bg-red-100 text-red-800"
+                                  }`}
+                              >
+                                {inv.status === "cleared" ? "Cleared" : inv.status === "under_review" ? "Under Review" : "Overdue"}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedInvoice(inv);
+                                  setIsReceiptModalOpen(true);
+                                }}
+                                className="px-3 py-1 rounded-lg border border-slate-200 hover:bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <FileText className="h-3 w-3" />
+                                <span>Voucher</span>
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+        </div>
+        )
+      }
+
+      {/* Quick Metrics Tag Strip */}
+      <div className="flex items-center gap-3 text-xs self-end lg:self-auto shrink-0">
+        <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+          <span className="text-slate-500 font-normal">Average Score:</span>
+          <span className="font-black text-[#0d2b26]">
+            {(
+              filteredPapers.reduce((acc, p) => acc + (p.maxScore > 0 ? (p.score / p.maxScore) * 100 : p.score), 0) /
+              (filteredPapers.length || 1)
+            ).toFixed(1)}%
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 font-bold">
+          <span className="text-slate-500 font-normal">Graded Count:</span>
+          <span className="font-black text-amber-800">
+            {filteredPapers.length}
+          </span>
+        </div>
+      </div>
+    </div >
+
+  {/* ASSIGNMENTS & MARKS TABLE */ }
+  < div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs space-y-4" >
+    <div className="overflow-x-auto rounded-2xl border border-slate-200">
+      <table className="w-full text-left text-xs">
+        <thead className="bg-[#f4f7f5] text-slate-700 font-black uppercase text-[10px] tracking-wider">
+          <tr>
+            <th className="py-3 px-4">Date</th>
+            <th className="py-3 px-4">Assignment Title</th>
+            <th className="py-3 px-4">Subject &amp; Tutor</th>
+            <th className="py-3 px-4 text-center">Marks</th>
+            <th className="py-3 px-4 text-center">Grade</th>
+            <th className="py-3 px-4">Tutor Feedback</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 font-medium">
+          {filteredPapers.length === 0 ? (
+            <tr>
+              <td colSpan={6} className="py-8 px-4 text-center text-slate-500">
+                No graded assignments recorded yet for {activeChild.name}.
+              </td>
+            </tr>
+          ) : (
+            filteredPapers.map((paper) => (
+              <tr key={paper.id} className="hover:bg-slate-50/80 transition-colors">
+                {/* Date */}
+                <td className="py-3.5 px-4 whitespace-nowrap">
+                  <span className="font-bold text-slate-900">{paper.date}</span>
+                </td>
+
+                {/* Title */}
+                <td className="py-3.5 px-4 font-bold text-slate-900 max-w-xs">
+                  <p className="line-clamp-2">{paper.title}</p>
+                </td>
+
+                {/* Subject Filter Pills & Quick Analytics Strip */}
+                <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  {/* Subject Filters */}
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPaperSubjectFilter("all")}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${paperSubjectFilter === "all"
+                        ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+                        : "bg-[#f4f7f5] text-slate-600 hover:bg-slate-200"
+                        }`}
+                    >
+                      All Subjects ({(activeChild.paperMarks || []).length})
+                    </button>
+                    {availablePaperSubjects.map((sub) => {
+                      const count = (activeChild.paperMarks || []).filter((p) => p.subject === sub).length;
+                      return (
+                        <button
+                          key={sub}
+                          type="button"
+                          onClick={() => setPaperSubjectFilter(sub)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${paperSubjectFilter.toLowerCase() === sub.toLowerCase()
+                            ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+                            : "bg-[#f4f7f5] text-slate-600 hover:bg-slate-200"
+                            }`}
+                        >
+                          {sub} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Score & Visual Bar */}
+                  <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                    <span className="text-base font-black text-[#0d2b26]">{paper.score}</span>
+                    <span className="text-[10px] text-slate-400 font-bold"> / {paper.maxScore}</span>
+                    <div className="w-20 mx-auto bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
+                      <div
+                        className={`h-full rounded-full ${paper.score >= 85 ? "bg-emerald-500" : paper.score >= 70 ? "bg-blue-500" : "bg-amber-500"
+                          }`}
+                        style={{ width: `${Math.min(100, (paper.score / (paper.maxScore || 100)) * 100)}%` }}
+                      />
+                    </div>
+                  </td>
+
+                  {/* Grade Badge */}
+                  <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                    <span className="inline-block px-2.5 py-1 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-black text-xs">
+                      Grade {paper.grade}
+                    </span>
+                  </td>
+
+                  {/* Tutor Feedback */}
+                  <td className="py-3.5 px-4 max-w-xs">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-slate-600 line-clamp-2 text-xs">
+                        {paper.tutorFeedback || "Completed & graded by tutor."}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPaperModal(paper)}
+                        className="px-3 py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold transition-all shadow-2xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                      >
+                        <FileText className="h-3 w-3" />
+                        <span>View</span>
+                      </button>
+                    </div>
+                  </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  </div >
+    </div >
+  )
+}
+
+{/* ========================================================= */ }
+{/* TAB 6: TUTOR ANNOUNCEMENTS & CIRCULARS                    */ }
+{/* ========================================================= */ }
+{
+  activeTab === "circulars" && (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-black text-[#0d2b26]">Tutor Announcements &amp; Broadcasts</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Official notices, courier dispatches, and schedule shifts dispatched by educators
+          </p>
+        </div>
+      </div>
+
+      {/* Score & Visual Bar */}
+      <td className="py-3.5 px-4 text-center whitespace-nowrap">
+        <span className="text-base font-black text-[#0d2b26]">{paper.score}</span>
+        <span className="text-[10px] text-slate-400 font-bold"> / {paper.maxScore}</span>
+        <div className="w-20 mx-auto bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
+          <div
+            className={`h-full rounded-full ${paper.score >= 85 ? "bg-emerald-500" : paper.score >= 70 ? "bg-blue-500" : "bg-amber-500"
+              }`}
+            style={{ width: `${Math.min(100, (paper.score / (paper.maxScore || 100)) * 100)}%` }}
+          />
+        </div>
+
+        <div className="mt-5 pt-4 border-t border-slate-100 flex items-center">
+          <button
+            type="button"
+            onClick={() => setSelectedAnnouncement(ann)}
+            className="text-xs font-bold text-[#0d5c4d] hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <span>Read Full Notice</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+    </div>
+  ))
+}
+                    </div >
+                  )}
+                </div >
+              )}
+
+{/* ========================================================= */ }
+{/* TAB 6: TUTOR ANNOUNCEMENTS & CIRCULARS                    */ }
+{/* ========================================================= */ }
+{
+  activeTab === "circulars" && (
+    <div className="space-y-6">
+      <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-black text-[#0d2b26]">Tutor Announcements &amp; Broadcasts</h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Official notices, courier dispatches, and schedule shifts dispatched by educators
+          </p>
+        </div>
+      </div>
+
+      {(activeChild.announcements || []).length === 0 ? (
+        <div className="bg-white rounded-3xl p-8 border border-dashed border-slate-200 text-center space-y-2">
+          <p className="text-sm font-bold text-slate-700">No Announcements Posted Yet</p>
+          <p className="text-xs text-slate-500">
+            Official circulars and educator notices will appear here once published.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {(activeChild.announcements || []).map((ann) => (
+            <div
+              key={ann.id}
+              className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col justify-between hover:border-[#0d5c4d]/50 transition-all group"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${ann.priority === "urgent" ? "bg-red-100 text-red-800" : "bg-[#ecf8f5] text-[#0d5c4d]"
+                      }`}
+                  >
+                    {ann.category}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-400">{ann.date}</span>
+                </div>
+
+                <h3 className="text-base font-extrabold text-[#0d2b26] mt-3 group-hover:text-[#0d5c4d] transition-colors">
+                  {ann.title}
+                </h3>
+                <p className="text-xs text-slate-500 font-bold mt-1">Instructor: {ann.tutorName} ({ann.subject})</p>
+                <p className="text-xs text-slate-600 mt-3 leading-relaxed">{ann.content}</p>
+              </div>
+
+              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center">
                 <button
                   type="button"
-                  onClick={() => setIsDepositModalOpen(true)}
-                  className="px-5 py-2.5 rounded-xl bg-[#f3b738] text-slate-950 hover:bg-[#e2a829] text-xs font-black flex items-center gap-2 shadow-md cursor-pointer transition-all"
+                  onClick={() => setSelectedAnnouncement(ann)}
+                  className="text-xs font-bold text-[#0d5c4d] hover:underline flex items-center gap-1 cursor-pointer"
                 >
-                  <UploadCloud className="h-4 w-4" />
-                  <span>Upload Bank Deposit Slip</span>
+                  <span>Read Full Notice</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
             </div>
-          </div>
-
-          {/* Invoices & Receipts Ledger Table */}
-          <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e6ece8] shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-black text-[#0d2b26]">Official Invoices &amp; Verified Slips</h3>
-                <p className="text-xs text-slate-500">Historical records of bank deposits, online cards, and tutor approvals</p>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto rounded-2xl border border-slate-200">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#f4f7f5] text-slate-700 font-black uppercase text-[10px]">
-                  <tr>
-                    <th className="py-3 px-4">Invoice #</th>
-                    <th className="py-3 px-4">Tutor &amp; Subject</th>
-                    <th className="py-3 px-4">Month</th>
-                    <th className="py-3 px-4">Amount</th>
-                    <th className="py-3 px-4">Payment Method</th>
-                    <th className="py-3 px-4">Bank / Slip Ref</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {invoices.length === 0 ? (
-                    <tr>
-                      <td colSpan={8} className="py-8 px-4 text-center text-slate-500">
-                        No tuition invoices or bank deposit slips recorded yet.
-                      </td>
-                    </tr>
-                  ) : (
-                  invoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3.5 px-4 font-black text-slate-900">{inv.invoiceNumber}</td>
-                      <td className="py-3.5 px-4">
-                        <span className="font-bold text-slate-800">{inv.teacherName}</span>
-                        <span className="block text-[10px] text-slate-500">{inv.subject}</span>
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-slate-700">{inv.month}</td>
-                      <td className="py-3.5 px-4 font-black text-[#0d2b26]">LKR {inv.amountLkr.toLocaleString()}</td>
-                      <td className="py-3.5 px-4">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
-                          {inv.paymentMethod.replace("_", " ")}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <span className="font-bold text-slate-700">{inv.slipRefNumber || "N/A"}</span>
-                        {inv.bankName && <span className="block text-[10px] text-slate-500">{inv.bankName}</span>}
-                      </td>
-                      <td className="py-3.5 px-4 text-center">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
-                            inv.status === "cleared"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : inv.status === "under_review"
-                              ? "bg-amber-100 text-amber-800 animate-pulse"
-                              : "bg-red-100 text-red-800"
-                          }`}
-                        >
-                          {inv.status === "cleared" ? "Cleared" : inv.status === "under_review" ? "Under Review" : "Overdue"}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedInvoice(inv);
-                            setIsReceiptModalOpen(true);
-                          }}
-                          className="px-3 py-1 rounded-lg border border-slate-200 hover:bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <FileText className="h-3 w-3" />
-                          <span>Voucher</span>
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          ))}
         </div>
       )}
+    </div>
+  )
+}
 
-
-
-      {/* ========================================================= */}
-      {/* TAB 5: ASSIGNMENTS & ASSESSMENT MARKS                     */}
-      {/* ========================================================= */}
-      {activeTab === "progress" && (
-        <div className="space-y-6">
-          {/* Header Controls */}
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="p-2 rounded-xl bg-emerald-50 text-[#0d5c4d]">
-                  <Award className="h-5 w-5" />
-                </span>
-                <h2 className="text-xl font-black text-[#0d2b26]">Assignments &amp; Assessment Marks</h2>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Graded assignments, scores, and tutor feedback for {activeChild.name}
-              </p>
-            </div>
-          </div>
-
-          {/* Subject Filter Pills & Quick Analytics Strip */}
-          <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            {/* Subject Filters */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-              <button
-                type="button"
-                onClick={() => setPaperSubjectFilter("all")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  paperSubjectFilter === "all"
-                    ? "bg-[#0d5c4d] text-white shadow-xs font-black"
-                    : "bg-[#f4f7f5] text-slate-600 hover:bg-slate-200"
-                }`}
-              >
-                All Subjects ({(activeChild.paperMarks || []).length})
-              </button>
-              {availablePaperSubjects.map((sub) => {
-                const count = (activeChild.paperMarks || []).filter((p) => p.subject === sub).length;
-                return (
-                  <button
-                    key={sub}
-                    type="button"
-                    onClick={() => setPaperSubjectFilter(sub)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                      paperSubjectFilter.toLowerCase() === sub.toLowerCase()
-                        ? "bg-[#0d5c4d] text-white shadow-xs font-black"
-                        : "bg-[#f4f7f5] text-slate-600 hover:bg-slate-200"
-                    }`}
-                  >
-                    {sub} ({count})
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Quick Metrics Tag Strip */}
-            <div className="flex items-center gap-3 text-xs self-end lg:self-auto shrink-0">
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
-                <span className="text-slate-500 font-normal">Average Score:</span>
-                <span className="font-black text-[#0d2b26]">
-                  {(
-                    filteredPapers.reduce((acc, p) => acc + (p.maxScore > 0 ? (p.score / p.maxScore) * 100 : p.score), 0) /
-                    (filteredPapers.length || 1)
-                  ).toFixed(1)}%
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 font-bold">
-                <span className="text-slate-500 font-normal">Graded Count:</span>
-                <span className="font-black text-amber-800">
-                  {filteredPapers.length}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* ASSIGNMENTS & MARKS TABLE */}
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs space-y-4">
-            <div className="overflow-x-auto rounded-2xl border border-slate-200">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#f4f7f5] text-slate-700 font-black uppercase text-[10px] tracking-wider">
-                  <tr>
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Assignment Title</th>
-                    <th className="py-3 px-4">Subject &amp; Tutor</th>
-                    <th className="py-3 px-4 text-center">Marks</th>
-                    <th className="py-3 px-4 text-center">Grade</th>
-                    <th className="py-3 px-4">Tutor Feedback</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredPapers.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-8 px-4 text-center text-slate-500">
-                        No graded assignments recorded yet for {activeChild.name}.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredPapers.map((paper) => (
-                      <tr key={paper.id} className="hover:bg-slate-50/80 transition-colors">
-                        {/* Date */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="font-bold text-slate-900">{paper.date}</span>
-                        </td>
-
-                        {/* Title */}
-                        <td className="py-3.5 px-4 font-bold text-slate-900 max-w-xs">
-                          <p className="line-clamp-2">{paper.title}</p>
-                        </td>
-
-                        {/* Tutor & Subject */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="font-bold text-[#0d5c4d] block">{paper.subject}</span>
-                          <span className="text-[10px] text-slate-500 font-semibold">{paper.tutorName}</span>
-                        </td>
-
-                        {/* Score & Visual Bar */}
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <span className="text-base font-black text-[#0d2b26]">{paper.score}</span>
-                          <span className="text-[10px] text-slate-400 font-bold"> / {paper.maxScore}</span>
-                          <div className="w-20 mx-auto bg-slate-100 h-1.5 rounded-full overflow-hidden mt-1">
-                            <div
-                              className={`h-full rounded-full ${
-                                paper.score >= 85 ? "bg-emerald-500" : paper.score >= 70 ? "bg-blue-500" : "bg-amber-500"
-                              }`}
-                              style={{ width: `${Math.min(100, (paper.score / (paper.maxScore || 100)) * 100)}%` }}
-                            />
-                          </div>
-                        </td>
-
-                        {/* Grade Badge */}
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <span className="inline-block px-2.5 py-1 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-black text-xs">
-                            Grade {paper.grade}
-                          </span>
-                        </td>
-
-                        {/* Tutor Feedback */}
-                        <td className="py-3.5 px-4 max-w-xs">
-                          <div className="flex items-center justify-between gap-3">
-                            <p className="text-slate-600 line-clamp-2 text-xs">
-                              {paper.tutorFeedback || "Completed & graded by tutor."}
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedPaperModal(paper)}
-                              className="px-3 py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold transition-all shadow-2xs inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                            >
-                              <FileText className="h-3 w-3" />
-                              <span>View</span>
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* TAB 6: TUTOR ANNOUNCEMENTS & CIRCULARS                    */}
-      {/* ========================================================= */}
-      {activeTab === "circulars" && (
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-black text-[#0d2b26]">Tutor Announcements &amp; Broadcasts</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Official notices, courier dispatches, and schedule shifts dispatched by educators
-              </p>
-            </div>
-          </div>
-
-          {(activeChild.announcements || []).length === 0 ? (
-            <div className="bg-white rounded-3xl p-8 border border-dashed border-slate-200 text-center space-y-2">
-              <p className="text-sm font-bold text-slate-700">No Announcements Posted Yet</p>
-              <p className="text-xs text-slate-500">
-                Official circulars and educator notices will appear here once published.
-              </p>
-            </div>
-          ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {(activeChild.announcements || []).map((ann) => (
-              <div
-                key={ann.id}
-                className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col justify-between hover:border-[#0d5c4d]/50 transition-all group"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                        ann.priority === "urgent" ? "bg-red-100 text-red-800" : "bg-[#ecf8f5] text-[#0d5c4d]"
-                      }`}
-                    >
-                      {ann.category}
-                    </span>
-                    <span className="text-[11px] font-bold text-slate-400">{ann.date}</span>
-                  </div>
-
-                  <h3 className="text-base font-extrabold text-[#0d2b26] mt-3 group-hover:text-[#0d5c4d] transition-colors">
-                    {ann.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 font-bold mt-1">Instructor: {ann.tutorName} ({ann.subject})</p>
-                  <p className="text-xs text-slate-600 mt-3 leading-relaxed">{ann.content}</p>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAnnouncement(ann)}
-                    className="text-xs font-bold text-[#0d5c4d] hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <span>Read Full Notice</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODAL 0: LINK A CHILD STUDENT PROFILE                     */}
-      {/* ========================================================= */}
-      <Modal
-        isOpen={isLinkChildModalOpen}
-        onClose={() => setIsLinkChildModalOpen(false)}
-        title="Link Your Child's Student Account"
-        description="Enter your child's Student ID (e.g. STU-1234), registered mobile number, or email address."
+{/* ========================================================= */ }
+{/* MODAL 0: LINK A CHILD STUDENT PROFILE                     */ }
+{/* ========================================================= */ }
+<Modal
+  isOpen={isLinkChildModalOpen}
+  onClose={() => setIsLinkChildModalOpen(false)}
+  title="Link Your Child's Student Account"
+  description="Enter your child's Student ID (e.g. STU-1234), registered mobile number, or email address. For security and student privacy, an approval request will be sent to the student's portal before access is granted."
+>
+  <form onSubmit={handleLinkChildSubmit} className="space-y-4 text-xs">
+    <div>
+      <label className="block text-xs font-bold text-slate-700 mb-1">
+        Child&apos;s Student ID, Mobile Number, or Email *
+      </label>
+      <input
+        type="text"
+        value={linkStudentInput}
+        onChange={(e) => setLinkStudentInput(e.target.value)}
+        placeholder="e.g. STU-1234 or 0771234567"
+        required
+        className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+      />
+    </div>
+    <div className="flex items-center justify-end gap-2 pt-2">
+      <button
+        type="button"
+        onClick={() => setIsLinkChildModalOpen(false)}
+        className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer"
       >
-        <form onSubmit={handleLinkChildSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              Child&apos;s Student ID, Mobile Number, or Email *
-            </label>
-            <input
-              type="text"
-              value={linkStudentInput}
-              onChange={(e) => setLinkStudentInput(e.target.value)}
-              placeholder="e.g. STU-1234 or 0771234567"
-              required
-              className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-            />
-          </div>
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setIsLinkChildModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isLinkingStudent}
-              className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-black cursor-pointer disabled:opacity-50"
-            >
-              {isLinkingStudent ? "Linking..." : "Link Student"}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* ========================================================= */}
-      {/* MODAL 1: UPLOAD BANK DEPOSIT SLIP                         */}
-      {/* ========================================================= */}
-      <Modal
-        isOpen={isDepositModalOpen}
-        onClose={() => setIsDepositModalOpen(false)}
-        title="Upload Bank Deposit Slip / Transfer Receipt"
-        description={`Submit proof of monthly tuition fee payment for ${activeChild.name}`}
+        Cancel
+      </button>
+      <button
+        type="submit"
+        disabled={isLinkingStudent}
+        className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-black cursor-pointer disabled:opacity-50"
       >
-        <form onSubmit={handleDepositSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Enrolled Educator / Masterclass</label>
-            <select
-              value={depositTutor}
-              onChange={(e) => {
-                setDepositTutor(e.target.value);
-                const match = activeChild.enrolments.find((en) => en.teacherName === e.target.value);
-                if (match) setDepositAmount(match.monthlyFeeLkr);
-              }}
-              className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-            >
-              {activeChild.enrolments.map((en) => (
-                <option key={en.id} value={en.teacherName}>
-                  {en.teacherName} — {en.subject} (LKR {en.monthlyFeeLkr.toLocaleString()}/mo)
-                </option>
-              ))}
-            </select>
-          </div>
+        {isLinkingStudent ? "Sending Request..." : "Send Link Request"}
+      </button>
+    </div>
+  </form>
+</Modal>
 
-          <div className="grid grid-cols-2 gap-3">
+{/* ========================================================= */ }
+{/* MODAL 1: UPLOAD BANK DEPOSIT SLIP                         */ }
+{/* ========================================================= */ }
+<Modal
+  isOpen={isDepositModalOpen}
+  onClose={() => setIsDepositModalOpen(false)}
+  title="Upload Bank Deposit Slip / Transfer Receipt"
+  description={`Submit proof of monthly tuition fee payment for ${activeChild.name}`}
+>
+  <form onSubmit={handleDepositSubmit} className="space-y-4 text-xs">
+    <div>
+      <label className="block text-xs font-bold text-slate-700 mb-1">Enrolled Educator / Masterclass</label>
+      <select
+        value={depositTutor}
+        onChange={(e) => {
+          setDepositTutor(e.target.value);
+          const match = activeChild.enrolments.find((en) => en.teacherName === e.target.value);
+          if (match) setDepositAmount(match.monthlyFeeLkr);
+        }}
+        className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+      >
+        {activeChild.enrolments.map((en) => (
+          <option key={en.id} value={en.teacherName}>
+            {en.teacherName} — {en.subject} (LKR {en.monthlyFeeLkr.toLocaleString()}/mo)
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div className="grid grid-cols-2 gap-3">
+      <div>
+        <label className="block text-xs font-bold text-slate-700 mb-1">Fee Month</label>
+        <select
+          value={depositMonth}
+          onChange={(e) => setDepositMonth(e.target.value)}
+          className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+        >
+          <form onSubmit={handleDepositSubmit} className="space-y-4 text-xs">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Fee Month</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Enrolled Educator / Masterclass</label>
               <select
-                value={depositMonth}
-                onChange={(e) => setDepositMonth(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                value={depositTutor}
+                onChange={(e) => {
+                  setDepositTutor(e.target.value);
+                  const match = activeChild.enrolments.find((en) => en.teacherName === e.target.value);
+                  if (match) setDepositAmount(match.monthlyFeeLkr || "");
+                }}
+                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
               >
-                <option value="October 2026">October 2026</option>
-                <option value="November 2026">November 2026</option>
-                <option value="December 2026">December 2026</option>
+                {activeChild.enrolments.map((en) => (
+                  <option key={en.id} value={en.teacherName}>
+                    {en.teacherName} — {en.subject} (LKR {en.monthlyFeeLkr.toLocaleString()}/mo)
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -1440,8 +1517,13 @@ export function ParentDashboardView() {
               <label className="block text-xs font-bold text-slate-700 mb-1">Amount (LKR)</label>
               <input
                 type="number"
-                value={depositAmount}
-                onChange={(e) => setDepositAmount(Number(e.target.value))}
+                min="1"
+                value={depositAmount === 0 ? "" : depositAmount}
+                onChange={(e) => setDepositAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                onFocus={() => {
+                  if (depositAmount === 0) setDepositAmount("");
+                }}
+                placeholder="e.g. 5000"
                 required
                 className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-black text-[#0d2b26] focus:outline-none focus:border-[#0d5c4d]"
               />
@@ -1456,378 +1538,303 @@ export function ParentDashboardView() {
                 onChange={(e) => setDepositBank(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
               >
-                <option value="Commercial Bank of Ceylon">Commercial Bank of Ceylon</option>
-                <option value="Bank of Ceylon (BOC)">Bank of Ceylon (BOC)</option>
-                <option value="Hatton National Bank (HNB)">Hatton National Bank (HNB)</option>
-                <option value="Sampath Bank PLC">Sampath Bank PLC</option>
-                <option value="Peoples Bank">Peoples Bank</option>
+                {SRI_LANKAN_BANKS.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
               </select>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Branch Name</label>
-              <input
-                type="text"
-                value={depositBranch}
-                onChange={(e) => setDepositBranch(e.target.value)}
-                required
-                placeholder="e.g. Kollupitiya, Jaffna City"
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Bank Slip / Ref Number</label>
-              <input
-                type="text"
-                value={depositRefNumber}
-                onChange={(e) => setDepositRefNumber(e.target.value)}
-                required
-                placeholder="e.g. BOC-441920 or COMM-9842"
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Date of Deposit</label>
-              <input
-                type="date"
-                value={depositDate}
-                onChange={(e) => setDepositDate(e.target.value)}
-                required
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-              />
-            </div>
-          </div>
-
-          {/* Deposit Slip Attachment Simulator */}
-          <div className="p-4 rounded-xl bg-[#f4f7f5] border-2 border-dashed border-[#c4e9e0] text-center space-y-1">
-            <UploadCloud className="h-6 w-6 text-[#0d5c4d] mx-auto" />
-            <p className="font-bold text-slate-800 text-xs">Receipt Image Selected: {slipFileName}</p>
-            <p className="text-[10px] text-slate-500">Supports PNG, JPG, or PDF bank vouchers</p>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setIsDepositModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-xs font-black shadow-xs cursor-pointer flex items-center gap-1.5"
-            >
-              <Check className="h-4 w-4" />
-              <span>Submit Slip for Clearance</span>
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* ========================================================= */}
-      {/* MODAL 2: NOTIFY TUTOR OF ABSENCE                          */}
-      {/* ========================================================= */}
-      <Modal
-        isOpen={isLeaveModalOpen}
-        onClose={() => setIsLeaveModalOpen(false)}
-        title="Notify Tutor of Live Class Absence"
-        description={`Inform the educator regarding session absence for ${activeChild.name}`}
-      >
-        <form onSubmit={handleLeaveSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Select Educator</label>
-            <select
-              value={leaveTutor}
-              onChange={(e) => setLeaveTutor(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-            >
-              {activeChild.enrolments.map((en) => (
-                <option key={en.id} value={en.teacherName}>
-                  {en.teacherName} ({en.subject})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Session Date</label>
-              <input
-                type="date"
-                value={leaveDate}
-                onChange={(e) => setLeaveDate(e.target.value)}
-                required
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Reason</label>
-              <select
-                value={leaveReason}
-                onChange={(e) => setLeaveReason(e.target.value as ParentLeaveRequest["reason"])}
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-              >
-                <option value="School Exam Clashing">School Exam Clashing</option>
-                <option value="Medical Illness">Medical Illness / Doctor&apos;s Rest</option>
-                <option value="Family Emergency">Family Emergency</option>
-                <option value="Religious Observation">Religious Observance</option>
-                <option value="Other">Other Personal Reasons</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Brief Explanation for Educator</label>
-            <textarea
-              rows={3}
-              value={leaveNote}
-              onChange={(e) => setLeaveNote(e.target.value)}
-              placeholder="e.g. Has school term exam tomorrow morning, requesting 7-day video recording extension..."
-              className="w-full p-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setIsLeaveModalOpen(false)}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-xs font-black shadow-xs cursor-pointer"
-            >
-              Submit Notice to Educator
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* ========================================================= */}
-      {/* MODAL 3: OFFICIAL TUITION VOUCHER / RECEIPT               */}
-      {/* ========================================================= */}
-      {selectedInvoice && (
-        <Modal
-          isOpen={isReceiptModalOpen}
-          onClose={() => setIsReceiptModalOpen(false)}
-          title="Official Tuition Payment Receipt &amp; Clearance Voucher"
-          description="LimaT Solo Educator Masterclass Network"
-          maxWidth="max-w-2xl"
-        >
-          <div className="space-y-6 text-xs">
-            <div className="p-6 rounded-2xl bg-white border-2 border-[#0d5c4d]/20 relative overflow-hidden shadow-xs">
-              <div className="text-center pb-4 border-b border-slate-200">
-                <h3 className="text-xl font-black text-[#0d2b26] uppercase">
-                  {selectedInvoice.teacherName} Masterclass Studio
-                </h3>
-                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">
-                  Official Student Monthly Tuition Receipt
-                </p>
-                <div className="mt-2 inline-block px-3 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] font-black text-xs">
-                  Invoice Ref: {selectedInvoice.invoiceNumber}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 py-4 border-b border-slate-200">
-                <div>
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Student Name</span>
-                  <p className="font-black text-slate-900 text-sm mt-0.5">{selectedInvoice.childName}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Subject &amp; Package</span>
-                  <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedInvoice.subject}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Tuition Month</span>
-                  <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedInvoice.month}</p>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-bold uppercase text-[10px]">Bank Ref / Auth</span>
-                  <p className="font-bold text-[#0d5c4d] text-sm mt-0.5">{selectedInvoice.slipRefNumber || "N/A"}</p>
-                </div>
-              </div>
-
-              <div className="p-4 bg-[#f8faf9] rounded-xl border border-slate-200 flex items-center justify-between my-4">
-                <div>
-                  <span className="text-slate-500 font-bold">Total Tuition Fee Cleared</span>
-                  <p className="text-2xl font-black text-[#0d2b26]">LKR {selectedInvoice.amountLkr.toLocaleString()}</p>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-black uppercase">
-                  {selectedInvoice.status === "cleared" ? "Paid & Verified" : "Under Review"}
-                </span>
-              </div>
-
-              <p className="text-[11px] text-slate-500 text-center italic">
-                Valid for unlimited access to online Google Meet / Zoom lectures, tute couriers, and model paper marking.
-              </p>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 hover:bg-slate-800"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                <span>Print Receipt</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  addToast({
-                    type: "success",
-                    title: "Receipt Downloaded",
-                    message: `${selectedInvoice.invoiceNumber}_Receipt.pdf saved to your device.`
-                  });
-                  setIsReceiptModalOpen(false);
-                }}
-                className="px-4 py-2 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold flex items-center gap-2 hover:bg-[#0a483c]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download PDF</span>
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODAL 4: FULL ANNOUNCEMENT DETAILS                        */}
-      {/* ========================================================= */}
-      {selectedAnnouncement && (
-        <Modal
-          isOpen={true}
-          onClose={() => setSelectedAnnouncement(null)}
-          title={selectedAnnouncement.title}
-          description={`From ${selectedAnnouncement.tutorName} (${selectedAnnouncement.subject}) • ${selectedAnnouncement.date}`}
-        >
-          <div className="space-y-4 text-xs">
-            <div className="p-4 rounded-xl bg-white border border-slate-200 text-slate-700 leading-relaxed space-y-3 font-medium">
-              <p>{selectedAnnouncement.content}</p>
-            </div>
-
-            {selectedAnnouncement.attachmentName && (
-              <div className="p-3.5 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#0d5c4d]" />
-                  <div>
-                    <p className="font-bold text-slate-900">{selectedAnnouncement.attachmentName}</p>
-                    <p className="text-[10px] text-slate-500">{selectedAnnouncement.attachmentSize}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    addToast({
-                      type: "success",
-                      title: "Downloaded Attachment",
-                      message: `${selectedAnnouncement.attachmentName} downloaded.`
-                    });
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-[#0d5c4d] text-white font-bold text-xs flex items-center gap-1.5 hover:bg-[#0a483c] cursor-pointer"
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Deposited Bank</label>
+                <select
+                  value={depositBank}
+                  onChange={(e) => setDepositBank(e.target.value)}
+                  className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
                 >
-                  <Download className="h-3 w-3" />
-                  <span>Download</span>
-                </button>
-              </div>
-            )}
-
-            <div className="flex justify-end pt-3">
-              <button
-                type="button"
-                onClick={() => setSelectedAnnouncement(null)}
-                className="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODAL 5: ASSIGNMENT EVALUATION & TUTOR FEEDBACK           */}
-      {/* ========================================================= */}
-      {selectedPaperModal && (
-        <Modal
-          isOpen={true}
-          onClose={() => setSelectedPaperModal(null)}
-          title="Assignment Evaluation &amp; Tutor Feedback"
-          description={`Graded by ${selectedPaperModal.tutorName} (${selectedPaperModal.subject})`}
-          maxWidth="max-w-xl"
-        >
-          <div className="space-y-5 text-xs">
-            <div className="p-5 rounded-2xl bg-white border-2 border-[#0d5c4d]/20 relative overflow-hidden shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-                <div>
-                  <span className="px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-black text-xs">
-                    {selectedPaperModal.subject}
-                  </span>
-                  <h3 className="text-base font-black text-[#0d2b26] mt-1">{selectedPaperModal.title}</h3>
-                  <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
-                    Student: {activeChild.name} • Date: {selectedPaperModal.date}
-                  </p>
-                </div>
-
-                <div className="text-right p-3 rounded-xl bg-[#f8faf9] border border-slate-200 shrink-0">
-                  <span className="text-2xl font-black text-[#0d2b26]">{selectedPaperModal.score}</span>
-                  <span className="text-xs text-slate-500 font-bold"> / {selectedPaperModal.maxScore}</span>
-                  <span className="block text-[10px] font-black uppercase text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full mt-1 text-center">
-                    Grade {selectedPaperModal.grade}
-                  </span>
-                </div>
+                  {SRI_LANKAN_BANKS.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {/* Tutor Personalized Feedback Quote Block */}
-              <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-slate-800 space-y-2">
-                <div className="flex items-center gap-2 text-amber-900 font-extrabold text-xs">
-                  <Sparkles className="h-4 w-4 text-amber-600" />
-                  <span>Tutor Feedback:</span>
-                </div>
-                <p className="text-xs italic leading-relaxed text-slate-700 font-medium pl-3 border-l-2 border-amber-400">
-                  &ldquo;{selectedPaperModal.tutorFeedback || "Completed and graded by tutor."}&rdquo;
-                </p>
-                <div className="text-right pt-1">
-                  <span className="text-[11px] font-bold text-slate-600">— {selectedPaperModal.tutorName}</span>
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Branch Name</label>
+                <input
+                  type="text"
+                  value={depositBranch}
+                  onChange={(e) => setDepositBranch(e.target.value)}
+                  required
+                  placeholder="e.g. Kollupitiya, Jaffna City"
+                  className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                />
               </div>
             </div>
 
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Bank Slip / Ref Number</label>
+                <input
+                  type="text"
+                  value={depositRefNumber}
+                  onChange={(e) => setDepositRefNumber(e.target.value)}
+                  required
+                  placeholder="e.g. BOC-441920 or COMM-9842"
+                  className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Date of Deposit</label>
+                <input
+                  type="date"
+                  value={depositDate}
+                  onChange={(e) => setDepositDate(e.target.value)}
+                  required
+                  className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                />
+              </div>
+            </div>
+
+            {/* Deposit Slip Attachment Simulator */}
+            <div className="p-4 rounded-xl bg-[#f4f7f5] border-2 border-dashed border-[#c4e9e0] text-center space-y-1">
+              <UploadCloud className="h-6 w-6 text-[#0d5c4d] mx-auto" />
+              <p className="font-bold text-slate-800 text-xs">Receipt Image Selected: {slipFileName}</p>
+              <p className="text-[10px] text-slate-500">Supports PNG, JPG, or PDF bank vouchers</p>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                <span>Print Marksheet</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedPaperModal(null)}
+                onClick={() => setIsDepositModalOpen(false)}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
               >
-                Close
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-xs font-black shadow-xs cursor-pointer flex items-center gap-1.5"
+              >
+                <Check className="h-4 w-4" />
+                <span>Submit Slip for Clearance</span>
               </button>
             </div>
-          </div>
+          </form>
         </Modal>
-      )}
+
+        {/* ========================================================= */}
+        {/* MODAL 2: NOTIFY TUTOR OF ABSENCE                          */}
+        {/* ========================================================= */}
+        <Modal
+          isOpen={isLeaveModalOpen}
+          onClose={() => setIsLeaveModalOpen(false)}
+          title="Notify Tutor of Live Class Absence"
+          description={`Inform the educator regarding session absence for ${activeChild.name}`}
+        >
+          <form onSubmit={handleLeaveSubmit} className="space-y-4 text-xs">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Select Educator</label>
+              <select
+                value={leaveTutor}
+                onChange={(e) => setLeaveTutor(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+              >
+                {activeChild.enrolments.map((en) => (
+                  <option key={en.id} value={en.teacherName}>
+                    {en.teacherName} ({en.subject})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Session Date</label>
+                <input
+                  type="date"
+                  value={leaveDate}
+                  onChange={(e) => setLeaveDate(e.target.value)}
+                  required
+                  className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Reason</label>
+                <select
+                  value={leaveReason}
+                  onChange={(e) => setLeaveReason(e.target.value as ParentLeaveRequest["reason"])}
+                  className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                >
+                  <option value="School Exam Clashing">School Exam Clashing</option>
+                  <option value="Medical Illness">Medical Illness / Doctor&apos;s Rest</option>
+                  <option value="Family Emergency">Family Emergency</option>
+                  <option value="Religious Observation">Religious Observance</option>
+                  <option value="Other">Other Personal Reasons</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Brief Explanation for Educator</label>
+              <textarea
+                rows={3}
+                value={leaveNote}
+                onChange={(e) => setLeaveNote(e.target.value)}
+                placeholder="e.g. Has school term exam tomorrow morning, requesting 7-day video recording extension..."
+                className="w-full p-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setIsLeaveModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-xs font-black shadow-xs cursor-pointer"
+              >
+                Submit Notice to Educator
+              </button>
+            </div>
+          </form>
+        </Modal>
+
+        {/* ========================================================= */}
+        {/* MODAL 3: OFFICIAL TUITION VOUCHER / RECEIPT               */}
+        {/* ========================================================= */}
+        {selectedInvoice && (
+          <Modal
+            isOpen={isReceiptModalOpen}
+            onClose={() => setIsReceiptModalOpen(false)}
+            title="Official Tuition Payment Receipt &amp; Clearance Voucher"
+            description="LimaT Solo Educator Masterclass Network"
+            maxWidth="max-w-2xl"
+          >
+            <div className="space-y-6 text-xs">
+              <div className="p-6 rounded-2xl bg-white border-2 border-[#0d5c4d]/20 relative overflow-hidden shadow-xs">
+                <div className="text-center pb-4 border-b border-slate-200">
+                  <h3 className="text-xl font-black text-[#0d2b26] uppercase">
+                    {selectedInvoice.teacherName} Masterclass Studio
+                  </h3>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">
+                    Official Student Monthly Tuition Receipt
+                  </p>
+                  <div className="mt-2 inline-block px-3 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] font-black text-xs">
+                    Invoice Ref: {selectedInvoice.invoiceNumber}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 py-4 border-b border-slate-200">
+                  <div>
+                    <span className="text-slate-400 font-bold uppercase text-[10px]">Student Name</span>
+                    <p className="font-black text-slate-900 text-sm mt-0.5">{selectedInvoice.childName}</p>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-bold uppercase text-[10px]">Subject &amp; Package</span>
+                    <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedInvoice.subject}</p>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-bold uppercase text-[10px]">Tuition Month</span>
+                    <p className="font-bold text-slate-900 text-sm mt-0.5">{selectedInvoice.month}</p>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-bold uppercase text-[10px]">Bank Ref / Auth</span>
+                    <p className="font-bold text-[#0d5c4d] text-sm mt-0.5">{selectedInvoice.slipRefNumber || "N/A"}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsReceiptModalOpen(false)}
+                    className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a483c] cursor-pointer"
+                  >
+                    Close Receipt
+                  </button>
+                </div>
+              </div>
+          </Modal>
+        )}
+
+        <p className="text-[11px] text-slate-500 text-center italic">
+          Valid for unlimited access to online Google Meet / Zoom lectures, tute couriers, and model paper marking.
+        </p>
+      </div>
+
+      <div className="flex items-center justify-end gap-3 pt-2">
+        <button
+          type="button"
+          onClick={() => setIsReceiptModalOpen(false)}
+          className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
     </div>
+</Modal>
+              )}
+
+{/* ========================================================= */ }
+{/* MODAL 4: FULL ANNOUNCEMENT DETAILS                        */ }
+{/* ========================================================= */ }
+{
+  selectedAnnouncement && (
+    <Modal
+      isOpen={true}
+      onClose={() => setSelectedAnnouncement(null)}
+      title={selectedAnnouncement.title}
+      description={`From ${selectedAnnouncement.tutorName} (${selectedAnnouncement.subject}) • ${selectedAnnouncement.date}`}
+    >
+      <div className="space-y-4 text-xs">
+        <div className="p-4 rounded-xl bg-white border border-slate-200 text-slate-700 leading-relaxed space-y-3 font-medium">
+          <p>{selectedAnnouncement.content}</p>
+        </div>
+
+        <div className="text-right p-3 rounded-xl bg-[#f8faf9] border border-slate-200 shrink-0">
+          <span className="text-2xl font-black text-[#0d2b26]">{selectedPaperModal.score}</span>
+          <span className="text-xs text-slate-500 font-bold"> / {selectedPaperModal.maxScore}</span>
+          <span className="block text-[10px] font-black uppercase text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full mt-1 text-center">
+            Grade {selectedPaperModal.grade}
+          </span>
+        </div>
+        {/* Tutor Personalized Feedback Quote Block */}
+        <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-slate-800 space-y-2">
+          <div className="flex items-center gap-2 text-amber-900 font-extrabold text-xs">
+            <Sparkles className="h-4 w-4 text-amber-600" />
+            <span>Tutor Feedback:</span>
+          </div>
+          <p className="text-xs italic leading-relaxed text-slate-700 font-medium pl-3 border-l-2 border-amber-400">
+            &ldquo;{selectedPaperModal.tutorFeedback || "Completed and graded by tutor."}&rdquo;
+          </p>
+          <div className="text-right pt-1">
+            <span className="text-[11px] font-bold text-slate-600">— {selectedPaperModal.tutorName}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Modal Actions */}
+      <div className="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onClick={() => setSelectedPaperModal(null)}
+          className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a483c] cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+                </Modal >
+              )
+}
+    </div >
   );
 }

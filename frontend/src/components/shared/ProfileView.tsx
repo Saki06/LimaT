@@ -114,6 +114,9 @@ type ExtendedAuthUser = NonNullable<ReturnType<typeof useApp>["currentUser"]> & 
     section?: string;
     studentIdNo?: string;
   } | null;
+  parentProfile?: {
+    phoneNumber?: string | null;
+  } | null;
 };
 
 type ProfileTab =
@@ -479,25 +482,33 @@ export function ProfileView() {
 
     if (currentRole === "parent") {
       const extUser = currentUser as ExtendedAuthUser | null;
+      const savedParentPhone =
+        extUser?.parentProfile?.phoneNumber ||
+        extUser?.phoneNumber ||
+        extUser?.phone ||
+        (typeof window !== "undefined" && currentUser.id
+          ? localStorage.getItem(`lms_phone_${currentUser.id}`) || ""
+          : "");
       return {
         name: currentUser.name || "Parent / Guardian",
         fullName: currentUser.name || "Parent / Guardian",
         preferredName: (currentUser.name || "Parent").split(" ")[0],
+        avatarUrl: currentUser.avatar || (typeof window !== "undefined" ? localStorage.getItem(`lms_avatar_${currentUser.id || 'parent'}`) || "" : ""),
         studentId: currentUser.id ? `PAR-${currentUser.id.slice(0, 6).toUpperCase()}` : "PAR-PORTAL",
         indexNumber: "",
         email: currentUser.email || "",
-        phone: extUser?.phoneNumber || "",
+        phone: savedParentPhone,
         altPhone: "",
-        dob: "",
-        gender: "",
+        dob: (typeof window !== "undefined" ? localStorage.getItem(`lms_dob_${currentUser.id || 'parent'}`) || "" : ""),
+        gender: (typeof window !== "undefined" ? localStorage.getItem(`lms_gender_${currentUser.id || 'parent'}`) || "" : ""),
         bloodGroup: "",
-        medium: "",
-        address: "",
+        medium: (typeof window !== "undefined" ? localStorage.getItem(`lms_medium_${currentUser.id || 'parent'}`) || "" : ""),
+        address: (typeof window !== "undefined" ? localStorage.getItem(`lms_address_${currentUser.id || 'parent'}`) || "" : ""),
         city: "",
         district: "",
         province: "",
         postalCode: "",
-        bio: "Registered Parent & Guardian account.",
+        bio: (typeof window !== "undefined" ? localStorage.getItem(`lms_bio_${currentUser.id || 'parent'}`) || "" : "") || "Registered Parent & Guardian account.",
         schoolName: (currentUser.schoolName && currentUser.schoolName !== "St. Michael High School") ? currentUser.schoolName : "LimaT Learning Portal",
         schoolCode: "",
         gradeLevel: "Parent",
@@ -700,11 +711,13 @@ export function ProfileView() {
             updateAuthUser({ avatarUrl: compressedDataUrl });
             if (currentRole === "student") {
               api.students.updateMyProfile({ avatarUrl: compressedDataUrl }).catch(() => { });
+            } else if (currentRole === "parent") {
+              api.parents.updateMyProfile({ avatarUrl: compressedDataUrl }).catch(() => { });
             }
             addToast({
               type: "success",
               title: "Profile Photo Updated",
-              message: currentRole === "student" ? "Your profile picture has been saved." : "Click 'Save Details' to apply and persist your photo."
+              message: (currentRole === "student" || currentRole === "parent") ? "Your profile picture has been saved." : "Click 'Save Details' to apply and persist your photo."
             });
           }
         } catch {
@@ -719,6 +732,8 @@ export function ProfileView() {
           updateAuthUser({ avatarUrl: rawUrl });
           if (currentRole === "student") {
             api.students.updateMyProfile({ avatarUrl: rawUrl }).catch(() => { });
+          } else if (currentRole === "parent") {
+            api.parents.updateMyProfile({ avatarUrl: rawUrl }).catch(() => { });
           }
         }
       };
@@ -739,11 +754,15 @@ export function ProfileView() {
     updateAuthUser({ avatarUrl: url });
     if (currentRole === "student") {
       api.students.updateMyProfile({ avatarUrl: url }).catch(() => { });
+    } else if (currentRole === "parent") {
+      api.parents.updateMyProfile({ avatarUrl: url }).catch(() => { });
     }
     addToast({
       type: "success",
       title: "Preset Avatar Selected",
-      message: `${title || "System preset avatar"} applied. Click 'Save Details' to persist.`
+      message: (currentRole === "student" || currentRole === "parent")
+        ? `${title || "System preset avatar"} saved to your profile.`
+        : `${title || "System preset avatar"} applied. Click 'Save Details' to persist.`
     });
   };
 
@@ -984,6 +1003,12 @@ export function ProfileView() {
           gradeLevel: data.gradeLevel ? (data.gradeLevel.match(/\d+/)?.[0] || data.gradeLevel) : previous.gradeLevel,
           classRoom: data.section ?? previous.classRoom,
           stream: data.section ?? previous.stream,
+          phone: (data.phoneNumber && String(data.phoneNumber).trim()) ? String(data.phoneNumber).trim() : previous.phone,
+          dob: (data.dob && String(data.dob).trim()) ? String(data.dob).trim() : previous.dob,
+          gender: (data.gender && String(data.gender).trim()) ? String(data.gender).trim() : previous.gender,
+          medium: (data.medium && String(data.medium).trim()) ? String(data.medium).trim() : previous.medium,
+          address: (data.address && String(data.address).trim()) ? String(data.address).trim() : previous.address,
+          bio: (data.bio && String(data.bio).trim()) ? String(data.bio).trim() : previous.bio,
           guardianName: guardianFullName || previous.guardianName,
           guardianPhone: data.guardian?.phoneNumber ?? previous.guardianPhone,
           guardianEmail: guardianUser?.email ?? previous.guardianEmail,
@@ -1074,13 +1099,28 @@ export function ProfileView() {
         const parentUser = data.user;
         const fullName = [parentUser?.firstName, parentUser?.lastName].filter(Boolean).join(" ");
 
+        const dbPhone = typeof data.phoneNumber === "string" && data.phoneNumber.trim() ? data.phoneNumber.trim() : "";
+
         setProfileData((previous) => ({
           ...previous,
           email: parentUser?.email ?? previous.email,
           fullName: fullName || previous.fullName,
           name: parentUser?.firstName || previous.name,
-          phone: data.phoneNumber ?? previous.phone,
+          avatarUrl: parentUser?.avatarUrl ?? previous.avatarUrl,
+          phone: dbPhone || previous.phone,
+          guardianPhone: dbPhone || previous.guardianPhone,
+          dob: (data.dob && String(data.dob).trim()) ? String(data.dob).trim() : previous.dob,
+          gender: (data.gender && String(data.gender).trim()) ? String(data.gender).trim() : previous.gender,
+          medium: (data.medium && String(data.medium).trim()) ? String(data.medium).trim() : previous.medium,
+          address: (data.address && String(data.address).trim()) ? String(data.address).trim() : previous.address,
+          bio: (data.bio && String(data.bio).trim()) ? String(data.bio).trim() : previous.bio,
         }));
+        if (dbPhone && typeof window !== "undefined" && currentUser.id) {
+          localStorage.setItem(`lms_phone_${currentUser.id}`, dbPhone);
+        }
+        if (parentUser?.avatarUrl) {
+          updateAuthUser({ avatarUrl: parentUser.avatarUrl });
+        }
       } catch (error) {
         if (cancelled) return;
         console.error("Failed to load Parent profile:", error);
@@ -1694,6 +1734,12 @@ export function ProfileView() {
           avatarUrl: profileData.avatarUrl,
           gradeLevel: profileData.grade || profileData.gradeLevel,
           section: profileData.classRoom || profileData.stream,
+          phoneNumber: profileData.phone,
+          dob: profileData.dob,
+          gender: profileData.gender,
+          medium: profileData.medium,
+          address: profileData.address,
+          bio: profileData.bio,
         });
 
         if (!response.success) {
@@ -1730,6 +1776,11 @@ export function ProfileView() {
         localStorage.setItem(`lms_dob_${currentUser.id || 'parent'}`, profileData.dob || "");
         localStorage.setItem(`lms_gender_${currentUser.id || 'parent'}`, profileData.gender || "");
         localStorage.setItem(`lms_medium_${currentUser.id || 'parent'}`, profileData.medium || "");
+        localStorage.setItem(`lms_address_${currentUser.id || 'parent'}`, profileData.address || "");
+        localStorage.setItem(`lms_bio_${currentUser.id || 'parent'}`, profileData.bio || "");
+        if (profileData.phone) {
+          localStorage.setItem(`lms_phone_${currentUser.id || 'parent'}`, profileData.phone);
+        }
       }
       try {
         const nameParts = (profileData.fullName || profileData.name || "").trim().split(/\s+/);
@@ -1739,7 +1790,13 @@ export function ProfileView() {
         const response = await api.parents.updateMyProfile({
           firstName,
           lastName,
+          avatarUrl: profileData.avatarUrl,
           phoneNumber: profileData.phone,
+          dob: profileData.dob,
+          gender: profileData.gender,
+          medium: profileData.medium,
+          address: profileData.address,
+          bio: profileData.bio,
         });
 
         if (!response.success) {
@@ -1749,6 +1806,7 @@ export function ProfileView() {
         updateAuthUser({
           firstName,
           lastName,
+          avatarUrl: profileData.avatarUrl,
         });
 
         setIsEditing(false);
@@ -1937,8 +1995,10 @@ export function ProfileView() {
                     updateAuthUser({ avatarUrl: "" });
                     if (currentRole === "student") {
                       api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                    } else if (currentRole === "parent") {
+                      api.parents.updateMyProfile({ avatarUrl: "" }).catch(() => { });
                     }
-                    addToast({ type: "info", title: "Photo Removed", message: currentRole === "student" ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
+                    addToast({ type: "info", title: "Photo Removed", message: (currentRole === "student" || currentRole === "parent") ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
                   }}
                   title="Remove profile picture"
                   className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
@@ -2029,18 +2089,20 @@ export function ProfileView() {
               <h2 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
                 {profileData.fullName}
               </h2>
-              {currentRole !== "teacher" && (
+              {currentRole !== "teacher" && currentRole !== "parent" && (
                 <span className="px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[11px] font-bold capitalize">
                   {currentRole === "super_admin"
                     ? "Master Super Admin • Platform Owner"
                     : currentRole}
                 </span>
               )}
-              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
-                {currentRole === "student"
-                  ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
-                  : profileData.stream}
-              </span>
+              {currentRole !== "parent" && (currentRole === "student" || profileData.stream) && (
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
+                  {currentRole === "student"
+                    ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
+                    : profileData.stream}
+                </span>
+              )}
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
@@ -2215,13 +2277,17 @@ export function ProfileView() {
             ? [
               { id: "personal", label: "Platform Director Credentials", icon: User }
             ]
-            : [
-              { id: "personal", label: "Personal Details", icon: User },
-              { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
-              { id: "progress", label: "Learning Progress", icon: TrendingUp },
-              { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
-              { id: "sports", label: "Sports & Achievements", icon: Trophy }
-            ]
+            : currentRole === "parent"
+              ? [
+                { id: "personal", label: "Personal Details", icon: User }
+              ]
+              : [
+                { id: "personal", label: "Personal Details", icon: User },
+                { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
+                { id: "progress", label: "Learning Progress", icon: TrendingUp },
+                { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
+                { id: "sports", label: "Sports & Achievements", icon: Trophy }
+              ]
         ).map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -3024,38 +3090,42 @@ export function ProfileView() {
                     )}
                   </div>
 
-                  {/* Student ID */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">
-                      {currentRole === "super_admin"
-                        ? "Platform Master Root ID"
-                        : "Student Admission / Reg Number"}
-                    </label>
-                    <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-mono font-bold text-[#0d5c4d]">
-                      {profileData.studentId || "—"}
-                    </p>
-                  </div>
+                  {/* Student ID & Exam Index Number (Hidden for Parents) */}
+                  {currentRole !== "parent" && (
+                    <>
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">
+                          {currentRole === "super_admin"
+                            ? "Platform Master Root ID"
+                            : "Student Admission / Reg Number"}
+                        </label>
+                        <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-mono font-bold text-[#0d5c4d]">
+                          {profileData.studentId || "—"}
+                        </p>
+                      </div>
 
-                  {/* Exam Index Number */}
-                  <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">
-                      {currentRole === "super_admin"
-                        ? "Master Root Authority Identifier"
-                        : `Exam Index Number ${profileData.examYear ? `(${profileData.examYear})` : ""}`.trim()}
-                    </label>
-                    {isEditing ? (
-                      <input
-                        type="text"
-                        value={profileData.indexNumber}
-                        onChange={(e) => setProfileData({ ...profileData, indexNumber: e.target.value })}
-                        className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10"
-                      />
-                    ) : (
-                      <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-mono font-semibold text-slate-900">
-                        {profileData.indexNumber || profileData.studentId || "—"}
-                      </p>
-                    )}
-                  </div>
+                      {/* Exam Index Number */}
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-bold text-slate-700">
+                          {currentRole === "super_admin"
+                            ? "Master Root Authority Identifier"
+                            : `Exam Index Number ${profileData.examYear ? `(${profileData.examYear})` : ""}`.trim()}
+                        </label>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            value={profileData.indexNumber}
+                            onChange={(e) => setProfileData({ ...profileData, indexNumber: e.target.value })}
+                            className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10"
+                          />
+                        ) : (
+                          <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-mono font-semibold text-slate-900">
+                            {profileData.indexNumber || profileData.studentId || "—"}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
 
                   {/* Email Address */}
                   <div className="space-y-1.5">
@@ -3079,9 +3149,11 @@ export function ProfileView() {
                     ) : (
                       <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
                         <span>{profileData.email}</span>
-                        <span className="flex items-center gap-1 text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                          <CheckCircle2 className="h-3 w-3" /> Verified
-                        </span>
+                        {currentRole !== "parent" && (
+                          <span className="flex items-center gap-1 text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                            <CheckCircle2 className="h-3 w-3" /> Verified
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>

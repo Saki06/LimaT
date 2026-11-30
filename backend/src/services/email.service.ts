@@ -258,3 +258,58 @@ export const sendEmailVerificationLink = async ({
   }
 };
 
+export interface SendGuardianLinkRequestParams {
+  to: string;
+  studentName?: string;
+  parentName: string;
+  parentEmail: string;
+}
+
+export const sendGuardianLinkRequestEmail = async ({
+  to,
+  studentName,
+  parentName,
+  parentEmail,
+}: SendGuardianLinkRequestParams): Promise<{ success: boolean; simulated?: boolean; error?: string }> => {
+  const recipientName = studentName ? studentName.trim() : 'Student';
+  const transporter = getTransporter();
+
+  if (!transporter) {
+    console.log(`\n======================================================`);
+    console.log(`📨 [SIMULATED EMAIL] Guardian Link Request to Student`);
+    console.log(`To: ${to}`);
+    console.log(`Student: ${recipientName}`);
+    console.log(`Parent: ${parentName} (${parentEmail})`);
+    console.log(`======================================================\n`);
+    return { success: true, simulated: true };
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: config.smtp.from,
+      to,
+      subject: `Guardian Link Request from ${parentName} - LimaT LMS`,
+      text: `Hello ${recipientName},\n\n${parentName} (${parentEmail}) has requested to link with your student account as your Parent / Guardian on LimaT LMS.\n\nPlease log in to your student dashboard to review and approve or decline this request.\n\nIf you do not recognize this person, you can safely decline the request in your portal.`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8e4; border-radius: 16px;">
+          <h2 style="color: #0d5c4d; margin-top: 0;">Guardian Link Request</h2>
+          <p>Hello <strong>${recipientName}</strong>,</p>
+          <p><strong>${parentName}</strong> (<a href="mailto:${parentEmail}">${parentEmail}</a>) has requested to link with your LimaT student account as your Parent / Guardian.</p>
+          <div style="background-color: #f6f9f7; padding: 16px; border-radius: 12px; margin: 20px 0; border: 1px solid #c4e9e0;">
+            <p style="margin: 0; font-weight: bold; color: #082a24;">What can a linked guardian see?</p>
+            <p style="margin: 8px 0 0; font-size: 13px; color: #555;">Your enrolled masterclasses, live class schedule, tuition fee invoices, and graded assignment marks.</p>
+          </div>
+          <p>Please log in to your student portal to <strong>Accept</strong> or <strong>Decline</strong> this connection.</p>
+          <p style="font-size: 12px; color: #888; margin-top: 30px;">If you do not know this person, please decline the request in your student portal.</p>
+        </div>
+      `,
+    });
+
+    console.log(`✅ [EMAIL DISPATCHED] Guardian link request sent to ${to} (MessageId: ${info.messageId})`);
+    return { success: true };
+  } catch (err: any) {
+    console.error(`❌ [EMAIL ERROR] Failed to send guardian link request to ${to}:`, err.message);
+    return { success: false, error: err.message };
+  }
+};
+

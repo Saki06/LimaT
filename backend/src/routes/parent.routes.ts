@@ -7,6 +7,7 @@ import {
   getMyParentProfile,
   updateMyParentProfile,
   linkChildStudent,
+  unlinkChildStudent,
 } from '../controllers/parent.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
 
@@ -23,6 +24,7 @@ router.put('/me', updateMyParentProfile);
 // 1. Children profiles with live academic standing
 router.get('/children', getMyChildren);
 router.post('/link-child', linkChildStudent);
+router.delete('/unlink-child/:studentId', unlinkChildStudent);
 
 // 2. Parent Dashboard Cockpit
 router.get('/dashboard', getParentDashboardOverview);

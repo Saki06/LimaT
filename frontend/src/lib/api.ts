@@ -1762,6 +1762,12 @@ export const api = {
       avatarUrl?: string;
       gradeLevel?: string;
       section?: string;
+      phoneNumber?: string;
+      dob?: string;
+      gender?: string;
+      medium?: string;
+      address?: string;
+      bio?: string;
     }) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/students/me`, {
@@ -1952,6 +1958,29 @@ export const api = {
       });
       return res.json();
     },
+
+    async getGuardianRequests() {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/students/guardian-requests`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      return res.json();
+    },
+
+    async respondToGuardianRequest(requestId: string, action: 'ACCEPT' | 'DECLINE') {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/students/guardian-requests/${requestId}/respond`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action }),
+      });
+      return res.json();
+    },
   },
 
   // Parent & Guardian Portal API
@@ -1971,6 +2000,11 @@ export const api = {
       lastName?: string;
       avatarUrl?: string;
       phoneNumber?: string;
+      dob?: string;
+      gender?: string;
+      medium?: string;
+      address?: string;
+      bio?: string;
     }) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/parents/me`, {
@@ -2003,6 +2037,18 @@ export const api = {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ studentIdentifier }),
+      });
+      return res.json();
+    },
+
+    async unlinkChild(studentId: string) {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/parents/unlink-child/${encodeURIComponent(studentId)}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
       });
       return res.json();
     },

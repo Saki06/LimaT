@@ -249,8 +249,14 @@ model StudentProfile {
   gradeLevel            String
   phoneNumber           String?
   section               String?
+  dob                   String?
+  gender                String?
+  medium                String?
+  address               String?
+  bio                   String?
   guardianId            String?
   guardian              ParentProfile?         @relation(fields: [guardianId], references: [id])
+  linkRequests          ParentStudentLinkRequest[]
   enrollments           Enrollment[]
   packageSubscriptions  PackageSubscription[]
   liveAttendances       LiveClassAttendance[]
@@ -268,6 +274,8 @@ model TeacherProfile {
   title             String?
   bio               String?
   phone             String?
+  dob               String?
+  gender            String?
   address           String?
   city              String?
   district          String?
@@ -302,13 +310,35 @@ model TeacherProfile {
 }
 
 model ParentProfile {
-  id          String           @id @default(uuid())
-  userId      String           @unique
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  phoneNumber String?
-  students    StudentProfile[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id           String                     @id @default(uuid())
+  userId       String                     @unique
+  user         User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phoneNumber  String?
+  dob          String?
+  gender       String?
+  medium       String?
+  address      String?
+  bio          String?
+  students     StudentProfile[]
+  linkRequests ParentStudentLinkRequest[]
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+}
+
+model ParentStudentLinkRequest {
+  id        String         @id @default(uuid())
+  tenantId  String
+  parentId  String
+  parent    ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status    String         @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([parentId, studentId, status])
+  @@index([studentId, status])
+  @@index([parentId, status])
 }
 
 model Course {

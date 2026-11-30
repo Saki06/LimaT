@@ -25,7 +25,7 @@ import {
   LiveScheduleView,
   MySubscriptionView
 } from "@/components/teacher";
-import { ParentDashboardView } from "@/components/parent";
+import { ParentDashboardView, ParentNavbar } from "@/components/parent";
 import { AdminViews } from "@/components/admin";
 import { SuperAdminPortalView } from "@/components/super-admin";
 import { SportsView } from "@/components/sports";
@@ -305,6 +305,26 @@ export default function HomePage() {
         <TeacherNavbar />
 
         {/* Full-width Teaching Workspace without redundant sidebar */}
+        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+            <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
+          </main>
+        </div>
+
+        {/* Floating Notifications */}
+        <ToastContainer />
+      </div>
+    );
+  }
+
+  // Dedicated Two-Level Horizontal Navigation for Parent Portal (Matching Student Portal Layout)
+  if (currentRole === "parent") {
+    return (
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+        {/* Two-Level Parent Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
+        <ParentNavbar />
+
+        {/* Full-width Parent Workspace without redundant sidebar */}
         <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
           <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>

@@ -16,6 +16,8 @@ import {
   joinMyLiveClass,
   getMyTimetable,
   getMyLibraryResources,
+  getGuardianRequests,
+  respondToGuardianRequest,
 } from '../controllers/student.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
 
@@ -58,5 +60,9 @@ router.get('/my-timetable', getMyTimetable);
 
 // 9. Study Resources & Past Papers
 router.get('/my-resources', getMyLibraryResources);
+
+// 10. Guardian Link Requests
+router.get('/guardian-requests', getGuardianRequests);
+router.post('/guardian-requests/:requestId/respond', respondToGuardianRequest);
 
 export default router;

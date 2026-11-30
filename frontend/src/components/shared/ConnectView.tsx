@@ -2025,9 +2025,6 @@ export function ConnectView() {
                   </div>
                 )}
 
-                <p className="text-[11px] text-slate-400 text-center">
-                  🔒 Secure 256-bit SSL encrypted. Cancel anytime before your next monthly billing cycle.
-                </p>
               </div>
 
               {/* Modal Footer */}
