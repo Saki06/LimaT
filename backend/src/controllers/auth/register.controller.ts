@@ -9,12 +9,13 @@ import {
   generateUniqueStudentId,
   createEmailVerificationToken,
   buildEmailVerificationUrl,
+  generateUniqueReferralCode,
 } from './auth.utils';
 import { sendEmailVerificationLink } from '../../services/email.service';
 
 export const registerStudent = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { firstName, lastName, email, password, phoneNumber, gradeLevel, section, studentIdNo, tenantId } = req.body;
+    const { firstName, lastName, email, password, phoneNumber, gradeLevel, section, studentIdNo, tenantId, referralCode } = req.body;
 
     if (!email || !password || !firstName || typeof firstName !== 'string' || !firstName.trim()) {
       res.status(400).json({ success: false, message: 'Missing required student registration fields' });
@@ -41,17 +42,37 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
       return;
     }
 
-    // Default to first active tenant if none specified
-    let selectedTenantId = tenantId;
-    if (!selectedTenantId) {
-      const defaultTenant = await prisma.tenant.findFirst({
-        where: {
-          deletedAt: null,
-          status: { notIn: ['SUSPENDED', 'INACTIVE'] },
+ // Resolve tenant from referral code first
+let selectedTenantId = tenantId;
+
+if (typeof referralCode === 'string' && referralCode.trim()) {
+  const referralOwner = await prisma.studentProfile.findUnique({
+    where: { referralCode: referralCode.trim() },
+    include: {
+      user: {
+        select: {
+          tenantId: true,
         },
-      });
-      selectedTenantId = defaultTenant?.id;
-    }
+      },
+    },
+  });
+
+  if (referralOwner?.user?.tenantId) {
+    selectedTenantId = referralOwner.user.tenantId;
+  }
+}
+
+// Default to first active tenant if none specified
+if (!selectedTenantId) {
+  const defaultTenant = await prisma.tenant.findFirst({
+    where: {
+      deletedAt: null,
+      status: { notIn: ['SUSPENDED', 'INACTIVE'] },
+    },
+  });
+
+  selectedTenantId = defaultTenant?.id;
+}
 
     if (!selectedTenantId) {
       res.status(400).json({ success: false, message: 'No valid tenant found to register student' });
@@ -73,6 +94,8 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
       ? studentIdNo.trim()
       : await generateUniqueStudentId();
 
+    const generatedReferralCode = await generateUniqueReferralCode();
+
     const newUser = await prisma.user.create({
       data: {
         tenantId: selectedTenantId,
@@ -86,6 +109,7 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
         studentProfile: {
           create: {
             studentIdNo: generatedStudentIdNo,
+            referralCode: generatedReferralCode,
             gradeLevel: gradeLevel || 'Grade 10',
             section: section || null,
             phoneNumber: typeof phoneNumber === 'string' && phoneNumber.trim() ? phoneNumber.trim() : null,
@@ -97,6 +121,51 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
         studentProfile: true,
       },
     });
+
+    // Create pending referral attribution if a valid referral code was provided
+if (typeof referralCode === 'string' && referralCode.trim() && newUser.studentProfile) {
+  try {
+    const referrer = await prisma.studentProfile.findUnique({
+      where: { referralCode: referralCode.trim() },
+      include: {
+  user: {
+    select: {
+      id: true,
+      email: true,
+      tenantId: true,
+    },
+  },
+},
+    });
+
+    const settings = await prisma.referralSettings.findUnique({
+      where: { tenantId: selectedTenantId },
+    });
+
+    const referralEnabled = settings?.referralProgramEnabled ?? true;
+
+    if (
+      referralEnabled &&
+      referrer &&
+      referrer.userId !== newUser.id &&
+      referrer.user.email.toLowerCase() !== normalizedEmail &&
+      referrer.user.tenantId === selectedTenantId
+    ) {
+      await prisma.studentReferral.create({
+        data: {
+          tenantId: selectedTenantId,
+          referrerStudentId: referrer.id,
+          referredStudentId: newUser.studentProfile.id,
+          referralCode: referralCode.trim(),
+          status: 'PENDING',
+        },
+      });
+    }
+  } catch (referralError) {
+    // Referral attribution must not block student registration
+    console.error('Referral attribution skipped:', referralError);
+  }
+}
 
     const { rawToken } = await createEmailVerificationToken(newUser.id);
     const verificationUrl = buildEmailVerificationUrl(rawToken);

@@ -243,6 +243,8 @@ export default function HomePage() {
           return <AdminViews initialTab="subjects" />;
         case "users":
           return <AdminViews initialTab="users" />;
+        case "referrals":
+          return <AdminViews initialTab="referrals" />;
         case "library":
           return <LibraryViews initialTab="manage" />;
         case "connect_admin":

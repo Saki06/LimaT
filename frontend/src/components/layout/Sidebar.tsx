@@ -29,6 +29,7 @@ import {
   CreditCard,
   Package,
   UserCheck,
+  Users,
   Globe,
   Sparkles,
   X
@@ -363,7 +364,13 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
           icon: TrendingUp
         }
       ]
-    }
+    },
+    {
+  id: "referrals",
+  label: "Referral Management",
+  icon: Users,
+  group: "Student Management"
+},
   ];
 
   const superAdminNav: NavItem[] = [

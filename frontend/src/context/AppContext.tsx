@@ -105,6 +105,7 @@ interface AppContextType {
     studentIdNo?: string;
     specialization?: string;
     childStudentId?: string;
+    referralCode?: string;
   }) => Promise<{
     success: boolean;
     message?: string;
@@ -1506,6 +1507,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     studentIdNo?: string;
     specialization?: string;
     childStudentId?: string;
+    referralCode?: string;
   }): Promise<{
     success: boolean;
     message?: string;
@@ -1523,6 +1525,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           gradeLevel: input.gradeLevel,
           section: input.section,
           studentIdNo: input.studentIdNo,
+          referralCode: input.referralCode,
         });
       } else if (input.role === 'teacher') {
         res = await api.auth.registerTutor({

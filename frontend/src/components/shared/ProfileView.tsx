@@ -122,6 +122,7 @@ type ProfileTab =
   | "progress"
   | "timetable"
   | "sports"
+  | "referral"
   | "teaching"
   | "qualifications"
   | "schedule"
@@ -224,6 +225,131 @@ export function ProfileView() {
   const [isLoadingEnrolledCourses, setIsLoadingEnrolledCourses] = useState(false);
   const [sportsRegistrations, setSportsRegistrations] = useState<SportsRegistrationRecord[]>([]);
   const [isLoadingSports, setIsLoadingSports] = useState(false);
+    const [referralData, setReferralData] = useState<any>(null);
+  const [isLoadingReferral, setIsLoadingReferral] = useState(false);
+  const [referralError, setReferralError] = useState<string | null>(null);
+
+    useEffect(() => {
+    let cancelled = false;
+
+    if (currentRole !== "student" || activeTab !== "referral") {
+      return;
+    }
+
+    const fetchReferralData = async () => {
+      setIsLoadingReferral(true);
+      setReferralError(null);
+
+      try {
+        const response = await api.referrals.getMe();
+
+        if (!cancelled) {
+          setReferralData(response.data);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setReferralData(null);
+          setReferralError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load referral information"
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingReferral(false);
+        }
+      }
+    };
+
+    void fetchReferralData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentRole, activeTab]);
+
+    const handleCopyReferralCode = () => {
+    if (!referralData?.referralCode) return;
+
+    navigator.clipboard?.writeText(referralData.referralCode);
+
+    addToast({
+      type: "info",
+      title: "Referral Code Copied",
+      message: `${referralData.referralCode} copied to clipboard.`
+    });
+  };
+
+    const handleCopyReferralLink = async () => {
+    if (!referralData?.referralCode) return;
+
+    const referralLink = `${window.location.origin}/?ref=${encodeURIComponent(referralData.referralCode)}`;
+
+    try {
+      await navigator.clipboard.writeText(referralLink);
+
+      addToast({
+        type: "success",
+        title: "Referral Link Copied",
+        message: "Your referral link has been copied successfully."
+      });
+    } catch {
+      addToast({
+        type: "error",
+        title: "Copy Failed",
+        message: "Unable to copy referral link."
+      });
+    }
+  };
+
+    const handleShareReferral = async () => {
+    if (!referralData?.referralCode) return;
+
+    const referralLink = `${window.location.origin}/?ref=${encodeURIComponent(referralData.referralCode)}`;
+
+    const shareData = {
+      title: "Join Newtoz!",
+      text: "Join Newtoz and start your learning journey. Use my referral link:",
+      url: referralLink,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(
+          `${shareData.text} ${referralLink}`
+        );
+
+        addToast({
+          type: "info",
+          title: "Referral Link Copied",
+          message: "Sharing is unavailable. Your referral link has been copied."
+        });
+      }
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") {
+        addToast({
+          type: "error",
+          title: "Share Failed",
+          message: "Unable to share referral link."
+        });
+      }
+    }
+  };
+
+    const handleWhatsAppReferral = () => {
+    if (!referralData?.referralCode) return;
+
+    const referralLink = `${window.location.origin}/?ref=${encodeURIComponent(referralData.referralCode)}`;
+
+    const message = `Join Newtoz and start your learning journey! Use my referral link: ${referralLink}`;
+
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  };
 
   // Real student learning progress computed from enrollments & submissions
   const studentSubmissions = useMemo(() => {
@@ -866,7 +992,7 @@ export function ProfileView() {
       } else if (currentRole === "super_admin") {
         setActiveTab("personal");
       } else {
-        if (!["personal", "academic", "progress", "timetable", "sports"].includes(activeTab)) {
+        if (!["personal", "academic", "progress", "timetable", "sports", "referral"].includes(activeTab)) {
           setActiveTab("personal");
         }
       }
@@ -2220,7 +2346,8 @@ export function ProfileView() {
               { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
               { id: "progress", label: "Learning Progress", icon: TrendingUp },
               { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
-              { id: "sports", label: "Sports & Achievements", icon: Trophy }
+              { id: "sports", label: "Sports & Achievements", icon: Trophy },
+              { id: "referral", label: "Referral & Rewards", icon: Share2 }
             ]
         ).map((tab) => {
           const Icon = tab.icon;
@@ -4823,6 +4950,236 @@ export function ProfileView() {
               </div>
             </div>
           )}
+                {activeTab === "referral" && (
+        <div className="space-y-6">
+          {isLoadingReferral ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              Loading referral information...
+            </div>
+          ) : referralError ? (
+            <div className="p-5 rounded-2xl border border-red-200 bg-red-50 text-sm text-red-700">
+              {referralError}
+            </div>
+          ) : !referralData ? (
+            <div className="p-8 text-center text-sm text-slate-500">
+              No referral information available.
+            </div>
+          ) : (
+            <>
+              {/* Referral Program Status */}
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-lg font-extrabold text-slate-800">
+                    Referral & Rewards
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Invite friends and track your referral rewards.
+                  </p>
+                </div>
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    referralData.referralProgramEnabled
+                      ? "bg-emerald-100 text-emerald-700"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {referralData.referralProgramEnabled ? "Program Active" : "Program Inactive"}
+                </span>
+              </div>
+
+              {/* Referral Code Card */}
+              <div className="rounded-2xl p-6 bg-[#0d2b26] text-white">
+                <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  Your Referral Code
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
+                  <h2 className="text-3xl font-extrabold tracking-widest">
+                    {referralData.referralCode || "—"}
+                  </h2>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyReferralCode}
+                    disabled={!referralData.referralCode}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white text-sm font-bold transition-colors"
+                  >
+                    <Copy className="h-4 w-4" />
+                    Copy Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyReferralLink}
+                    disabled={!referralData.referralCode}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-50 text-white text-sm font-bold transition-colors border border-white/20"
+                  >
+                    Copy Referral Link
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleShareReferral}
+                    disabled={!referralData.referralCode}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white text-sm font-bold transition-colors"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    Share Referral
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppReferral}
+                    disabled={!referralData.referralCode}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-bold transition-colors"
+                  >
+                    WhatsApp
+                  </button>
+                </div>
+
+                <p className="text-xs text-emerald-100/80 mt-3">
+                  Share your code with friends who want to join.
+                </p>
+              </div>
+
+              {/* Referral Statistics */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-5 rounded-2xl border border-slate-200 bg-white">
+                  <p className="text-xs font-bold text-slate-500">Verified Referrals</p>
+                  <p className="text-2xl font-extrabold text-emerald-700 mt-2">
+                    {referralData.verifiedCount ?? 0}
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl border border-slate-200 bg-white">
+                  <p className="text-xs font-bold text-slate-500">Pending Referrals</p>
+                  <p className="text-2xl font-extrabold text-amber-600 mt-2">
+                    {referralData.pendingCount ?? 0}
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-2xl border border-slate-200 bg-white">
+                  <p className="text-xs font-bold text-slate-500">Remaining to Reward</p>
+                  <p className="text-2xl font-extrabold text-slate-800 mt-2">
+                    {referralData.remainingToReward ?? 0}
+                  </p>
+                </div>
+              </div>
+
+              {/* Reward Progress */}
+              <div className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h4 className="font-extrabold text-slate-800">Reward Progress</h4>
+                  <span className="text-sm font-bold text-emerald-700">
+                    {referralData.verifiedCount ?? 0} / {referralData.rewardThreshold ?? 0}
+                  </span>
+                </div>
+
+                <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Math.max(0, referralData.progressPercentage ?? 0)
+                      )}%`,
+                    }}
+                  />
+                </div>
+
+                <p className="text-xs text-slate-500">
+                  {referralData.remainingToReward > 0
+                    ? `${referralData.remainingToReward} more verified referral(s) to reach your reward.`
+                    : "You've reached your referral reward threshold!"}
+                </p>
+              </div>
+
+              {/* Available Offers */}
+              <div className="space-y-3">
+                <h4 className="font-extrabold text-slate-800">My Referral Offers</h4>
+
+                {referralData.offers?.length ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {referralData.offers.map((assignment: any) => (
+                      <div
+                        key={assignment.id}
+                        className="p-4 rounded-2xl border border-emerald-100 bg-emerald-50/50"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h5 className="font-bold text-slate-800">
+                            {assignment.offer?.title || "Referral Offer"}
+                          </h5>
+                          <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-white text-emerald-700 border border-emerald-100">
+                            {assignment.status || "ASSIGNED"}
+                          </span>
+                        </div>
+
+                        {assignment.offer?.description && (
+                          <p className="text-sm text-slate-600 mt-2">
+                            {assignment.offer.description}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-5 rounded-2xl border border-dashed border-slate-200 text-sm text-slate-500 text-center">
+                    No referral offers available yet.
+                  </div>
+                )}
+              </div>
+
+              {/* Referral History */}
+              <div className="space-y-3">
+                <h4 className="font-extrabold text-slate-800">Referral History</h4>
+
+                {referralData.referrals?.length ? (
+                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table className="w-full text-sm">
+                      <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+                        <tr>
+                          <th className="text-left p-3">Referral</th>
+                          <th className="text-left p-3">Date</th>
+                          <th className="text-left p-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {referralData.referrals.map((referral: any) => (
+                          <tr key={referral.id}>
+                            <td className="p-3 font-semibold text-slate-700">
+                              {referral.referred?.user?.firstName || "Student"}{" "}
+                              {referral.referred?.user?.lastName || ""}
+                            </td>
+                            <td className="p-3 text-slate-500">
+                              {referral.createdAt
+                                ? new Date(referral.createdAt).toLocaleDateString()
+                                : "—"}
+                            </td>
+                            <td className="p-3">
+                              <span
+                                className={`px-2 py-1 rounded-full text-xs font-bold ${
+                                  referral.status === "VERIFIED"
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : "bg-amber-100 text-amber-700"
+                                }`}
+                              >
+                                {referral.status || "PENDING"}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="p-5 rounded-2xl border border-dashed border-slate-200 text-sm text-slate-500 text-center">
+                    You haven't referred anyone yet. Share your referral code to get started!
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
         </>
       )}
 

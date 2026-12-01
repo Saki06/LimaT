@@ -227,4 +227,26 @@ export const buildEmailVerificationUrl = (rawToken: string): string => {
   return `${baseUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
 };
 
+/**
+ * Generates a unique, URL-safe referral code.
+ * Uses cryptographically secure randomness.
+ */
+export const generateUniqueReferralCode = async (
+  txClient: any = prisma
+): Promise<string> => {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const candidate = `NTZ-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
+
+    const existing = await txClient.studentProfile.findUnique({
+      where: { referralCode: candidate },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return candidate;
+    }
+  }
+
+  throw new Error('Unable to generate a unique referral code.');
+};
 

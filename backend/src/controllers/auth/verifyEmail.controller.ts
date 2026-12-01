@@ -133,6 +133,20 @@ export const verifyEmail = async (req: Request, res: Response): Promise<void> =>
         },
       });
 
+      // Verify referral when the referred student's email is verified
+if (verifiedUser.studentProfile?.id) {
+  await tx.studentReferral.updateMany({
+    where: {
+      referredStudentId: verifiedUser.studentProfile.id,
+      status: 'PENDING',
+    },
+    data: {
+      status: 'VERIFIED',
+      verifiedAt: now,
+    },
+  });
+}
+
       // Clean up any other remaining tokens for this user
       await tx.emailVerificationToken.deleteMany({
         where: {

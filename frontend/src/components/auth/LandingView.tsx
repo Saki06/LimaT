@@ -244,6 +244,13 @@ export function LandingView({
   const [studentStream, setStudentStream] = useState("");
   const [studentDistrict, setStudentDistrict] = useState("Jaffna");
 
+  const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
+
+useEffect(() => {
+  const code = new URLSearchParams(window.location.search).get("ref");
+  if (code) setReferralCode(code.trim());
+}, []);
+
   const isStudentAL = studentGrade === "Grade 12 (A/L)" || studentGrade === "Grade 13 (A/L)";
 
   const isValidSriLankanPhone = (phone: string) => {
@@ -600,6 +607,7 @@ export function LandingView({
           gender: selectedRole === "student" ? studentGender : undefined,
           medium: selectedRole === "student" ? studentMedium : undefined,
           district: selectedRole === "student" ? studentDistrict : undefined,
+          referralCode: selectedRole === "student" ? referralCode : undefined,
           specialization: selectedRole === "teacher" ? "Science & Mathematics" : undefined
         });
         if (res.success && res.requiresEmailVerification) {

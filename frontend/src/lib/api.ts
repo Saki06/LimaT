@@ -440,6 +440,27 @@ export const api = {
     },
   },
 
+    // Student - Referral API
+  // Student & Admin - Referral API
+referrals: {
+  async getMe() {
+    return api.subscription._send('GET', '/referrals/me');
+  },
+
+  async getAdminAnalytics(params?: { search?: string; status?: string }) {
+    const query = new URLSearchParams();
+
+    if (params?.search) query.set('search', params.search);
+    if (params?.status) query.set('status', params.status);
+
+    const queryString = query.toString();
+
+    return api.subscription._send(
+      'GET',
+      `/referrals/admin/analytics${queryString ? `?${queryString}` : ''}`
+    );
+  },
+},
   // Super Admin - Tenant API
   tenants: {
     async getAll() {
@@ -668,6 +689,7 @@ export const api = {
       gradeLevel?: string;
       section?: string;
       studentIdNo?: string;
+      referralCode?: string;
     }): Promise<AuthResponse> {
       const response = await fetch(`${API_BASE_URL}/auth/register/student`, {
         method: 'POST',

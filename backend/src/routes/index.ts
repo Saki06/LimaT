@@ -15,6 +15,7 @@ import announcementRoutes from './announcement.routes';
 import quizRoutes from './quiz.routes';
 import adminRoutes from './admin.routes';
 import parentRoutes from './parent.routes';
+import referralRoutes from './referral.routes';
 
 const router = Router();
 
@@ -45,5 +46,6 @@ router.use('/announcements', announcementRoutes);
 router.use('/quizzes', quizRoutes);
 router.use('/admin', adminRoutes);
 router.use('/parents', parentRoutes);
+router.use('/referrals', referralRoutes);
 
 export default router;
