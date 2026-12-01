@@ -766,9 +766,11 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
         return {
           id: s.id,
           studentId: s.studentId,
+          studentUserId: s.student?.user?.id || s.studentId,
           studentName,
           studentInitials: initials,
           studentEmail: s.student?.user?.email || '',
+          studentAvatarUrl: s.student?.user?.avatarUrl || null,
           avatarColor: 'bg-emerald-600',
           grade: studentGrade,
           stream: studentStream,

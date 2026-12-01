@@ -33,7 +33,9 @@ import {
   BarChart3,
   CreditCard,
   Send,
-  Loader2
+  Loader2,
+  Sun,
+  Moon
 } from "lucide-react";
 import { TozyAnimatedMascot } from "@/components/tozy";
 import { GatewayScene } from "./gateway/GatewayScene";
@@ -105,7 +107,8 @@ export function LandingView({
   onEnterApp: (role: SupportedRole) => void;
   initialPortal?: PortalType;
 }) {
-  const { setCurrentRole, addToast, landingPortal, setLandingPortal, loginUser, loginWithGoogle, registerUser } = useApp();
+  const { setCurrentRole, addToast, landingPortal, setLandingPortal, loginUser, loginWithGoogle, registerUser, theme, setTheme } = useApp();
+  const isDarkGateway = theme === "dark";
 
   const GOOGLE_CLIENT_ID = "786252089709-nac7u469ercpt25hqjg1jkavga6d70hp.apps.googleusercontent.com";
 
@@ -1531,33 +1534,7 @@ export function LandingView({
   // =========================================================================
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#fbfcfb] text-[#0d2b26] flex flex-col justify-between selection:bg-[#0d5c4d] selection:text-white">
-      {/* ----------------- 0. GATEWAY PORTAL NAVIGATION ----------------- */}
-      {portalType === "gateway" && (
-        <nav className="h-14 sm:h-16 border-b border-emerald-100/60 bg-[#ebf8f4]/85 backdrop-blur-md px-3 sm:px-8 flex items-center justify-between sticky top-0 z-40 shrink-0 transition-colors">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="relative h-9 w-9 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-sm shrink-0 ring-2 ring-emerald-500/20">
-              <Image
-                src="/images/tozy_icon.jpg"
-                alt="Tozy - Newtoz Mascot"
-                width={44}
-                height={44}
-                unoptimized
-                className="w-full h-full object-cover rounded-[14px] bg-white"
-              />
-              <span className="absolute -top-1 -right-1 text-xs">🪽</span>
-            </div>
-            <div className="min-w-0">
-              <span className="font-black text-base sm:text-2xl tracking-tight text-[#0d2b26] block leading-tight">
-                Newtoz
-              </span>
-              <p className="text-[9px] uppercase tracking-widest text-[#0d5c4d] font-black hidden sm:block">
-                Shape Your Future
-              </p>
-            </div>
-          </div>
-
-        </nav>
-      )}
+      {/* Gateway Navigation is seamlessly integrated inside the Gateway canvas below */}
 
       {/* ----------------- 1. STUDENT PORTAL NAVIGATION ----------------- */}
       {portalType === "student" && (
@@ -1697,11 +1674,101 @@ export function LandingView({
       {/* Active when portalType === "gateway"                                       */}
       {/* ========================================================================= */}
       {portalType === "gateway" && (
-        <div className="newtoz-gateway relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] overflow-x-hidden">
-          {/* Luminous Ambient Lighting Orbs */}
-          <div className="absolute -top-20 -left-20 w-[450px] h-[450px] rounded-full bg-emerald-300/40 blur-3xl pointer-events-none" />
-          <div className="absolute -top-16 -right-16 w-[450px] h-[450px] rounded-full bg-[#38bdf8]/30 blur-3xl pointer-events-none" />
-          <div className="absolute bottom-10 right-10 w-[400px] h-[400px] rounded-full bg-[#fde047]/40 blur-3xl pointer-events-none" />
+        <>
+        <div
+          className={`newtoz-gateway relative flex-1 flex flex-col justify-between overflow-x-hidden transition-colors duration-300 ${
+            isDarkGateway
+              ? "gateway-dark text-slate-100"
+              : "bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] text-[#0d2b26]"
+          }`}
+        >
+          {/* Luminous Ambient Lighting Orbs (flow seamlessly behind transparent header) */}
+          <div
+            className={`absolute -top-20 -left-20 w-[460px] h-[460px] rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${
+              isDarkGateway ? "bg-emerald-500/20" : "bg-emerald-400/45"
+            }`}
+          />
+          <div
+            className={`absolute -top-16 -right-16 w-[460px] h-[460px] rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${
+              isDarkGateway ? "bg-cyan-500/15" : "bg-sky-400/40"
+            }`}
+          />
+          <div
+            className={`absolute bottom-10 right-10 w-[420px] h-[420px] rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${
+              isDarkGateway ? "bg-amber-400/10" : "bg-amber-300/45"
+            }`}
+          />
+
+          {/* Seamless Borderless Gateway Brand Header + Dark/Light Theme Switch */}
+          <nav className="relative z-20 h-14 sm:h-16 bg-transparent px-3 sm:px-8 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div className="relative h-9 w-9 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-sm shrink-0 ring-2 ring-emerald-500/20">
+                <Image
+                  src="/images/tozy_icon.jpg"
+                  alt="Tozy - Newtoz Mascot"
+                  width={44}
+                  height={44}
+                  unoptimized
+                  className="w-full h-full object-cover rounded-[14px] bg-white"
+                />
+                <span className="absolute -top-1 -right-1 text-xs">🪽</span>
+              </div>
+              <div className="min-w-0">
+                <span
+                  className={`font-black text-base sm:text-2xl tracking-tight block leading-tight transition-colors ${
+                    isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                  }`}
+                >
+                  Newtoz
+                </span>
+                <p
+                  className={`text-[9px] uppercase tracking-widest font-black hidden sm:block transition-colors ${
+                    isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                  }`}
+                >
+                  Shape Your Future
+                </p>
+              </div>
+            </div>
+
+            {/* Sleek Light / Dark Theme Toggle Pill */}
+            <div
+              className={`inline-flex items-center p-1 rounded-full border backdrop-blur-md transition-all shadow-xs ${
+                isDarkGateway
+                  ? "bg-[#0d251f]/80 border-emerald-500/30"
+                  : "bg-white/75 border-emerald-200/80"
+              }`}
+              role="group"
+              aria-label="Theme switcher"
+            >
+              <button
+                type="button"
+                onClick={() => setTheme("light")}
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                  !isDarkGateway
+                    ? "bg-[#0d5c4d] text-white shadow-xs"
+                    : "text-slate-300 hover:text-white"
+                }`}
+                title="Switch to Light Mode"
+              >
+                <Sun className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Light</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme("dark")}
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${
+                  isDarkGateway
+                    ? "bg-emerald-500 text-[#06201a] shadow-xs"
+                    : "text-slate-600 hover:text-[#0d2b26]"
+                }`}
+                title="Switch to Dark Mode"
+              >
+                <Moon className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Dark</span>
+              </button>
+            </div>
+          </nav>
 
           {/* Cheerful Background Doodles & Motifs */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
@@ -1724,23 +1791,23 @@ export function LandingView({
             >
               <path
                 d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
-                fill="#38bdf8"
-                fillOpacity="0.4"
+                fill={isDarkGateway ? "#0ea5e9" : "#0ea5e9"}
+                fillOpacity={isDarkGateway ? "0.14" : "0.38"}
               />
               <path
                 d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
-                fill="#6ee7b7"
-                fillOpacity="0.45"
+                fill={isDarkGateway ? "#10b981" : "#10b981"}
+                fillOpacity={isDarkGateway ? "0.2" : "0.42"}
               />
               <path
                 d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
-                fill="#fde047"
-                fillOpacity="0.6"
+                fill={isDarkGateway ? "#14b8a6" : "#facc15"}
+                fillOpacity={isDarkGateway ? "0.18" : "0.52"}
               />
               <path
                 d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
-                fill="#ffffff"
-                fillOpacity="0.85"
+                fill={isDarkGateway ? "#071a16" : "#d8f2ea"}
+                fillOpacity={isDarkGateway ? "0.98" : "0.95"}
               />
             </svg>
           </div>
@@ -1761,13 +1828,28 @@ export function LandingView({
               </div>
 
               <div className="relative z-10 space-y-1 px-3 pt-4 pb-2">
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-[#0d2b26]">
-                  Welcome to <span className="text-[#0d5c4d]">Newtoz!</span>
+                <h1
+                  className={`text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight transition-colors ${
+                    isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                  }`}
+                >
+                  Welcome to{" "}
+                  <span className={isDarkGateway ? "text-emerald-400" : "text-[#0d5c4d]"}>
+                    Newtoz!
+                  </span>
                 </h1>
-                <p className="text-xs sm:text-sm font-black text-[#0d5c4d] tracking-wider uppercase">
+                <p
+                  className={`text-xs sm:text-sm font-black tracking-wider uppercase transition-colors ${
+                    isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                  }`}
+                >
                   Shape Your Future
                 </p>
-                <p className="text-[11px] sm:text-xs text-slate-500 font-medium">
+                <p
+                  className={`text-[11px] sm:text-xs font-medium transition-colors ${
+                    isDarkGateway ? "text-slate-300" : "text-slate-500"
+                  }`}
+                >
                   Your friendly learning journey guided by Tozy
                 </p>
               </div>
@@ -1776,9 +1858,20 @@ export function LandingView({
             {/* 4 Clean Role Cards: Row 1 (Student | Tutor), Row 2 (Parent | Admin) on 2-col mobile grid */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5 my-1.5 sm:my-3 max-w-6xl mx-auto w-full items-stretch">
               {/* CARD 1 (Row 1, Col 1): STUDENT */}
-              <PortalPanel index={0} className="group rounded-2xl sm:rounded-3xl border-2 border-emerald-100 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
+              <PortalPanel
+                index={0}
+                className={`group rounded-2xl sm:rounded-3xl border-2 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${
+                  isDarkGateway ? "border-emerald-500/25" : "border-emerald-300/80"
+                }`}
+              >
                 {/* Tozy Buddy Badge */}
-                <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-emerald-50 text-[#0d5c4d] text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-200/80 inline-flex items-center gap-1 self-end sm:self-auto">
+                <div
+                  className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${
+                    isDarkGateway
+                      ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/30"
+                      : "bg-emerald-50 text-[#0d5c4d] border-emerald-200/80"
+                  }`}
+                >
                   <span>🐘</span>
                   <span>Learn with Tozy</span>
                 </div>
@@ -1795,11 +1888,15 @@ export function LandingView({
                   />
                 </div>
 
-                {/* Pill Button in our Emerald Theme (#0d5c4d) */}
+                {/* Pill Button in our Emerald Theme */}
                 <button
                   type="button"
                   onClick={() => handlePortalSwitch("student")}
-                  className="w-full max-w-xs bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group"
+                  className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group ${
+                    isDarkGateway
+                      ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-950/60"
+                      : "bg-[#0d5c4d] hover:bg-[#083e34]"
+                  }`}
                 >
                   <GraduationCap className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
                   <span>Student</span>
@@ -1807,15 +1904,30 @@ export function LandingView({
                 </button>
 
                 {/* Subtitle Caption */}
-                <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
+                <p
+                  className={`text-[10px] sm:text-xs font-medium mt-1 max-w-xs leading-snug ${
+                    isDarkGateway ? "text-slate-300" : "text-slate-600"
+                  }`}
+                >
                   Shape your future, learn anytime, fly high!
                 </p>
               </PortalPanel>
 
               {/* CARD 2 (Row 1, Col 2): TUTOR */}
-              <PortalPanel index={1} className="group rounded-2xl sm:rounded-3xl border-2 border-amber-100 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
+              <PortalPanel
+                index={1}
+                className={`group rounded-2xl sm:rounded-3xl border-2 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${
+                  isDarkGateway ? "border-amber-400/25" : "border-amber-300/80"
+                }`}
+              >
                 {/* Tozy Buddy Badge */}
-                <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-amber-50 text-amber-800 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-amber-200/80 inline-flex items-center gap-1 self-end sm:self-auto">
+                <div
+                  className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${
+                    isDarkGateway
+                      ? "bg-amber-950/80 text-amber-300 border-amber-500/30"
+                      : "bg-amber-50 text-amber-800 border-amber-200/80"
+                  }`}
+                >
                   <span>🐘</span>
                   <span>Mentor with Tozy</span>
                 </div>
@@ -1836,7 +1948,11 @@ export function LandingView({
                 <button
                   type="button"
                   onClick={() => handlePortalSwitch("staff")}
-                  className="w-full max-w-xs bg-[#b47a16] hover:bg-[#8d5f10] text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group"
+                  className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group ${
+                    isDarkGateway
+                      ? "bg-amber-600 hover:bg-amber-500"
+                      : "bg-[#b47a16] hover:bg-[#8d5f10]"
+                  }`}
                 >
                   <BookOpen className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
                   <span>Tutor</span>
@@ -1844,15 +1960,30 @@ export function LandingView({
                 </button>
 
                 {/* Subtitle Caption */}
-                <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
+                <p
+                  className={`text-[10px] sm:text-xs font-medium mt-1 max-w-xs leading-snug ${
+                    isDarkGateway ? "text-slate-300" : "text-slate-600"
+                  }`}
+                >
                   Teach, broadcast notices, manage batches &amp; fees.
                 </p>
               </PortalPanel>
 
               {/* CARD 3 (Row 2, Col 1): PARENT */}
-              <PortalPanel index={2} className="group rounded-2xl sm:rounded-3xl border-2 border-slate-200 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
+              <PortalPanel
+                index={2}
+                className={`group rounded-2xl sm:rounded-3xl border-2 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${
+                  isDarkGateway ? "border-sky-400/25" : "border-sky-300/80"
+                }`}
+              >
                 {/* Tozy Buddy Badge */}
-                <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-sky-50 text-[#1e3a5f] text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-sky-200/80 inline-flex items-center gap-1 self-end sm:self-auto">
+                <div
+                  className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${
+                    isDarkGateway
+                      ? "bg-sky-950/80 text-sky-300 border-sky-500/30"
+                      : "bg-sky-50 text-[#1e3a5f] border-sky-200/80"
+                  }`}
+                >
                   <span>🐘</span>
                   <span>Guide with Tozy</span>
                 </div>
@@ -1869,11 +2000,15 @@ export function LandingView({
                   />
                 </div>
 
-                {/* Pill Button in our Slate Navy Theme (#1e3a5f) */}
+                {/* Pill Button in our Slate Navy Theme */}
                 <button
                   type="button"
                   onClick={() => handlePortalSwitch("parent")}
-                  className="w-full max-w-xs bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group"
+                  className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group ${
+                    isDarkGateway
+                      ? "bg-sky-700 hover:bg-sky-600"
+                      : "bg-[#1e3a5f] hover:bg-[#152a45]"
+                  }`}
                 >
                   <Users className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
                   <span>Parent</span>
@@ -1881,15 +2016,30 @@ export function LandingView({
                 </button>
 
                 {/* Subtitle Caption */}
-                <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
+                <p
+                  className={`text-[10px] sm:text-xs font-medium mt-1 max-w-xs leading-snug ${
+                    isDarkGateway ? "text-slate-300" : "text-slate-600"
+                  }`}
+                >
                   Support, monitor, be part of their journey.
                 </p>
               </PortalPanel>
 
               {/* CARD 4 (Row 2, Col 2): ADMIN */}
-              <PortalPanel index={3} className="group rounded-2xl sm:rounded-3xl border-2 border-slate-200 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative">
+              <PortalPanel
+                index={3}
+                className={`group rounded-2xl sm:rounded-3xl border-2 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${
+                  isDarkGateway ? "border-slate-500/30" : "border-slate-300/90"
+                }`}
+              >
                 {/* Tozy Buddy Badge */}
-                <div className="sm:absolute sm:top-2.5 sm:right-2.5 bg-slate-100 text-slate-800 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-300/80 inline-flex items-center gap-1 self-end sm:self-auto">
+                <div
+                  className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${
+                    isDarkGateway
+                      ? "bg-slate-800/90 text-slate-200 border-slate-600/60"
+                      : "bg-slate-100 text-slate-800 border-slate-300/80"
+                  }`}
+                >
                   <span>🐘</span>
                   <span>Lead with Tozy</span>
                 </div>
@@ -1906,11 +2056,15 @@ export function LandingView({
                   />
                 </div>
 
-                {/* Pill Button in Slate Navy Theme (#1e293b) */}
+                {/* Pill Button in Slate Navy Theme */}
                 <button
                   type="button"
                   onClick={() => openAuth("login", "admin", "drawer")}
-                  className="w-full max-w-xs bg-[#1e293b] hover:bg-[#0f172a] text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group"
+                  className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-2 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1.5 group ${
+                    isDarkGateway
+                      ? "bg-slate-700 hover:bg-slate-600 border border-slate-500/40"
+                      : "bg-[#1e293b] hover:bg-[#0f172a]"
+                  }`}
                 >
                   <Shield className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
                   <span>Admin</span>
@@ -1918,22 +2072,280 @@ export function LandingView({
                 </button>
 
                 {/* Subtitle Caption */}
-                <p className="text-[10px] sm:text-xs text-slate-600 font-medium mt-1 max-w-xs leading-snug">
+                <p
+                  className={`text-[10px] sm:text-xs font-medium mt-1 max-w-xs leading-snug ${
+                    isDarkGateway ? "text-slate-300" : "text-slate-600"
+                  }`}
+                >
                   Campus governance, school operations &amp; analytics.
                 </p>
               </PortalPanel>
             </div>
 
-            {/* Clean Minimal Bottom Footer */}
-            <div className="pt-2 pb-1 text-center text-[11px] text-slate-500 border-t border-slate-200/50">
-              <p className="font-bold text-[#0d5c4d] inline-flex items-center gap-1.5">
-                <span>Newtoz • Shape Your Future</span>
-                <span className="text-slate-400">•</span>
-                <span className="font-semibold text-slate-600">newtoz.com</span>
-              </p>
-            </div>
+            {/* Spacer so wave curves breathe cleanly before footer */}
+            <div className="h-6 sm:h-10" />
           </main>
         </div>
+
+        {/* Compact, Color-Matched Modern Footer for Gateway (Light & Dark synchronized) */}
+        <footer
+          className={`relative z-10 border-t overflow-hidden transition-colors duration-300 ${
+            isDarkGateway
+              ? "bg-gradient-to-b from-[#071a16] to-[#04110e] text-slate-300 border-emerald-500/20"
+              : "bg-gradient-to-b from-[#d8f2ea] via-[#c7ebe0] to-[#b5e4d6] text-slate-700 border-emerald-300/70"
+          }`}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-start">
+              {/* Column 1: Brand & Mediums */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="relative h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-xs shrink-0 ring-1 ring-emerald-500/20">
+                    <Image
+                      src="/images/tozy_icon.jpg"
+                      alt="Tozy - Newtoz Mascot"
+                      width={36}
+                      height={36}
+                      unoptimized
+                      className="w-full h-full object-cover rounded-[10px] bg-white"
+                    />
+                  </div>
+                  <div>
+                    <h3
+                      className={`text-sm font-black tracking-tight leading-none ${
+                        isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                      }`}
+                    >
+                      Newtoz
+                    </h3>
+                    <p
+                      className={`text-[9px] font-extrabold uppercase tracking-widest mt-0.5 ${
+                        isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                      }`}
+                    >
+                      Shape Your Future
+                    </p>
+                  </div>
+                </div>
+
+                <p
+                  className={`text-[11px] leading-relaxed max-w-xs ${
+                    isDarkGateway ? "text-slate-400" : "text-slate-500"
+                  }`}
+                >
+                  Sri Lanka&apos;s unified digital tuition &amp; learning platform for students, tutors, and parents.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                      isDarkGateway
+                        ? "bg-emerald-950/80 border-emerald-700/60 text-emerald-300"
+                        : "bg-emerald-50 border-emerald-200/70 text-[#0d5c4d]"
+                    }`}
+                  >
+                    English
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                      isDarkGateway
+                        ? "bg-sky-950/80 border-sky-700/60 text-sky-300"
+                        : "bg-sky-50 border-sky-200/70 text-sky-800"
+                    }`}
+                  >
+                    සිංහල
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                      isDarkGateway
+                        ? "bg-amber-950/80 border-amber-700/60 text-amber-300"
+                        : "bg-amber-50 border-amber-200/70 text-amber-800"
+                    }`}
+                  >
+                    தமிழ்
+                  </span>
+                </div>
+              </div>
+
+              {/* Column 2: Quick Portals */}
+              <div>
+                <h4
+                  className={`text-[11px] font-black uppercase tracking-wider mb-2 flex items-center gap-1.5 ${
+                    isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Portals
+                </h4>
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch("student")}
+                    className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${
+                      isDarkGateway
+                        ? "text-slate-300 hover:text-emerald-300"
+                        : "text-slate-600 hover:text-[#0d5c4d]"
+                    }`}
+                  >
+                    <ArrowRight className="h-3 w-3 text-emerald-500 shrink-0" />
+                    <span>Student</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch("staff")}
+                    className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${
+                      isDarkGateway
+                        ? "text-slate-300 hover:text-amber-300"
+                        : "text-slate-600 hover:text-[#b47a16]"
+                    }`}
+                  >
+                    <ArrowRight className="h-3 w-3 text-amber-500 shrink-0" />
+                    <span>Tutor</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch("parent")}
+                    className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${
+                      isDarkGateway
+                        ? "text-slate-300 hover:text-sky-300"
+                        : "text-slate-600 hover:text-sky-700"
+                    }`}
+                  >
+                    <ArrowRight className="h-3 w-3 text-sky-500 shrink-0" />
+                    <span>Parent</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuth("login", "admin", "drawer")}
+                    className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${
+                      isDarkGateway
+                        ? "text-slate-300 hover:text-white"
+                        : "text-slate-600 hover:text-[#0d2b26]"
+                    }`}
+                  >
+                    <ArrowRight className="h-3 w-3 text-slate-400 shrink-0" />
+                    <span>Admin</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuth("login", "super_admin", "drawer")}
+                    className={`transition-colors flex items-center gap-1.5 cursor-pointer font-bold col-span-2 text-left ${
+                      isDarkGateway
+                        ? "text-amber-300 hover:text-amber-200"
+                        : "text-amber-800 hover:text-amber-700"
+                    }`}
+                  >
+                    <Shield className="h-3 w-3 text-amber-500 shrink-0" />
+                    <span>Super Admin</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Column 3: Platform Highlights */}
+              <div>
+                <h4
+                  className={`text-[11px] font-black uppercase tracking-wider mb-2 flex items-center gap-1.5 ${
+                    isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  Platform
+                </h4>
+                <ul
+                  className={`space-y-1.5 text-[11px] font-medium ${
+                    isDarkGateway ? "text-slate-300" : "text-slate-600"
+                  }`}
+                >
+                  <li className="flex items-center gap-1.5">
+                    <BookOpen className="h-3 w-3 text-emerald-500 shrink-0" />
+                    <span>Live Tuition &amp; 1-on-1 Tutor Chat</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <FileText className="h-3 w-3 text-emerald-500 shrink-0" />
+                    <span>Past Papers, Quizzes &amp; Exams</span>
+                  </li>
+                  <li className="flex items-center gap-1.5">
+                    <Trophy className="h-3 w-3 text-amber-500 shrink-0" />
+                    <span>All-Island Sports &amp; Tournaments</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Column 4: Contact & Support */}
+              <div className="space-y-2">
+                <h4
+                  className={`text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 ${
+                    isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                  Contact
+                </h4>
+                <ul
+                  className={`space-y-1 text-[11px] font-medium ${
+                    isDarkGateway ? "text-slate-300" : "text-slate-600"
+                  }`}
+                >
+                  <li>
+                    <a
+                      href="mailto:support@newtoz.com"
+                      className={`flex items-center gap-2 transition-colors ${
+                        isDarkGateway ? "hover:text-emerald-300" : "hover:text-[#0d5c4d]"
+                      }`}
+                    >
+                      <Mail className="h-3 w-3 text-emerald-500 shrink-0" />
+                      <span>support@newtoz.com</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="tel:+94770000000"
+                      className={`flex items-center gap-2 transition-colors ${
+                        isDarkGateway ? "hover:text-emerald-300" : "hover:text-[#0d5c4d]"
+                      }`}
+                    >
+                      <Phone className="h-3 w-3 text-emerald-500 shrink-0" />
+                      <span>+94 77 000 0000</span>
+                    </a>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <MapPin className="h-3 w-3 text-emerald-500 shrink-0" />
+                    <span>Colombo, Sri Lanka • newtoz.com</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Slim Bottom Copyright Bar */}
+            <div
+              className={`mt-4 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] ${
+                isDarkGateway
+                  ? "border-emerald-800/60 text-slate-400"
+                  : "border-emerald-200/60 text-slate-500"
+              }`}
+            >
+              <p className="text-center sm:text-left">
+                &copy; {new Date().getFullYear()}{" "}
+                <span className={isDarkGateway ? "text-white font-extrabold" : "text-[#0d2b26] font-extrabold"}>
+                  Newtoz
+                </span>
+                . All rights reserved.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <span
+                  className={`inline-flex items-center gap-1 font-semibold ${
+                    isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                  }`}
+                >
+                  <Shield className="h-3 w-3 text-emerald-500" />
+                  <span>Secure Tuition Platform</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </footer>
+        </>
       )}
 
       {/* ========================================================================= */}

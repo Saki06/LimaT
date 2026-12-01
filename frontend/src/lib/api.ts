@@ -1332,6 +1332,30 @@ export const api = {
       });
       return res.json();
     },
+
+    async getSaved() {
+      const token = api.token.get();
+      if (!token) return { success: true, data: [] as string[] };
+      const res = await fetch(`${API_BASE_URL}/resources/saved`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      return res.json();
+    },
+
+    async toggleSave(id: string) {
+      const token = api.token.get();
+      if (!token) return { success: false, message: 'Authentication required' };
+      const res = await fetch(`${API_BASE_URL}/resources/${encodeURIComponent(id)}/save`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      return res.json();
+    },
   },
 
   // Online Quizzes & MCQs API
@@ -1767,6 +1791,18 @@ export const api = {
       gender?: string;
       medium?: string;
       address?: string;
+      city?: string;
+      district?: string;
+      province?: string;
+      postalCode?: string;
+      indexNumber?: string;
+      examYear?: string;
+      guardianName?: string;
+      guardianPhone?: string;
+      guardianEmail?: string;
+      guardianRelationship?: string;
+      guardianOccupation?: string;
+      emergencyContact?: string;
       bio?: string;
     }) {
       const token = api.token.get();
@@ -1797,6 +1833,31 @@ export const api = {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+      });
+      return res.json();
+    },
+
+    async getCompletedLessons() {
+      const token = api.token.get();
+      if (!token) return { success: true, data: [] as string[] };
+      const res = await fetch(`${API_BASE_URL}/students/completed-lessons`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      return res.json();
+    },
+
+    async toggleLessonCompletion(lessonId: string, courseId?: string, completed?: boolean) {
+      const token = api.token.get();
+      if (!token) return { success: false, message: 'Authentication required' };
+      const res = await fetch(`${API_BASE_URL}/students/completed-lessons/toggle`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ lessonId, courseId, completed }),
       });
       return res.json();
     },
@@ -2195,6 +2256,22 @@ export const api = {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+      });
+      return res.json();
+    },
+
+    async markRead(announcementIds: string[]) {
+      const token = api.token.get();
+      if (!token || announcementIds.length === 0) {
+        return { success: true, markedCount: 0, readIds: [] };
+      }
+      const res = await fetch(`${API_BASE_URL}/announcements/mark-read`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ announcementIds }),
       });
       return res.json();
     },
@@ -2702,6 +2779,62 @@ export const api = {
     remove(): void {
       if (typeof window === 'undefined') return;
       localStorage.removeItem('lms_token');
+    },
+  },
+
+  // 1-on-1 Enrolled Tutor Chat API
+  chat: {
+    async getContacts() {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/chat/contacts`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      return res.json();
+    },
+
+    async getEligibility(partnerId: string) {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/chat/eligibility/${encodeURIComponent(partnerId)}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      return res.json();
+    },
+
+    async getMessages(partnerId: string, options?: { after?: string; skipEnrollment?: boolean }) {
+      const token = api.token.get();
+      const query = new URLSearchParams();
+      if (options?.after) query.append('after', options.after);
+      if (options?.skipEnrollment) query.append('skipEnrollment', '1');
+      const qs = query.toString();
+      const res = await fetch(
+        `${API_BASE_URL}/chat/messages/${encodeURIComponent(partnerId)}${qs ? `?${qs}` : ''}`,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        }
+      );
+      return res.json();
+    },
+
+    async sendMessage(data: { receiverId: string; message: string }) {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/chat/send`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify(data),
+      });
+      return res.json();
     },
   },
 

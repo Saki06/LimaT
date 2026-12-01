@@ -123,6 +123,7 @@ export interface Course {
   code: string;
   teacherId: string;
   teacherName: string;
+  teacherAvatarUrl?: string | null;
   gradeName: string;
   className: string;
   bannerColor: string;
@@ -318,6 +319,7 @@ export interface Announcement {
   authorRole: string;
   targetAudience: string;
   priority: 'normal' | 'high' | 'urgent';
+  isRead?: boolean;
 }
 
 export interface AdminStaffRecord {
@@ -608,8 +610,10 @@ export interface TutorPackage {
 export interface TeacherSubscriber {
   id: string;
   studentId: string;
+  studentUserId?: string;
   studentName: string;
   studentInitials: string;
+  studentAvatarUrl?: string | null;
   avatarColor: string;
   grade: string;
   stream: string;

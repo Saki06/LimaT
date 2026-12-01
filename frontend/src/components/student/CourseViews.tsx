@@ -28,12 +28,15 @@ import {
   CheckSquare,
   Clock,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  MessageSquare
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
+import { UserAvatar } from "@/components/shared/UserAvatar";
 import { Lesson, Course, SyllabusUnit, Quiz, Assignment } from "@/types/lms";
 
 interface BackendStudentCourseItem {
@@ -44,7 +47,7 @@ interface BackendStudentCourseItem {
   grade?: string | null;
   medium?: string | null;
   teacherId?: string | null;
-  teacher?: { userId?: string; user?: { id?: string; firstName?: string; lastName?: string | null } | null } | null;
+  teacher?: { userId?: string; user?: { id?: string; firstName?: string; lastName?: string | null; avatarUrl?: string | null } | null } | null;
   syllabus?: string | { units?: SyllabusUnit[] } | null;
   lessonsCount?: number | null;
   completedLessons?: number | null;
@@ -237,15 +240,17 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState<boolean>(false);
   const [allCatalogCourses, setAllCatalogCourses] = useState<BackendStudentCourseItem[]>([]);
   const [isEnrollingId, setIsEnrollingId] = useState<string | null>(null);
+  const [isChatWithInstructorOpen, setIsChatWithInstructorOpen] = useState<boolean>(false);
 
-  // Fetch student courses & subscribed packages from backend
+  // Fetch student courses, subscribed packages, and completed lessons from backend
   useEffect(() => {
     let isMounted = true;
     const fetchCoursesAndPackages = async () => {
       try {
-        const [coursesRes, packagesRes] = await Promise.all([
+        const [coursesRes, packagesRes, completedRes] = await Promise.all([
           api.students.getMyCourses(),
           api.students.getMyPackages(),
+          api.students.getCompletedLessons().catch(() => ({ success: false, data: [] as string[] })),
         ]);
         if (isMounted) {
           if (coursesRes.success && Array.isArray(coursesRes.data)) {
@@ -255,6 +260,20 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           if (packagesRes.success && Array.isArray(packagesRes.data)) {
             setStudentPackages(packagesRes.data);
             writeStudentCache(userId, "packages", packagesRes.data);
+          }
+          if (completedRes && completedRes.success && Array.isArray(completedRes.data)) {
+            setCompletedLessonIds((prev) => {
+              const merged = new Set([...Array.from(prev), ...completedRes.data]);
+              if (typeof window !== "undefined") {
+                try {
+                  localStorage.setItem(
+                    `lms_completed_lessons_${userId}`,
+                    JSON.stringify(Array.from(merged))
+                  );
+                } catch {}
+              }
+              return merged;
+            });
           }
         }
       } catch (err) {
@@ -394,6 +413,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
         code: c.code,
         teacherId: c.teacher?.userId || c.teacher?.user?.id || c.teacherId || "tutor",
         teacherName,
+        teacherAvatarUrl: c.teacher?.user?.avatarUrl || null,
         gradeName: studentGrade || "Active Batch",
         className: "Online Cohort",
         bannerColor: "#0d5c4d",
@@ -455,10 +475,17 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
       } catch { }
     }
 
-    try {
-      markLessonComplete(lessonId);
-    } catch (e) {
-      console.warn("markLessonComplete error:", e);
+    // Persist lesson completion toggle to PostgreSQL Database
+    api.students.toggleLessonCompletion(lessonId, currentCourse?.id, isNowDone).catch((err) => {
+      console.warn("Could not persist lesson completion toggle:", err);
+    });
+
+    if (isNowDone) {
+      try {
+        markLessonComplete(lessonId);
+      } catch (e) {
+        console.warn("markLessonComplete error:", e);
+      }
     }
 
     // Directly update backendCourses state in CourseViews for immediate visual feedback
@@ -716,9 +743,18 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <h3 className="text-lg font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
                             {course.title}
                           </h3>
-                          <p className="text-xs text-slate-500 mt-1">
-                            Instructor: <span className="font-semibold text-slate-700">{course.teacherName}</span>
-                          </p>
+                          <div className="flex items-center gap-2 mt-1.5">
+                            <UserAvatar
+                              src={course.teacherAvatarUrl}
+                              name={course.teacherName}
+                              fallbackClassName="bg-[#0d5c4d]"
+                              className="h-5 w-5 rounded-full"
+                              textClassName="text-[9px] font-bold text-white"
+                            />
+                            <p className="text-xs text-slate-500 truncate">
+                              Instructor: <span className="font-semibold text-slate-700">{course.teacherName}</span>
+                            </p>
+                          </div>
                         </div>
 
                         {/* Progress Bar */}
@@ -907,10 +943,26 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                 <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
                 <span>Back to All Subjects</span>
               </button>
-              <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-1 flex items-center gap-2">
-                <span>{currentCourse?.title || "Course Syllabus"}</span>
-              </h1>
-              <p className="text-xs text-slate-500">Instructor: {currentCourse?.teacherName || "Assigned Tutor"}</p>
+              <div className="flex items-center justify-between gap-3 flex-wrap mt-1">
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] flex items-center gap-2">
+                    <span>{currentCourse?.title || "Course Syllabus"}</span>
+                  </h1>
+                  <p className="text-xs text-slate-500">Instructor: {currentCourse?.teacherName || "Assigned Tutor"}</p>
+                </div>
+                {currentCourse?.teacherName && (
+                  <button
+                    type="button"
+                    onClick={() => setIsChatWithInstructorOpen(true)}
+                    className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer"
+                    title="Direct 1-on-1 Chat with Course Instructor"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5 text-[#059669]" />
+                    <span>Chat with Instructor</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -2083,6 +2135,34 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           </div>
         </div>
       </Modal>
+
+      {/* 1-on-1 Chat with Course Instructor */}
+      {isChatWithInstructorOpen && currentCourse && (
+        <TutorStudentChatModal
+          isOpen={isChatWithInstructorOpen}
+          onClose={() => setIsChatWithInstructorOpen(false)}
+          teacher={{
+            id: currentCourse.teacherId || "assigned_instructor",
+            name: currentCourse.teacherName || "Assigned Tutor",
+            title: "Course Instructor",
+            subject: currentCourse.title,
+            avatarColor: "bg-[#064E3B]",
+            initials: (currentCourse.teacherName || "TU").substring(0, 2).toUpperCase(),
+            avatarUrl: currentCourse.teacherAvatarUrl || null
+          }}
+          student={{
+            id: currentUser?.id || authUser?.id || "student_user",
+            name: currentUser?.name || authUser?.name || "Student",
+            grade: currentUser?.grade || "Student",
+            avatarColor: "bg-emerald-700",
+            initials: ((currentUser?.name || authUser?.name || "ST")).substring(0, 2).toUpperCase(),
+            avatarUrl: authUser?.avatarUrl || currentUser?.avatar || null
+          }}
+          isEnrolled={true}
+          currentUserRole="student"
+          packageName={`Enrolled in ${currentCourse.title}`}
+        />
+      )}
     </div>
   );
 }

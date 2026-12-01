@@ -713,11 +713,13 @@ export function ProfileView() {
               api.students.updateMyProfile({ avatarUrl: compressedDataUrl }).catch(() => { });
             } else if (currentRole === "parent") {
               api.parents.updateMyProfile({ avatarUrl: compressedDataUrl }).catch(() => { });
+            } else if (currentRole === "teacher") {
+              api.teachers.updateMyProfile({ avatarUrl: compressedDataUrl }).catch(() => { });
             }
             addToast({
               type: "success",
               title: "Profile Photo Updated",
-              message: (currentRole === "student" || currentRole === "parent") ? "Your profile picture has been saved." : "Click 'Save Details' to apply and persist your photo."
+              message: (currentRole === "student" || currentRole === "parent" || currentRole === "teacher") ? "Your profile picture has been saved." : "Click 'Save Details' to apply and persist your photo."
             });
           }
         } catch {
@@ -734,6 +736,8 @@ export function ProfileView() {
             api.students.updateMyProfile({ avatarUrl: rawUrl }).catch(() => { });
           } else if (currentRole === "parent") {
             api.parents.updateMyProfile({ avatarUrl: rawUrl }).catch(() => { });
+          } else if (currentRole === "teacher") {
+            api.teachers.updateMyProfile({ avatarUrl: rawUrl }).catch(() => { });
           }
         }
       };
@@ -756,11 +760,13 @@ export function ProfileView() {
       api.students.updateMyProfile({ avatarUrl: url }).catch(() => { });
     } else if (currentRole === "parent") {
       api.parents.updateMyProfile({ avatarUrl: url }).catch(() => { });
+    } else if (currentRole === "teacher") {
+      api.teachers.updateMyProfile({ avatarUrl: url }).catch(() => { });
     }
     addToast({
       type: "success",
       title: "Preset Avatar Selected",
-      message: (currentRole === "student" || currentRole === "parent")
+      message: (currentRole === "student" || currentRole === "parent" || currentRole === "teacher")
         ? `${title || "System preset avatar"} saved to your profile.`
         : `${title || "System preset avatar"} applied. Click 'Save Details' to persist.`
     });
@@ -995,7 +1001,8 @@ export function ProfileView() {
           email: studentUser?.email ?? previous.email,
           avatarUrl: studentUser?.avatarUrl || previous.avatarUrl,
           studentId: data.studentIdNo ?? previous.studentId,
-          indexNumber: previous.indexNumber || data.studentIdNo || previous.studentId,
+          indexNumber: (data.indexNumber && String(data.indexNumber).trim()) ? String(data.indexNumber).trim() : (previous.indexNumber || data.studentIdNo || previous.studentId),
+          examYear: (data.examYear && String(data.examYear).trim()) ? String(data.examYear).trim() : previous.examYear,
           fullName: fullName || previous.fullName,
           name: fullName || studentUser?.firstName || previous.name,
           preferredName: studentUser?.firstName || previous.preferredName,
@@ -1008,11 +1015,17 @@ export function ProfileView() {
           gender: (data.gender && String(data.gender).trim()) ? String(data.gender).trim() : previous.gender,
           medium: (data.medium && String(data.medium).trim()) ? String(data.medium).trim() : previous.medium,
           address: (data.address && String(data.address).trim()) ? String(data.address).trim() : previous.address,
+          city: (data.city && String(data.city).trim()) ? String(data.city).trim() : previous.city,
+          district: (data.district && String(data.district).trim()) ? String(data.district).trim() : previous.district,
+          province: (data.province && String(data.province).trim()) ? String(data.province).trim() : previous.province,
+          postalCode: (data.postalCode && String(data.postalCode).trim()) ? String(data.postalCode).trim() : previous.postalCode,
           bio: (data.bio && String(data.bio).trim()) ? String(data.bio).trim() : previous.bio,
-          guardianName: guardianFullName || previous.guardianName,
-          guardianPhone: data.guardian?.phoneNumber ?? previous.guardianPhone,
-          guardianEmail: guardianUser?.email ?? previous.guardianEmail,
-          guardianRelationship: data.guardian ? (previous.guardianRelationship || "Guardian / Parent") : previous.guardianRelationship,
+          guardianName: (data.guardianName && String(data.guardianName).trim()) ? String(data.guardianName).trim() : (guardianFullName || previous.guardianName),
+          guardianPhone: (data.guardianPhone && String(data.guardianPhone).trim()) ? String(data.guardianPhone).trim() : (data.guardian?.phoneNumber ?? previous.guardianPhone),
+          guardianEmail: (data.guardianEmail && String(data.guardianEmail).trim()) ? String(data.guardianEmail).trim() : (guardianUser?.email ?? previous.guardianEmail),
+          guardianRelationship: (data.guardianRelationship && String(data.guardianRelationship).trim()) ? String(data.guardianRelationship).trim() : (data.guardian ? (previous.guardianRelationship || "Guardian / Parent") : previous.guardianRelationship),
+          guardianOccupation: (data.guardianOccupation && String(data.guardianOccupation).trim()) ? String(data.guardianOccupation).trim() : previous.guardianOccupation,
+          emergencyContact: (data.emergencyContact && String(data.emergencyContact).trim()) ? String(data.emergencyContact).trim() : previous.emergencyContact,
         }));
       } catch (error) {
         if (cancelled) return;
@@ -1739,6 +1752,18 @@ export function ProfileView() {
           gender: profileData.gender,
           medium: profileData.medium,
           address: profileData.address,
+          city: profileData.city,
+          district: profileData.district,
+          province: profileData.province,
+          postalCode: profileData.postalCode,
+          indexNumber: profileData.indexNumber,
+          examYear: profileData.examYear,
+          guardianName: profileData.guardianName,
+          guardianPhone: profileData.guardianPhone,
+          guardianEmail: profileData.guardianEmail,
+          guardianRelationship: profileData.guardianRelationship,
+          guardianOccupation: profileData.guardianOccupation,
+          emergencyContact: profileData.emergencyContact,
           bio: profileData.bio,
         });
 
@@ -1997,8 +2022,10 @@ export function ProfileView() {
                       api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
                     } else if (currentRole === "parent") {
                       api.parents.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                    } else if (currentRole === "teacher") {
+                      api.teachers.updateMyProfile({ avatarUrl: "" }).catch(() => { });
                     }
-                    addToast({ type: "info", title: "Photo Removed", message: (currentRole === "student" || currentRole === "parent") ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
+                    addToast({ type: "info", title: "Photo Removed", message: (currentRole === "student" || currentRole === "parent" || currentRole === "teacher") ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
                   }}
                   title="Remove profile picture"
                   className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
@@ -5795,11 +5822,13 @@ export function ProfileView() {
                             localStorage.setItem(`lms_avatar_${currentUser.id || 'teacher'}`, preset.url);
                             localStorage.setItem("lms_avatar_teacher", preset.url);
                           }
+                          updateAuthUser({ avatarUrl: preset.url });
+                          api.teachers.updateMyProfile({ avatarUrl: preset.url }).catch(() => { });
                           setAvatarModalOpen(false);
                           addToast({
                             type: "success",
-                            title: "Preset Selected",
-                            message: "Profile photo updated. Click 'Save Details' to persist."
+                            title: "Preset Saved",
+                            message: "Profile photo saved to your account."
                           });
                         }}
                         className={`group relative rounded-2xl overflow-hidden border-2 aspect-square transition-all cursor-pointer ${isSelected ? "border-[#0d5c4d] ring-2 ring-[#0d5c4d]/30" : "border-slate-200 hover:border-[#0d5c4d]"
@@ -5833,18 +5862,21 @@ export function ProfileView() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (!customAvatarUrlInput.trim()) return;
-                      setProfileData((prev) => ({ ...prev, avatarUrl: customAvatarUrlInput.trim() }));
+                      const nextUrl = customAvatarUrlInput.trim();
+                      if (!nextUrl) return;
+                      setProfileData((prev) => ({ ...prev, avatarUrl: nextUrl }));
                       if (typeof window !== "undefined") {
-                        localStorage.setItem(`lms_avatar_${currentUser.id || 'teacher'}`, customAvatarUrlInput.trim());
-                        localStorage.setItem("lms_avatar_teacher", customAvatarUrlInput.trim());
+                        localStorage.setItem(`lms_avatar_${currentUser.id || 'teacher'}`, nextUrl);
+                        localStorage.setItem("lms_avatar_teacher", nextUrl);
                       }
+                      updateAuthUser({ avatarUrl: nextUrl });
+                      api.teachers.updateMyProfile({ avatarUrl: nextUrl }).catch(() => { });
                       setCustomAvatarUrlInput("");
                       setAvatarModalOpen(false);
                       addToast({
                         type: "success",
-                        title: "Custom Photo Applied",
-                        message: "Profile photo updated. Click 'Save Details' to persist."
+                        title: "Custom Photo Saved",
+                        message: "Profile photo saved to your account."
                       });
                     }}
                     disabled={!customAvatarUrlInput.trim()}

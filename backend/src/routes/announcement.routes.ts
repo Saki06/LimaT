@@ -6,6 +6,7 @@ import {
   updateAnnouncement,
   deleteAnnouncement,
   togglePinAnnouncement,
+  markAnnouncementsAsRead,
 } from '../controllers/announcement.controller';
 import { authenticateToken, optionalAuthenticateToken, requireRoles } from '../middlewares/auth.middleware';
 
@@ -13,6 +14,7 @@ const router = Router();
 
 // Public / Authenticated read routes
 router.get('/', optionalAuthenticateToken, getAnnouncements);
+router.post('/mark-read', authenticateToken, markAnnouncementsAsRead);
 router.get('/:id', optionalAuthenticateToken, getAnnouncementById);
 
 // Protected routes (Admin / Teacher / Super Admin only — VULN-03 fix)

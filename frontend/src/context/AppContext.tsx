@@ -228,6 +228,8 @@ interface AppContextType {
   updateAnnouncement: (id: string, updates: Partial<Omit<Announcement, 'id'>>) => void;
   deleteAnnouncement: (id: string) => void;
   fetchAnnouncements: () => Promise<void>;
+  readAnnouncementIds: string[];
+  markAnnouncementsRead: (idsToMark: string[]) => void;
   createSchool: (school: Partial<School>) => void;
   createClass: (schoolClass: Partial<SchoolClass>) => Promise<void>;
   updateClass: (id: string, updates: Partial<SchoolClass>) => Promise<void>;
@@ -475,7 +477,26 @@ const mapLiveClassToTimetableEntry = (session: BackendLiveClassSession): Timetab
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [currentRole, setCurrentRole] = useState<UserRole>('student');
   const [locale, setLocale] = useState<LocaleCode>('en');
-  const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  const [theme, setThemeState] = useState<'dark' | 'light'>('light');
+
+  const setTheme = useCallback((nextTheme: 'dark' | 'light') => {
+    setThemeState(nextTheme);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('lms_theme', nextTheme);
+      } catch {}
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const savedTheme = localStorage.getItem('lms_theme');
+      if (savedTheme === 'dark' || savedTheme === 'light') {
+        setThemeState(savedTheme);
+      }
+    } catch {}
+  }, []);
   const [deviceMode, setDeviceMode] = useState<DeviceViewMode>('responsive');
   const [currentView, setCurrentView] = useState<string>('dashboard');
   const [isLanding, setIsLanding] = useState<boolean>(true);
@@ -517,20 +538,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const activeTenant = tenants.find((t) => t.id === activeTenantId) || tenants[0];
 
   const updateTenantFeature = (tenantId: string, feature: string, enabled: boolean) => {
+    let nextFeaturesToPersist: Record<string, boolean> | null = null;
     setTenants((prev) =>
       prev.map((t) => {
         if (t.id === tenantId) {
+          const updatedFeatures = {
+            ...t.enabledFeatures,
+            [feature]: enabled
+          };
+          nextFeaturesToPersist = updatedFeatures;
           return {
             ...t,
-            enabledFeatures: {
-              ...t.enabledFeatures,
-              [feature]: enabled
-            }
+            enabledFeatures: updatedFeatures
           };
         }
         return t;
       })
     );
+
+    if (authToken && nextFeaturesToPersist) {
+      api.tenants.updateFeatures(tenantId, nextFeaturesToPersist).catch((err) => {
+        console.warn('Could not persist tenant feature toggle to database:', err);
+      });
+    }
   };
 
   const applyTenantPreset = (tenantId: string, presetId: string) => {
@@ -548,6 +578,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return t;
       })
     );
+    if (authToken) {
+      api.tenants.updateFeatures(tenantId, { ...preset.features }).catch((err) => {
+        console.warn('Could not persist tenant preset features to database:', err);
+      });
+    }
   };
 
 
@@ -1118,6 +1153,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [currentRole]);
 
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+
+  const announcementReadStorageKey = `lms_read_announcements_${authUser?.id || currentRole || 'guest'}`;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const saved = localStorage.getItem(announcementReadStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setReadAnnouncementIds(parsed);
+          return;
+        }
+      }
+    } catch {
+      // ignore storage parse error
+    }
+    setReadAnnouncementIds([]);
+  }, [announcementReadStorageKey]);
+
+  const markAnnouncementsRead = useCallback(
+    (idsToMark: string[]) => {
+      const cleanIds = Array.from(
+        new Set(idsToMark.filter((id): id is string => typeof id === 'string' && id.trim().length > 0))
+      );
+      if (cleanIds.length === 0) return;
+
+      // Optimistic immediate UI + localStorage sync
+      setReadAnnouncementIds((prev) => {
+        const merged = Array.from(new Set([...prev, ...cleanIds]));
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem(announcementReadStorageKey, JSON.stringify(merged));
+          } catch {}
+        }
+        return merged;
+      });
+
+      setAnnouncements((prev) =>
+        prev.map((a) => (cleanIds.includes(a.id) ? { ...a, isRead: true } : a))
+      );
+
+      // Persist permanently to PostgreSQL Database
+      if (authToken) {
+        api.announcements.markRead(cleanIds).catch((err) => {
+          console.warn('Could not persist announcement read status:', err);
+        });
+      }
+    },
+    [announcementReadStorageKey, authToken]
+  );
+
   const fetchAnnouncements = useCallback(async () => {
     try {
       const res = await api.announcements.getAll({
@@ -1125,12 +1213,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         tenantId: activeTenantId || undefined,
       });
       if (res.success && Array.isArray(res.data)) {
-        setAnnouncements(res.data);
+        const list = res.data as Announcement[];
+        setAnnouncements(list);
+
+        // Merge DB-persisted read IDs so read status survives new browsers / incognito / devices
+        const serverReadIds = new Set<string>(
+          Array.isArray(res.readIds) ? res.readIds : []
+        );
+        list.forEach((a) => {
+          if (a.isRead) serverReadIds.add(a.id);
+        });
+
+        if (serverReadIds.size > 0) {
+          setReadAnnouncementIds((prev) => {
+            const merged = Array.from(new Set([...prev, ...Array.from(serverReadIds)]));
+            if (typeof window !== 'undefined') {
+              try {
+                localStorage.setItem(announcementReadStorageKey, JSON.stringify(merged));
+              } catch {}
+            }
+            return merged;
+          });
+        }
       }
     } catch (err) {
       console.warn('Could not load announcements from backend:', err);
     }
-  }, [currentRole, activeTenantId]);
+  }, [currentRole, activeTenantId, announcementReadStorageKey]);
 
   const mapBackendCourseToFrontend = useCallback((c: BackendCourseRecord): Course => {
     const teacherName = c.teacher?.user
@@ -1210,14 +1319,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fetchLibraryResources = useCallback(async () => {
     try {
-      const res = await api.resources.getAll();
+      const [res, savedRes] = await Promise.all([
+        api.resources.getAll(),
+        authToken ? api.resources.getSaved().catch(() => ({ success: false, data: [] })) : Promise.resolve({ success: false, data: [] }),
+      ]);
       if (res.success && Array.isArray(res.data)) {
         setLibraryResources(res.data);
+      }
+      if (savedRes && savedRes.success && Array.isArray(savedRes.data)) {
+        setSavedResourceIds(savedRes.data);
       }
     } catch (err) {
       console.warn('Backend library resources API not reachable yet:', err);
     }
-  }, []);
+  }, [authToken]);
 
   const fetchQuizzes = useCallback(async () => {
     try {
@@ -1289,6 +1404,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [authToken]);
 
   useEffect(() => {
+    // Skip firing 7 backend queries on the unauthenticated landing page before login
+    if (!isSessionLoaded || (isLanding && !authToken)) {
+      return;
+    }
+
     let cancelled = false;
     Promise.resolve().then(() => {
       if (cancelled) return;
@@ -1304,6 +1424,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, [
+    isSessionLoaded,
+    isLanding,
     currentRole,
     activeTenantId,
     authToken,
@@ -2033,6 +2155,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       } catch (e) {
         console.warn('Failed to save completed lesson to localStorage:', e);
       }
+    }
+
+    // Persist lesson completion to PostgreSQL Database
+    if (authToken && currentRole === 'student') {
+      api.students.toggleLessonCompletion(lessonId, undefined, true).catch((err) => {
+        console.warn('Could not persist lesson completion to database:', err);
+      });
     }
 
     setCourses((prevCourses) =>
@@ -3579,6 +3708,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: 'Item has been bookmarked to your personal library shelf.'
       });
     }
+
+    // Persist bookmark to PostgreSQL Database
+    if (authToken) {
+      api.resources.toggleSave(id).catch((err) => {
+        console.warn('Could not persist resource bookmark to database:', err);
+      });
+    }
   };
 
   const createLibraryResource = (resource: Partial<LibraryResource>) => {
@@ -3963,6 +4099,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         recordResourceDownload,
         fetchLibraryResources,
         fetchAnnouncements,
+        readAnnouncementIds,
+        markAnnouncementsRead,
         teacherProfile,
         updateTeacherProfile,
         refreshTeacherProfile,

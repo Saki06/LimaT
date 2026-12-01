@@ -84,11 +84,21 @@ export function getAnnouncementCategory(a: Announcement): "exam" | "holiday" | "
 }
 
 export function AnnouncementsView() {
-  const { announcements, currentRole, currentUser, createAnnouncement, updateAnnouncement, deleteAnnouncement, fetchAnnouncements } = useApp();
+  const { announcements, currentRole, currentUser, createAnnouncement, updateAnnouncement, deleteAnnouncement, fetchAnnouncements, readAnnouncementIds, markAnnouncementsRead } = useApp();
   const isAdmin = currentRole === "admin" || currentRole === "super_admin";
   const isTeacher = currentRole === "teacher";
   const canManage = isAdmin || isTeacher;
   const isStudent = currentRole === "student";
+
+  // Automatically mark visible announcements as read when user opens the All Circulars Feed page
+  useEffect(() => {
+    const unreadIds = announcements
+      .filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id))
+      .map((a) => a.id);
+    if (unreadIds.length > 0) {
+      markAnnouncementsRead(unreadIds);
+    }
+  }, [announcements, readAnnouncementIds, markAnnouncementsRead]);
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState<string>("");

@@ -29,12 +29,15 @@ import {
   ZoomIn,
   ZoomOut,
   Download,
-  Maximize2
+  Maximize2,
+  MessageSquare
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
+import { UserAvatar } from "@/components/shared/UserAvatar";
 
 type TeacherConnectTab = "packages" | "subscribers" | "slips";
 
@@ -370,6 +373,7 @@ export function TeacherConnectView() {
 
   // Selected slip for approval modal
   const [selectedSlipSub, setSelectedSlipSub] = useState<TeacherSubscriber | null>(null);
+  const [activeChatSub, setActiveChatSub] = useState<TeacherSubscriber | null>(null);
   const [isSlipLightboxOpen, setIsSlipLightboxOpen] = useState(false);
   const [slipZoom, setSlipZoom] = useState(100);
 
@@ -1169,9 +1173,14 @@ export function TeacherConnectView() {
                         {/* Student Name */}
                         <td className="p-4 pl-6">
                           <div className="flex items-center gap-3">
-                            <div className={`h-9 w-9 rounded-xl ${sub.avatarColor} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs`}>
-                              {sub.studentInitials}
-                            </div>
+                            <UserAvatar
+                              src={sub.studentAvatarUrl}
+                              name={sub.studentName}
+                              initials={sub.studentInitials}
+                              fallbackClassName={sub.avatarColor}
+                              className="h-9 w-9 rounded-xl shadow-2xs"
+                              textClassName="text-white font-bold text-xs"
+                            />
                             <div>
                               <p className="font-bold text-slate-900">{sub.studentName}</p>
                               {sub.school ? (
@@ -1234,7 +1243,18 @@ export function TeacherConnectView() {
 
                         {/* Actions */}
                         <td className="p-4 pr-6 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                            {sub.status === "active" && (
+                              <Button
+                                size="sm"
+                                onClick={() => setActiveChatSub(sub)}
+                                className="bg-emerald-50 hover:bg-emerald-100 text-[#064E3B] border border-emerald-300 text-[11px] font-bold h-7 px-2.5 shadow-2xs cursor-pointer flex items-center gap-1"
+                                title="Open 1-on-1 Chat with Enrolled Student"
+                              >
+                                <MessageSquare className="h-3.5 w-3.5 text-[#059669]" />
+                                <span>Chat</span>
+                              </Button>
+                            )}
                             {sub.status === "pending_slip" ? (
                               <Button
                                 size="sm"
@@ -1252,9 +1272,9 @@ export function TeacherConnectView() {
                               >
                                 View Slip
                               </Button>
-                            ) : (
+                            ) : sub.status !== "active" ? (
                               <span className="text-xs text-slate-400 font-medium">—</span>
-                            )}
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -1297,9 +1317,14 @@ export function TeacherConnectView() {
                     </span>
                   </div>
                   <CardTitle className="text-base font-black text-[#0d2b26] mt-2 flex items-center gap-2">
-                    <div className={`h-8 w-8 rounded-lg ${sub.avatarColor} text-white font-bold text-xs flex items-center justify-center shrink-0`}>
-                      {sub.studentInitials}
-                    </div>
+                    <UserAvatar
+                      src={sub.studentAvatarUrl}
+                      name={sub.studentName}
+                      initials={sub.studentInitials}
+                      fallbackClassName={sub.avatarColor}
+                      className="h-8 w-8 rounded-lg"
+                      textClassName="text-white font-bold text-xs"
+                    />
                     <div>
                       <p>{sub.studentName}</p>
                       {sub.school ? <p className="text-xs text-slate-500 font-normal">{sub.school}</p> : null}
@@ -2245,7 +2270,32 @@ export function TeacherConnectView() {
         )}
       </Modal>
 
-
+      {/* 1-on-1 Enrolled Student Chat Modal (Teacher Perspective) */}
+      {activeChatSub && (
+        <TutorStudentChatModal
+          isOpen={Boolean(activeChatSub)}
+          onClose={() => setActiveChatSub(null)}
+          teacher={{
+            id: currentUser?.id || authUser?.id || "teacher_user",
+            name: currentUser?.name || authUser?.name || "Teacher",
+            title: "Specialist Educator",
+            avatarColor: "bg-[#064E3B]",
+            initials: ((currentUser?.name || authUser?.name || "TE")).substring(0, 2).toUpperCase(),
+            avatarUrl: authUser?.avatarUrl || currentUser?.avatar || null
+          }}
+          student={{
+            id: activeChatSub.studentUserId || activeChatSub.studentId || activeChatSub.id,
+            name: activeChatSub.studentName,
+            grade: activeChatSub.grade,
+            avatarColor: activeChatSub.avatarColor,
+            initials: activeChatSub.studentInitials,
+            avatarUrl: activeChatSub.studentAvatarUrl || null
+          }}
+          isEnrolled={true}
+          currentUserRole="teacher"
+          packageName={activeChatSub.planName}
+        />
+      )}
     </div>
   );
 }

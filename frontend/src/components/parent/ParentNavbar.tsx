@@ -29,6 +29,8 @@ export function ParentNavbar() {
     currentUser,
     authUser,
     announcements,
+    readAnnouncementIds,
+    markAnnouncementsRead,
     setIsLanding,
     setLandingPortal,
     logoutUser
@@ -39,8 +41,7 @@ export function ParentNavbar() {
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Notification read state
-  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+  // Notification modal state
   const [selectedAnnouncementModal, setSelectedAnnouncementModal] = useState<Announcement | null>(null);
 
   // Refs for click outside
@@ -71,38 +72,8 @@ export function ParentNavbar() {
 
   const parentInitials: string = parentName.charAt(0).toUpperCase();
 
-  // Storage key for read notifications
-  const readStorageKey = `lms_read_announcements_${currentUser?.id || authUser?.id || "parent"}`;
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem(readStorageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setReadAnnouncementIds(parsed);
-          return;
-        }
-      }
-    } catch {
-      // ignore parse error
-    }
-    setReadAnnouncementIds([]);
-  }, [readStorageKey]);
-
-  const markAnnouncementsRead = (idsToMark: string[]) => {
-    setReadAnnouncementIds((prev) => {
-      const merged = Array.from(new Set([...prev, ...idsToMark]));
-      if (typeof window !== "undefined") {
-        localStorage.setItem(readStorageKey, JSON.stringify(merged));
-      }
-      return merged;
-    });
-  };
-
   const unreadAnnouncements = useMemo(
-    () => announcements.filter((a) => !readAnnouncementIds.includes(a.id)),
+    () => announcements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)),
     [announcements, readAnnouncementIds]
   );
   const unreadCount = unreadAnnouncements.length;

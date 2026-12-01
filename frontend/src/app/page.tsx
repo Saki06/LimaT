@@ -6,6 +6,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ToastContainer } from "@/components/ui/toast";
 import { LandingView } from "@/components/auth/LandingView";
+import { FloatingChatWidget } from "@/components/chat/FloatingChatWidget";
 import {
   StudentDashboard,
   CourseViews,
@@ -291,6 +292,9 @@ export default function HomePage() {
           </main>
         </div>
 
+        {/* Floating 1-on-1 Enrolled Tutor Chat */}
+        <FloatingChatWidget role="student" />
+
         {/* Floating Notifications */}
         <ToastContainer />
       </div>
@@ -310,6 +314,9 @@ export default function HomePage() {
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
           </main>
         </div>
+
+        {/* Floating 1-on-1 Enrolled Student Chat */}
+        <FloatingChatWidget role="teacher" />
 
         {/* Floating Notifications */}
         <ToastContainer />

@@ -40,6 +40,8 @@ export function TeacherNavbar() {
     currentUser,
     authUser,
     announcements,
+    readAnnouncementIds,
+    markAnnouncementsRead,
     assignments,
     submissions,
     timetable,
@@ -57,8 +59,7 @@ export function TeacherNavbar() {
   const [isCreateDropdownOpen, setIsCreateDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Notification read state
-  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+  // Notification modal state
   const [selectedAnnouncementModal, setSelectedAnnouncementModal] = useState<Announcement | null>(null);
 
   // Refs for click outside
@@ -91,39 +92,8 @@ export function TeacherNavbar() {
 
   const teacherInitials: string = teacherName.charAt(0).toUpperCase();
 
-  // Storage key for read notifications
-  const readStorageKey = `lms_read_announcements_${currentUser?.id || authUser?.id || "teacher"}`;
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem(readStorageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setReadAnnouncementIds(parsed);
-          return;
-        }
-      }
-    } catch {
-      // ignore parse error
-    }
-    setReadAnnouncementIds([]);
-  }, [readStorageKey]);
-
-  // Mark announcements read
-  const markAnnouncementsRead = (idsToMark: string[]) => {
-    setReadAnnouncementIds((prev) => {
-      const merged = Array.from(new Set([...prev, ...idsToMark]));
-      if (typeof window !== "undefined") {
-        localStorage.setItem(readStorageKey, JSON.stringify(merged));
-      }
-      return merged;
-    });
-  };
-
   const unreadAnnouncements = useMemo(
-    () => announcements.filter((a) => !readAnnouncementIds.includes(a.id)),
+    () => announcements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)),
     [announcements, readAnnouncementIds]
   );
   const unreadCount = unreadAnnouncements.length;

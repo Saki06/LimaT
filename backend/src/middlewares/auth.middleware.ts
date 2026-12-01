@@ -3,6 +3,53 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { prisma } from '../config/prisma';
 import { isTokenRevoked } from '../controllers/auth/auth.utils';
+import { appCache } from '../utils/memoryCache';
+
+interface CachedAuthUser {
+  id: string;
+  email: string;
+  role: 'STUDENT' | 'TEACHER' | 'PARENT' | 'ADMIN' | 'SUPER_ADMIN';
+  tenantId: string | null;
+  isActive: boolean;
+  emailVerified: boolean;
+  tenant: {
+    status: string;
+    deletedAt: Date | null;
+  } | null;
+}
+
+const AUTH_USER_CACHE_TTL_MS = 15_000;
+
+async function getCachedAuthUser(userId: string): Promise<CachedAuthUser | null> {
+  const cacheKey = `auth:user:${userId}`;
+  const cached = appCache.get<CachedAuthUser | null>(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      tenantId: true,
+      isActive: true,
+      emailVerified: true,
+      tenant: {
+        select: {
+          status: true,
+          deletedAt: true,
+        },
+      },
+    },
+  });
+
+  if (user) {
+    appCache.set(cacheKey, user, AUTH_USER_CACHE_TTL_MS);
+  }
+  return user as CachedAuthUser | null;
+}
 
 export interface AuthUserPayload {
   userId: string;
@@ -49,23 +96,7 @@ export const authenticateToken = async (
 
     const [revoked, user] = await Promise.all([
       isTokenRevoked(token),
-      prisma.user.findUnique({
-        where: { id: decoded.userId },
-        select: {
-          id: true,
-          email: true,
-          role: true,
-          tenantId: true,
-          isActive: true,
-          emailVerified: true,
-          tenant: {
-            select: {
-              status: true,
-              deletedAt: true,
-            },
-          },
-        },
-      }),
+      getCachedAuthUser(decoded.userId),
     ]);
 
     if (revoked) {
@@ -176,23 +207,7 @@ export const optionalAuthenticateToken = async (
 
     const [revoked, user] = await Promise.all([
       isTokenRevoked(token),
-      prisma.user.findUnique({
-        where: { id: decoded.userId },
-        select: {
-          id: true,
-          email: true,
-          role: true,
-          tenantId: true,
-          isActive: true,
-          emailVerified: true,
-          tenant: {
-            select: {
-              status: true,
-              deletedAt: true,
-            },
-          },
-        },
-      }),
+      getCachedAuthUser(decoded.userId),
     ]);
 
     if (revoked || !user || !user.isActive || !user.emailVerified) {

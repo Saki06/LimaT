@@ -18,6 +18,8 @@ import {
   getMyLibraryResources,
   getGuardianRequests,
   respondToGuardianRequest,
+  getCompletedLessons,
+  toggleLessonCompletion,
 } from '../controllers/student.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
 
@@ -37,6 +39,8 @@ router.get('/dashboard', getStudentDashboardOverview);
 // 3. Courses & Learning
 router.get('/my-courses', getMyCourses);
 router.post('/courses/:courseId/enroll', enrollInCourse);
+router.get('/completed-lessons', getCompletedLessons);
+router.post('/completed-lessons/toggle', toggleLessonCompletion);
 
 // 4. Packages & Subscriptions / Tuition Payments
 router.get('/my-packages', getMyPackages);

@@ -21,6 +21,8 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
     currentUser,
     t,
     announcements,
+    readAnnouncementIds,
+    markAnnouncementsRead,
     courses,
     assignments,
     quizzes,
@@ -34,49 +36,12 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
     logoutUser
   } = useApp();
   const [showNotifications, setShowNotifications] = useState(false);
-  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
   const [selectedAnnouncementModal, setSelectedAnnouncementModal] = useState<Announcement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  const readStorageKey = `lms_read_announcements_${currentUser?.id || currentRole || "guest"}`;
-
-  React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (cancelled) return;
-      try {
-        const saved = localStorage.getItem(readStorageKey);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            setReadAnnouncementIds(parsed);
-            return;
-          }
-        }
-      } catch {
-        // ignore storage parse error
-      }
-      setReadAnnouncementIds([]);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [readStorageKey]);
-
-  const markAnnouncementsRead = (idsToMark: string[]) => {
-    setReadAnnouncementIds((prev) => {
-      const merged = Array.from(new Set([...prev, ...idsToMark]));
-      if (typeof window !== "undefined") {
-        localStorage.setItem(readStorageKey, JSON.stringify(merged));
-      }
-      return merged;
-    });
-  };
-
   const unreadCount = React.useMemo(
-    () => announcements.filter((a) => !readAnnouncementIds.includes(a.id)).length,
+    () => announcements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)).length,
     [announcements, readAnnouncementIds]
   );
   const hasUnread = unreadCount > 0;

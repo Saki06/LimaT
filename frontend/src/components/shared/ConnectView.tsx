@@ -34,9 +34,12 @@ import {
   Printer,
   AlertCircle,
   Package,
-  Power
+  Power,
+  MessageSquare
 } from "lucide-react";
 import { TeacherConnectView } from "@/components/teacher/TeacherConnectView";
+import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
+import { UserAvatar } from "@/components/shared/UserAvatar";
 
 type ConnectTab = "teachers" | "purchases" | "groups" | "students";
 
@@ -51,6 +54,7 @@ interface TeacherBankMeta {
 interface MarketplaceTeacher extends Omit<ConnectTeacher, "rating"> {
   rating?: number;
   userId?: string;
+  avatarUrl?: string | null;
   packageId?: string;
   bankName?: string;
   bankAccountName?: string;
@@ -88,7 +92,9 @@ interface BackendQualificationItem {
 
 interface BackendMarketplaceTeacher {
   id: string;
+  userId?: string;
   name?: string;
+  avatarUrl?: string | null;
   isVerified?: boolean;
   title?: string;
   specialization?: string;
@@ -131,6 +137,8 @@ interface BackendMarketplacePackage {
 
 export function ConnectView() {
   const {
+    currentUser,
+    authUser,
     currentRole,
     setCurrentView,
     isFeatureEnabled,
@@ -218,8 +226,10 @@ export function ConnectView() {
 
             return {
               id: t.id,
+              userId: t.userId,
               name: t.name || "Tutor",
               initials,
+              avatarUrl: t.avatarUrl || null,
               avatarColor: "bg-[#0d5c4d]",
               verified: Boolean(t.isVerified),
               title: t.title || "Specialist Educator",
@@ -378,6 +388,7 @@ export function ConnectView() {
   // Modals
   const [selectedTeacherForSubscribe, setSelectedTeacherForSubscribe] = useState<MarketplaceTeacher | null>(null);
   const [selectedPackageForSubscribe, setSelectedPackageForSubscribe] = useState<MarketplacePackage | null>(null);
+  const [activeChatTeacher, setActiveChatTeacher] = useState<MarketplaceTeacher | null>(null);
   const [selectedPurchaseForReceipt, setSelectedPurchaseForReceipt] = useState<ConnectPurchase | null>(null);
   const [paymentSuccessToast, setPaymentSuccessToast] = useState<{
     title: string;
@@ -1128,12 +1139,15 @@ export function ConnectView() {
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                       {/* Left: Avatar + Details */}
                       <div className="flex items-start gap-4">
-                        {/* Initials Avatar */}
-                        <div
-                          className={`h-14 w-14 rounded-2xl ${teacher.avatarColor} text-white font-black text-xl flex items-center justify-center shrink-0 shadow-sm`}
-                        >
-                          {teacher.initials}
-                        </div>
+                        {/* Teacher Profile Avatar */}
+                        <UserAvatar
+                          src={teacher.avatarUrl}
+                          name={teacher.name}
+                          initials={teacher.initials}
+                          fallbackClassName={teacher.avatarColor}
+                          className="h-14 w-14 rounded-2xl shadow-sm"
+                          textClassName="font-black text-white text-xl"
+                        />
 
                         {/* Name & Title */}
                         <div className="space-y-1">
@@ -1180,13 +1194,38 @@ export function ConnectView() {
                         </div>
                       </div>
 
-                      {/* Right: Rating Pill (Only displayed if genuine student ratings exist) */}
-                      {typeof teacher.rating === "number" && teacher.rating > 0 ? (
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black shrink-0 self-start">
-                          <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                          <span>{teacher.rating.toFixed(1)}</span>
-                        </div>
-                      ) : null}
+                      {/* Right: Actions & Rating Pill */}
+                      <div className="flex items-center gap-2 shrink-0 self-start flex-wrap">
+                        {isSubscribed ? (
+                          <button
+                            type="button"
+                            onClick={() => setActiveChatTeacher(teacher)}
+                            className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer"
+                            title="Direct 1-on-1 Chat with Enrolled Tutor"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5 text-[#059669]" />
+                            <span>Chat with Tutor</span>
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setActiveChatTeacher(teacher)}
+                            className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                            title="Chat locked: Enroll in a plan to message tutor"
+                          >
+                            <Lock className="h-3 w-3 text-slate-400" />
+                            <span>Chat with Tutor</span>
+                          </button>
+                        )}
+
+                        {typeof teacher.rating === "number" && teacher.rating > 0 ? (
+                          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black">
+                            <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                            <span>{teacher.rating.toFixed(1)}</span>
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
 
                     {/* Bio & Tags */}
@@ -1313,7 +1352,7 @@ export function ConnectView() {
 
                     {/* Actions Row */}
                     {(teacher.meetUrl || (teacherPlans.length === 0 && !isSubscribed)) && (
-                      <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 mt-4">
+                      <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 mt-4 flex-wrap">
                         {teacher.meetUrl ? (
                           <a
                             href={teacher.meetUrl}
@@ -1512,12 +1551,14 @@ export function ConnectView() {
                         {/* Teacher Creator Header */}
                         <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
                           <div className="flex items-center gap-2.5">
-                            <div
-                              className={`h-7 w-7 rounded-lg ${targetTeacher?.avatarColor || "bg-[#0d5c4d]"
-                                } text-white font-extrabold text-[11px] flex items-center justify-center shrink-0`}
-                            >
-                              {targetTeacher?.initials || group.teacherName.substring(0, 2).toUpperCase()}
-                            </div>
+                            <UserAvatar
+                              src={targetTeacher?.avatarUrl}
+                              name={targetTeacher?.name || group.teacherName}
+                              initials={targetTeacher?.initials || group.teacherName.substring(0, 2).toUpperCase()}
+                              fallbackClassName={targetTeacher?.avatarColor || "bg-[#0d5c4d]"}
+                              className="h-7 w-7 rounded-lg"
+                              textClassName="text-white font-extrabold text-[11px]"
+                            />
                             <div>
                               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                                 Created By Teacher
@@ -2180,6 +2221,46 @@ export function ConnectView() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* 1-on-1 Enrolled Tutor Chat Modal */}
+      {activeChatTeacher && (
+        <TutorStudentChatModal
+          isOpen={Boolean(activeChatTeacher)}
+          onClose={() => setActiveChatTeacher(null)}
+          teacher={{
+            id: activeChatTeacher.userId || activeChatTeacher.id,
+            name: activeChatTeacher.name,
+            title: activeChatTeacher.title,
+            subject: activeChatTeacher.subject,
+            avatarColor: activeChatTeacher.avatarColor,
+            initials: activeChatTeacher.initials,
+            avatarUrl: activeChatTeacher.avatarUrl,
+            meetUrl: activeChatTeacher.meetUrl
+          }}
+          student={{
+            id: currentUser?.id || authUser?.id || "student_user",
+            name: currentUser?.name || authUser?.name || "Student",
+            grade: currentUser?.grade || "Student",
+            avatarColor: "bg-emerald-700",
+            initials: ((currentUser?.name || authUser?.name || "ST")).substring(0, 2).toUpperCase(),
+            avatarUrl: authUser?.avatarUrl || currentUser?.avatar || null
+          }}
+          isEnrolled={isTeacherSubscribed(activeChatTeacher)}
+          currentUserRole="student"
+          packageName={
+            packages.find((pkg) => pkg.teacherId === activeChatTeacher.id && isPlanEnrolled(pkg))?.title ||
+            "Active Tuition Plan"
+          }
+          onEnrollClick={() => {
+            const tPlans = packages.filter((pkg) => pkg.teacherId === activeChatTeacher.id);
+            if (tPlans.length > 0) {
+              setSelectedPackageForSubscribe(tPlans[0]);
+            } else {
+              setSelectedTeacherForSubscribe(activeChatTeacher);
+            }
+          }}
+        />
       )}
     </div>
   );
