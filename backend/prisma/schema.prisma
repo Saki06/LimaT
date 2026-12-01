@@ -256,6 +256,18 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // 1-on-1 Enrolled Tutor & Student Chat Messages
+  sentChatMessages      ChatMessage[]         @relation("SentChatMessages")
+  receivedChatMessages  ChatMessage[]         @relation("ReceivedChatMessages")
+
+  // Persistent Announcement Read Receipts
+  announcementReads     AnnouncementRead[]    @relation("AnnouncementReads")
+
+  // Persistent Saved Library Resource Bookmarks
+  savedResources        SavedLibraryResource[] @relation("SavedResources")
+
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
 
   @@index([tenantId, role])
   @@index([email])
@@ -266,21 +278,60 @@ model StudentProfile {
   userId                   String                    @unique
   user                     User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   studentIdNo              String                    @unique
+
   referralCode             String?                   @unique
+
   gradeLevel               String
   phoneNumber              String?
   section                  String?
+
+  dob                      String?
+  gender                   String?
+  medium                   String?
+  address                  String?
+  city                     String?
+  district                 String?
+  province                 String?
+  postalCode               String?
+  indexNumber              String?
+  examYear                 String?
+
+  guardianName             String?
+  guardianPhone            String?
+  guardianEmail            String?
+  guardianRelationship     String?
+  guardianOccupation       String?
+  emergencyContact         String?
   guardianId               String?
   guardian                 ParentProfile?            @relation(fields: [guardianId], references: [id])
+  bio                      String?
+
+  linkRequests             ParentStudentLinkRequest[]
+
   enrollments              Enrollment[]
   packageSubscriptions     PackageSubscription[]
   liveAttendances          LiveClassAttendance[]
   assignmentSubmissions    AssignmentSubmission[]
+  lessonCompletions        StudentLessonCompletion[]
+
   referralsMade            StudentReferral[]         @relation("ReferrerStudent")
   referralReceived         StudentReferral?          @relation("ReferredStudent")
   referralOfferAssignments ReferralOfferAssignment[]
+
   createdAt                DateTime                  @default(now())
   updatedAt                DateTime                  @updatedAt
+}
+
+model StudentLessonCompletion {
+  id          String         @id @default(uuid())
+  studentId   String
+  student     StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId    String
+  courseId    String?
+  completedAt DateTime       @default(now())
+
+  @@unique([studentId, lessonId])
+  @@index([studentId])
 }
 
 model TeacherProfile {
@@ -292,6 +343,8 @@ model TeacherProfile {
   title             String?
   bio               String?
   phone             String?
+  dob               String?
+  gender            String?
   address           String?
   city              String?
   district          String?
@@ -326,13 +379,35 @@ model TeacherProfile {
 }
 
 model ParentProfile {
-  id          String           @id @default(uuid())
-  userId      String           @unique
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  phoneNumber String?
-  students    StudentProfile[]
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  id           String                     @id @default(uuid())
+  userId       String                     @unique
+  user         User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phoneNumber  String?
+  dob          String?
+  gender       String?
+  medium       String?
+  address      String?
+  bio          String?
+  students     StudentProfile[]
+  linkRequests ParentStudentLinkRequest[]
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+}
+
+model ParentStudentLinkRequest {
+  id        String         @id @default(uuid())
+  tenantId  String
+  parentId  String
+  parent    ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  studentId String
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status    String         @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([parentId, studentId, status])
+  @@index([studentId, status])
+  @@index([parentId, status])
 }
 
 model Course {
@@ -527,11 +602,24 @@ model Announcement {
   targetAudience String?  @default("Platform-Wide (Everyone)")
   category       String?  @default("GENERAL")
   isPinned       Boolean  @default(false)
+  reads          AnnouncementRead[]
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   @@index([tenantId, targetRole])
   @@index([tenantId, isPinned])
+}
+
+model AnnouncementRead {
+  id             String       @id @default(uuid())
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation("AnnouncementReads", fields: [userId], references: [id], onDelete: Cascade)
+  readAt         DateTime     @default(now())
+
+  @@unique([announcementId, userId])
+  @@index([userId])
 }
 
 model Package {
@@ -717,6 +805,7 @@ model LibraryResource {
   allowDownload      Boolean            @default(true)
   viewsCount         Int                @default(0)
   downloadsCount     Int                @default(0)
+  bookmarks          SavedLibraryResource[] @relation("ResourceBookmarks")
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
@@ -724,6 +813,18 @@ model LibraryResource {
   @@index([teacherId])
   @@index([subject])
   @@index([packageId])
+}
+
+model SavedLibraryResource {
+  id         String          @id @default(uuid())
+  userId     String
+  user       User            @relation("SavedResources", fields: [userId], references: [id], onDelete: Cascade)
+  resourceId String
+  resource   LibraryResource @relation("ResourceBookmarks", fields: [resourceId], references: [id], onDelete: Cascade)
+  savedAt    DateTime        @default(now())
+
+  @@unique([userId, resourceId])
+  @@index([userId])
 }
 
 model SportsRegistrationPayment {
@@ -1170,4 +1271,21 @@ model ReferralOfferAssignment {
   @@index([tenantId, status])
   @@index([studentProfileId, status])
   @@index([offerId])
+}
+
+model ChatMessage {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  message    String   @db.Text
+  readAt     DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  sender   User @relation("SentChatMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedChatMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, receiverId, createdAt])
+  @@index([receiverId, senderId, createdAt])
+  @@index([createdAt])
 }

@@ -16,6 +16,8 @@ import quizRoutes from './quiz.routes';
 import adminRoutes from './admin.routes';
 import parentRoutes from './parent.routes';
 import referralRoutes from './referral.routes';
+import chatRoutes from './chat.routes';
+import { responseCache } from '../middlewares/cache.middleware';
 
 const router = Router();
 
@@ -29,23 +31,24 @@ router.get('/health', (req, res) => {
   });
 });
 
-// Mounted sub-routes
+// Mounted sub-routes (read-heavy catalog routes use short TTL cache with automatic write invalidation)
 router.use('/auth', authRoutes);
 router.use('/tenants', tenantRoutes);
 router.use('/subscription', subscriptionRoutes);
-router.use('/sports', sportsRoutes);
-router.use('/courses', courseRoutes);
-router.use('/packages', packageRoutes);
-router.use('/live-classes', liveClassRoutes);
-router.use('/assignments', assignmentRoutes);
-router.use('/resources', resourceRoutes);
-router.use('/teachers', teacherRoutes);
+router.use('/sports', responseCache('sports', 30_000), sportsRoutes);
+router.use('/courses', responseCache('courses', 30_000, ['http:teachers:', 'chat:enrollment:']), courseRoutes);
+router.use('/packages', responseCache('packages', 30_000, ['http:teachers:', 'chat:enrollment:']), packageRoutes);
+router.use('/live-classes', responseCache('live-classes', 20_000), liveClassRoutes);
+router.use('/assignments', responseCache('assignments', 20_000), assignmentRoutes);
+router.use('/resources', responseCache('resources', 30_000), resourceRoutes);
+router.use('/teachers', responseCache('teachers', 30_000, ['http:courses:', 'http:packages:']), teacherRoutes);
 router.use('/super-admin', superAdminProfileRoutes);
 router.use('/students', studentRoutes);
-router.use('/announcements', announcementRoutes);
-router.use('/quizzes', quizRoutes);
+router.use('/announcements', responseCache('announcements', 30_000), announcementRoutes);
+router.use('/quizzes', responseCache('quizzes', 30_000), quizRoutes);
 router.use('/admin', adminRoutes);
 router.use('/parents', parentRoutes);
 router.use('/referrals', referralRoutes);
+router.use('/chat', chatRoutes);
 
 export default router;

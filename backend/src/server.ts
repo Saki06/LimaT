@@ -1,7 +1,10 @@
+import http from 'http';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { config } from './config';
+import { prisma } from './config/prisma';
+import { initSocketServer } from './config/socket';
 import apiRoutes from './routes';
 
 const app = express();
@@ -18,8 +21,8 @@ app.use(
         imgSrc: ["'self'", 'data:', 'https:'],
         connectSrc:
           config.nodeEnv === 'production'
-            ? ["'self'", config.frontendUrl, 'https:']
-            : ["'self'", 'http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5000', 'https:'],
+            ? ["'self'", config.frontendUrl, 'https:', 'wss:']
+            : ["'self'", 'http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001', 'http://localhost:5000', 'ws://localhost:5000', 'https:', 'wss:'],
         frameAncestors: ["'self'"],
         objectSrc: ["'none'"],
       },
@@ -61,7 +64,7 @@ if (isProduction) {
 // Preserve localhost origins only in local development / test environments
 const localDevOrigins = isProduction
   ? []
-  : ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5000'];
+  : ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001', 'http://localhost:5000'];
 
 const allowedOrigins = new Set(
   [
@@ -119,12 +122,21 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   });
 });
 
-// Server start (skip app.listen on Vercel serverless)
+// Server start with real-time Socket.IO WebSocket support (skip listen on Vercel serverless)
 if (!process.env.VERCEL) {
-  app.listen(config.port, () => {
+  const httpServer = http.createServer(app);
+  initSocketServer(httpServer, allowedOrigins);
+
+  httpServer.listen(config.port, () => {
     console.log(`🚀 LMS Backend Server running on http://localhost:${config.port}`);
+    console.log(`⚡ Real-time Socket.IO WebSocket enabled on ws://localhost:${config.port}`);
     console.log(`📊 Health check available at http://localhost:${config.port}/api/health`);
     console.log(`🔒 Environment: ${config.nodeEnv}`);
+
+    // Warm up Prisma DB connection pool eagerly so the first user request avoids cold-start delay
+    prisma.$connect().catch((err) => {
+      console.warn('⚠️ Initial Prisma warmup failed (will retry on first request):', err?.message || err);
+    });
   });
 }
 

@@ -6,6 +6,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ToastContainer } from "@/components/ui/toast";
 import { LandingView } from "@/components/auth/LandingView";
+import { FloatingChatWidget } from "@/components/chat/FloatingChatWidget";
 import {
   StudentDashboard,
   CourseViews,
@@ -19,12 +20,13 @@ import {
 } from "@/components/student";
 import {
   TeacherViews,
+  TeacherNavbar,
   TeacherConnectView,
   SyllabusBuilderView,
   LiveScheduleView,
   MySubscriptionView
 } from "@/components/teacher";
-import { ParentDashboardView } from "@/components/parent";
+import { ParentDashboardView, ParentNavbar } from "@/components/parent";
 import { AdminViews } from "@/components/admin";
 import { SuperAdminPortalView } from "@/components/super-admin";
 import { SportsView } from "@/components/sports";
@@ -286,6 +288,52 @@ export default function HomePage() {
         <StudentNavbar />
 
         {/* Full-width Learning Workspace without redundant sidebar */}
+        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+            <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
+          </main>
+        </div>
+
+        {/* Floating 1-on-1 Enrolled Tutor Chat */}
+        <FloatingChatWidget role="student" />
+
+        {/* Floating Notifications */}
+        <ToastContainer />
+      </div>
+    );
+  }
+
+  // Dedicated Two-Level Horizontal Navigation for Teacher Portal (Matching Student Portal Layout)
+  if (currentRole === "teacher") {
+    return (
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+        {/* Two-Level Teacher Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
+        <TeacherNavbar />
+
+        {/* Full-width Teaching Workspace without redundant sidebar */}
+        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+            <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
+          </main>
+        </div>
+
+        {/* Floating 1-on-1 Enrolled Student Chat */}
+        <FloatingChatWidget role="teacher" />
+
+        {/* Floating Notifications */}
+        <ToastContainer />
+      </div>
+    );
+  }
+
+  // Dedicated Two-Level Horizontal Navigation for Parent Portal (Matching Student Portal Layout)
+  if (currentRole === "parent") {
+    return (
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+        {/* Two-Level Parent Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
+        <ParentNavbar />
+
+        {/* Full-width Parent Workspace without redundant sidebar */}
         <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
           <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>

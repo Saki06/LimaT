@@ -812,4 +812,105 @@ export const downloadResourceFileController = async (req: Request, res: Response
   }
 };
 
+/**
+ * 10. Get Saved / Bookmarked Library Resource IDs for Authenticated User
+ * GET /api/resources/saved
+ */
+export const getSavedResourceIds = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const rows = await prisma.savedLibraryResource.findMany({
+      where: { userId },
+      select: { resourceId: true },
+      orderBy: { savedAt: 'desc' },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: rows.map((r) => r.resourceId),
+    });
+  } catch (error: any) {
+    console.error('Error in getSavedResourceIds:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
+ * 11. Toggle Save / Bookmark on a Library Resource
+ * POST /api/resources/:id/save
+ */
+export const toggleSavedResource = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    const resourceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    if (!resourceId) {
+      res.status(400).json({ success: false, message: 'Resource ID is required' });
+      return;
+    }
+
+    const existingBookmark = await prisma.savedLibraryResource.findUnique({
+      where: {
+        userId_resourceId: {
+          userId,
+          resourceId,
+        },
+      },
+    });
+
+    let saved: boolean;
+    if (existingBookmark) {
+      await prisma.savedLibraryResource.delete({
+        where: { id: existingBookmark.id },
+      });
+      saved = false;
+    } else {
+      // Ensure resource exists before inserting bookmark
+      const resourceExists = await prisma.libraryResource.findUnique({
+        where: { id: resourceId },
+        select: { id: true },
+      });
+      if (!resourceExists) {
+        res.status(404).json({ success: false, message: 'Library resource not found' });
+        return;
+      }
+      await prisma.savedLibraryResource.create({
+        data: { userId, resourceId },
+      });
+      saved = true;
+    }
+
+    const rows = await prisma.savedLibraryResource.findMany({
+      where: { userId },
+      select: { resourceId: true },
+    });
+
+    res.status(200).json({
+      success: true,
+      resourceId,
+      saved,
+      data: rows.map((r) => r.resourceId),
+    });
+  } catch (error: any) {
+    console.error('Error in toggleSavedResource:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
 

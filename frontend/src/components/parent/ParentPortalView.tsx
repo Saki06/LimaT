@@ -16,7 +16,6 @@ import {
   Clock,
   MessageSquare,
   Download,
-  Printer,
   ChevronRight,
   PlusCircle,
   ExternalLink,
@@ -25,12 +24,46 @@ import {
   CreditCard,
   UploadCloud,
   Check,
-  RefreshCw
+  RefreshCw,
+  Calendar,
+  X,
+  Trash2
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
 
-type ParentTab = "overview" | "tuition_classes" | "fees" | "progress" | "circulars";
+const SRI_LANKAN_BANKS = [
+  "Bank of Ceylon (BOC)",
+  "People's Bank",
+  "Commercial Bank of Ceylon",
+  "Hatton National Bank (HNB)",
+  "Sampath Bank PLC",
+  "Seylan Bank PLC",
+  "National Savings Bank (NSB)",
+  "Nations Trust Bank (NTB)",
+  "National Development Bank (NDB)",
+  "DFCC Bank PLC",
+  "Pan Asia Banking Corporation",
+  "Union Bank of Colombo",
+  "Amana Bank PLC",
+  "Cargills Bank Limited",
+  "Sanasa Development Bank (SDB)",
+  "Regional Development Bank (RDB)",
+  "State Mortgage & Investment Bank (SMIB)",
+  "Housing Development Finance Corporation (HDFC)",
+  "HSBC Sri Lanka",
+  "Standard Chartered Bank",
+  "Citibank N.A.",
+  "State Bank of India (SBI)",
+  "Indian Bank",
+  "Indian Overseas Bank",
+  "Habib Bank Limited",
+  "MCB Bank Limited",
+  "Public Bank Berhad",
+  "Deutsche Bank AG"
+];
+
+type ParentTab = "overview" | "tuition_classes" | "fees" | "progress" | "assessments" | "circulars";
 type ParentChildrenResponse = {
   success: boolean;
   data: Partial<ParentChildProfile>[];
@@ -90,12 +123,26 @@ const EMPTY_CHILD_PROFILE: ParentChildProfile = {
   attendanceLogs: [],
 } as unknown as ParentChildProfile;
 
-export function ParentDashboardView() {
-  const { currentView, setCurrentView, addToast } = useApp();
+const cachedParentChildren: Record<string, ParentChildProfile[]> = {};
 
-  const [selectedChildId, setSelectedChildId] = useState<string>("");
-  const [childrenList, setChildrenList] = useState<ParentChildProfile[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+export function ParentDashboardView() {
+  const { currentView, setCurrentView, addToast, currentUser } = useApp();
+
+  const parentCacheKey = currentUser?.id || "default";
+  const childStorageKey = `lms_parent_selected_child_${parentCacheKey}`;
+
+  const [selectedChildId, setSelectedChildId] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem(`lms_parent_selected_child_${currentUser?.id || "default"}`) || "";
+    }
+    return "";
+  });
+  const [childrenList, setChildrenList] = useState<ParentChildProfile[]>(
+    () => cachedParentChildren[parentCacheKey] || []
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => !(cachedParentChildren[parentCacheKey]?.length > 0)
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   const currentMonthStr = useMemo(
     () => new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" }),
@@ -139,10 +186,19 @@ export function ParentDashboardView() {
         };
       });
 
+      cachedParentChildren[parentCacheKey] = children;
       setChildrenList(children);
-      setSelectedChildId((prev) =>
-        children.some((child) => child.id === prev) ? prev : children[0]?.id || ""
-      );
+      setSelectedChildId((prev) => {
+        const storedId = typeof window !== "undefined" ? localStorage.getItem(childStorageKey) || "" : "";
+        const preferred = prev || storedId;
+        const resolved = children.some((child) => child.id === preferred)
+          ? preferred
+          : children[0]?.id || "";
+        if (typeof window !== "undefined" && resolved) {
+          localStorage.setItem(childStorageKey, resolved);
+        }
+        return resolved;
+      });
       if (showToast) {
         addToast({
           type: "success",
@@ -156,7 +212,7 @@ export function ParentDashboardView() {
     } finally {
       setIsLoading(false);
     }
-  }, [addToast]);
+  }, [addToast, childStorageKey, parentCacheKey]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -194,9 +250,9 @@ export function ParentDashboardView() {
       }
 
       addToast({
-        type: "success",
-        title: "Student Linked!",
-        message: res.message || "Student profile linked to your Parent Portal."
+        type: res?.requiresApproval ? "info" : "success",
+        title: res?.requiresApproval ? "Verification Request Sent!" : "Student Linked!",
+        message: res.message || "Guardian link request dispatched to your child."
       });
       setLinkStudentInput("");
       setIsLinkChildModalOpen(false);
@@ -212,10 +268,69 @@ export function ParentDashboardView() {
     }
   };
 
+  const [childToUnlink, setChildToUnlink] = useState<ParentChildProfile | null>(null);
+  const [isUnlinkingChild, setIsUnlinkingChild] = useState<boolean>(false);
+
+  const handleConfirmUnlinkChild = async () => {
+    if (!childToUnlink) return;
+    try {
+      setIsUnlinkingChild(true);
+      const targetId = childToUnlink.isPendingApproval
+        ? childToUnlink.linkRequestId || childToUnlink.id
+        : childToUnlink.id;
+      const res = await api.parents.unlinkChild(targetId);
+      if (!res?.success) {
+        addToast({
+          type: "error",
+          title: "Could Not Remove Child",
+          message: res?.message || "Failed to remove child from your Parent Portal."
+        });
+        return;
+      }
+
+      addToast({
+        type: "success",
+        title: childToUnlink.isPendingApproval ? "Link Request Cancelled" : "Child Removed",
+        message: res.message || `${childToUnlink.name} has been removed from your Parent Portal.`
+      });
+
+      const removedId = childToUnlink.id;
+      setChildToUnlink(null);
+      if (selectedChildId === removedId) {
+        const remaining = childrenList.filter((c) => c.id !== removedId);
+        const nextId = remaining[0]?.id || "";
+        setSelectedChildId(nextId);
+        if (typeof window !== "undefined") {
+          if (nextId) {
+            localStorage.setItem(childStorageKey, nextId);
+          } else {
+            localStorage.removeItem(childStorageKey);
+          }
+        }
+      }
+      await fetchParentData(false);
+    } catch (err) {
+      addToast({
+        type: "error",
+        title: "Error Removing Child",
+        message: err instanceof Error ? err.message : "Failed to remove child."
+      });
+    } finally {
+      setIsUnlinkingChild(false);
+    }
+  };
+
   const activeChild =
     childrenList.find((c) => c.id === selectedChildId) ||
     childrenList[0] ||
     EMPTY_CHILD_PROFILE;
+
+  const uniqueTutorsCount = useMemo(() => {
+    const teachers = new Set(
+      (activeChild.enrolments || []).map((e) => e.teacherName.toLowerCase().trim()).filter(Boolean)
+    );
+    return teachers.size;
+  }, [activeChild.enrolments]);
 
   // Map currentView to internal active tab
   const getInitialTab = (): ParentTab => {
@@ -226,6 +341,8 @@ export function ParentDashboardView() {
         return "fees";
       case "progress":
         return "progress";
+      case "assessments":
+        return "assessments";
       case "circulars":
         return "circulars";
       default:
@@ -240,7 +357,7 @@ export function ParentDashboardView() {
     let cancelled = false;
     Promise.resolve().then(() => {
       if (cancelled) return;
-      if (["tuition_classes", "fees", "progress", "circulars"].includes(currentView)) {
+      if (["tuition_classes", "fees", "progress", "assessments", "circulars"].includes(currentView)) {
         setActiveTab(currentView as ParentTab);
       } else if (currentView === "dashboard") {
         setActiveTab("overview");
@@ -262,13 +379,8 @@ export function ParentDashboardView() {
 
   const handleChildSwitch = (childId: string) => {
     setSelectedChildId(childId);
-    const child = childrenList.find((c) => c.id === childId);
-    if (child) {
-      addToast({
-        type: "info",
-        title: "Switched Student Profile",
-        message: `Now viewing tuition records for ${child.name} (${child.grade})`
-      });
+    if (typeof window !== "undefined") {
+      localStorage.setItem(childStorageKey, childId);
     }
   };
 
@@ -307,8 +419,10 @@ export function ParentDashboardView() {
   // Deposit Slip Upload Form State
   const [depositTutor, setDepositTutor] = useState(activeChild.enrolments[0]?.teacherName || "");
   const [depositMonth, setDepositMonth] = useState(currentMonthStr);
-  const [depositAmount, setDepositAmount] = useState(activeChild.enrolments[0]?.monthlyFeeLkr || 0);
-  const [depositBank, setDepositBank] = useState("Commercial Bank of Ceylon");
+  const [depositAmount, setDepositAmount] = useState<number | "">(
+    activeChild.enrolments[0]?.monthlyFeeLkr || ""
+  );
+  const [depositBank, setDepositBank] = useState("Bank of Ceylon (BOC)");
   const [depositBranch, setDepositBranch] = useState("");
   const [depositRefNumber, setDepositRefNumber] = useState("");
   const [depositDate, setDepositDate] = useState(todayIsoStr);
@@ -325,11 +439,11 @@ export function ParentDashboardView() {
       setInvoices(activeChild.invoices || []);
       if ((activeChild.enrolments || []).length > 0) {
         setDepositTutor(activeChild.enrolments[0].teacherName);
-        setDepositAmount(activeChild.enrolments[0].monthlyFeeLkr);
+        setDepositAmount(activeChild.enrolments[0].monthlyFeeLkr || "");
         setLeaveTutor(activeChild.enrolments[0].teacherName);
       } else {
         setDepositTutor("");
-        setDepositAmount(0);
+        setDepositAmount("");
         setLeaveTutor("");
       }
     });
@@ -376,7 +490,7 @@ export function ParentDashboardView() {
     addToast({
       type: "success",
       title: "Bank Deposit Slip Uploaded!",
-      message: `Deposit slip of LKR ${depositAmount.toLocaleString()} submitted to ${depositTutor}. Temporary class access unlocked!`
+      message: `Deposit slip of LKR ${Number(depositAmount || 0).toLocaleString()} submitted to ${depositTutor}. Temporary class access unlocked!`
     });
 
     try {
@@ -481,10 +595,6 @@ export function ParentDashboardView() {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           {/* Identity & Portal Title */}
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-semibold text-emerald-200">
-              <span className="text-sm">👨‍👩‍👧</span>
-              <span>LimaT Tutor SaaS • Parent &amp; Guardian Command Desk</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
               Tuition Batches &amp; Fee Tracking
             </h1>
@@ -498,7 +608,7 @@ export function ParentDashboardView() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 px-2 sm:px-3 text-center sm:text-left shrink-0">
               Select Child:
             </span>
-            <div className="flex items-center gap-2 overflow-x-auto min-w-0 py-0.5">
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0 py-0.5">
               {childrenList.length === 0 ? (
                 <span className="px-3 py-1.5 rounded-xl bg-white/10 text-emerald-100 text-xs font-semibold">
                   No linked students yet
@@ -507,58 +617,104 @@ export function ParentDashboardView() {
                 childrenList.map((child) => {
                   const isSelected = child.id === activeChild.id;
                   return (
-                    <button
+                    <div
                       key={child.id}
-                      type="button"
-                      onClick={() => handleChildSwitch(child.id)}
-                      className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      className={`h-10 flex items-center gap-1.5 pl-2.5 pr-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
                         isSelected
-                          ? "bg-white text-[#082a24] shadow-lg scale-102 font-black"
+                          ? "bg-white text-[#082a24] shadow-lg font-black"
                           : "bg-white/10 text-white hover:bg-white/20 hover:text-emerald-100"
                       }`}
                     >
-                      <div
-                        className={`h-7 w-7 rounded-lg flex items-center justify-center font-black text-xs ${
-                          isSelected ? "bg-[#0d5c4d] text-white" : "bg-white/20 text-white"
+                      <button
+                        type="button"
+                        onClick={() => handleChildSwitch(child.id)}
+                        className="flex items-center gap-2 cursor-pointer focus:outline-none"
+                      >
+                        <div
+                          className={`h-6.5 w-6.5 rounded-lg flex items-center justify-center font-black text-[11px] shrink-0 ${
+                            isSelected ? "bg-[#0d5c4d] text-white" : "bg-white/20 text-white"
+                          }`}
+                        >
+                          {child.avatarText || "ST"}
+                        </div>
+                        <div className="text-left leading-tight">
+                          <div className="flex items-center gap-1.5">
+                            <p className="whitespace-nowrap font-bold">{child.name}</p>
+                            {child.isPendingApproval && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 font-black shrink-0">
+                                Pending
+                              </span>
+                            )}
+                          </div>
+                          <p className={`text-[10px] whitespace-nowrap ${isSelected ? "text-slate-600 font-semibold" : "text-emerald-200/80"}`}>
+                            {child.admissionNo || child.grade}
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setChildToUnlink(child);
+                        }}
+                        title={child.isPendingApproval ? "Cancel Link Request" : "Remove Child"}
+                        aria-label={`Remove ${child.name}`}
+                        className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
+                          isSelected
+                            ? "text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                            : "text-emerald-200/70 hover:text-white hover:bg-rose-500/80"
                         }`}
                       >
-                        {child.avatarText}
-                      </div>
-                      <div className="text-left">
-                        <p className="leading-tight">{child.name}</p>
-                        <p className={`text-[10px] ${isSelected ? "text-slate-600" : "text-emerald-200/80"}`}>
-                          {child.admissionNo || child.grade}
-                        </p>
-                      </div>
-                    </button>
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   );
                 })
               )}
+            </div>
 
+            {/* Compact Link Child & Refresh Actions */}
+            <div className="flex items-center gap-1.5 shrink-0 self-center">
               <button
                 type="button"
                 onClick={() => setIsLinkChildModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#f3b738] hover:bg-[#e5a92a] text-slate-950 text-xs font-black transition-all cursor-pointer shrink-0"
+                className="h-8 flex items-center gap-1 px-2.5 rounded-lg bg-[#f3b738] hover:bg-[#e5a92a] text-slate-950 text-[11px] font-black transition-all cursor-pointer shrink-0 shadow-xs"
                 title="Link a Child Student Account"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
-                <span>Link Student</span>
+                <span className="whitespace-nowrap">Link Child</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fetchParentData(true)}
+                disabled={isLoading}
+                className="h-8 w-8 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                title="Refresh Children Records"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
               </button>
             </div>
-
-            {/* Live Refresh Button */}
-            <button
-              type="button"
-              onClick={() => fetchParentData(true)}
-              disabled={isLoading}
-              className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer flex items-center justify-center shrink-0 self-center"
-              title="Refresh Children Records"
-            >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
-            </button>
           </div>
         </div>
       </div>
+
+      {activeChild.isPendingApproval && (
+        <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 sm:p-5 flex items-start gap-3.5 shadow-xs">
+          <div className="p-2.5 rounded-xl bg-amber-100 text-amber-900 shrink-0 mt-0.5">
+            <Clock className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-black text-amber-950">
+              Child Linking Request Pending Student Approval
+            </h3>
+            <p className="text-xs text-amber-800 mt-1 leading-relaxed font-medium">
+              A security verification request has been sent to <strong>{activeChild.name}</strong> ({activeChild.admissionNo}). To safeguard student privacy, their tuition courses, fee receipts, and marks will be unlocked as soon as the student approves the request in their portal or via email.
+            </p>
+          </div>
+        </div>
+      )}
 
       {childrenList.length === 0 && !isLoading && (
         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#c4e9e0] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -598,9 +754,11 @@ export function ParentDashboardView() {
               </div>
               <div className="mt-3">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-[#0d2b26]">{activeChild.enrolments.length} Tutors</span>
+                  <span className="text-3xl font-black text-[#0d2b26]">
+                    {uniqueTutorsCount} {uniqueTutorsCount === 1 ? "Tutor" : "Tutors"}
+                  </span>
                   <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                    Active Cohorts
+                    {activeChild.enrolments.length} {activeChild.enrolments.length === 1 ? "Package" : "Packages"}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">Theory &amp; Model Paper Batches</p>
@@ -811,9 +969,17 @@ export function ParentDashboardView() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div
-                          className={`h-11 w-11 rounded-xl ${enrol.avatarColor} text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs`}
+                          className="h-11 w-11 rounded-xl bg-[#0d5c4d] text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs overflow-hidden"
                         >
-                          {enrol.initials}
+                          {enrol.avatarUrl ? (
+                            <img
+                              src={enrol.avatarUrl}
+                              alt={enrol.teacherName}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span>{enrol.initials || "ED"}</span>
+                          )}
                         </div>
                         <div>
                           <h3 className="font-extrabold text-sm text-[#0d2b26]">{enrol.teacherName}</h3>
@@ -928,6 +1094,53 @@ export function ParentDashboardView() {
             </button>
           </div>
 
+          {/* Enrolled Subjects & Subscriptions Summary Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs space-y-1">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Enrolled Packages</span>
+              <p className="font-black text-sm text-[#0d2b26]">
+                {activeChild.enrolments.length} {activeChild.enrolments.length === 1 ? "Package" : "Packages"} ({uniqueTutorsCount} {uniqueTutorsCount === 1 ? "Tutor" : "Tutors"})
+              </p>
+              <p className="text-[11px] text-slate-500 truncate">
+                {activeChild.enrolments.length > 0
+                  ? activeChild.enrolments.map((e) => e.subject).slice(0, 2).join(", ")
+                  : "No courses enrolled"}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs space-y-1">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Academic Stage</span>
+              <p className="font-black text-sm text-[#0d2b26]">
+                {activeChild.grade || "Active Student"}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {activeChild.admissionNo || "Verified Tuition Cohort"}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs space-y-1">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Tuition Subscriptions</span>
+              <p className="font-black text-sm text-[#0d5c4d]">
+                {activeChild.enrolments.filter((e) => e.feeStatus === "paid").length} Active Passes
+              </p>
+              <p className="text-[11px] text-emerald-600 font-semibold">
+                {(activeChild.pendingSlipsCount ?? 0) > 0
+                  ? `${activeChild.pendingSlipsCount} Slip(s) Under Review`
+                  : activeChild.enrolments.length > 0
+                  ? "Bank Slips Verified • Paid"
+                  : "No active passes"}
+              </p>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs space-y-1">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Live Classes</span>
+              <p className="font-black text-sm text-[#0d2b26]">
+                {activeChild.enrolments.filter((e) => e.meetingUrl && e.meetingUrl !== "#").length} Scheduled
+              </p>
+              <p className="text-[11px] text-slate-500">Google Meet &amp; Zoom Access</p>
+            </div>
+          </div>
+
           {activeChild.enrolments.length === 0 ? (
             <div className="bg-white rounded-3xl p-8 border border-dashed border-slate-200 text-center space-y-2">
               <p className="text-sm font-bold text-slate-700">No Active Masterclass Cohorts</p>
@@ -945,8 +1158,16 @@ export function ParentDashboardView() {
                 <div className="space-y-4">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className={`h-12 w-12 rounded-2xl ${enrol.avatarColor} text-white font-black text-base flex items-center justify-center shadow-xs`}>
-                        {enrol.initials}
+                      <div className="h-12 w-12 rounded-2xl bg-[#0d5c4d] text-white font-black text-base flex items-center justify-center shadow-xs overflow-hidden">
+                        {enrol.avatarUrl ? (
+                          <img
+                            src={enrol.avatarUrl}
+                            alt={enrol.teacherName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span>{enrol.initials || "ED"}</span>
+                        )}
                       </div>
                       <div>
                         <h3 className="font-extrabold text-base text-[#0d2b26]">{enrol.teacherName}</h3>
@@ -1141,8 +1362,54 @@ export function ParentDashboardView() {
                 <h2 className="text-xl font-black text-[#0d2b26]">Assignments &amp; Assessment Marks</h2>
               </div>
               <p className="text-xs text-slate-500 mt-1">
-                Graded assignments, scores, and tutor feedback for {activeChild.name}
+                Graded assignments, learning progress, scores, and tutor feedback for {activeChild.name}
               </p>
+            </div>
+          </div>
+
+          {/* Learning Progress & Mastery Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Assessment Mastery</span>
+              <div className="flex items-baseline gap-2">
+                <p className="text-2xl font-black text-[#0d5c4d]">{activeChild.overallAverage ?? 0}%</p>
+                <span className="text-[10px] font-bold text-slate-500">Avg Score</span>
+              </div>
+              <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                <div
+                  className="bg-[#0d5c4d] h-full rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, activeChild.overallAverage ?? 0)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Live Attendance</span>
+              <div className="flex items-baseline gap-2">
+                <p className="text-2xl font-black text-[#0d2b26]">{activeChild.attendanceRate ?? 0}%</p>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">
+                  {activeChild.presentDays ?? 0}/{activeChild.totalDays ?? 0} Sessions
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500">Live class participation</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Graded Assessments</span>
+              <div className="flex items-baseline gap-2">
+                <p className="text-2xl font-black text-amber-600">{(activeChild.paperMarks || []).length}</p>
+                <span className="text-[10px] font-bold text-slate-500">Evaluated</span>
+              </div>
+              <p className="text-[11px] text-slate-500">Assignments &amp; online quizzes</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Subjects Tracked</span>
+              <div className="flex items-baseline gap-2">
+                <p className="text-2xl font-black text-[#0d2b26]">{activeChild.enrolments.length}</p>
+                <span className="text-[10px] font-bold text-slate-500">Active Batches</span>
+              </div>
+              <p className="text-[11px] text-slate-500">Across {uniqueTutorsCount} {uniqueTutorsCount === 1 ? "tutor" : "tutors"}</p>
             </div>
           </div>
 
@@ -1288,6 +1555,149 @@ export function ParentDashboardView() {
       )}
 
       {/* ========================================================= */}
+      {/* TAB 5B: ONLINE ASSESSMENT SCHEDULE                        */}
+      {/* ========================================================= */}
+      {activeTab === "assessments" && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="p-2 rounded-xl bg-emerald-50 text-[#0d5c4d]">
+                  <Calendar className="h-5 w-5" />
+                </span>
+                <h2 className="text-xl font-black text-[#0d2b26]">Online Assessment Schedule</h2>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Scheduled live sessions, upcoming online quizzes, and assessment timeline for {activeChild.name}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="px-3 py-1.5 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] text-xs font-bold border border-[#c4e9e0]">
+                {activeChild.enrolments.length} Active {activeChild.enrolments.length === 1 ? "Batch" : "Batches"}
+              </span>
+            </div>
+          </div>
+
+          {/* Upcoming Live & Assessment Sessions by Tutor */}
+          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base font-black text-[#0d2b26]">Scheduled Class &amp; Assessment Timetable</h3>
+                <p className="text-xs text-slate-500">
+                  Upcoming sessions and online assessments across {activeChild.name}&apos;s enrolled subjects
+                </p>
+              </div>
+            </div>
+
+            {activeChild.enrolments.length === 0 ? (
+              <div className="p-8 rounded-2xl border border-dashed border-slate-200 bg-[#fbfdfc] text-center space-y-1">
+                <p className="text-sm font-bold text-slate-700">No Assessments or Sessions Scheduled</p>
+                <p className="text-xs text-slate-500">
+                  Once {activeChild.name} enrolls in tuition batches, scheduled online assessments and live sessions will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#f4f7f5] text-slate-700 font-black uppercase text-[10px] tracking-wider">
+                    <tr>
+                      <th className="py-3 px-4">Subject &amp; Package</th>
+                      <th className="py-3 px-4">Educator</th>
+                      <th className="py-3 px-4">Next Scheduled Session / Assessment</th>
+                      <th className="py-3 px-4">Platform</th>
+                      <th className="py-3 px-4 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-medium">
+                    {activeChild.enrolments.map((enrol) => (
+                      <tr key={enrol.id} className="hover:bg-[#fbfdfc] transition-colors">
+                        <td className="py-3.5 px-4">
+                          <p className="font-extrabold text-[#0d2b26]">{enrol.subject}</p>
+                          <p className="text-[11px] text-slate-500">{enrol.packageName}</p>
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-slate-800">{enrol.teacherName}</td>
+                        <td className="py-3.5 px-4">
+                          <p className="font-bold text-[#0d5c4d] flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-amber-600" />
+                            <span>{enrol.nextSessionDate || enrol.liveClassSchedule}</span>
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-0.5">{enrol.nextSessionTopic}</p>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                            {enrol.platform}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          {enrol.meetingUrl && enrol.meetingUrl !== "#" ? (
+                            <a
+                              href={enrol.meetingUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-[11px] font-bold"
+                            >
+                              <span>Join</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
+                              Awaiting Date
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Completed & Graded Assessments Timeline */}
+          {(activeChild.paperMarks || []).length > 0 && (
+            <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                  <h3 className="text-base font-black text-[#0d2b26]">Recent Completed Assessments</h3>
+                  <p className="text-xs text-slate-500">Evaluated quizzes and assignments for {activeChild.name}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange("progress")}
+                  className="text-xs font-bold text-[#0d5c4d] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <span>Full Marks Ledger</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {(activeChild.paperMarks || []).slice(0, 6).map((paper) => (
+                  <div
+                    key={paper.id}
+                    className="p-4 rounded-2xl border border-slate-200 bg-[#fbfdfc] flex flex-col justify-between gap-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d]">
+                        {paper.subject}
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-400">{paper.date}</span>
+                    </div>
+                    <p className="text-xs font-extrabold text-[#0d2b26]">{paper.title}</p>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                      <span className="text-slate-500 font-semibold">{paper.tutorName}</span>
+                      <span className="font-black text-[#0d5c4d]">
+                        {paper.score}/{paper.maxScore} (Grade {paper.grade})
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ========================================================= */}
       {/* TAB 6: TUTOR ANNOUNCEMENTS & CIRCULARS                    */}
       {/* ========================================================= */}
       {activeTab === "circulars" && (
@@ -1358,7 +1768,7 @@ export function ParentDashboardView() {
         isOpen={isLinkChildModalOpen}
         onClose={() => setIsLinkChildModalOpen(false)}
         title="Link Your Child's Student Account"
-        description="Enter your child's Student ID (e.g. STU-1234), registered mobile number, or email address."
+        description="Enter your child's Student ID (e.g. STU-1234), registered mobile number, or email address. For security and student privacy, an approval request will be sent to the student's portal before access is granted."
       >
         <form onSubmit={handleLinkChildSubmit} className="space-y-4 text-xs">
           <div>
@@ -1387,11 +1797,63 @@ export function ParentDashboardView() {
               disabled={isLinkingStudent}
               className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-black cursor-pointer disabled:opacity-50"
             >
-              {isLinkingStudent ? "Linking..." : "Link Student"}
+              {isLinkingStudent ? "Sending Request..." : "Send Link Request"}
             </button>
           </div>
         </form>
       </Modal>
+
+      {/* ========================================================= */}
+      {/* MODAL 0B: CONFIRM REMOVE / UNLINK CHILD                   */}
+      {/* ========================================================= */}
+      {childToUnlink && (
+        <Modal
+          isOpen={true}
+          onClose={() => {
+            if (!isUnlinkingChild) setChildToUnlink(null);
+          }}
+          title={childToUnlink.isPendingApproval ? "Cancel Link Request" : "Remove Linked Child"}
+          description={
+            childToUnlink.isPendingApproval
+              ? `Cancel the pending verification request sent to ${childToUnlink.name}?`
+              : `Disconnect ${childToUnlink.name} (${childToUnlink.admissionNo || childToUnlink.grade}) from your Parent Portal?`
+          }
+        >
+          <div className="space-y-4 text-xs">
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 leading-relaxed">
+              {childToUnlink.isPendingApproval
+                ? "This will withdraw your guardian link request. You can send a new request again anytime."
+                : "This will unlink the child from your Parent Portal. Their student account, classes, and marks will NOT be deleted — you can link them again anytime with their approval."}
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isUnlinkingChild}
+                onClick={() => setChildToUnlink(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isUnlinkingChild}
+                onClick={handleConfirmUnlinkChild}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>
+                  {isUnlinkingChild
+                    ? "Removing..."
+                    : childToUnlink.isPendingApproval
+                    ? "Cancel Request"
+                    : "Remove Child"}
+                </span>
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
 
       {/* ========================================================= */}
       {/* MODAL 1: UPLOAD BANK DEPOSIT SLIP                         */}
@@ -1440,8 +1902,13 @@ export function ParentDashboardView() {
               <label className="block text-xs font-bold text-slate-700 mb-1">Amount (LKR)</label>
               <input
                 type="number"
-                value={depositAmount}
-                onChange={(e) => setDepositAmount(Number(e.target.value))}
+                min="1"
+                value={depositAmount === 0 ? "" : depositAmount}
+                onChange={(e) => setDepositAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                onFocus={() => {
+                  if (depositAmount === 0) setDepositAmount("");
+                }}
+                placeholder="e.g. 5000"
                 required
                 className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-black text-[#0d2b26] focus:outline-none focus:border-[#0d5c4d]"
               />
@@ -1456,11 +1923,11 @@ export function ParentDashboardView() {
                 onChange={(e) => setDepositBank(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
               >
-                <option value="Commercial Bank of Ceylon">Commercial Bank of Ceylon</option>
-                <option value="Bank of Ceylon (BOC)">Bank of Ceylon (BOC)</option>
-                <option value="Hatton National Bank (HNB)">Hatton National Bank (HNB)</option>
-                <option value="Sampath Bank PLC">Sampath Bank PLC</option>
-                <option value="Peoples Bank">Peoples Bank</option>
+                {SRI_LANKAN_BANKS.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -1673,32 +2140,9 @@ export function ParentDashboardView() {
               <button
                 type="button"
                 onClick={() => setIsReceiptModalOpen(false)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50"
+                className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a483c] cursor-pointer"
               >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-2 hover:bg-slate-800"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                <span>Print Receipt</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  addToast({
-                    type: "success",
-                    title: "Receipt Downloaded",
-                    message: `${selectedInvoice.invoiceNumber}_Receipt.pdf saved to your device.`
-                  });
-                  setIsReceiptModalOpen(false);
-                }}
-                className="px-4 py-2 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold flex items-center gap-2 hover:bg-[#0a483c]"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>Download PDF</span>
+                Close Receipt
               </button>
             </div>
           </div>
@@ -1811,16 +2255,8 @@ export function ParentDashboardView() {
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-slate-800 cursor-pointer"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                <span>Print Marksheet</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setSelectedPaperModal(null)}
-                className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a483c] cursor-pointer"
               >
                 Close
               </button>

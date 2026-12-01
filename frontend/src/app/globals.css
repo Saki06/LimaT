@@ -140,6 +140,153 @@ body {
   animation: tozy-pulse-glow 2.5s ease-in-out infinite;
 }
 
+.tozy-mascot-paused,
+.tozy-mascot-paused * {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
+.newtoz-gateway {
+  background: linear-gradient(180deg, #d7f3ea 0%, #edf9f5 52%, #dff4ed 100%);
+  transition: background 300ms ease, color 300ms ease;
+}
+
+.newtoz-gateway.gateway-dark {
+  background: linear-gradient(180deg, #061412 0%, #091d1a 56%, #0c2620 100%);
+}
+
+.gateway-hero {
+  margin: 0 -12px 12px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.gateway-scene-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 340px;
+}
+
+.gateway-scene,
+.gateway-scene-fallback {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gateway-scene canvas {
+  display: block;
+}
+
+.gateway-mascot::before,
+.gateway-mascot::after {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border: 1px solid rgba(54, 166, 155, 0.35);
+  border-radius: 50%;
+  transform: scale(1.35);
+  pointer-events: none;
+}
+
+.gateway-mascot::after {
+  transform: scale(1.65);
+  border-color: rgba(54, 166, 155, 0.15);
+}
+
+.portal-panel-wrap {
+  perspective: 1000px;
+  min-width: 0;
+}
+
+.portal-panel > div:has(img) img {
+  animation: gateway-panel-float 6s ease-in-out infinite;
+}
+
+.portal-panel-wrap:nth-child(even) img {
+  animation-delay: -3s;
+}
+
+@keyframes gateway-panel-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+.portal-panel {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --light-x: 50%;
+  --light-y: 0%;
+  height: 100%;
+  background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(110, 231, 183, 0.42), transparent 58%), rgba(255, 255, 255, 0.9);
+  box-shadow: 0 16px 35px rgba(13, 92, 77, 0.12), 0 3px 8px rgba(13, 92, 77, 0.06), inset 0 1px 0 #fff;
+  transform: none;
+  transition: transform 280ms ease, box-shadow 280ms ease, border-color 280ms ease;
+}
+
+.portal-panel:hover,
+.portal-panel:focus-within {
+  border-color: #78cfc0;
+  box-shadow: 0 22px 45px rgba(21, 54, 74, 0.18), 0 0 24px rgba(83, 211, 191, 0.25), inset 0 1px 0 #fff;
+  transform: translateY(-4px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+}
+
+.gateway-dark .portal-panel {
+  background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(16, 185, 129, 0.24), transparent 60%), rgba(12, 31, 27, 0.78);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.gateway-dark .portal-panel:hover,
+.gateway-dark .portal-panel:focus-within {
+  border-color: rgba(52, 211, 153, 0.55);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 28px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.portal-panel > div:has(img) {
+  transition: transform 300ms ease;
+}
+
+.portal-panel:hover > div:has(img),
+.portal-panel:focus-within > div:has(img) {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.portal-panel > button:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 640px) {
+  .gateway-scene-stage {
+    height: 280px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tozy-mascot,
+  .tozy-mascot * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .portal-panel-wrap,
+  .portal-panel,
+  .portal-panel * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .portal-panel:hover,
+  .portal-panel:focus-within,
+  .portal-panel:hover > div:has(img),
+  .portal-panel:focus-within > div:has(img) {
+    transform: none;
+  }
+}
+
 /* ========================================================================== */
 /* Premium Emerald Workspace Utility Classes (Scoped to Student Portal)       */
 /* ========================================================================== */

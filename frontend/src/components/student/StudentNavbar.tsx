@@ -40,6 +40,8 @@ export function StudentNavbar() {
     currentUser,
     authUser,
     announcements,
+    readAnnouncementIds,
+    markAnnouncementsRead,
     assignments,
     submissions,
     quizzes,
@@ -57,8 +59,7 @@ export function StudentNavbar() {
   const [isMoreDropdownOpen, setIsMoreDropdownOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // Notification read state
-  const [readAnnouncementIds, setReadAnnouncementIds] = useState<string[]>([]);
+  // Notification modal state
   const [selectedAnnouncementModal, setSelectedAnnouncementModal] = useState<Announcement | null>(null);
 
   // Refs for click outside
@@ -72,68 +73,36 @@ export function StudentNavbar() {
     typeof authUser?.name === "string" && authUser.name.trim()
       ? authUser.name.trim()
       : typeof currentUser?.name === "string" && currentUser.name.trim()
-      ? currentUser.name.trim()
-      : "Student";
+        ? currentUser.name.trim()
+        : "Student";
 
   const studentGrade: string =
     typeof authUser?.grade === "string" && authUser.grade.trim()
       ? authUser.grade.trim()
       : typeof authUser?.studentProfile?.gradeLevel === "string" && authUser.studentProfile.gradeLevel.trim()
-      ? authUser.studentProfile.gradeLevel.trim()
-      : typeof currentUser?.grade === "string" && currentUser.grade.trim()
-      ? currentUser.grade.trim()
-      : "Grade 10";
+        ? authUser.studentProfile.gradeLevel.trim()
+        : typeof currentUser?.grade === "string" && currentUser.grade.trim()
+          ? currentUser.grade.trim()
+          : "Grade 10";
 
   const studentEmail: string =
     typeof authUser?.email === "string"
       ? authUser.email
       : typeof currentUser?.email === "string"
-      ? currentUser.email
-      : "";
+        ? currentUser.email
+        : "";
 
   const avatarUrl: string | null =
     typeof authUser?.avatarUrl === "string"
       ? authUser.avatarUrl
       : typeof currentUser?.avatar === "string"
-      ? currentUser.avatar
-      : null;
+        ? currentUser.avatar
+        : null;
 
   const studentInitials: string = studentName.charAt(0).toUpperCase();
 
-  // Storage key for read notifications
-  const readStorageKey = `lms_read_announcements_${currentUser?.id || authUser?.id || "student"}`;
-
-  // Read stored announcement IDs
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem(readStorageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setReadAnnouncementIds(parsed);
-          return;
-        }
-      }
-    } catch {
-      // ignore parse error
-    }
-    setReadAnnouncementIds([]);
-  }, [readStorageKey]);
-
-  // Mark announcements read
-  const markAnnouncementsRead = (idsToMark: string[]) => {
-    setReadAnnouncementIds((prev) => {
-      const merged = Array.from(new Set([...prev, ...idsToMark]));
-      if (typeof window !== "undefined") {
-        localStorage.setItem(readStorageKey, JSON.stringify(merged));
-      }
-      return merged;
-    });
-  };
-
   const unreadAnnouncements = useMemo(
-    () => announcements.filter((a) => !readAnnouncementIds.includes(a.id)),
+    () => announcements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)),
     [announcements, readAnnouncementIds]
   );
   const unreadCount = unreadAnnouncements.length;
@@ -234,6 +203,7 @@ export function StudentNavbar() {
     currentView === "quizzes" ||
     currentView === "exams" ||
     currentView === "results";
+  const isConnectActive = currentView === "connect";
   const isAnnouncementsActive = currentView === "announcements";
   const isSportsActive = currentView === "sports" || currentView === "sports_tournaments";
   const isMoreActive = [
@@ -243,7 +213,7 @@ export function StudentNavbar() {
     "timetable",
     "student_timetable",
     "progress",
-    "connect"
+    "announcements"
   ].includes(currentView);
 
   return (
@@ -299,11 +269,10 @@ export function StudentNavbar() {
                 setIsNotificationsOpen(!isNotificationsOpen);
                 setIsProfileOpen(false);
               }}
-              className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-xl border transition-all cursor-pointer ${
-                isNotificationsOpen
+              className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-xl border transition-all cursor-pointer ${isNotificationsOpen
                   ? "bg-[#D1FAE5] text-[#064E3B] border-emerald-300"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-transparent hover:border-slate-200"
-              }`}
+                }`}
               title="Notifications & Circulars"
             >
               <Bell className="h-4 w-4" />
@@ -365,11 +334,10 @@ export function StudentNavbar() {
                             markAnnouncementsRead([item.id]);
                             setIsNotificationsOpen(false);
                           }}
-                          className={`p-2.5 rounded-xl text-left cursor-pointer transition-all border ${
-                            isUnread
+                          className={`p-2.5 rounded-xl text-left cursor-pointer transition-all border ${isUnread
                               ? "bg-emerald-50/50 hover:bg-emerald-50 border-emerald-200/60"
                               : "hover:bg-slate-50 border-slate-100"
-                          }`}
+                            }`}
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[120px]">
@@ -441,9 +409,8 @@ export function StudentNavbar() {
               </div>
 
               <ChevronDown
-                className={`h-3.5 w-3.5 text-slate-400 group-hover:text-slate-600 transition-transform ${
-                  isProfileOpen ? "rotate-180" : ""
-                }`}
+                className={`h-3.5 w-3.5 text-slate-400 group-hover:text-slate-600 transition-transform ${isProfileOpen ? "rotate-180" : ""
+                  }`}
               />
             </button>
 
@@ -544,11 +511,10 @@ export function StudentNavbar() {
             <button
               type="button"
               onClick={() => handleNavigate("dashboard")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                isDashboardActive
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isDashboardActive
                   ? "bg-[#059669] text-white shadow-xs"
                   : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-              }`}
+                }`}
             >
               <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
               <span>Dashboard</span>
@@ -558,11 +524,10 @@ export function StudentNavbar() {
             <button
               type="button"
               onClick={() => handleNavigate("courses")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                isCoursesActive
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isCoursesActive
                   ? "bg-[#059669] text-white shadow-xs"
                   : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-              }`}
+                }`}
             >
               <BookOpen className="h-3.5 w-3.5 shrink-0" />
               <span>My Courses</span>
@@ -573,11 +538,10 @@ export function StudentNavbar() {
               <button
                 type="button"
                 onClick={() => handleNavigate("live_schedule")}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer relative ${
-                  isLiveActive
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer relative ${isLiveActive
                     ? "bg-[#059669] text-white shadow-xs"
                     : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-                }`}
+                  }`}
               >
                 <Video className="h-3.5 w-3.5 shrink-0" />
                 <span>Live Classes</span>
@@ -598,11 +562,10 @@ export function StudentNavbar() {
                   setIsExamsDropdownOpen(!isExamsDropdownOpen);
                   setIsMoreDropdownOpen(false);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  isAssessmentsActive
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isAssessmentsActive
                     ? "bg-[#059669] text-white shadow-xs"
                     : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-                }`}
+                  }`}
               >
                 <GraduationCap className="h-3.5 w-3.5 shrink-0" />
                 <span>Assignments &amp; Exams</span>
@@ -612,9 +575,8 @@ export function StudentNavbar() {
                   </span>
                 )}
                 <ChevronDown
-                  className={`h-3 w-3 text-emerald-200 transition-transform ${
-                    isExamsDropdownOpen ? "rotate-180" : ""
-                  }`}
+                  className={`h-3 w-3 text-emerald-200 transition-transform ${isExamsDropdownOpen ? "rotate-180" : ""
+                    }`}
                 />
               </button>
 
@@ -624,11 +586,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("assignments")}
-                    className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "assignments"
+                    className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "assignments"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <FileText className="h-3.5 w-3.5 text-[#059669] shrink-0" />
@@ -644,11 +605,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("quizzes")}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "quizzes"
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "quizzes"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                    }`}
+                      }`}
                   >
                     <HelpCircle className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                     <span>Online Quizzes (MCQ)</span>
@@ -657,11 +617,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("results")}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "results"
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "results"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                    }`}
+                      }`}
                   >
                     <Award className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                     <span>Exam Results</span>
@@ -670,29 +629,29 @@ export function StudentNavbar() {
               )}
             </div>
 
-            {/* 6. Announcements */}
-            <button
-              type="button"
-              onClick={() => handleNavigate("announcements")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                isAnnouncementsActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-              }`}
-            >
-              <Bell className="h-3.5 w-3.5 shrink-0" />
-              <span>Announcements</span>
-            </button>
+            {/* 6. Find Tutors (Connect) */}
+            {isFeatureEnabled("tuition_subscriptions") && (
+              <button
+                type="button"
+                onClick={() => handleNavigate("connect")}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isConnectActive
+                    ? "bg-[#059669] text-white shadow-xs"
+                    : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                  }`}
+              >
+                <Users className="h-3.5 w-3.5 shrink-0" />
+                <span>Find Tutors (Connect)</span>
+              </button>
+            )}
 
             {/* 7. Sports & Tournaments */}
             <button
               type="button"
               onClick={() => handleNavigate("sports")}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                isSportsActive
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isSportsActive
                   ? "bg-[#059669] text-white shadow-xs"
                   : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-              }`}
+                }`}
             >
               <Trophy className="h-3.5 w-3.5 shrink-0" />
               <span>Sports &amp; Tournaments</span>
@@ -706,17 +665,15 @@ export function StudentNavbar() {
                   setIsMoreDropdownOpen(!isMoreDropdownOpen);
                   setIsExamsDropdownOpen(false);
                 }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  isMoreActive
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${isMoreActive
                     ? "bg-[#059669] text-white shadow-xs"
                     : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
-                }`}
+                  }`}
               >
                 <span>More</span>
                 <ChevronDown
-                  className={`h-3 w-3 text-emerald-200 transition-transform ${
-                    isMoreDropdownOpen ? "rotate-180" : ""
-                  }`}
+                  className={`h-3 w-3 text-emerald-200 transition-transform ${isMoreDropdownOpen ? "rotate-180" : ""
+                    }`}
                 />
               </button>
 
@@ -726,11 +683,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("library")}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "library" || currentView === "past_papers" || currentView === "pastPapers"
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "library" || currentView === "past_papers" || currentView === "pastPapers"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                    }`}
+                      }`}
                   >
                     <Library className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                     <span>Study Library</span>
@@ -739,11 +695,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("timetable")}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "timetable" || currentView === "student_timetable"
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "timetable" || currentView === "student_timetable"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                    }`}
+                      }`}
                   >
                     <Calendar className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                     <span>Timetable & Schedule</span>
@@ -752,30 +707,26 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("progress")}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                      currentView === "progress"
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "progress"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
-                    }`}
+                      }`}
                   >
                     <TrendingUp className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                     <span>Learning Progress</span>
                   </button>
 
-                  {isFeatureEnabled("tuition_subscriptions") && (
-                    <button
-                      type="button"
-                      onClick={() => handleNavigate("connect")}
-                      className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
-                        currentView === "connect"
-                          ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
-                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
+                  <button
+                    type="button"
+                    onClick={() => handleNavigate("announcements")}
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "announcements"
+                        ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
+                        : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
                       }`}
-                    >
-                      <Users className="h-3.5 w-3.5 text-[#059669] shrink-0" />
-                      <span>Find Tutors (Connect)</span>
-                    </button>
-                  )}
+                  >
+                    <Bell className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                    <span>Announcements</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -844,11 +795,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("dashboard")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      isDashboardActive
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${isDashboardActive
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <LayoutDashboard className="h-4 w-4 text-[#059669]" />
@@ -860,11 +810,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("courses")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      isCoursesActive
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${isCoursesActive
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <BookOpen className="h-4 w-4 text-[#059669]" />
@@ -877,11 +826,10 @@ export function StudentNavbar() {
                     <button
                       type="button"
                       onClick={() => handleNavigate("live_schedule")}
-                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                        isLiveActive
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${isLiveActive
                           ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                           : "text-slate-700 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <Video className="h-4 w-4 text-[#059669]" />
@@ -910,11 +858,10 @@ export function StudentNavbar() {
                     <button
                       type="button"
                       onClick={() => handleNavigate("assignments")}
-                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                        currentView === "assignments"
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "assignments"
                           ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                           : "text-slate-700 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <FileText className="h-4 w-4 text-[#059669]" />
@@ -932,11 +879,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("quizzes")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "quizzes"
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "quizzes"
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <HelpCircle className="h-4 w-4 text-[#059669]" />
@@ -948,11 +894,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("results")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "results"
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "results"
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <Award className="h-4 w-4 text-[#059669]" />
@@ -972,11 +917,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("announcements")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      isAnnouncementsActive
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${isAnnouncementsActive
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <Bell className="h-4 w-4 text-[#059669]" />
@@ -988,11 +932,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("timetable")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "timetable" || currentView === "student_timetable"
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "timetable" || currentView === "student_timetable"
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <Calendar className="h-4 w-4 text-[#059669]" />
@@ -1004,11 +947,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("library")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "library" || currentView === "past_papers" || currentView === "pastPapers"
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "library" || currentView === "past_papers" || currentView === "pastPapers"
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <Library className="h-4 w-4 text-[#059669]" />
@@ -1020,11 +962,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("progress")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "progress"
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "progress"
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <TrendingUp className="h-4 w-4 text-[#059669]" />
@@ -1037,11 +978,10 @@ export function StudentNavbar() {
                     <button
                       type="button"
                       onClick={() => handleNavigate("connect")}
-                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                        currentView === "connect"
+                      className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "connect"
                           ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                           : "text-slate-700 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3">
                         <Users className="h-4 w-4 text-[#059669]" />
@@ -1054,11 +994,10 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("sports")}
-                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                      currentView === "sports" || currentView === "sports_tournaments"
+                    className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${currentView === "sports" || currentView === "sports_tournaments"
                         ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-3">
                       <Trophy className="h-4 w-4 text-[#059669]" />

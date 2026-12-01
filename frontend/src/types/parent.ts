@@ -3,6 +3,7 @@ export interface ChildTuitionEnrolment {
   teacherId: string;
   teacherName: string;
   teacherTitle: string;
+  avatarUrl?: string | null;
   subject: string;
   avatarColor: string;
   initials: string;
@@ -114,10 +115,15 @@ export interface ParentChildProfile {
   overallAverage: number;
   classRank: number;
   totalStudents: number;
+  attendanceRate?: number;
+  presentDays?: number;
+  totalDays?: number;
   enrolments: ChildTuitionEnrolment[];
   invoices: TuitionInvoice[];
   paperMarks: TutorPaperMarkRecord[];
   announcements: TutorAnnouncement[];
   monthlyInvestmentLkr: number;
   pendingSlipsCount: number;
+  isPendingApproval?: boolean;
+  linkRequestId?: string;
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
 import {
   BookOpen,
   CheckCircle2,
@@ -146,6 +147,15 @@ interface DashboardPendingAssignmentItem {
   course?: { title?: string } | null;
 }
 
+interface PendingGuardianRequest {
+  id: string;
+  parentId: string;
+  parentName: string;
+  parentEmail: string;
+  parentAvatar?: string | null;
+  createdAt: string;
+}
+
 interface StudentDashboardOverview {
   metrics?: {
     enrolledCoursesCount?: number;
@@ -158,9 +168,15 @@ interface StudentDashboardOverview {
   pendingAssignments?: DashboardPendingAssignmentItem[];
   enrollments?: DashboardEnrollmentItem[];
   activeSubscriptions?: DashboardSubscriptionItem[];
+  pendingGuardianRequests?: PendingGuardianRequest[];
 }
 
 export function StudentDashboard() {
+  const { authUser } = useApp();
+  return <StudentDashboardForUser key={authUser?.id ?? ""} userId={authUser?.id} />;
+}
+
+function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
   const {
     currentUser,
     authUser,
@@ -186,31 +202,37 @@ export function StudentDashboard() {
       .toUpperCase() || "T";
 
   const [isLiveClassModalOpen, setIsLiveClassModalOpen] = useState(false);
-  const [dashboardData, setDashboardData] = useState<StudentDashboardOverview | null>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const cached = sessionStorage.getItem(`newtoz_student_dashboard_${authUser?.id || "cache"}`);
-        if (cached) return JSON.parse(cached);
-      } catch {}
-    }
-    return null;
-  });
+  const [dashboardData, setDashboardData] = useState<StudentDashboardOverview | null>(
+    () => readStudentCache<StudentDashboardOverview>(userId, "dashboard")
+  );
   const [isLoadingDashboard, setIsLoadingDashboard] = useState<boolean>(() => !dashboardData);
+  const [guardianRequests, setGuardianRequests] = useState<PendingGuardianRequest[]>([]);
+  const [isRespondingGuardian, setIsRespondingGuardian] = useState<string | null>(null);
+  const hasDashboardData = useRef(Boolean(dashboardData));
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   // Fetch real-time student dashboard metrics from backend
   const fetchDashboard = useCallback(async (showToast = false) => {
     try {
-      if (!dashboardData) {
+      if (!hasDashboardData.current) {
         setIsLoadingDashboard(true);
       }
       const res = await api.students.getDashboardOverview();
+      if (!isMounted.current) return;
       if (res && res.success && res.data) {
+        hasDashboardData.current = true;
         setDashboardData(res.data);
-        if (typeof window !== "undefined") {
-          try {
-            sessionStorage.setItem(`newtoz_student_dashboard_${authUser?.id || "cache"}`, JSON.stringify(res.data));
-          } catch {}
+        if (Array.isArray(res.data.pendingGuardianRequests)) {
+          setGuardianRequests(res.data.pendingGuardianRequests);
         }
+        writeStudentCache(userId, "dashboard", res.data);
         if (showToast) {
           addToast({
             type: "success",
@@ -222,9 +244,38 @@ export function StudentDashboard() {
     } catch (err) {
       console.warn("Using offline / context student dashboard metrics:", err);
     } finally {
-      setIsLoadingDashboard(false);
+      if (isMounted.current) setIsLoadingDashboard(false);
     }
-  }, [addToast, authUser?.id, dashboardData]);
+  }, [addToast, userId]);
+
+  const handleGuardianResponse = async (requestId: string, action: "ACCEPT" | "DECLINE") => {
+    try {
+      setIsRespondingGuardian(requestId);
+      const res = await api.students.respondToGuardianRequest(requestId, action);
+      if (res && res.success) {
+        addToast({
+          type: action === "ACCEPT" ? "success" : "info",
+          title: action === "ACCEPT" ? "Guardian Connected!" : "Request Declined",
+          message: res.message || (action === "ACCEPT" ? "Your guardian is now linked to your account." : "Guardian request declined.")
+        });
+        setGuardianRequests((prev) => prev.filter((r) => r.id !== requestId));
+      } else {
+        addToast({
+          type: "error",
+          title: "Action Failed",
+          message: res?.message || "Could not process guardian request."
+        });
+      }
+    } catch (err: any) {
+      addToast({
+        type: "error",
+        title: "Error",
+        message: err.message || "Failed to respond to guardian request."
+      });
+    } finally {
+      setIsRespondingGuardian(null);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -460,6 +511,57 @@ export function StudentDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Guardian Link Requests In-App Approval Banner */}
+      {guardianRequests.length > 0 && (
+        <div className="space-y-3">
+          {guardianRequests.map((req) => (
+            <div
+              key={req.id}
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-[#064E3B]/10 border-2 border-amber-400/80 p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+            >
+              <div className="flex items-start sm:items-center gap-3.5">
+                <div className="h-12 w-12 rounded-2xl bg-[#064E3B] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-xs">
+                  👨‍👩‍👧
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 shadow-2xs">
+                      Guardian Link Request
+                    </span>
+                    <span className="text-xs text-amber-900 font-bold">Needs Your Approval</span>
+                  </div>
+                  <h2 className="text-base font-black text-[#0d2b26] mt-1">
+                    {req.parentName} <span className="text-xs font-semibold text-slate-600">({req.parentEmail})</span>
+                  </h2>
+                  <p className="text-xs text-slate-600 font-medium">
+                    Has requested to connect as your Parent / Guardian on LimaT LMS to view your enrolled batches, live class attendance, and fee receipts.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 w-full md:w-auto shrink-0 pt-2 md:pt-0">
+                <Button
+                  onClick={() => handleGuardianResponse(req.id, "ACCEPT")}
+                  disabled={isRespondingGuardian === req.id}
+                  className="flex-1 md:flex-none bg-[#064E3B] hover:bg-[#047857] text-white font-black text-xs h-10 px-4 rounded-xl cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+                  <span>{isRespondingGuardian === req.id ? "Connecting..." : "Accept & Link"}</span>
+                </Button>
+                <Button
+                  onClick={() => handleGuardianResponse(req.id, "DECLINE")}
+                  disabled={isRespondingGuardian === req.id}
+                  variant="outline"
+                  className="flex-1 md:flex-none border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs h-10 px-4 rounded-xl cursor-pointer"
+                >
+                  <span>Decline</span>
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* =================================================================== */}
       {/* 2. LEARNING OVERVIEW: 3 EXECUTIVE KPI METRIC TILES                  */}

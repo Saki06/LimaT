@@ -1512,7 +1512,7 @@ export function LiveScheduleView() {
                 {teacherCourses.length > 0 ? (
                   teacherCourses.map((c) => (
                     <option key={c.id} value={c.title}>
-                      {c.title} ({c.code})
+                      {c.title}
                     </option>
                   ))
                 ) : (

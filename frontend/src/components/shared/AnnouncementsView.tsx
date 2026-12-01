@@ -84,9 +84,21 @@ export function getAnnouncementCategory(a: Announcement): "exam" | "holiday" | "
 }
 
 export function AnnouncementsView() {
-  const { announcements, currentRole, currentUser, createAnnouncement, updateAnnouncement, deleteAnnouncement, fetchAnnouncements } = useApp();
-  const isAdmin = currentRole === "admin";
+  const { announcements, currentRole, currentUser, createAnnouncement, updateAnnouncement, deleteAnnouncement, fetchAnnouncements, readAnnouncementIds, markAnnouncementsRead } = useApp();
+  const isAdmin = currentRole === "admin" || currentRole === "super_admin";
+  const isTeacher = currentRole === "teacher";
+  const canManage = isAdmin || isTeacher;
   const isStudent = currentRole === "student";
+
+  // Automatically mark visible announcements as read when user opens the All Circulars Feed page
+  useEffect(() => {
+    const unreadIds = announcements
+      .filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id))
+      .map((a) => a.id);
+    if (unreadIds.length > 0) {
+      markAnnouncementsRead(unreadIds);
+    }
+  }, [announcements, readAnnouncementIds, markAnnouncementsRead]);
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -390,11 +402,11 @@ export function AnnouncementsView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* ============================================================ */}
-      {/* 1. TOP HEADER & BROADCAST OVERVIEW STATS (ADMIN SPECIAL VIEW) */}
+      {/* 1. TOP HEADER & BROADCAST OVERVIEW STATS (MANAGEMENT VIEW)    */}
       {/* ============================================================ */}
-      {isAdmin ? (
+      {canManage ? (
         <div className="space-y-5">
-          {/* Admin Header */}
+          {/* Header */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
             <div>
               <div className="flex items-center gap-2.5">
@@ -403,10 +415,12 @@ export function AnnouncementsView() {
                 </div>
                 <div>
                   <h1 className="text-2xl font-black text-[#0d2b26] flex items-center gap-2">
-                    Platform Announcements
+                    {isTeacher ? "Class Notices & Announcements" : "Platform Announcements"}
                   </h1>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Broadcast platform-wide updates, tutor guidelines, student notices, and system alerts.
+                    {isTeacher
+                      ? "Publish and review class circulars, exam updates, and notices for your students."
+                      : "Broadcast platform-wide updates, tutor guidelines, student notices, and system alerts."}
                   </p>
                 </div>
               </div>
@@ -418,7 +432,7 @@ export function AnnouncementsView() {
                 className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold h-10 px-4 rounded-xl shadow-sm gap-2 cursor-pointer transition-all active:scale-95"
               >
                 <Plus className="h-4 w-4" />
-                Publish Announcement
+                {isTeacher ? "Post Class Notice" : "Publish Announcement"}
               </Button>
             </div>
           </div>
@@ -677,8 +691,8 @@ export function AnnouncementsView() {
                                 <span>Preview Bulletin</span>
                               </button>
 
-                              {/* Admin Management options: Edit & Delete */}
-                              {isAdmin && (
+                              {/* Management options: Edit & Delete */}
+                              {canManage && (
                                 <>
                                   <button
                                     type="button"
@@ -958,7 +972,7 @@ export function AnnouncementsView() {
 
             {/* Modal Footer Controls */}
             <div className="flex justify-end items-center gap-2 pt-2">
-              {isAdmin && (
+              {canManage && (
                 <Button
                   type="button"
                   variant="outline"

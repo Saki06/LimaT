@@ -9,6 +9,8 @@ import {
   recordResourceDownload,
   uploadResourceFileController,
   downloadResourceFileController,
+  getSavedResourceIds,
+  toggleSavedResource,
 } from '../controllers/resource.controller';
 import { uploadResourceFileMiddleware } from '../middlewares/resourceUpload.middleware';
 import {
@@ -33,6 +35,10 @@ router.get('/files/:filename', downloadResourceFileController);
 
 // 1. List educational resources (Public + Subscribers-Only access control)
 router.get('/', optionalAuthenticateToken, getResources);
+
+// 1b. Saved / bookmarked resources for authenticated user (must come before /:id)
+router.get('/saved', authenticateToken, getSavedResourceIds);
+router.post('/:id/save', authenticateToken, toggleSavedResource);
 
 // 2. Get specific resource details
 router.get('/:id', optionalAuthenticateToken, getResourceById);

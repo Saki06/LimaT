@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { sendGuardianLinkRequestEmail } from '../services/email.service';
 
 /**
  * Lightweight helper to fetch or initialize ParentProfile with basic user and child IDs only (BOTTLENECK-04 fix).
@@ -167,6 +168,25 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
             take: 25,
           },
         },
+      },
+      linkRequests: {
+        where: { status: 'PENDING' },
+        include: {
+          student: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
       },
     },
   });
@@ -503,8 +523,9 @@ export const getMyChildren = async (
           teacherId: enr.course?.teacherId || `tch_${idx}`,
           teacherName,
           teacherTitle: enr.course?.teacher?.specialization || 'Educator',
+          avatarUrl: teacherUser?.avatarUrl || null,
           subject,
-          avatarColor: idx % 2 === 0 ? 'bg-emerald-600' : 'bg-teal-600',
+          avatarColor: 'bg-[#0d5c4d]',
           initials:
             teacherName
               .split(' ')
@@ -571,8 +592,9 @@ export const getMyChildren = async (
             teacherId: sub.package?.teacherId || `pkg_tch_${idx}`,
             teacherName,
             teacherTitle: sub.package?.teacher?.specialization || 'Educator',
+            avatarUrl: teacherUser?.avatarUrl || null,
             subject,
-            avatarColor: idx % 2 === 0 ? 'bg-teal-600' : 'bg-emerald-600',
+            avatarColor: 'bg-[#0d5c4d]',
             initials:
               teacherName
                 .split(' ')
@@ -732,9 +754,54 @@ export const getMyChildren = async (
       };
     });
 
+    const pendingChildProfiles = (parent.linkRequests || [])
+      .filter((req: any) => !formattedChildren.some((c: any) => c.id === req.studentId))
+      .map((req: any) => {
+        const studentName = `${req.student.user?.firstName || 'Student'} ${req.student.user?.lastName || ''}`.trim();
+        const initials = studentName.split(' ').filter(Boolean).map((n: string) => n[0]).slice(0, 2).join('').toUpperCase() || 'ST';
+        return {
+          id: `pending_${req.id}`,
+          studentId: req.studentId,
+          name: studentName,
+          admissionNo: req.student.studentIdNo,
+          grade: `${req.student.gradeLevel || 'Student'} • Awaiting Student Approval`,
+          classSection: 'Pending Student Approval',
+          avatarText: initials,
+          schoolName: 'LimaT Learning Portal',
+          enrolledSinceYear: new Date().getFullYear().toString(),
+          admissionGrade: req.student.gradeLevel || 'Student',
+          currentStage: 'Pending Verification',
+          cumulativeCareerAverage: 0,
+          totalYearsEnrolled: 0,
+          classTeacher: 'Pending Approval',
+          classTeacherEmail: '',
+          classTeacherPhone: '',
+          attendanceRate: 0,
+          presentDays: 0,
+          totalDays: 0,
+          overallAverage: 0,
+          classRank: 0,
+          totalStudents: 0,
+          upcomingExamsCount: 0,
+          hallTicketNo: req.student.studentIdNo,
+          nextExamDate: '',
+          nextExamName: '',
+          monthlyInvestmentLkr: 0,
+          activeEnrolmentsCount: 0,
+          pendingSlipsCount: 0,
+          enrolments: [],
+          invoices: [],
+          announcements: [],
+          paperMarks: [],
+          attendanceLogs: [],
+          isPendingApproval: true,
+          linkRequestId: req.id,
+        };
+      });
+
     res.status(200).json({
       success: true,
-      data: formattedChildren,
+      data: [...formattedChildren, ...pendingChildProfiles],
     });
   } catch (error: any) {
     console.error('Error in getMyChildren:', error);
@@ -1035,6 +1102,11 @@ export const getMyParentProfile = async (
         id: parent.id,
         userId: parent.userId,
         phoneNumber: parent.phoneNumber,
+        dob: parent.dob || '',
+        gender: parent.gender || '',
+        medium: parent.medium || '',
+        address: parent.address || '',
+        bio: parent.bio || '',
         user: parent.user,
         studentsCount: parent.students?.length || 0,
       },
@@ -1060,7 +1132,7 @@ export const updateMyParentProfile = async (
       return;
     }
 
-    const { firstName, lastName, avatarUrl, phoneNumber } = req.body;
+    const { firstName, lastName, avatarUrl, phoneNumber, dob, gender, medium, address, bio } = req.body;
 
     if (firstName !== undefined || lastName !== undefined || avatarUrl !== undefined) {
       await prisma.user.update({
@@ -1078,9 +1150,19 @@ export const updateMyParentProfile = async (
       create: {
         userId,
         phoneNumber: phoneNumber || null,
+        dob: dob || null,
+        gender: gender || null,
+        medium: medium || null,
+        address: address || null,
+        bio: bio || null,
       },
       update: {
         ...(phoneNumber !== undefined ? { phoneNumber } : {}),
+        ...(dob !== undefined ? { dob } : {}),
+        ...(gender !== undefined ? { gender } : {}),
+        ...(medium !== undefined ? { medium } : {}),
+        ...(address !== undefined ? { address } : {}),
+        ...(bio !== undefined ? { bio } : {}),
       },
       include: {
         user: {
@@ -1179,30 +1261,159 @@ export const linkChildStudent = async (
       return;
     }
 
-    if (matchedStudent.user?.tenantId !== parentTenantId) {
-      res.status(403).json({
+    if (matchedStudent.guardianId === parent.id) {
+      res.status(400).json({
         success: false,
-        message: 'Forbidden: You can only link students belonging to your organization.',
+        message: `${matchedStudent.user.firstName} is already connected to your Parent Portal.`,
       });
       return;
     }
 
-    await prisma.studentProfile.update({
-      where: { id: matchedStudent.id },
-      data: { guardianId: parent.id },
+    const existingPending = await prisma.parentStudentLinkRequest.findFirst({
+      where: {
+        parentId: parent.id,
+        studentId: matchedStudent.id,
+        status: 'PENDING',
+      },
     });
+
+    if (existingPending) {
+      res.status(400).json({
+        success: false,
+        message: `A link request is already pending student approval for ${matchedStudent.user.firstName} (${matchedStudent.studentIdNo}).`,
+      });
+      return;
+    }
+
+    const linkRequest = await prisma.parentStudentLinkRequest.create({
+      data: {
+        tenantId: matchedStudent.user?.tenantId || parentTenantId,
+        parentId: parent.id,
+        studentId: matchedStudent.id,
+        status: 'PENDING',
+      },
+    });
+
+    const parentUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { firstName: true, lastName: true, email: true },
+    });
+    const parentName = parentUser ? `${parentUser.firstName} ${parentUser.lastName}`.trim() : 'Parent';
+    const parentEmail = parentUser?.email || 'guardian@lms.edu';
+    const studentName = `${matchedStudent.user.firstName} ${matchedStudent.user.lastName}`.trim();
+
+    if (matchedStudent.user?.email) {
+      sendGuardianLinkRequestEmail({
+        to: matchedStudent.user.email,
+        studentName,
+        parentName,
+        parentEmail,
+      }).catch((e: any) => console.warn('Guardian link email warning:', e));
+    }
 
     res.status(200).json({
       success: true,
-      message: `Linked ${matchedStudent.user.firstName} ${matchedStudent.user.lastName} (${matchedStudent.studentIdNo}) to your Parent Portal.`,
+      requiresApproval: true,
+      message: `Guardian link request sent to ${studentName}! Your child must approve this in their student portal to connect.`,
       data: {
         id: matchedStudent.id,
+        requestId: linkRequest.id,
         studentIdNo: matchedStudent.studentIdNo,
-        name: `${matchedStudent.user.firstName} ${matchedStudent.user.lastName}`.trim(),
+        name: studentName,
+        status: 'PENDING_APPROVAL',
       },
     });
   } catch (error: any) {
     console.error('Error in linkChildStudent:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
+ * Unlink a connected child OR cancel a pending link request from the authenticated Parent's portal
+ * DELETE /api/parents/unlink-child/:studentId
+ */
+export const unlinkChildStudent = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const targetId = String(req.params.studentId || '').trim();
+    if (!targetId) {
+      res.status(400).json({ success: false, message: 'Student ID is required' });
+      return;
+    }
+
+    const parent = await prisma.parentProfile.findFirst({
+      where: { userId },
+    });
+
+    if (!parent) {
+      res.status(404).json({ success: false, message: 'Parent profile not found' });
+      return;
+    }
+
+    // 1. Check if this student is currently linked to this parent
+    const linkedStudent = await prisma.studentProfile.findFirst({
+      where: {
+        id: targetId,
+        guardianId: parent.id,
+      },
+      include: {
+        user: { select: { firstName: true, lastName: true } },
+      },
+    });
+
+    if (linkedStudent) {
+      await prisma.$transaction([
+        prisma.studentProfile.update({
+          where: { id: linkedStudent.id },
+          data: { guardianId: null },
+        }),
+        prisma.parentStudentLinkRequest.deleteMany({
+          where: {
+            parentId: parent.id,
+            studentId: linkedStudent.id,
+          },
+        }),
+      ]);
+
+      const name = `${linkedStudent.user?.firstName || 'Student'} ${linkedStudent.user?.lastName || ''}`.trim();
+      res.status(200).json({
+        success: true,
+        message: `${name} has been removed from your Parent Portal.`,
+      });
+      return;
+    }
+
+    // 2. Otherwise check if this is a pending link request (by studentId or linkRequestId)
+    const deletedRequests = await prisma.parentStudentLinkRequest.deleteMany({
+      where: {
+        parentId: parent.id,
+        OR: [{ studentId: targetId }, { id: targetId }],
+      },
+    });
+
+    if (deletedRequests.count > 0) {
+      res.status(200).json({
+        success: true,
+        message: 'Pending link request has been cancelled and removed.',
+      });
+      return;
+    }
+
+    res.status(404).json({
+      success: false,
+      message: 'No linked child or pending request found for this student.',
+    });
+  } catch (error: any) {
+    console.error('Error in unlinkChildStudent:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
 };

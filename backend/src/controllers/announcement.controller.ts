@@ -37,6 +37,15 @@ export const getAnnouncements = async (
       andConditions.push({
         OR: [{ targetRole: 'STUDENT' }, { targetRole: null }],
       });
+    } else if (role === 'TEACHER') {
+      // Teachers see all tenant notices: teacher guidelines, student batch notices, and platform-wide circulars
+      andConditions.push({
+        OR: [
+          { targetRole: 'TEACHER' },
+          { targetRole: 'STUDENT' },
+          { targetRole: null },
+        ],
+      });
     } else if (role && role !== 'ALL') {
       andConditions.push({
         OR: [{ targetRole: role as any }, { targetRole: null }],
@@ -54,16 +63,26 @@ export const getAnnouncements = async (
 
     const whereClause: any = andConditions.length > 0 ? { AND: andConditions } : {};
 
-    const records = await prisma.announcement.findMany({
-      where: whereClause,
-      orderBy: [
-        { isPinned: 'desc' },
-        { createdAt: 'desc' },
-      ],
-    });
-
     const userRole = authReq.user?.role;
     const userId = authReq.user?.userId;
+
+    const [records, readRecords] = await Promise.all([
+      prisma.announcement.findMany({
+        where: whereClause,
+        orderBy: [
+          { isPinned: 'desc' },
+          { createdAt: 'desc' },
+        ],
+      }),
+      userId
+        ? prisma.announcementRead.findMany({
+            where: { userId },
+            select: { announcementId: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const readAnnouncementIdSet = new Set(readRecords.map((r) => r.announcementId));
 
     let studentEnrolledTeacherNames: string[] = [];
     let studentEnrolledBatchTitles: string[] = [];
@@ -260,6 +279,7 @@ export const getAnnouncements = async (
         targetRole: a.targetRole,
         priority: priorityVal,
         isPinned: a.isPinned,
+        isRead: readAnnouncementIdSet.has(a.id),
       };
     });
 
@@ -280,6 +300,7 @@ export const getAnnouncements = async (
     res.status(200).json({
       success: true,
       data: result,
+      readIds: Array.from(readAnnouncementIdSet),
       total: result.length,
     });
   } catch (error: any) {
@@ -582,6 +603,73 @@ export const togglePinAnnouncement = async (
     });
   } catch (error: any) {
     console.error('Error in togglePinAnnouncement:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
+ * 7. Mark One or More Announcements as Read (Persistent per User)
+ * POST /api/announcements/mark-read
+ */
+export const markAnnouncementsAsRead = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+
+    const rawIds = Array.isArray(req.body?.announcementIds)
+      ? req.body.announcementIds
+      : Array.isArray(req.body?.ids)
+        ? req.body.ids
+        : [];
+
+    const uniqueIds: string[] = Array.from(
+      new Set(
+        rawIds
+          .filter((id: unknown): id is string => typeof id === 'string' && id.trim().length > 0)
+          .map((id: string) => id.trim())
+      )
+    );
+
+    if (uniqueIds.length === 0) {
+      res.status(200).json({
+        success: true,
+        markedCount: 0,
+        readIds: [],
+      });
+      return;
+    }
+
+    // Only persist IDs that exist in the Announcement table to avoid FK errors on mock/local IDs
+    const existingAnnouncements = await prisma.announcement.findMany({
+      where: { id: { in: uniqueIds } },
+      select: { id: true },
+    });
+
+    const validIds = existingAnnouncements.map((a) => a.id);
+
+    if (validIds.length > 0) {
+      await prisma.announcementRead.createMany({
+        data: validIds.map((announcementId) => ({
+          announcementId,
+          userId,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      markedCount: validIds.length,
+      readIds: validIds,
+    });
+  } catch (error: any) {
+    console.error('Error in markAnnouncementsAsRead:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
 };

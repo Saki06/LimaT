@@ -315,6 +315,8 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
         ...(bio !== undefined ? { bio } : {}),
         ...(specialization !== undefined ? { specialization } : {}),
         ...(phone !== undefined ? { phone } : {}),
+        ...(dob !== undefined ? { dob } : {}),
+        ...(gender !== undefined ? { gender } : {}),
         ...(address !== undefined ? { address } : {}),
         ...(city !== undefined ? { city } : {}),
         ...(district !== undefined ? { district } : {}),

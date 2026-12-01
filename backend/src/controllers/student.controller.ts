@@ -149,7 +149,31 @@ export const updateMyStudentProfile = async (
       return;
     }
 
-    const { firstName, lastName, avatarUrl, gradeLevel, section } = req.body;
+    const {
+      firstName,
+      lastName,
+      avatarUrl,
+      gradeLevel,
+      section,
+      phoneNumber,
+      dob,
+      gender,
+      medium,
+      address,
+      city,
+      district,
+      province,
+      postalCode,
+      indexNumber,
+      examYear,
+      guardianName,
+      guardianPhone,
+      guardianEmail,
+      guardianRelationship,
+      guardianOccupation,
+      emergencyContact,
+      bio,
+    } = req.body;
 
     // Update User record if names or avatar provided
     if (firstName !== undefined || lastName !== undefined || avatarUrl !== undefined) {
@@ -171,10 +195,46 @@ export const updateMyStudentProfile = async (
         studentIdNo: `STU-${Math.floor(10000 + Math.random() * 90000)}`,
         gradeLevel: gradeLevel || 'Grade 12',
         section: section || 'Physical Sciences',
+        phoneNumber: phoneNumber || null,
+        dob: dob || null,
+        gender: gender || null,
+        medium: medium || null,
+        address: address || null,
+        city: city || null,
+        district: district || null,
+        province: province || null,
+        postalCode: postalCode || null,
+        indexNumber: indexNumber || null,
+        examYear: examYear || null,
+        guardianName: guardianName || null,
+        guardianPhone: guardianPhone || null,
+        guardianEmail: guardianEmail || null,
+        guardianRelationship: guardianRelationship || null,
+        guardianOccupation: guardianOccupation || null,
+        emergencyContact: emergencyContact || null,
+        bio: bio || null,
       },
       update: {
         ...(gradeLevel !== undefined ? { gradeLevel } : {}),
         ...(section !== undefined ? { section } : {}),
+        ...(phoneNumber !== undefined ? { phoneNumber } : {}),
+        ...(dob !== undefined ? { dob } : {}),
+        ...(gender !== undefined ? { gender } : {}),
+        ...(medium !== undefined ? { medium } : {}),
+        ...(address !== undefined ? { address } : {}),
+        ...(city !== undefined ? { city } : {}),
+        ...(district !== undefined ? { district } : {}),
+        ...(province !== undefined ? { province } : {}),
+        ...(postalCode !== undefined ? { postalCode } : {}),
+        ...(indexNumber !== undefined ? { indexNumber } : {}),
+        ...(examYear !== undefined ? { examYear } : {}),
+        ...(guardianName !== undefined ? { guardianName } : {}),
+        ...(guardianPhone !== undefined ? { guardianPhone } : {}),
+        ...(guardianEmail !== undefined ? { guardianEmail } : {}),
+        ...(guardianRelationship !== undefined ? { guardianRelationship } : {}),
+        ...(guardianOccupation !== undefined ? { guardianOccupation } : {}),
+        ...(emergencyContact !== undefined ? { emergencyContact } : {}),
+        ...(bio !== undefined ? { bio } : {}),
       },
       include: {
         user: {
@@ -377,6 +437,29 @@ export const getStudentDashboardOverview = async (
           )
         : 88; // friendly baseline if fresh student
 
+    const pendingGuardianRequests = await prisma.parentStudentLinkRequest.findMany({
+      where: {
+        studentId,
+        status: 'PENDING',
+      },
+      include: {
+        parent: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
     const metrics = {
       enrolledCoursesCount: enrollments.length,
       activePackagesCount: activeSubscriptions.length,
@@ -386,6 +469,7 @@ export const getStudentDashboardOverview = async (
       attendanceSessionsCount: totalLiveAttendances,
       averageScore,
       attendanceRate: 94, // baseline %
+      pendingGuardianRequestsCount: pendingGuardianRequests.length,
     };
 
     res.status(200).json({
@@ -398,6 +482,14 @@ export const getStudentDashboardOverview = async (
         upcomingLiveClasses,
         pendingAssignments,
         recentSubmissions,
+        pendingGuardianRequests: pendingGuardianRequests.map((r: any) => ({
+          id: r.id,
+          parentId: r.parentId,
+          parentName: `${r.parent.user.firstName} ${r.parent.user.lastName}`.trim(),
+          parentEmail: r.parent.user.email,
+          parentAvatar: r.parent.user.avatarUrl || null,
+          createdAt: r.createdAt.toISOString(),
+        })),
       },
     });
   } catch (error: any) {
@@ -1878,6 +1970,269 @@ export const getMyLibraryResources = async (
     });
   } catch (error: any) {
     console.error('Error in getMyLibraryResources:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
+ * 10. Get Student's Pending Guardian Link Requests
+ * GET /api/students/guardian-requests
+ */
+export const getGuardianRequests = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const studentProfile = await prisma.studentProfile.findUnique({
+      where: { userId },
+    });
+
+    if (!studentProfile) {
+      res.status(404).json({ success: false, message: 'Student profile not found' });
+      return;
+    }
+
+    const requests = await prisma.parentStudentLinkRequest.findMany({
+      where: {
+        studentId: studentProfile.id,
+        status: 'PENDING',
+      },
+      include: {
+        parent: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                avatarUrl: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: requests.map((r: any) => ({
+        id: r.id,
+        parentId: r.parentId,
+        parentName: `${r.parent.user.firstName} ${r.parent.user.lastName}`.trim(),
+        parentEmail: r.parent.user.email,
+        parentAvatar: r.parent.user.avatarUrl || null,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    });
+  } catch (error: any) {
+    console.error('Error in getGuardianRequests:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
+ * 11. Respond to Guardian Link Request (Accept or Decline)
+ * POST /api/students/guardian-requests/:requestId/respond
+ */
+export const respondToGuardianRequest = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const requestId = String(req.params.requestId || '').trim();
+    const action = String(req.body?.action || '').trim().toUpperCase();
+
+    if (!requestId || !['ACCEPT', 'DECLINE'].includes(action)) {
+      res.status(400).json({ success: false, message: 'Valid action (ACCEPT or DECLINE) required' });
+      return;
+    }
+
+    const studentProfile = await prisma.studentProfile.findUnique({
+      where: { userId },
+    });
+
+    if (!studentProfile) {
+      res.status(404).json({ success: false, message: 'Student profile not found' });
+      return;
+    }
+
+    const linkRequest: any = await prisma.parentStudentLinkRequest.findFirst({
+      where: {
+        id: requestId,
+        studentId: studentProfile.id,
+        status: 'PENDING',
+      },
+      include: {
+        parent: {
+          include: {
+            user: {
+              select: { firstName: true, lastName: true, email: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!linkRequest) {
+      res.status(404).json({ success: false, message: 'Pending guardian link request not found or already processed' });
+      return;
+    }
+
+    if (action === 'ACCEPT') {
+      await prisma.$transaction([
+        prisma.parentStudentLinkRequest.update({
+          where: { id: requestId },
+          data: { status: 'ACCEPTED' },
+        }),
+        prisma.studentProfile.update({
+          where: { id: studentProfile.id },
+          data: { guardianId: linkRequest.parentId },
+        }),
+      ]);
+
+      const parentName = `${linkRequest.parent.user.firstName} ${linkRequest.parent.user.lastName}`.trim();
+      res.status(200).json({
+        success: true,
+        message: `Approved! ${parentName} is now connected as your Guardian.`,
+        data: { status: 'ACCEPTED' },
+      });
+    } else {
+      await prisma.parentStudentLinkRequest.update({
+        where: { id: requestId },
+        data: { status: 'REJECTED' },
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Guardian link request declined.',
+        data: { status: 'REJECTED' },
+      });
+    }
+  } catch (error: any) {
+    console.error('Error in respondToGuardianRequest:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
+ * 16. Get Persistent Completed Lesson IDs for Student
+ * GET /api/students/completed-lessons
+ */
+export const getCompletedLessons = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const profile = await getOrCreateStudentProfile(userId);
+    if (!profile) {
+      res.status(200).json({ success: true, data: [] });
+      return;
+    }
+
+    const rows = await prisma.studentLessonCompletion.findMany({
+      where: { studentId: profile.id },
+      select: { lessonId: true },
+      orderBy: { completedAt: 'asc' },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: rows.map((r) => r.lessonId),
+    });
+  } catch (error: any) {
+    console.error('Error in getCompletedLessons:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
+ * 17. Toggle / Persist Student Lesson Completion
+ * POST /api/students/completed-lessons/toggle
+ */
+export const toggleLessonCompletion = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const lessonId = typeof req.body?.lessonId === 'string' ? req.body.lessonId.trim() : '';
+    const courseId = typeof req.body?.courseId === 'string' ? req.body.courseId.trim() : undefined;
+    const explicitCompleted = typeof req.body?.completed === 'boolean' ? req.body.completed : undefined;
+
+    if (!lessonId) {
+      res.status(400).json({ success: false, message: 'lessonId is required' });
+      return;
+    }
+
+    const profile = await getOrCreateStudentProfile(userId);
+    if (!profile) {
+      res.status(404).json({ success: false, message: 'Student profile not found' });
+      return;
+    }
+
+    const existing = await prisma.studentLessonCompletion.findUnique({
+      where: {
+        studentId_lessonId: {
+          studentId: profile.id,
+          lessonId,
+        },
+      },
+    });
+
+    const targetCompleted = explicitCompleted !== undefined ? explicitCompleted : !existing;
+
+    if (targetCompleted && !existing) {
+      await prisma.studentLessonCompletion.create({
+        data: {
+          studentId: profile.id,
+          lessonId,
+          courseId: courseId || null,
+        },
+      });
+    } else if (!targetCompleted && existing) {
+      await prisma.studentLessonCompletion.delete({
+        where: { id: existing.id },
+      });
+    }
+
+    const rows = await prisma.studentLessonCompletion.findMany({
+      where: { studentId: profile.id },
+      select: { lessonId: true },
+    });
+
+    res.status(200).json({
+      success: true,
+      lessonId,
+      completed: targetCompleted,
+      data: rows.map((r) => r.lessonId),
+    });
+  } catch (error: any) {
+    console.error('Error in toggleLessonCompletion:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
 };

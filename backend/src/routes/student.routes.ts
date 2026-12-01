@@ -16,6 +16,10 @@ import {
   joinMyLiveClass,
   getMyTimetable,
   getMyLibraryResources,
+  getGuardianRequests,
+  respondToGuardianRequest,
+  getCompletedLessons,
+  toggleLessonCompletion,
 } from '../controllers/student.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
 
@@ -35,6 +39,8 @@ router.get('/dashboard', getStudentDashboardOverview);
 // 3. Courses & Learning
 router.get('/my-courses', getMyCourses);
 router.post('/courses/:courseId/enroll', enrollInCourse);
+router.get('/completed-lessons', getCompletedLessons);
+router.post('/completed-lessons/toggle', toggleLessonCompletion);
 
 // 4. Packages & Subscriptions / Tuition Payments
 router.get('/my-packages', getMyPackages);
@@ -58,5 +64,9 @@ router.get('/my-timetable', getMyTimetable);
 
 // 9. Study Resources & Past Papers
 router.get('/my-resources', getMyLibraryResources);
+
+// 10. Guardian Link Requests
+router.get('/guardian-requests', getGuardianRequests);
+router.post('/guardian-requests/:requestId/respond', respondToGuardianRequest);
 
 export default router;
