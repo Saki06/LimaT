@@ -51,6 +51,24 @@ enum SubscriptionStatus {
   PENDING
 }
 
+enum ReferralStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ReferralOfferStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+}
+
+enum ReferralAssignmentStatus {
+  ASSIGNED
+  REDEEMED
+  EXPIRED
+}
+
 enum PaymentStatus {
   PENDING
   SUBMITTED
@@ -142,17 +160,21 @@ enum ResourceType {
 
 // Multi-tenant School / Institution
 model Tenant {
-  id                    String                  @id @default(uuid())
-  slug                  String                  @unique
+  id                    String                      @id @default(uuid())
+  slug                  String                      @unique
   name                  String
-  domain                String?                 @unique
-  status                TenantStatus            @default(ACTIVE)
-  plan                  String                  @default("PRO")
+  domain                String?                     @unique
+  status                TenantStatus                @default(ACTIVE)
+  plan                  String                      @default("PRO")
   settings              Json?
   users                 User[]
   courses               Course[]
   packages              Package[]
   subscriptions         TenantSubscription[]
+  referralSettings      ReferralSettings?
+  referrals             StudentReferral[]
+  referralOffers        ReferralOffer[]
+  referralAssignments   ReferralOfferAssignment[]
   liveClasses           LiveClassSession[]
   assignments           Assignment[]
   libraryResources      LibraryResource[]
@@ -162,31 +184,30 @@ model Tenant {
   sportsTournaments     SportsTournament[]
   sportsFixtures        SportsFixture[]
   sportsPayments        SportsRegistrationPayment[] @relation("SportsPayments")
-  sportsTeamMembers     SportsTeamMember[] @relation("SportsTeamMembers")
-  sportsTeamInvitations SportsTeamInvitation[] @relation("SportsTeamInvitations")
-  athleteProfiles       AthleteProfile[] @relation("AthleteProfiles")
-  sportsLocations       SportsLocation[] @relation("SportsLocations")
-  tournamentBrackets    TournamentBracket[] @relation("TournamentBrackets")
-  bracketMatches        BracketMatch[] @relation("BracketMatches")
-  liveMatchUpdates      LiveMatchUpdate[] @relation("LiveMatchUpdates")
-  fixtureCalendarViews  FixtureCalendarView[] @relation("FixtureCalendarViews")
+  sportsTeamMembers     SportsTeamMember[]          @relation("SportsTeamMembers")
+  sportsTeamInvitations SportsTeamInvitation[]      @relation("SportsTeamInvitations")
+  athleteProfiles       AthleteProfile[]            @relation("AthleteProfiles")
+  sportsLocations       SportsLocation[]            @relation("SportsLocations")
+  tournamentBrackets    TournamentBracket[]         @relation("TournamentBrackets")
+  bracketMatches        BracketMatch[]              @relation("BracketMatches")
+  liveMatchUpdates      LiveMatchUpdate[]           @relation("LiveMatchUpdates")
+  fixtureCalendarViews  FixtureCalendarView[]       @relation("FixtureCalendarViews")
   announcements         Announcement[]
 
   // Phase 3: Notifications
-  notifications         Notification[] @relation("Notifications")
+  notifications         Notification[]             @relation("Notifications")
   emailServices         EmailNotificationService[] @relation("EmailServices")
-  smsServices           SMSNotificationService[] @relation("SMSServices")
-  pushServices          PushNotificationService[] @relation("PushServices")
-  notificationTemplates NotificationTemplate[] @relation("NotificationTemplates")
-  deliveryLogs          NotificationDeliveryLog[] @relation("DeliveryLogs")
+  smsServices           SMSNotificationService[]   @relation("SMSServices")
+  pushServices          PushNotificationService[]  @relation("PushServices")
+  notificationTemplates NotificationTemplate[]     @relation("NotificationTemplates")
+  deliveryLogs          NotificationDeliveryLog[]  @relation("DeliveryLogs")
 
-  createdAt             DateTime                @default(now())
-  updatedAt             DateTime                @updatedAt
-  deletedAt             DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   @@index([slug])
 }
-
 
 model TenantSubscription {
   id           String             @id @default(uuid())
@@ -205,35 +226,36 @@ model TenantSubscription {
   @@index([status, startDate, endDate])
 }
 
-
 // Core User Account
 model User {
-  id                    String                @id @default(uuid())
-  tenantId              String?
-  tenant                Tenant?               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  email                 String                @unique
-  passwordHash          String
-  role                  Role
-  firstName             String
-  lastName              String
+  id                      String                   @id @default(uuid())
+  tenantId                String?
+  tenant                  Tenant?                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email                   String                   @unique
+  passwordHash            String
+  role                    Role
+  firstName               String
+  lastName                String
   avatarUrl               String?
   isActive                Boolean                  @default(true)
   emailVerified           Boolean                  @default(false)
   emailVerifiedAt         DateTime?
   emailVerificationTokens EmailVerificationToken[]
   studentProfile          StudentProfile?
-  teacherProfile        TeacherProfile?
-  parentProfile         ParentProfile?
-  superAdminProfile     SuperAdminProfile?
-  sportsRegistrations   SportsRegistration[]
-  coachedSportsTeams    SportsTeam[]          @relation("SportsTeamCoach")
-  athleteProfile        AthleteProfile?       @relation("AthleteProfile")
-  teamMemberships       SportsTeamMember[]    @relation("TeamMemberships")
-  teamInvitations       SportsTeamInvitation[] @relation("TeamInvitations")
+  teacherProfile          TeacherProfile?
+  parentProfile           ParentProfile?
+  superAdminProfile       SuperAdminProfile?
+  sportsRegistrations     SportsRegistration[]
+  coachedSportsTeams      SportsTeam[]             @relation("SportsTeamCoach")
+  athleteProfile          AthleteProfile?          @relation("AthleteProfile")
+  teamMemberships         SportsTeamMember[]       @relation("TeamMemberships")
+  teamInvitations         SportsTeamInvitation[]   @relation("TeamInvitations")
 
   // Phase 3: Notifications
-  notifications         Notification[] @relation("Notifications")
+  notifications Notification[] @relation("Notifications")
 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   // 1-on-1 Enrolled Tutor & Student Chat Messages
   sentChatMessages      ChatMessage[]         @relation("SentChatMessages")
   receivedChatMessages  ChatMessage[]         @relation("ReceivedChatMessages")
@@ -252,40 +274,52 @@ model User {
 }
 
 model StudentProfile {
-  id                    String                 @id @default(uuid())
-  userId                String                 @unique
-  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  studentIdNo           String                 @unique
-  gradeLevel            String
-  phoneNumber           String?
-  section               String?
-  dob                   String?
-  gender                String?
-  medium                String?
-  address               String?
-  city                  String?
-  district              String?
-  province              String?
-  postalCode            String?
-  indexNumber           String?
-  examYear              String?
-  guardianName          String?
-  guardianPhone         String?
-  guardianEmail         String?
-  guardianRelationship  String?
-  guardianOccupation    String?
-  emergencyContact      String?
-  bio                   String?
-  guardianId            String?
-  guardian              ParentProfile?         @relation(fields: [guardianId], references: [id])
-  linkRequests          ParentStudentLinkRequest[]
-  enrollments           Enrollment[]
-  packageSubscriptions  PackageSubscription[]
-  liveAttendances       LiveClassAttendance[]
-  assignmentSubmissions AssignmentSubmission[]
-  lessonCompletions     StudentLessonCompletion[]
-  createdAt             DateTime               @default(now())
-  updatedAt             DateTime               @updatedAt
+  id                       String                    @id @default(uuid())
+  userId                   String                    @unique
+  user                     User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentIdNo              String                    @unique
+
+  referralCode             String?                   @unique
+
+  gradeLevel               String
+  phoneNumber              String?
+  section                  String?
+
+  dob                      String?
+  gender                   String?
+  medium                   String?
+  address                  String?
+  city                     String?
+  district                 String?
+  province                 String?
+  postalCode               String?
+  indexNumber              String?
+  examYear                 String?
+
+  guardianName             String?
+  guardianPhone            String?
+  guardianEmail            String?
+  guardianRelationship     String?
+  guardianOccupation       String?
+  emergencyContact         String?
+  guardianId               String?
+  guardian                 ParentProfile?            @relation(fields: [guardianId], references: [id])
+  bio                      String?
+
+  linkRequests             ParentStudentLinkRequest[]
+
+  enrollments              Enrollment[]
+  packageSubscriptions     PackageSubscription[]
+  liveAttendances          LiveClassAttendance[]
+  assignmentSubmissions    AssignmentSubmission[]
+  lessonCompletions        StudentLessonCompletion[]
+
+  referralsMade            StudentReferral[]         @relation("ReferrerStudent")
+  referralReceived         StudentReferral?          @relation("ReferredStudent")
+  referralOfferAssignments ReferralOfferAssignment[]
+
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
 }
 
 model StudentLessonCompletion {
@@ -409,168 +443,168 @@ model Enrollment {
 }
 
 model SportsEvent {
-  id                  String               @id @default(uuid())
-  tenantId            String
-  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  disciplineId        String?
-  discipline          SportsDiscipline?    @relation(fields: [disciplineId], references: [id], onDelete: SetNull)
-  title               String
-  sportType           String
-  ageCategory         String?
-  gender              String?
-  fee                 Int                  @default(0)
-  maxParticipants     Int?
-  description         String?
-  isTeamSport         Boolean              @default(false)
-  venue               String
-  startDate           DateTime
-  endDate             DateTime?
-  status              EventStatus          @default(UPCOMING)
+  id                    String               @id @default(uuid())
+  tenantId              String
+  tenant                Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  disciplineId          String?
+  discipline            SportsDiscipline?    @relation(fields: [disciplineId], references: [id], onDelete: SetNull)
+  title                 String
+  sportType             String
+  ageCategory           String?
+  gender                String?
+  fee                   Int                  @default(0)
+  maxParticipants       Int?
+  description           String?
+  isTeamSport           Boolean              @default(false)
+  venue                 String
+  startDate             DateTime
+  endDate               DateTime?
+  status                EventStatus          @default(UPCOMING)
   registrationOpenDate  DateTime?
-  registrationCloseDate DateTime?          // When registration closes
-  registrations       SportsRegistration[]
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
+  registrationCloseDate DateTime? // When registration closes
+  registrations         SportsRegistration[]
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
 
   @@index([tenantId, status])
   @@index([registrationCloseDate])
 }
 
 model SportsDiscipline {
-  id            String        @id @default(uuid())
-  tenantId      String
-  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  name          String
-  category      String
-  description   String        @default("")
-  iconName      String        @default("Trophy")
-  isTeamSport   Boolean       @default(false)
-  events        SportsEvent[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id          String        @id @default(uuid())
+  tenantId    String
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  category    String
+  description String        @default("")
+  iconName    String        @default("Trophy")
+  isTeamSport Boolean       @default(false)
+  events      SportsEvent[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   @@unique([tenantId, name])
 }
 
 model SportsRegistration {
-  id                String                     @id @default(uuid())
-  eventId           String
-  event             SportsEvent                @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  userId            String
-  user              User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  jerseyNumber      Int?
-  roleInTeam        String?
-  status            RegistrationStatus        @default(PENDING)
-  notes             String?
+  id                 String                      @id @default(uuid())
+  eventId            String
+  event              SportsEvent                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jerseyNumber       Int?
+  roleInTeam         String?
+  status             RegistrationStatus          @default(PENDING)
+  notes              String?
   registrationNumber String?
-  athleteDetails    Json?
-  paymentStatus     String                    @default("PENDING")
-  totalAmount       Int                       @default(0)
-  payments          SportsRegistrationPayment[] @relation("PaymentRecords")
-  createdAt         DateTime                  @default(now())
-  updatedAt         DateTime                  @updatedAt
+  athleteDetails     Json?
+  paymentStatus      String                      @default("PENDING")
+  totalAmount        Int                         @default(0)
+  payments           SportsRegistrationPayment[] @relation("PaymentRecords")
+  createdAt          DateTime                    @default(now())
+  updatedAt          DateTime                    @updatedAt
 
   @@unique([eventId, userId])
   @@index([registrationNumber])
 }
 
 model SportsTeam {
-  id                String                 @id @default(uuid())
-  tenantId          String
-  tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  sportName         String
-  name              String
-  coachName         String                 @default("")
-  coachId           String?
-  coach             User?                  @relation("SportsTeamCoach", fields: [coachId], references: [id], onDelete: SetNull)
-  trainingSchedule  String                 @default("")
-  status            String                 @default("active")
-  playersCount      Int                    @default(0)
-  players           Json                   @default("[]")
-  members           SportsTeamMember[]     @relation("Members")
-  invitations       SportsTeamInvitation[] @relation("Invitations")
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
+  id               String                 @id @default(uuid())
+  tenantId         String
+  tenant           Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sportName        String
+  name             String
+  coachName        String                 @default("")
+  coachId          String?
+  coach            User?                  @relation("SportsTeamCoach", fields: [coachId], references: [id], onDelete: SetNull)
+  trainingSchedule String                 @default("")
+  status           String                 @default("active")
+  playersCount     Int                    @default(0)
+  players          Json                   @default("[]")
+  members          SportsTeamMember[]     @relation("Members")
+  invitations      SportsTeamInvitation[] @relation("Invitations")
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
 
   @@index([tenantId, sportName])
   @@index([coachId])
 }
 
 model SportsTournament {
-  id                  String   @id @default(uuid())
-  tenantId            String
-  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  name                String
-  sportName           String
-  category            String
-  format              String
-  startDate           DateTime
-  endDate             DateTime
-  venue               String
-  organizer           String
-  teamsCount          Int      @default(0)
-  participatingTeams  String[] @default([])
-  status              String   @default("upcoming")
-  trophyTitle         String
-  description         String
-  rules               String?
-  currentRound        String?
-  champion            String?
-  runnerUp            String?
-  fixtures            SportsFixture[]
+  id                 String              @id @default(uuid())
+  tenantId           String
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name               String
+  sportName          String
+  category           String
+  format             String
+  startDate          DateTime
+  endDate            DateTime
+  venue              String
+  organizer          String
+  teamsCount         Int                 @default(0)
+  participatingTeams String[]            @default([])
+  status             String              @default("upcoming")
+  trophyTitle        String
+  description        String
+  rules              String?
+  currentRound       String?
+  champion           String?
+  runnerUp           String?
+  fixtures           SportsFixture[]
   brackets           TournamentBracket[] @relation("Brackets")
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([tenantId, sportName, status])
 }
 
 model SportsFixture {
-  id                String   @id @default(uuid())
-  tenantId          String
-  tenant            Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  tournamentId      String?
-  tournament        SportsTournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
-  sportName         String
-  homeTeam          String
-  awayTeam          String
-  homeDistrict      String?
-  awayDistrict      String?
-  competitionName   String
-  roundName         String?
-  date              DateTime
-  time              String
-  venue             String
-  status            MatchStatus @default(UPCOMING)
-  homeScore         String?
-  awayScore         String?
-  outcome           String?
-  recordedAt        DateTime?
-  liveUpdates       LiveMatchUpdate[] @relation("LiveUpdates")
-  bracketMatches    BracketMatch[] @relation("BracketFixtures")
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id              String            @id @default(uuid())
+  tenantId        String
+  tenant          Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tournamentId    String?
+  tournament      SportsTournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  sportName       String
+  homeTeam        String
+  awayTeam        String
+  homeDistrict    String?
+  awayDistrict    String?
+  competitionName String
+  roundName       String?
+  date            DateTime
+  time            String
+  venue           String
+  status          MatchStatus       @default(UPCOMING)
+  homeScore       String?
+  awayScore       String?
+  outcome         String?
+  recordedAt      DateTime?
+  liveUpdates     LiveMatchUpdate[] @relation("LiveUpdates")
+  bracketMatches  BracketMatch[]    @relation("BracketFixtures")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   @@index([tenantId, sportName, date])
   @@index([tenantId, competitionName, status])
 }
 
 model Announcement {
-  id            String      @id @default(uuid())
-  tenantId      String
-  tenant        Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  title         String
-  content       String
-  targetRole    Role?
-  priority      String?     @default("normal")
-  authorName    String?     @default("Principal's Office")
-  authorRole    String?     @default("ADMIN")
-  targetAudience String?    @default("Platform-Wide (Everyone)")
-  category      String?     @default("GENERAL")
-  isPinned      Boolean     @default(false)
-  reads         AnnouncementRead[]
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  title          String
+  content        String
+  targetRole     Role?
+  priority       String?  @default("normal")
+  authorName     String?  @default("Principal's Office")
+  authorRole     String?  @default("ADMIN")
+  targetAudience String?  @default("Platform-Wide (Everyone)")
+  category       String?  @default("GENERAL")
+  isPinned       Boolean  @default(false)
+  reads          AnnouncementRead[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([tenantId, targetRole])
   @@index([tenantId, isPinned])
@@ -623,14 +657,14 @@ model PackageCourse {
 }
 
 model PackageSubscription {
-  id         String             @id @default(uuid())
-  packageId  String
-  package    Package            @relation(fields: [packageId], references: [id], onDelete: Cascade)
-  studentId  String
-  student    StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  status     SubscriptionStatus @default(ACTIVE)
-  startDate  DateTime           @default(now())
-  endDate    DateTime
+  id            String             @id @default(uuid())
+  packageId     String
+  package       Package            @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       StudentProfile     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status        SubscriptionStatus @default(ACTIVE)
+  startDate     DateTime           @default(now())
+  endDate       DateTime
   paidAmount    Float              @default(0.0)
   paymentMethod String?            @default("CARD")
   receiptNo     String?
@@ -794,27 +828,27 @@ model SavedLibraryResource {
 }
 
 model SportsRegistrationPayment {
-  id                 String         @id @default(uuid())
-  tenantId           String
-  tenant             Tenant         @relation("SportsPayments", fields: [tenantId], references: [id], onDelete: Cascade)
-  registrationId     String
-  registration       SportsRegistration @relation("PaymentRecords", fields: [registrationId], references: [id], onDelete: Cascade)
-  amount             Decimal        @db.Decimal(12, 2)
-  currency           String         @default("LKR")
-  paymentMethod      String         @default("BANK_TRANSFER") // BANK_TRANSFER, CARD, CHEQUE, CASH
-  status             PaymentStatus  @default(PENDING)
-  paymentSlipUrl     String?
+  id                  String             @id @default(uuid())
+  tenantId            String
+  tenant              Tenant             @relation("SportsPayments", fields: [tenantId], references: [id], onDelete: Cascade)
+  registrationId      String
+  registration        SportsRegistration @relation("PaymentRecords", fields: [registrationId], references: [id], onDelete: Cascade)
+  amount              Decimal            @db.Decimal(12, 2)
+  currency            String             @default("LKR")
+  paymentMethod       String             @default("BANK_TRANSFER") // BANK_TRANSFER, CARD, CHEQUE, CASH
+  status              PaymentStatus      @default(PENDING)
+  paymentSlipUrl      String?
   paymentSlipFileName String?
-  receiptNumber      String?        @unique
-  bankRefNo          String?
-  notes              String?
-  submittedAt        DateTime?
-  approvedAt         DateTime?
-  approvedBy         String?        // Admin ID who approved
-  rejectedAt         DateTime?
-  rejectedReason     String?
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  receiptNumber       String?            @unique
+  bankRefNo           String?
+  notes               String?
+  submittedAt         DateTime?
+  approvedAt          DateTime?
+  approvedBy          String? // Admin ID who approved
+  rejectedAt          DateTime?
+  rejectedReason      String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
 
   @@index([registrationId, status])
   @@index([tenantId, status])
@@ -823,18 +857,18 @@ model SportsRegistrationPayment {
 }
 
 model SportsTeamMember {
-  id            String     @id @default(uuid())
-  tenantId      String
-  tenant        Tenant     @relation("SportsTeamMembers", fields: [tenantId], references: [id], onDelete: Cascade)
-  teamId        String
-  team          SportsTeam @relation("Members", fields: [teamId], references: [id], onDelete: Cascade)
-  userId        String
-  user          User       @relation("TeamMemberships", fields: [userId], references: [id], onDelete: Cascade)
-  role          TeamRole   @default(PLAYER)
-  jerseyNumber  Int?
-  joinedAt      DateTime   @default(now())
-  leftAt        DateTime?
-  isActive      Boolean    @default(true)
+  id           String     @id @default(uuid())
+  tenantId     String
+  tenant       Tenant     @relation("SportsTeamMembers", fields: [tenantId], references: [id], onDelete: Cascade)
+  teamId       String
+  team         SportsTeam @relation("Members", fields: [teamId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation("TeamMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  role         TeamRole   @default(PLAYER)
+  jerseyNumber Int?
+  joinedAt     DateTime   @default(now())
+  leftAt       DateTime?
+  isActive     Boolean    @default(true)
 
   @@unique([teamId, userId])
   @@index([tenantId, teamId])
@@ -842,20 +876,20 @@ model SportsTeamMember {
 }
 
 model SportsTeamInvitation {
-  id        String    @id @default(uuid())
-  tenantId  String
-  tenant    Tenant    @relation("SportsTeamInvitations", fields: [tenantId], references: [id], onDelete: Cascade)
-  teamId    String
-  team      SportsTeam @relation("Invitations", fields: [teamId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User      @relation("TeamInvitations", fields: [userId], references: [id], onDelete: Cascade)
-  code      String    @unique
-  status    String    @default("PENDING") // PENDING, ACCEPTED, REJECTED, EXPIRED
-  expiresAt DateTime
+  id         String     @id @default(uuid())
+  tenantId   String
+  tenant     Tenant     @relation("SportsTeamInvitations", fields: [tenantId], references: [id], onDelete: Cascade)
+  teamId     String
+  team       SportsTeam @relation("Invitations", fields: [teamId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User       @relation("TeamInvitations", fields: [userId], references: [id], onDelete: Cascade)
+  code       String     @unique
+  status     String     @default("PENDING") // PENDING, ACCEPTED, REJECTED, EXPIRED
+  expiresAt  DateTime
   acceptedAt DateTime?
   rejectedAt DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
 
   @@unique([teamId, userId])
   @@index([code])
@@ -863,28 +897,28 @@ model SportsTeamInvitation {
 }
 
 model AthleteProfile {
-  id                String      @id @default(uuid())
-  tenantId          String
-  tenant            Tenant      @relation("AthleteProfiles", fields: [tenantId], references: [id], onDelete: Cascade)
-  userId            String      @unique
-  user              User        @relation("AthleteProfile", fields: [userId], references: [id], onDelete: Cascade)
-  dateOfBirth       DateTime?
-  gender            String?     // Boys, Girls, Mixed
-  schoolName        String?
-  province          String?
-  district          String?
-  height            Float?      // in cm
-  weight            Float?      // in kg
-  bloodType         String?
-  emergencyContact  String?
-  achievements      Json?       @default("[]") // Array of achievement objects
-  participationHistory Json?    @default("[]") // Array of past events
-  sportsInterests   String[]    @default([])
-  isTeamInterested  Boolean     @default(false)
-  bio               String?
-  profileImageUrl   String?
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  id                   String    @id @default(uuid())
+  tenantId             String
+  tenant               Tenant    @relation("AthleteProfiles", fields: [tenantId], references: [id], onDelete: Cascade)
+  userId               String    @unique
+  user                 User      @relation("AthleteProfile", fields: [userId], references: [id], onDelete: Cascade)
+  dateOfBirth          DateTime?
+  gender               String? // Boys, Girls, Mixed
+  schoolName           String?
+  province             String?
+  district             String?
+  height               Float? // in cm
+  weight               Float? // in kg
+  bloodType            String?
+  emergencyContact     String?
+  achievements         Json?     @default("[]") // Array of achievement objects
+  participationHistory Json?     @default("[]") // Array of past events
+  sportsInterests      String[]  @default([])
+  isTeamInterested     Boolean   @default(false)
+  bio                  String?
+  profileImageUrl      String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   @@index([district])
   @@index([province])
@@ -892,16 +926,16 @@ model AthleteProfile {
 }
 
 model SportsLocation {
-  id        String   @id @default(uuid())
+  id        String       @id @default(uuid())
   tenantId  String
-  tenant    Tenant   @relation("SportsLocations", fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant    Tenant       @relation("SportsLocations", fields: [tenantId], references: [id], onDelete: Cascade)
   type      LocationType
   name      String
   code      String
-  order     Int      @default(0)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  order     Int          @default(0)
+  isActive  Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
 
   @@unique([tenantId, type, code])
   @@index([tenantId, type, isActive])
@@ -909,49 +943,49 @@ model SportsLocation {
 
 // Phase 2: Tournament Brackets and Live Scoring
 model TournamentBracket {
-  id              String         @id @default(uuid())
-  tenantId        String
-  tenant          Tenant         @relation("TournamentBrackets", fields: [tenantId], references: [id], onDelete: Cascade)
-  tournamentId    String
-  tournament      SportsTournament @relation("Brackets", fields: [tournamentId], references: [id], onDelete: Cascade)
-  type            BracketType
-  stage           Int            @default(1) // 1 for group stage, 2-N for knockout rounds
-  stageName       String         @default("Round 1")
-  matchCount      Int            @default(0)
-  matches         BracketMatch[] @relation("BracketMatches")
-  status          String         @default("pending") // pending, in_progress, completed
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  id           String           @id @default(uuid())
+  tenantId     String
+  tenant       Tenant           @relation("TournamentBrackets", fields: [tenantId], references: [id], onDelete: Cascade)
+  tournamentId String
+  tournament   SportsTournament @relation("Brackets", fields: [tournamentId], references: [id], onDelete: Cascade)
+  type         BracketType
+  stage        Int              @default(1) // 1 for group stage, 2-N for knockout rounds
+  stageName    String           @default("Round 1")
+  matchCount   Int              @default(0)
+  matches      BracketMatch[]   @relation("BracketMatches")
+  status       String           @default("pending") // pending, in_progress, completed
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
 
   @@unique([tenantId, tournamentId, stage])
   @@index([tenantId, tournamentId, status])
 }
 
 model BracketMatch {
-  id               String         @id @default(uuid())
-  tenantId         String
-  tenant           Tenant         @relation("BracketMatches", fields: [tenantId], references: [id], onDelete: Cascade)
-  bracketId        String
-  bracket          TournamentBracket @relation("BracketMatches", fields: [bracketId], references: [id], onDelete: Cascade)
-  fixtureId        String?
-  fixture          SportsFixture? @relation("BracketFixtures", fields: [fixtureId], references: [id], onDelete: SetNull)
-  matchNumber      Int            // Position in bracket (1, 2, 3, etc)
-  team1Id          String?
-  team1Name        String?
-  team1Score       Int?
-  team2Id          String?
-  team2Name        String?
-  team2Score       Int?
-  winnerId         String?        // ID of winning team/competitor
-  winnerName       String?
-  position         BracketPosition @default(WINNER_BRACKET)
-  status           MatchStatus    @default(UPCOMING)
-  scheduledDate    DateTime?
-  scheduledTime    String?
-  venue            String?
-  notes            String?
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  id            String            @id @default(uuid())
+  tenantId      String
+  tenant        Tenant            @relation("BracketMatches", fields: [tenantId], references: [id], onDelete: Cascade)
+  bracketId     String
+  bracket       TournamentBracket @relation("BracketMatches", fields: [bracketId], references: [id], onDelete: Cascade)
+  fixtureId     String?
+  fixture       SportsFixture?    @relation("BracketFixtures", fields: [fixtureId], references: [id], onDelete: SetNull)
+  matchNumber   Int // Position in bracket (1, 2, 3, etc)
+  team1Id       String?
+  team1Name     String?
+  team1Score    Int?
+  team2Id       String?
+  team2Name     String?
+  team2Score    Int?
+  winnerId      String? // ID of winning team/competitor
+  winnerName    String?
+  position      BracketPosition   @default(WINNER_BRACKET)
+  status        MatchStatus       @default(UPCOMING)
+  scheduledDate DateTime?
+  scheduledTime String?
+  venue         String?
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
   @@unique([tenantId, bracketId, matchNumber])
   @@index([tenantId, bracketId, status])
@@ -960,21 +994,21 @@ model BracketMatch {
 
 // Live Match Updates
 model LiveMatchUpdate {
-  id              String   @id @default(uuid())
-  tenantId        String
-  tenant          Tenant   @relation("LiveMatchUpdates", fields: [tenantId], references: [id], onDelete: Cascade)
-  fixtureId       String
-  fixture         SportsFixture @relation("LiveUpdates", fields: [fixtureId], references: [id], onDelete: Cascade)
-  homeScore       Int
-  awayScore       Int
-  period          Int      @default(1) // Half/Quarter/Set/Innings
-  periodTime      String?  // Time within period
-  event           String?  // Goal, Wicket, Foul, etc
-  playerName      String?  // Player involved in event
-  teamId          String?  // Team that scored/involved
-  updateTime      DateTime @default(now())
-  updatedBy       String   // Admin/Official ID who made the update
-  createdAt       DateTime @default(now())
+  id         String        @id @default(uuid())
+  tenantId   String
+  tenant     Tenant        @relation("LiveMatchUpdates", fields: [tenantId], references: [id], onDelete: Cascade)
+  fixtureId  String
+  fixture    SportsFixture @relation("LiveUpdates", fields: [fixtureId], references: [id], onDelete: Cascade)
+  homeScore  Int
+  awayScore  Int
+  period     Int           @default(1) // Half/Quarter/Set/Innings
+  periodTime String? // Time within period
+  event      String? // Goal, Wicket, Foul, etc
+  playerName String? // Player involved in event
+  teamId     String? // Team that scored/involved
+  updateTime DateTime      @default(now())
+  updatedBy  String // Admin/Official ID who made the update
+  createdAt  DateTime      @default(now())
 
   @@index([tenantId, fixtureId, createdAt])
   @@index([tenantId, fixtureId, updateTime])
@@ -982,37 +1016,37 @@ model LiveMatchUpdate {
 
 // Fixture Calendar support - extends SportsFixture
 model FixtureCalendarView {
-  id              String   @id @default(uuid())
-  tenantId        String
-  tenant          Tenant   @relation("FixtureCalendarViews", fields: [tenantId], references: [id], onDelete: Cascade)
-  name            String
-  filterCriteria  Json     @default("{}")
-  createdBy       String
-  isPublic        Boolean  @default(false)
-  displayOrder    Int      @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenant         Tenant   @relation("FixtureCalendarViews", fields: [tenantId], references: [id], onDelete: Cascade)
+  name           String
+  filterCriteria Json     @default("{}")
+  createdBy      String
+  isPublic       Boolean  @default(false)
+  displayOrder   Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   @@index([tenantId, isPublic])
 }
 
 // Phase 3: Notification System
 model Notification {
-  id              String   @id @default(uuid())
-  tenantId        String
-  tenant          Tenant   @relation("Notifications", fields: [tenantId], references: [id], onDelete: Cascade)
-  recipientId     String
-  recipient       User     @relation("Notifications", fields: [recipientId], references: [id], onDelete: Cascade)
-  type            NotificationType
-  title           String
-  message         String
-  relatedEntityId String?  // Registration ID, Payment ID, Fixture ID, etc
+  id                String           @id @default(uuid())
+  tenantId          String
+  tenant            Tenant           @relation("Notifications", fields: [tenantId], references: [id], onDelete: Cascade)
+  recipientId       String
+  recipient         User             @relation("Notifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  type              NotificationType
+  title             String
+  message           String
+  relatedEntityId   String? // Registration ID, Payment ID, Fixture ID, etc
   relatedEntityType String? // "REGISTRATION", "PAYMENT", "FIXTURE", "TEAM", etc
-  read            Boolean  @default(false)
-  readAt          DateTime?
-  actionUrl       String?  // Deep link to related resource
-  createdAt       DateTime @default(now())
-  sentVia         String?  // "IN_APP", "EMAIL", "SMS"
+  read              Boolean          @default(false)
+  readAt            DateTime?
+  actionUrl         String? // Deep link to related resource
+  createdAt         DateTime         @default(now())
+  sentVia           String? // "IN_APP", "EMAIL", "SMS"
 
   @@index([tenantId, recipientId, read])
   @@index([tenantId, recipientId, createdAt])
@@ -1021,20 +1055,20 @@ model Notification {
 
 // Email notification service configuration
 model EmailNotificationService {
-  id              String   @id @default(uuid())
-  tenantId        String
-  tenant          Tenant   @relation("EmailServices", fields: [tenantId], references: [id], onDelete: Cascade)
-  provider        String   // "SMTP", "SENDGRID", "AWS_SES", "MAILGUN"
-  isActive        Boolean  @default(true)
-  senderEmail     String
-  senderName      String?
+  id          String  @id @default(uuid())
+  tenantId    String
+  tenant      Tenant  @relation("EmailServices", fields: [tenantId], references: [id], onDelete: Cascade)
+  provider    String // "SMTP", "SENDGRID", "AWS_SES", "MAILGUN"
+  isActive    Boolean @default(true)
+  senderEmail String
+  senderName  String?
 
   // Encrypted provider credentials
-  providerConfig  Json     // { apiKey, apiSecret, host, port, etc }
+  providerConfig Json // { apiKey, apiSecret, host, port, etc }
 
-  createdBy       String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([tenantId, provider])
   @@index([tenantId, isActive])
@@ -1042,19 +1076,19 @@ model EmailNotificationService {
 
 // SMS notification service configuration
 model SMSNotificationService {
-  id              String   @id @default(uuid())
+  id              String  @id @default(uuid())
   tenantId        String
-  tenant          Tenant   @relation("SMSServices", fields: [tenantId], references: [id], onDelete: Cascade)
-  provider        String   // "TWILIO", "AWS_SNS", "NEXMO", "FIREBASE"
-  isActive        Boolean  @default(true)
-  senderPhoneOrId String   // Phone number for Twilio, account ID for others
+  tenant          Tenant  @relation("SMSServices", fields: [tenantId], references: [id], onDelete: Cascade)
+  provider        String // "TWILIO", "AWS_SNS", "NEXMO", "FIREBASE"
+  isActive        Boolean @default(true)
+  senderPhoneOrId String // Phone number for Twilio, account ID for others
 
   // Encrypted provider credentials
-  providerConfig  Json     // { accountSid, authToken, apiKey, etc }
+  providerConfig Json // { accountSid, authToken, apiKey, etc }
 
-  createdBy       String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([tenantId, provider])
   @@index([tenantId, isActive])
@@ -1062,18 +1096,18 @@ model SMSNotificationService {
 
 // Push notification service configuration
 model PushNotificationService {
-  id              String   @id @default(uuid())
-  tenantId        String
-  tenant          Tenant   @relation("PushServices", fields: [tenantId], references: [id], onDelete: Cascade)
-  provider        String   // "FIREBASE", "ONESIGNAL", "EXPO"
-  isActive        Boolean  @default(true)
+  id       String  @id @default(uuid())
+  tenantId String
+  tenant   Tenant  @relation("PushServices", fields: [tenantId], references: [id], onDelete: Cascade)
+  provider String // "FIREBASE", "ONESIGNAL", "EXPO"
+  isActive Boolean @default(true)
 
   // Encrypted provider credentials
-  providerConfig  Json     // { apiKey, serverKey, projectId, etc }
+  providerConfig Json // { apiKey, serverKey, projectId, etc }
 
-  createdBy       String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([tenantId, provider])
   @@index([tenantId, isActive])
@@ -1081,18 +1115,18 @@ model PushNotificationService {
 
 // Notification template for consistency
 model NotificationTemplate {
-  id              String   @id @default(uuid())
+  id              String           @id @default(uuid())
   tenantId        String
-  tenant          Tenant   @relation("NotificationTemplates", fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant          Tenant           @relation("NotificationTemplates", fields: [tenantId], references: [id], onDelete: Cascade)
   type            NotificationType
-  channel         String   // "IN_APP", "EMAIL", "SMS", "PUSH"
-  titleTemplate   String   // Supports {{variable}} placeholders
-  messageTemplate String   // Supports {{variable}} placeholders
-  isActive        Boolean  @default(true)
+  channel         String // "IN_APP", "EMAIL", "SMS", "PUSH"
+  titleTemplate   String // Supports {{variable}} placeholders
+  messageTemplate String // Supports {{variable}} placeholders
+  isActive        Boolean          @default(true)
 
-  createdBy       String
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([tenantId, type, channel])
   @@index([tenantId, isActive])
@@ -1100,22 +1134,22 @@ model NotificationTemplate {
 
 // Notification delivery log for audit and retry
 model NotificationDeliveryLog {
-  id              String   @id @default(uuid())
-  tenantId        String
-  tenant          Tenant   @relation("DeliveryLogs", fields: [tenantId], references: [id], onDelete: Cascade)
-  notificationId  String
-  channel         String   // "IN_APP", "EMAIL", "SMS", "PUSH"
-  recipientEmail  String?
-  recipientPhone  String?
+  id                 String    @id @default(uuid())
+  tenantId           String
+  tenant             Tenant    @relation("DeliveryLogs", fields: [tenantId], references: [id], onDelete: Cascade)
+  notificationId     String
+  channel            String // "IN_APP", "EMAIL", "SMS", "PUSH"
+  recipientEmail     String?
+  recipientPhone     String?
   recipientPushToken String?
-  status          String   // "PENDING", "SENT", "DELIVERED", "FAILED"
-  errorMessage    String?
-  retryCount      Int      @default(0)
-  maxRetries      Int      @default(3)
-  nextRetryAt     DateTime?
-  deliveredAt     DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  status             String // "PENDING", "SENT", "DELIVERED", "FAILED"
+  errorMessage       String?
+  retryCount         Int       @default(0)
+  maxRetries         Int       @default(3)
+  nextRetryAt        DateTime?
+  deliveredAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   @@index([tenantId, notificationId])
   @@index([tenantId, status, createdAt])
@@ -1123,24 +1157,24 @@ model NotificationDeliveryLog {
 }
 
 model SuperAdminProfile {
-  id            String   @id @default(uuid())
-  userId        String   @unique
-  fullName      String?
-  preferredName String?
-  phone         String?
-  altPhone      String?
-  address       String?
-  city          String?
-  district      String?
-  province      String?
-  postalCode    String?
-  bio           String?
-  dateOfBirth   DateTime?
-  gender        String?
-  languages     String?
-  rootAuthorityId String? @unique
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  fullName        String?
+  preferredName   String?
+  phone           String?
+  altPhone        String?
+  address         String?
+  city            String?
+  district        String?
+  province        String?
+  postalCode      String?
+  bio             String?
+  dateOfBirth     DateTime?
+  gender          String?
+  languages       String?
+  rootAuthorityId String?   @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -1166,20 +1200,92 @@ model EmailVerificationToken {
   @@index([expiresAt])
 }
 
-model ChatMessage {
-  id          String    @id @default(uuid())
-  senderId    String
-  receiverId  String
-  message     String    @db.Text
-  readAt      DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+model ReferralSettings {
+  id                     String   @id @default(uuid())
+  tenantId               String   @unique
+  referralProgramEnabled Boolean  @default(true)
+  rewardThreshold        Int      @default(10)
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+}
 
-  sender      User      @relation("SentChatMessages", fields: [senderId], references: [id], onDelete: Cascade)
-  receiver    User      @relation("ReceivedChatMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+model StudentReferral {
+  id                String         @id @default(uuid())
+  tenantId          String
+  referrerStudentId String
+  referredStudentId String         @unique
+  referralCode      String
+  status            ReferralStatus @default(PENDING)
+  verifiedAt        DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  referrer StudentProfile @relation("ReferrerStudent", fields: [referrerStudentId], references: [id], onDelete: Cascade)
+  referred StudentProfile @relation("ReferredStudent", fields: [referredStudentId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([referrerStudentId, status])
+  @@index([tenantId, createdAt])
+}
+
+model ReferralOffer {
+  id          String              @id @default(uuid())
+  tenantId    String
+  title       String
+  description String?
+  rewardType  String
+  rewardValue String?
+  status      ReferralOfferStatus @default(ACTIVE)
+  startsAt    DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  tenant      Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  assignments ReferralOfferAssignment[]
+
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+}
+
+model ReferralOfferAssignment {
+  id               String                   @id @default(uuid())
+  tenantId         String
+  studentProfileId String
+  offerId          String
+  assignedByUserId String?
+  status           ReferralAssignmentStatus @default(ASSIGNED)
+  assignedAt       DateTime                 @default(now())
+  redeemedAt       DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  offer   ReferralOffer  @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@unique([studentProfileId, offerId])
+  @@index([tenantId, status])
+  @@index([studentProfileId, status])
+  @@index([offerId])
+}
+
+model ChatMessage {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  message    String   @db.Text
+  readAt     DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  sender   User @relation("SentChatMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReceivedChatMessages", fields: [receiverId], references: [id], onDelete: Cascade)
 
   @@index([senderId, receiverId, createdAt])
   @@index([receiverId, senderId, createdAt])
   @@index([createdAt])
 }
-

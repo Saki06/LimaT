@@ -55,6 +55,7 @@ import {
   RefreshCw,
   MapPin
 } from "lucide-react";
+import ReferralManagementView from "./ReferralManagementView";
 
 interface DirectoryStudentRecord {
   id: string;
@@ -122,7 +123,7 @@ function formatUserDateTime(val?: string | Date | null): string {
 }
 
 interface AdminViewsProps {
-  initialTab?: "overview" | "schools" | "classes" | "subjects" | "users" | "settings" | "staff" | "connect";
+  initialTab?: "overview" | "schools" | "classes" | "subjects" | "users" | "settings" | "staff" | "connect" | "referrals";
 }
 
 function currentTabForView(initialTab: NonNullable<AdminViewsProps["initialTab"]>) {
@@ -178,6 +179,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           currentView === "settings" || currentView === "admin_settings" ? "settings" :
             currentView === "staff_teachers" || currentView === "staff_coaches" ? "staff" :
               currentView === "connect_admin" ? "connect" :
+              currentView === "referrals" ? "referrals" :
                 currentTabForView(initialTab);
 
   // School modal state
@@ -869,7 +871,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Legacy admin header remains for the non-staff administration screens. */}
-      {!["staff", "subjects", "users", "settings", "connect"].includes(activeAdminTab) && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+      {!["staff", "subjects", "users", "settings", "connect", "referrals"].includes(activeAdminTab) && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
         <div>
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#f3b738]"></span>
@@ -2802,6 +2804,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </Card>
         </div>
       )}
+
+{activeAdminTab === "referrals" && <ReferralManagementView />}
 
       {/* Modal: Create School */}
       <Modal

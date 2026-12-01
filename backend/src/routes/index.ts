@@ -15,6 +15,7 @@ import announcementRoutes from './announcement.routes';
 import quizRoutes from './quiz.routes';
 import adminRoutes from './admin.routes';
 import parentRoutes from './parent.routes';
+import referralRoutes from './referral.routes';
 import chatRoutes from './chat.routes';
 import { responseCache } from '../middlewares/cache.middleware';
 
@@ -47,6 +48,7 @@ router.use('/announcements', responseCache('announcements', 30_000), announcemen
 router.use('/quizzes', responseCache('quizzes', 30_000), quizRoutes);
 router.use('/admin', adminRoutes);
 router.use('/parents', parentRoutes);
+router.use('/referrals', referralRoutes);
 router.use('/chat', chatRoutes);
 
 export default router;

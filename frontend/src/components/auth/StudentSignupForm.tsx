@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { User as UserIcon, Phone, Mail, Lock, UserPlus, GraduationCap, Loader2, ChevronDown, Globe, MapPin, BookOpen } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
@@ -84,6 +84,16 @@ export function StudentSignupForm({ onSuccess }: StudentSignupFormProps) {
   const [agreeTerms, setAgreeTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+  const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
+
+useEffect(() => {
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("ref");
+
+  if (code) {
+    setReferralCode(code.trim());
+  }
+}, []);
 
   const isAdvancedLevel = selectedGrade === "Grade 12 (A/L)" || selectedGrade === "Grade 13 (A/L)";
 
@@ -172,6 +182,7 @@ export function StudentSignupForm({ onSuccess }: StudentSignupFormProps) {
         gender: selectedGender,
         medium: selectedMedium,
         district: selectedDistrict,
+        referralCode: referralCode,
       });
 
       if (res.success && res.requiresEmailVerification) {
