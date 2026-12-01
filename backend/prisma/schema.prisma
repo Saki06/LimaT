@@ -254,8 +254,6 @@ model User {
   // Phase 3: Notifications
   notifications Notification[] @relation("Notifications")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
   // 1-on-1 Enrolled Tutor & Student Chat Messages
   sentChatMessages      ChatMessage[]         @relation("SentChatMessages")
   receivedChatMessages  ChatMessage[]         @relation("ReceivedChatMessages")
