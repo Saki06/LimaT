@@ -151,9 +151,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const role = authUser?.role;
   const requestGeneration = useRef(0);
 
-  // Fetch live staff, students directory, overview KPIs, and settings from backend
+  // Fetch live staff, students directory, overview KPIs, and settings from backend (Tenant ADMIN only)
   const fetchAllAdminData = useCallback(async () => {
-    if (!authToken || !userId || (role !== 'ADMIN' && role !== 'SUPER_ADMIN')) return;
+    if (!authToken || !userId || role !== 'ADMIN') return;
     const generation = requestGeneration.current;
     setIsLoading(true);
     try {

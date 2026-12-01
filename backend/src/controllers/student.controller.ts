@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { generateUniqueReferralCode } from './auth/auth.utils';
 
 /**
  * Helper to ensure a StudentProfile exists for the authenticated user
@@ -46,10 +47,12 @@ const getOrCreateStudentProfile = async (userId: string) => {
     }
 
     const studentIdNo = `STU-${Math.floor(10000 + Math.random() * 90000)}`;
+    const referralCode = await generateUniqueReferralCode();
     await prisma.studentProfile.create({
       data: {
         userId,
         studentIdNo,
+        referralCode,
         gradeLevel: 'Grade 12',
         section: null,
       },
@@ -188,11 +191,18 @@ export const updateMyStudentProfile = async (
     }
 
     // Update StudentProfile record
+    const existingProfile = await prisma.studentProfile.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+    const fallbackReferralCode = existingProfile ? undefined : await generateUniqueReferralCode();
+
     const updatedProfile = await prisma.studentProfile.upsert({
       where: { userId },
       create: {
         userId,
         studentIdNo: `STU-${Math.floor(10000 + Math.random() * 90000)}`,
+        referralCode: fallbackReferralCode,
         gradeLevel: gradeLevel || 'Grade 12',
         section: section || 'Physical Sciences',
         phoneNumber: phoneNumber || null,
@@ -246,6 +256,19 @@ export const updateMyStudentProfile = async (
             avatarUrl: true,
             role: true,
             tenantId: true,
+          },
+        },
+        guardian: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                avatarUrl: true,
+              },
+            },
           },
         },
       },

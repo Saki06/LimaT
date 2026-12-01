@@ -457,8 +457,9 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       {/* 1. WELCOME COCKPIT SECTION (Premium Emerald Treatment)              */}
       {/* =================================================================== */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#047857] p-5 sm:p-6 lg:p-7 text-white shadow-sm border border-emerald-900/20">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
-          <div className="space-y-2">
+        <div className="space-y-3 relative z-10">
+          {/* Top Bar: Workspace Pill + Greeting + Top-Right Refresh Button */}
+          <div className="flex items-start sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/15 text-white backdrop-blur-xs border border-white/20">
                 Newtoz Learning Workspace &bull; Tozy Companion
@@ -469,6 +470,19 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               </span>
             </div>
 
+            <Button
+              onClick={() => fetchDashboard(true)}
+              disabled={isLoadingDashboard}
+              className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 w-9 p-0 rounded-xl transition-all shrink-0 flex items-center justify-center"
+              title="Refresh Dashboard"
+              aria-label="Refresh Dashboard"
+            >
+              <RefreshCw className={`h-4 w-4 ${isLoadingDashboard ? "animate-spin" : ""}`} />
+            </Button>
+          </div>
+
+          {/* Main Content Row: Title + Quick Actions */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight leading-tight">
                 Track Your Curriculum &amp; Excel in Your Studies
@@ -477,37 +491,28 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                 Stay on track with today&apos;s live lectures, test your skills in the quiz arena, and complete assignments on time.
               </p>
             </div>
-          </div>
 
-          {/* Quick Actions Cluster */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 shrink-0 pt-2 md:pt-0 w-full sm:w-auto">
-            <Button
-              onClick={() => setCurrentView("courses")}
-              className="bg-white text-[#064E3B] hover:bg-emerald-50 font-extrabold text-xs shadow-xs cursor-pointer min-h-[38px] sm:h-9 px-4 rounded-xl transition-all active:scale-[0.98] flex-1 sm:flex-none justify-center"
-            >
-              <BookOpen className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Continue Learning
-            </Button>
-            <Button
-              onClick={() => setCurrentView("live_schedule")}
-              className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs min-h-[38px] sm:h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
-            >
-              <Video className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Live Schedule
-            </Button>
-            <Button
-              onClick={() => setCurrentView("quizzes")}
-              className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs min-h-[38px] sm:h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
-            >
-              <Sparkles className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Quiz Arena
-            </Button>
-            <Button
-              onClick={() => fetchDashboard(true)}
-              disabled={isLoadingDashboard}
-              className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs min-h-[38px] sm:h-9 px-3 rounded-xl transition-all shrink-0"
-              title="Refresh Dashboard"
-              aria-label="Refresh Dashboard"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${isLoadingDashboard ? "animate-spin" : ""}`} />
-            </Button>
+            {/* Quick Actions Cluster */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
+              <Button
+                onClick={() => setCurrentView("courses")}
+                className="bg-white text-[#064E3B] hover:bg-emerald-50 font-extrabold text-xs shadow-xs cursor-pointer h-9 px-3.5 rounded-xl transition-all active:scale-[0.98] flex-1 sm:flex-none justify-center"
+              >
+                <BookOpen className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Continue Learning
+              </Button>
+              <Button
+                onClick={() => setCurrentView("live_schedule")}
+                className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
+              >
+                <Video className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Live Schedule
+              </Button>
+              <Button
+                onClick={() => setCurrentView("quizzes")}
+                className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
+              >
+                <Sparkles className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Quiz Arena
+              </Button>
+            </div>
           </div>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   validateTenantStatus,
   generateUniqueStudentId,
   generateUniqueEmployeeNo,
+  generateUniqueReferralCode,
 } from './auth.utils';
 
 const googleClient = new OAuth2Client(config.googleClientId);
@@ -294,8 +295,11 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         },
       });
     } else {
-      // Default: STUDENT with collision-safe studentIdNo
-      const studentIdNo = await generateUniqueStudentId();
+      // Default: STUDENT with collision-safe studentIdNo and unique referralCode
+      const [studentIdNo, referralCode] = await Promise.all([
+        generateUniqueStudentId(),
+        generateUniqueReferralCode(),
+      ]);
 
       user = await prisma.user.create({
         data: {
@@ -311,6 +315,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
           studentProfile: {
             create: {
               studentIdNo,
+              referralCode,
               gradeLevel: 'Grade 12',
             },
           },

@@ -291,7 +291,6 @@ export function ConnectView() {
               liveClassesPerWeek: 2,
               status: "active",
               enrolledCount: pkg._count?.subscriptions || 0,
-              badge: "Popular",
               createdAt: pkg.createdAt || new Date().toISOString(),
               teacher: pkg.teacher,
               courseIds,
@@ -1288,10 +1287,6 @@ export function ConnectView() {
                                       <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black uppercase shrink-0 flex items-center gap-1">
                                         <Clock className="h-2.5 w-2.5 text-amber-700" />
                                         Slip In Review ⏳
-                                      </span>
-                                    ) : plan.badge ? (
-                                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-extrabold uppercase shrink-0">
-                                        {plan.badge}
                                       </span>
                                     ) : null}
                                   </div>

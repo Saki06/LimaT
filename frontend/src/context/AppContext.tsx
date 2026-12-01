@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   UserRole,
   LocaleCode,
@@ -1650,8 +1650,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           lastName: input.lastName,
           email: input.email,
           password: input.password,
+          phoneNumber: input.phoneNumber,
           gradeLevel: input.gradeLevel,
           section: input.section,
+          gender: input.gender,
+          medium: input.medium,
+          district: input.district,
           studentIdNo: input.studentIdNo,
           referralCode: input.referralCode,
         });
@@ -1781,40 +1785,42 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       : null) ||
     (currentRole !== 'super_admin' ? authUser?.avatarUrl : null) ||
     (currentRole !== 'super_admin' && typeof window !== 'undefined'
-      ? (localStorage.getItem(`lms_avatar_${authUser?.id || 'teacher'}`) ||
-        localStorage.getItem('lms_avatar_teacher'))
+      ? ((authUser?.id ? localStorage.getItem(`lms_avatar_${authUser.id}`) : null) ||
+        (currentRole === 'teacher' ? localStorage.getItem('lms_avatar_teacher') : null))
       : null) ||
     undefined;
 
-  const currentUser: User = authUser
-    ? {
-      id: authUser.id,
-      name:
-        (currentRole === 'super_admin'
-          ? authUser.preferredName?.trim()
-          : '') ||
-        `${authUser.firstName || ''} ${authUser.lastName || ''}`.trim() ||
-        authUser.name ||
-        authUser.email ||
-        'User',
-      email: authUser.email,
-      role: currentRole,
-      avatar: userAvatar,
-      schoolId: authUser.schoolId || '',
-      schoolName: authUser.schoolName || '',
-      grade: authUser.studentProfile?.gradeLevel || authUser.grade || '',
-      class: authUser.studentProfile?.gradeLevel || authUser.grade || 'Student',
-      ...(authUser.studentProfile ? { studentProfile: authUser.studentProfile } : {}),
-    }
-    : {
-      id: 'unauthenticated',
-      name: 'Guest',
-      email: '',
-      role: currentRole,
-      avatar: undefined,
-      schoolId: '',
-      schoolName: ''
-    };
+  const currentUser: User = useMemo(() => (
+    authUser
+      ? {
+        id: authUser.id,
+        name:
+          (currentRole === 'super_admin'
+            ? authUser.preferredName?.trim()
+            : '') ||
+          `${authUser.firstName || ''} ${authUser.lastName || ''}`.trim() ||
+          authUser.name ||
+          authUser.email ||
+          'User',
+        email: authUser.email,
+        role: currentRole,
+        avatar: userAvatar,
+        schoolId: authUser.schoolId || '',
+        schoolName: authUser.schoolName || '',
+        grade: authUser.studentProfile?.gradeLevel || authUser.grade || '',
+        class: authUser.studentProfile?.gradeLevel || authUser.grade || 'Student',
+        ...(authUser.studentProfile ? { studentProfile: authUser.studentProfile } : {}),
+      }
+      : {
+        id: 'unauthenticated',
+        name: 'Guest',
+        email: '',
+        role: currentRole,
+        avatar: undefined,
+        schoolId: '',
+        schoolName: ''
+      }
+  ), [authUser, currentRole, userAvatar]);
 
   const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
     setToasts((prev) => {

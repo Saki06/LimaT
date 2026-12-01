@@ -147,6 +147,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         role: user.role,
         firstName: user.firstName,
         lastName: user.lastName,
+        avatarUrl: user.avatarUrl,
         tenant: user.tenant,
         studentProfile: user.studentProfile,
         teacherProfile: user.teacherProfile,

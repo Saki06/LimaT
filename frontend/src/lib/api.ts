@@ -686,8 +686,12 @@ referrals: {
       lastName?: string;
       email: string;
       password: string;
+      phoneNumber?: string;
       gradeLevel?: string;
       section?: string;
+      gender?: string;
+      medium?: string;
+      district?: string;
       studentIdNo?: string;
       referralCode?: string;
     }): Promise<AuthResponse> {
@@ -1798,6 +1802,7 @@ referrals: {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        cache: 'no-store',
       });
       return res.json();
     },

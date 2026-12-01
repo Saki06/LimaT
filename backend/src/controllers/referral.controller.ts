@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { generateUniqueReferralCode } from './auth/auth.utils';
 
 /**
  * GET /api/referrals/me
@@ -36,6 +37,16 @@ export const getMyReferralDashboard = async (
         message: 'Student profile not found.',
       });
       return;
+    }
+
+    // Auto-generate and persist a unique referral code for legacy students created before the referral system
+    let referralCode = studentProfile.referralCode;
+    if (!referralCode) {
+      referralCode = await generateUniqueReferralCode();
+      await prisma.studentProfile.update({
+        where: { id: studentProfile.id },
+        data: { referralCode },
+      });
     }
 
     const settings = await prisma.referralSettings.findUnique({
@@ -112,7 +123,7 @@ export const getMyReferralDashboard = async (
       success: true,
       data: {
         referralProgramEnabled,
-        referralCode: studentProfile.referralCode,
+        referralCode,
         rewardThreshold,
         verifiedCount,
         pendingCount,

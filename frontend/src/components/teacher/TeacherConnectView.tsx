@@ -274,7 +274,7 @@ export function TeacherConnectView() {
     liveClassesPerWeek: pkg.liveClassesPerWeek || (pkg.liveClasses?.length || 0),
     status: pkg.isPublished ? "active" : "draft",
     enrolledCount: pkg._count?.subscriptions || pkg.subscriptions?.length || 0,
-    badge: Number(pkg.price) > 0 ? "POPULAR" : "FREE",
+    badge: Number(pkg.price) > 0 ? undefined : "FREE",
     createdAt: pkg.createdAt ? new Date(pkg.createdAt).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
   });
 

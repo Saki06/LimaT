@@ -15,7 +15,22 @@ import { sendEmailVerificationLink } from '../../services/email.service';
 
 export const registerStudent = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { firstName, lastName, email, password, phoneNumber, gradeLevel, section, studentIdNo, tenantId, referralCode } = req.body;
+    const {
+      firstName,
+      lastName,
+      email,
+      password,
+      phoneNumber,
+      gradeLevel,
+      section,
+      gender,
+      medium,
+      district,
+      city,
+      studentIdNo,
+      tenantId,
+      referralCode,
+    } = req.body;
 
     if (!email || !password || !firstName || typeof firstName !== 'string' || !firstName.trim()) {
       res.status(400).json({ success: false, message: 'Missing required student registration fields' });
@@ -113,6 +128,15 @@ if (!selectedTenantId) {
             gradeLevel: gradeLevel || 'Grade 10',
             section: section || null,
             phoneNumber: typeof phoneNumber === 'string' && phoneNumber.trim() ? phoneNumber.trim() : null,
+            gender: typeof gender === 'string' && gender.trim() ? gender.trim() : null,
+            medium: typeof medium === 'string' && medium.trim() ? medium.trim() : null,
+            district: typeof district === 'string' && district.trim() ? district.trim() : null,
+            city:
+              typeof city === 'string' && city.trim()
+                ? city.trim()
+                : typeof district === 'string' && district.trim()
+                  ? district.trim()
+                  : null,
           },
         },
       },

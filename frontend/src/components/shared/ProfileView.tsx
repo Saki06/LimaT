@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import NextImage from "next/image";
 import { useApp } from "@/context/AppContext";
 import {
@@ -105,14 +105,53 @@ interface TeacherProfilePackageItem {
   subscriptions?: unknown[];
 }
 
+const STANDARD_MEDIUM_OPTIONS = [
+  "English",
+  "Sinhala",
+  "Tamil",
+  "Bilingual (English / Sinhala)",
+  "Bilingual (English / Tamil)",
+  "Trilingual (English / Sinhala / Tamil)",
+];
+
+function normalizeStudentMedium(value?: string | null): string {
+  const trimmed = typeof value === "string" ? value.trim() : "";
+  if (!trimmed) return "";
+  const lower = trimmed.toLowerCase();
+  if (lower === "tamil medium" || lower === "tamil") return "Tamil";
+  if (lower === "english medium" || lower === "english") return "English";
+  if (lower === "sinhala medium" || lower === "sinhala") return "Sinhala";
+  if (lower === "english & tamil" || lower === "tamil & english") return "Bilingual (English / Tamil)";
+  if (lower === "english & sinhala" || lower === "sinhala & english") return "Bilingual (English / Sinhala)";
+  return trimmed;
+}
+
 type ExtendedAuthUser = NonNullable<ReturnType<typeof useApp>["currentUser"]> & {
   phoneNumber?: string;
   phone?: string;
   studentIdNo?: string;
   studentProfile?: {
-    gradeLevel?: string;
-    section?: string;
-    studentIdNo?: string;
+    gradeLevel?: string | null;
+    section?: string | null;
+    studentIdNo?: string | null;
+    phoneNumber?: string | null;
+    dob?: string | null;
+    gender?: string | null;
+    medium?: string | null;
+    address?: string | null;
+    city?: string | null;
+    district?: string | null;
+    province?: string | null;
+    postalCode?: string | null;
+    indexNumber?: string | null;
+    examYear?: string | null;
+    guardianName?: string | null;
+    guardianPhone?: string | null;
+    guardianEmail?: string | null;
+    guardianRelationship?: string | null;
+    guardianOccupation?: string | null;
+    emergencyContact?: string | null;
+    bio?: string | null;
   } | null;
   parentProfile?: {
     phoneNumber?: string | null;
@@ -125,7 +164,6 @@ type ProfileTab =
   | "progress"
   | "timetable"
   | "sports"
-  | "referral"
   | "teaching"
   | "qualifications"
   | "schedule"
@@ -228,35 +266,38 @@ export function ProfileView() {
   const [isLoadingEnrolledCourses, setIsLoadingEnrolledCourses] = useState(false);
   const [sportsRegistrations, setSportsRegistrations] = useState<SportsRegistrationRecord[]>([]);
   const [isLoadingSports, setIsLoadingSports] = useState(false);
-    const [referralData, setReferralData] = useState<any>(null);
+  const [referralData, setReferralData] = useState<{
+    referralProgramEnabled?: boolean;
+    referralCode?: string | null;
+    rewardThreshold?: number;
+    verifiedCount?: number;
+    pendingCount?: number;
+    remainingToReward?: number;
+    progressPercentage?: number;
+  } | null>(null);
   const [isLoadingReferral, setIsLoadingReferral] = useState(false);
-  const [referralError, setReferralError] = useState<string | null>(null);
 
-    useEffect(() => {
+  useEffect(() => {
     let cancelled = false;
 
-    if (currentRole !== "student" || activeTab !== "referral") {
+    if (currentRole !== "student" || !currentUser?.id || currentUser.id === "unauthenticated") {
+      setReferralData(null);
       return;
     }
 
     const fetchReferralData = async () => {
       setIsLoadingReferral(true);
-      setReferralError(null);
 
       try {
         const response = await api.referrals.getMe();
 
-        if (!cancelled) {
-          setReferralData(response.data);
+        if (!cancelled && response?.success) {
+          setReferralData(response.data ?? null);
         }
       } catch (error) {
         if (!cancelled) {
+          console.error("Failed to load referral information:", error);
           setReferralData(null);
-          setReferralError(
-            error instanceof Error
-              ? error.message
-              : "Unable to load referral information"
-          );
         }
       } finally {
         if (!cancelled) {
@@ -270,9 +311,9 @@ export function ProfileView() {
     return () => {
       cancelled = true;
     };
-  }, [currentRole, activeTab]);
+  }, [currentRole, currentUser?.id]);
 
-    const handleCopyReferralCode = () => {
+  const handleCopyReferralCode = () => {
     if (!referralData?.referralCode) return;
 
     navigator.clipboard?.writeText(referralData.referralCode);
@@ -284,7 +325,7 @@ export function ProfileView() {
     });
   };
 
-    const handleCopyReferralLink = async () => {
+  const handleCopyReferralLink = async () => {
     if (!referralData?.referralCode) return;
 
     const referralLink = `${window.location.origin}/?ref=${encodeURIComponent(referralData.referralCode)}`;
@@ -306,7 +347,7 @@ export function ProfileView() {
     }
   };
 
-    const handleShareReferral = async () => {
+  const handleShareReferral = async () => {
     if (!referralData?.referralCode) return;
 
     const referralLink = `${window.location.origin}/?ref=${encodeURIComponent(referralData.referralCode)}`;
@@ -340,18 +381,6 @@ export function ProfileView() {
         });
       }
     }
-  };
-
-    const handleWhatsAppReferral = () => {
-    if (!referralData?.referralCode) return;
-
-    const referralLink = `${window.location.origin}/?ref=${encodeURIComponent(referralData.referralCode)}`;
-
-    const message = `Join Newtoz and start your learning journey! Use my referral link: ${referralLink}`;
-
-    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
-
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   // Real student learning progress computed from enrollments & submissions
@@ -710,53 +739,56 @@ export function ProfileView() {
     }
 
     const extUser = currentUser as ExtendedAuthUser | null;
+    const sp = extUser?.studentProfile;
     const userFullName = currentUser.name || "Student";
     const userFirstName = userFullName.split(" ")[0] || "Student";
-    const studentUserGrade = extUser?.grade || extUser?.studentProfile?.gradeLevel || "Grade 12";
+    const studentUserGrade = sp?.gradeLevel || extUser?.grade || "Grade 12";
     const studentGradeNum = studentUserGrade.replace(/\D/g, "") || "12";
-    const studentUserSection = extUser?.class || extUser?.studentProfile?.section || "Physical Sciences & Technology";
+    const studentUserSection = sp?.section || extUser?.class || "Physical Sciences & Technology";
+    const readLocal = (key: string) =>
+      typeof window !== "undefined" ? localStorage.getItem(`${key}_${currentUser.id || "student"}`) || "" : "";
 
     return {
       name: userFullName,
       fullName: userFullName,
       preferredName: userFirstName,
-      avatarUrl: currentUser.avatar || (typeof window !== "undefined" ? localStorage.getItem(`lms_avatar_${currentUser.id || 'student'}`) || "" : ""),
-      studentId: extUser?.studentIdNo || extUser?.studentProfile?.studentIdNo || (currentUser?.id ? `STU-${currentUser.id.slice(0, 4).toUpperCase()}` : "STU-0001"),
-      indexNumber: (typeof window !== "undefined" ? localStorage.getItem(`lms_index_${currentUser.id || 'student'}`) || "" : "") || extUser?.studentIdNo || extUser?.studentProfile?.studentIdNo || "",
+      avatarUrl: currentUser.avatar || readLocal("lms_avatar"),
+      studentId: extUser?.studentIdNo || sp?.studentIdNo || (currentUser?.id ? `STU-${currentUser.id.slice(0, 4).toUpperCase()}` : "STU-0001"),
+      indexNumber: sp?.indexNumber || readLocal("lms_index") || extUser?.studentIdNo || sp?.studentIdNo || "",
       email: currentUser.email || "",
-      phone: extUser?.phone || (typeof window !== "undefined" ? localStorage.getItem(`lms_phone_${currentUser.id || 'student'}`) || "" : ""),
+      phone: sp?.phoneNumber || extUser?.phoneNumber || extUser?.phone || readLocal("lms_phone"),
       altPhone: "",
-      dob: (typeof window !== "undefined" ? localStorage.getItem(`lms_dob_${currentUser.id || 'student'}`) || "" : ""),
-      gender: (typeof window !== "undefined" ? localStorage.getItem(`lms_gender_${currentUser.id || 'student'}`) || "Male" : "Male"),
-      bloodGroup: (typeof window !== "undefined" ? localStorage.getItem(`lms_blood_${currentUser.id || 'student'}`) || "" : ""),
-      medium: (typeof window !== "undefined" ? localStorage.getItem(`lms_medium_${currentUser.id || 'student'}`) || "English & Tamil" : "English & Tamil"),
-      address: (typeof window !== "undefined" ? localStorage.getItem(`lms_address_${currentUser.id || 'student'}`) || "" : ""),
-      city: (typeof window !== "undefined" ? localStorage.getItem(`lms_city_${currentUser.id || 'student'}`) || "" : ""),
-      district: (typeof window !== "undefined" ? localStorage.getItem(`lms_district_${currentUser.id || 'student'}`) || "" : ""),
-      province: (typeof window !== "undefined" ? localStorage.getItem(`lms_province_${currentUser.id || 'student'}`) || "" : ""),
-      postalCode: (typeof window !== "undefined" ? localStorage.getItem(`lms_postal_${currentUser.id || 'student'}`) || "" : ""),
-      bio: (typeof window !== "undefined" ? localStorage.getItem(`lms_bio_${currentUser.id || 'student'}`) || "" : "") || "Enrolled student preparing for academic examinations and masterclasses.",
+      dob: sp?.dob || readLocal("lms_dob"),
+      gender: sp?.gender || readLocal("lms_gender"),
+      bloodGroup: readLocal("lms_blood"),
+      medium: normalizeStudentMedium(sp?.medium || readLocal("lms_medium")),
+      address: sp?.address || readLocal("lms_address"),
+      city: sp?.city || readLocal("lms_city"),
+      district: sp?.district || readLocal("lms_district"),
+      province: sp?.province || readLocal("lms_province"),
+      postalCode: sp?.postalCode || readLocal("lms_postal"),
+      bio: sp?.bio || readLocal("lms_bio") || "Enrolled student preparing for academic examinations and masterclasses.",
       schoolName: currentUser.schoolName || "",
       schoolCode: "",
       gradeLevel: studentGradeNum,
       grade: studentUserGrade,
       classRoom: studentUserSection,
       stream: studentUserSection,
-      examYear: (typeof window !== "undefined" ? localStorage.getItem(`lms_exam_year_${currentUser.id || 'student'}`) || "2026" : "2026"),
+      examYear: sp?.examYear || readLocal("lms_exam_year") || "2026",
       academicYear: `Batch ${new Date().getFullYear()}`,
       house: "",
       classTeacher: "",
       admittedDate: "January 2024",
       attendanceRate: "96.4%",
       gpa: "",
-      guardianName: (typeof window !== "undefined" ? localStorage.getItem(`lms_guardian_name_${currentUser.id || 'student'}`) || "" : ""),
-      guardianRelationship: (typeof window !== "undefined" ? localStorage.getItem(`lms_guardian_rel_${currentUser.id || 'student'}`) || "" : ""),
-      guardianPhone: (typeof window !== "undefined" ? localStorage.getItem(`lms_guardian_phone_${currentUser.id || 'student'}`) || "" : ""),
-      guardianEmail: (typeof window !== "undefined" ? localStorage.getItem(`lms_guardian_email_${currentUser.id || 'student'}`) || "" : ""),
-      guardianOccupation: (typeof window !== "undefined" ? localStorage.getItem(`lms_guardian_occ_${currentUser.id || 'student'}`) || "" : ""),
+      guardianName: sp?.guardianName || readLocal("lms_guardian_name"),
+      guardianRelationship: sp?.guardianRelationship || readLocal("lms_guardian_rel"),
+      guardianPhone: sp?.guardianPhone || readLocal("lms_guardian_phone"),
+      guardianEmail: sp?.guardianEmail || readLocal("lms_guardian_email"),
+      guardianOccupation: sp?.guardianOccupation || readLocal("lms_guardian_occ"),
       motherName: "",
       motherPhone: "",
-      emergencyContact: (typeof window !== "undefined" ? localStorage.getItem(`lms_emergency_${currentUser.id || 'student'}`) || "" : ""),
+      emergencyContact: sp?.emergencyContact || readLocal("lms_emergency"),
       transportMode: "Online LMS / Live Classroom",
       healthNotes: "Normal athletic health clearance.",
       extracurricular: ""
@@ -1005,27 +1037,55 @@ export function ProfileView() {
     };
   }, [teacherProfile, currentRole, profileData.fullName]);
 
+  const lastProfileIdentityRef = useRef<string>(`${currentRole}:${currentUser.id}`);
+  const lastTeacherProfileRef = useRef(teacherProfile);
+
+  // Only reset profileData when the active user/role identity changes (or when teacherProfile loads while not editing)
   useEffect(() => {
+    const identityKey = `${currentRole}:${currentUser.id}`;
+    const identityChanged = identityKey !== lastProfileIdentityRef.current;
+    const teacherProfileChanged = currentRole === "teacher" && teacherProfile !== lastTeacherProfileRef.current;
+
+    if (!identityChanged && !teacherProfileChanged) {
+      return;
+    }
+
+    lastProfileIdentityRef.current = identityKey;
+    lastTeacherProfileRef.current = teacherProfile;
+
+    if (!identityChanged && isEditing) {
+      return;
+    }
+
     let cancelled = false;
     Promise.resolve().then(() => {
       if (cancelled) return;
       setProfileData(defaultProfile);
-      if (currentRole === "teacher") {
-        if (!["personal", "payout", "social", "teaching", "schedule"].includes(activeTab)) {
-          setActiveTab("personal");
-        }
-      } else if (currentRole === "super_admin") {
-        setActiveTab("personal");
-      } else {
-        if (!["personal", "academic", "progress", "timetable", "sports", "referral"].includes(activeTab)) {
-          setActiveTab("personal");
-        }
+      if (identityChanged) {
+        setIsEditing(false);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [defaultProfile, currentRole, activeTab]);
+  }, [currentRole, currentUser.id, defaultProfile, teacherProfile, isEditing]);
+
+  // Keep activeTab valid for the active role without touching profileData
+  useEffect(() => {
+    if (currentRole === "teacher") {
+      if (!["personal", "payout", "social", "teaching", "schedule"].includes(activeTab)) {
+        setActiveTab("personal");
+      }
+    } else if (currentRole === "super_admin") {
+      if (activeTab !== "personal") {
+        setActiveTab("personal");
+      }
+    } else {
+      if (!["personal", "academic", "progress", "timetable", "sports"].includes(activeTab)) {
+        setActiveTab("personal");
+      }
+    }
+  }, [currentRole, activeTab]);
 
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -1121,13 +1181,14 @@ export function ProfileView() {
         const fullName = [studentUser?.firstName, studentUser?.lastName].filter(Boolean).join(" ");
         const guardianUser = data.guardian?.user;
         const guardianFullName = guardianUser ? [guardianUser.firstName, guardianUser.lastName].filter(Boolean).join(" ") : "";
+        const normalizedMedium = normalizeStudentMedium(data.medium);
 
         setProfileData((previous) => ({
           ...previous,
           email: studentUser?.email ?? previous.email,
           avatarUrl: studentUser?.avatarUrl || previous.avatarUrl,
           studentId: data.studentIdNo ?? previous.studentId,
-          indexNumber: (data.indexNumber && String(data.indexNumber).trim()) ? String(data.indexNumber).trim() : (previous.indexNumber || data.studentIdNo || previous.studentId),
+          indexNumber: (data.indexNumber && String(data.indexNumber).trim()) ? String(data.indexNumber).trim() : (data.studentIdNo || previous.indexNumber || previous.studentId),
           examYear: (data.examYear && String(data.examYear).trim()) ? String(data.examYear).trim() : previous.examYear,
           fullName: fullName || previous.fullName,
           name: fullName || studentUser?.firstName || previous.name,
@@ -1136,15 +1197,15 @@ export function ProfileView() {
           gradeLevel: data.gradeLevel ? (data.gradeLevel.match(/\d+/)?.[0] || data.gradeLevel) : previous.gradeLevel,
           classRoom: data.section ?? previous.classRoom,
           stream: data.section ?? previous.stream,
-          phone: (data.phoneNumber && String(data.phoneNumber).trim()) ? String(data.phoneNumber).trim() : previous.phone,
-          dob: (data.dob && String(data.dob).trim()) ? String(data.dob).trim() : previous.dob,
-          gender: (data.gender && String(data.gender).trim()) ? String(data.gender).trim() : previous.gender,
-          medium: (data.medium && String(data.medium).trim()) ? String(data.medium).trim() : previous.medium,
-          address: (data.address && String(data.address).trim()) ? String(data.address).trim() : previous.address,
-          city: (data.city && String(data.city).trim()) ? String(data.city).trim() : previous.city,
-          district: (data.district && String(data.district).trim()) ? String(data.district).trim() : previous.district,
-          province: (data.province && String(data.province).trim()) ? String(data.province).trim() : previous.province,
-          postalCode: (data.postalCode && String(data.postalCode).trim()) ? String(data.postalCode).trim() : previous.postalCode,
+          phone: typeof data.phoneNumber === "string" ? data.phoneNumber.trim() : previous.phone,
+          dob: typeof data.dob === "string" ? data.dob.trim() : previous.dob,
+          gender: typeof data.gender === "string" ? data.gender.trim() : previous.gender,
+          medium: normalizedMedium || (typeof data.medium === "string" ? "" : previous.medium),
+          address: typeof data.address === "string" ? data.address.trim() : previous.address,
+          city: typeof data.city === "string" ? data.city.trim() : previous.city,
+          district: typeof data.district === "string" ? data.district.trim() : previous.district,
+          province: typeof data.province === "string" ? data.province.trim() : previous.province,
+          postalCode: typeof data.postalCode === "string" ? data.postalCode.trim() : previous.postalCode,
           bio: (data.bio && String(data.bio).trim()) ? String(data.bio).trim() : previous.bio,
           guardianName: (data.guardianName && String(data.guardianName).trim()) ? String(data.guardianName).trim() : (guardianFullName || previous.guardianName),
           guardianPhone: (data.guardianPhone && String(data.guardianPhone).trim()) ? String(data.guardianPhone).trim() : (data.guardian?.phoneNumber ?? previous.guardianPhone),
@@ -1153,6 +1214,31 @@ export function ProfileView() {
           guardianOccupation: (data.guardianOccupation && String(data.guardianOccupation).trim()) ? String(data.guardianOccupation).trim() : previous.guardianOccupation,
           emergencyContact: (data.emergencyContact && String(data.emergencyContact).trim()) ? String(data.emergencyContact).trim() : previous.emergencyContact,
         }));
+
+        if (typeof window !== "undefined" && currentUser.id && currentUser.id !== "unauthenticated") {
+          const uid = currentUser.id;
+          if (typeof data.phoneNumber === "string") localStorage.setItem(`lms_phone_${uid}`, data.phoneNumber.trim());
+          if (typeof data.dob === "string") localStorage.setItem(`lms_dob_${uid}`, data.dob.trim());
+          if (typeof data.gender === "string") localStorage.setItem(`lms_gender_${uid}`, data.gender.trim());
+          if (typeof data.medium === "string") localStorage.setItem(`lms_medium_${uid}`, normalizedMedium);
+          if (typeof data.address === "string") localStorage.setItem(`lms_address_${uid}`, data.address.trim());
+          if (typeof data.city === "string") localStorage.setItem(`lms_city_${uid}`, data.city.trim());
+          if (typeof data.district === "string") localStorage.setItem(`lms_district_${uid}`, data.district.trim());
+          if (typeof data.province === "string") localStorage.setItem(`lms_province_${uid}`, data.province.trim());
+          if (typeof data.postalCode === "string") localStorage.setItem(`lms_postal_${uid}`, data.postalCode.trim());
+          if (typeof data.bio === "string" && data.bio.trim()) localStorage.setItem(`lms_bio_${uid}`, data.bio.trim());
+          if (typeof data.indexNumber === "string") localStorage.setItem(`lms_index_${uid}`, data.indexNumber.trim());
+          if (typeof data.examYear === "string") localStorage.setItem(`lms_exam_year_${uid}`, data.examYear.trim());
+          if (studentUser?.avatarUrl) localStorage.setItem(`lms_avatar_${uid}`, studentUser.avatarUrl);
+        }
+
+        const { user: _omitUser, stats: _omitStats, ...studentProfileFields } = data;
+        updateAuthUser({
+          ...(studentUser?.firstName ? { firstName: studentUser.firstName } : {}),
+          ...(studentUser?.lastName !== undefined ? { lastName: studentUser.lastName } : {}),
+          ...(studentUser?.avatarUrl ? { avatarUrl: studentUser.avatarUrl } : {}),
+          studentProfile: studentProfileFields,
+        });
       } catch (error) {
         if (cancelled) return;
         console.error("Failed to load Student profile:", error);
@@ -1163,7 +1249,7 @@ export function ProfileView() {
     return () => {
       cancelled = true;
     };
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, updateAuthUser]);
 
   // Load actual enrolled courses for student
   useEffect(() => {
@@ -1842,65 +1928,120 @@ export function ProfileView() {
 
     if (currentRole === "student") {
       setIsSavingProfile(true);
-      if (typeof window !== "undefined") {
-        localStorage.setItem(`lms_dob_${currentUser.id || 'student'}`, profileData.dob || "");
-        localStorage.setItem(`lms_gender_${currentUser.id || 'student'}`, profileData.gender || "");
-        localStorage.setItem(`lms_medium_${currentUser.id || 'student'}`, profileData.medium || "");
-        localStorage.setItem(`lms_phone_${currentUser.id || 'student'}`, profileData.phone || "");
-        localStorage.setItem(`lms_address_${currentUser.id || 'student'}`, profileData.address || "");
-        localStorage.setItem(`lms_city_${currentUser.id || 'student'}`, profileData.city || "");
-        localStorage.setItem(`lms_district_${currentUser.id || 'student'}`, profileData.district || "");
-        localStorage.setItem(`lms_province_${currentUser.id || 'student'}`, profileData.province || "");
-        localStorage.setItem(`lms_postal_${currentUser.id || 'student'}`, profileData.postalCode || "");
-        localStorage.setItem(`lms_bio_${currentUser.id || 'student'}`, profileData.bio || "");
-        localStorage.setItem(`lms_index_${currentUser.id || 'student'}`, profileData.indexNumber || "");
-        localStorage.setItem(`lms_exam_year_${currentUser.id || 'student'}`, profileData.examYear || "");
-        localStorage.setItem(`lms_guardian_name_${currentUser.id || 'student'}`, profileData.guardianName || "");
-        localStorage.setItem(`lms_guardian_phone_${currentUser.id || 'student'}`, profileData.guardianPhone || "");
-        localStorage.setItem(`lms_guardian_email_${currentUser.id || 'student'}`, profileData.guardianEmail || "");
-        localStorage.setItem(`lms_guardian_rel_${currentUser.id || 'student'}`, profileData.guardianRelationship || "");
-        localStorage.setItem(`lms_guardian_occ_${currentUser.id || 'student'}`, profileData.guardianOccupation || "");
-        localStorage.setItem(`lms_emergency_${currentUser.id || 'student'}`, profileData.emergencyContact || "");
-      }
+      const cleanPhone = (profileData.phone || "").trim();
+      const cleanDob = (profileData.dob || "").trim();
+      const cleanGender = (profileData.gender || "").trim();
+      const cleanMedium = normalizeStudentMedium(profileData.medium);
+      const cleanAddress = (profileData.address || "").trim();
+      const cleanCity = (profileData.city || "").trim();
+      const cleanDistrict = (profileData.district || "").trim();
+      const cleanProvince = (profileData.province || "").trim();
+      const cleanPostal = (profileData.postalCode || "").trim();
+      const cleanBio = (profileData.bio || "").trim();
+      const cleanIndex = (profileData.indexNumber || "").trim();
+      const cleanExamYear = (profileData.examYear || "").trim();
+      const cleanGuardianName = (profileData.guardianName || "").trim();
+      const cleanGuardianPhone = (profileData.guardianPhone || "").trim();
+      const cleanGuardianEmail = (profileData.guardianEmail || "").trim();
+      const cleanGuardianRel = (profileData.guardianRelationship || "").trim();
+      const cleanGuardianOcc = (profileData.guardianOccupation || "").trim();
+      const cleanEmergency = (profileData.emergencyContact || "").trim();
+
       try {
-        const nameParts = (profileData.fullName || profileData.name || "").trim().split(/\s+/);
+        const nameParts = (profileData.fullName || profileData.name || "").trim().split(/\s+/).filter(Boolean);
         const firstName = nameParts[0] || "";
         const lastName = nameParts.slice(1).join(" ") || "";
 
         const response = await api.students.updateMyProfile({
-          firstName,
-          lastName,
-          avatarUrl: profileData.avatarUrl,
+          ...(firstName ? { firstName, lastName } : {}),
+          ...(profileData.avatarUrl !== undefined ? { avatarUrl: profileData.avatarUrl } : {}),
           gradeLevel: profileData.grade || profileData.gradeLevel,
           section: profileData.classRoom || profileData.stream,
-          phoneNumber: profileData.phone,
-          dob: profileData.dob,
-          gender: profileData.gender,
-          medium: profileData.medium,
-          address: profileData.address,
-          city: profileData.city,
-          district: profileData.district,
-          province: profileData.province,
-          postalCode: profileData.postalCode,
-          indexNumber: profileData.indexNumber,
-          examYear: profileData.examYear,
-          guardianName: profileData.guardianName,
-          guardianPhone: profileData.guardianPhone,
-          guardianEmail: profileData.guardianEmail,
-          guardianRelationship: profileData.guardianRelationship,
-          guardianOccupation: profileData.guardianOccupation,
-          emergencyContact: profileData.emergencyContact,
-          bio: profileData.bio,
+          phoneNumber: cleanPhone,
+          dob: cleanDob,
+          gender: cleanGender,
+          medium: cleanMedium,
+          address: cleanAddress,
+          city: cleanCity,
+          district: cleanDistrict,
+          province: cleanProvince,
+          postalCode: cleanPostal,
+          indexNumber: cleanIndex,
+          examYear: cleanExamYear,
+          guardianName: cleanGuardianName,
+          guardianPhone: cleanGuardianPhone,
+          guardianEmail: cleanGuardianEmail,
+          guardianRelationship: cleanGuardianRel,
+          guardianOccupation: cleanGuardianOcc,
+          emergencyContact: cleanEmergency,
+          bio: cleanBio,
         });
 
         if (!response.success) {
           throw new Error(response.message || "Failed to update student profile");
         }
 
+        const saved = response.data;
+        const savedUser = saved?.user;
+        const savedFullName = [savedUser?.firstName, savedUser?.lastName].filter(Boolean).join(" ") || profileData.fullName;
+
+        setProfileData((prev) => ({
+          ...prev,
+          fullName: savedFullName,
+          name: savedFullName || prev.name,
+          preferredName: savedUser?.firstName || prev.preferredName,
+          avatarUrl: savedUser?.avatarUrl ?? prev.avatarUrl,
+          phone: typeof saved?.phoneNumber === "string" ? saved.phoneNumber : cleanPhone,
+          dob: typeof saved?.dob === "string" ? saved.dob : cleanDob,
+          gender: typeof saved?.gender === "string" ? saved.gender : cleanGender,
+          medium: normalizeStudentMedium(typeof saved?.medium === "string" ? saved.medium : cleanMedium),
+          address: typeof saved?.address === "string" ? saved.address : cleanAddress,
+          city: typeof saved?.city === "string" ? saved.city : cleanCity,
+          district: typeof saved?.district === "string" ? saved.district : cleanDistrict,
+          province: typeof saved?.province === "string" ? saved.province : cleanProvince,
+          postalCode: typeof saved?.postalCode === "string" ? saved.postalCode : cleanPostal,
+          indexNumber: typeof saved?.indexNumber === "string" ? saved.indexNumber : cleanIndex,
+          examYear: typeof saved?.examYear === "string" ? saved.examYear : cleanExamYear,
+          guardianName: typeof saved?.guardianName === "string" ? saved.guardianName : cleanGuardianName,
+          guardianPhone: typeof saved?.guardianPhone === "string" ? saved.guardianPhone : cleanGuardianPhone,
+          guardianEmail: typeof saved?.guardianEmail === "string" ? saved.guardianEmail : cleanGuardianEmail,
+          guardianRelationship: typeof saved?.guardianRelationship === "string" ? saved.guardianRelationship : cleanGuardianRel,
+          guardianOccupation: typeof saved?.guardianOccupation === "string" ? saved.guardianOccupation : cleanGuardianOcc,
+          emergencyContact: typeof saved?.emergencyContact === "string" ? saved.emergencyContact : cleanEmergency,
+          bio: typeof saved?.bio === "string" ? saved.bio : cleanBio,
+        }));
+
+        if (typeof window !== "undefined") {
+          const uid = currentUser.id || "student";
+          localStorage.setItem(`lms_dob_${uid}`, cleanDob);
+          localStorage.setItem(`lms_gender_${uid}`, cleanGender);
+          localStorage.setItem(`lms_medium_${uid}`, cleanMedium);
+          localStorage.setItem(`lms_phone_${uid}`, cleanPhone);
+          localStorage.setItem(`lms_address_${uid}`, cleanAddress);
+          localStorage.setItem(`lms_city_${uid}`, cleanCity);
+          localStorage.setItem(`lms_district_${uid}`, cleanDistrict);
+          localStorage.setItem(`lms_province_${uid}`, cleanProvince);
+          localStorage.setItem(`lms_postal_${uid}`, cleanPostal);
+          localStorage.setItem(`lms_bio_${uid}`, cleanBio);
+          localStorage.setItem(`lms_index_${uid}`, cleanIndex);
+          localStorage.setItem(`lms_exam_year_${uid}`, cleanExamYear);
+          localStorage.setItem(`lms_guardian_name_${uid}`, cleanGuardianName);
+          localStorage.setItem(`lms_guardian_phone_${uid}`, cleanGuardianPhone);
+          localStorage.setItem(`lms_guardian_email_${uid}`, cleanGuardianEmail);
+          localStorage.setItem(`lms_guardian_rel_${uid}`, cleanGuardianRel);
+          localStorage.setItem(`lms_guardian_occ_${uid}`, cleanGuardianOcc);
+          localStorage.setItem(`lms_emergency_${uid}`, cleanEmergency);
+          if (profileData.avatarUrl) {
+            localStorage.setItem(`lms_avatar_${uid}`, profileData.avatarUrl);
+          }
+        }
+
+        const { user: _omitSavedUser, ...savedProfileFields } = saved || {};
         updateAuthUser({
-          firstName,
-          lastName,
-          avatarUrl: profileData.avatarUrl,
+          ...(savedUser?.firstName || firstName ? { firstName: savedUser?.firstName || firstName } : {}),
+          ...(savedUser?.lastName !== undefined ? { lastName: savedUser.lastName } : { lastName }),
+          avatarUrl: savedUser?.avatarUrl ?? profileData.avatarUrl,
+          ...(saved ? { studentProfile: savedProfileFields } : {}),
         });
 
         setIsEditing(false);
@@ -2028,6 +2169,7 @@ export function ProfileView() {
 
           {isEditing ? (
             <button
+              type="button"
               onClick={handleSave}
               disabled={isSavingProfile}
               className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer disabled:opacity-50"
@@ -2037,6 +2179,7 @@ export function ProfileView() {
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => setIsEditing(true)}
               className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer"
             >
@@ -2051,7 +2194,7 @@ export function ProfileView() {
       <div className="relative rounded-3xl bg-white border border-[#e2eae5] p-5 sm:p-7 shadow-[0_12px_32px_-8px_rgba(13,92,77,0.08)] overflow-hidden">
         {/* Background decorative gradient */}
         <div className="absolute top-0 right-0 w-96 h-36 bg-gradient-to-l from-[#ecf8f5] via-[#f4faf7]/60 to-transparent pointer-events-none rounded-tr-3xl" />
-        {currentRole !== "teacher" && (
+        {currentRole !== "teacher" && currentRole !== "student" && (
           <div className="absolute top-3 right-4 sm:top-5 sm:right-6 flex items-center gap-2">
             <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-bold">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -2062,7 +2205,7 @@ export function ProfileView() {
           </div>
         )}
 
-        <div className="relative flex flex-col md:flex-row items-start md:items-center gap-5 sm:gap-6">
+        <div className="relative flex flex-col lg:flex-row items-start lg:items-center gap-5 sm:gap-6">
           {/* Avatar with photo preview & 6 System Presets */}
           <div className="flex flex-col items-start shrink-0">
             <div className="relative group">
@@ -2284,6 +2427,7 @@ export function ProfileView() {
                 <span>{profileData.city ? `${profileData.city}, Sri Lanka` : "Sri Lanka"}</span>
               </div>
               <button
+                type="button"
                 onClick={handleCopyId}
                 className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors font-mono font-bold text-[11px] text-slate-700 cursor-pointer"
                 title={
@@ -2309,6 +2453,88 @@ export function ProfileView() {
               </button>
             </div>
           </div>
+
+          {/* Student Compact Referral & Reward Progress Card */}
+          {currentRole === "student" && (
+            <div className="w-full lg:w-[340px] xl:w-[370px] shrink-0 flex flex-col items-stretch lg:items-end gap-2.5">
+              <span className="self-start lg:self-end inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-bold">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                Active Enrolled Student
+              </span>
+
+              {(isLoadingReferral || referralData?.referralProgramEnabled !== false) && (
+                <div className="w-full rounded-2xl bg-[#f4faf7] border border-[#c4e9e0] p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#0d5c4d]/80">
+                        Your Referral Code
+                      </p>
+                      {isLoadingReferral && !referralData ? (
+                        <div className="h-5 w-32 mt-1 rounded-md bg-[#d8efe8] animate-pulse" />
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleCopyReferralCode}
+                          disabled={!referralData?.referralCode}
+                          title="Click to copy referral code"
+                          className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-black tracking-wider text-[#0d2b26] hover:text-[#0d5c4d] transition-colors cursor-pointer disabled:cursor-default disabled:opacity-60"
+                        >
+                          <span className="truncate">{referralData?.referralCode || "—"}</span>
+                          {referralData?.referralCode && (
+                            <Copy className="h-3.5 w-3.5 text-[#0d5c4d]/70 shrink-0" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleCopyReferralLink}
+                        disabled={!referralData?.referralCode}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#ecf8f5] border border-[#c4e9e0] text-[#0d5c4d] text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                        title="Copy Referral Link"
+                      >
+                        <Copy className="h-3 w-3" />
+                        <span>Copy Link</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleShareReferral}
+                        disabled={!referralData?.referralCode}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                        title="Share Referral"
+                      >
+                        <Share2 className="h-3 w-3" />
+                        <span>Share</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Compact Reward Progress */}
+                  <div className="space-y-1.5 pt-2 border-t border-[#d8efe8]">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-bold text-slate-700">Reward Progress</span>
+                      <span className="font-extrabold text-[#0d5c4d] font-mono">
+                        {referralData?.verifiedCount ?? 0} / {referralData?.rewardThreshold ?? 10}
+                      </span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-white border border-[#d8efe8] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#0d5c4d] to-emerald-500 transition-all duration-300"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.max(0, referralData?.progressPercentage ?? 0)
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Quick Performance Indicators */}
@@ -2439,8 +2665,7 @@ export function ProfileView() {
                   { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
                   { id: "progress", label: "Learning Progress", icon: TrendingUp },
                   { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
-                  { id: "sports", label: "Sports & Achievements", icon: Trophy },
-                  { id: "referral", label: "Referral & Rewards", icon: Share2 }
+                  { id: "sports", label: "Sports & Achievements", icon: Trophy }
                 ]
         ).map((tab) => {
           const Icon = tab.icon;
@@ -3320,11 +3545,12 @@ export function ProfileView() {
                         type="text"
                         value={profileData.phone}
                         onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
+                        placeholder="e.g. 077 123 4567"
                         className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10"
                       />
                     ) : (
                       <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
-                        {profileData.phone}
+                        {profileData.phone || "—"}
                       </p>
                     )}
                   </div>
@@ -3342,7 +3568,7 @@ export function ProfileView() {
                         />
                       ) : (
                         <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
-                          {profileData.dob}
+                          {profileData.dob || "—"}
                         </p>
                       )}
                     </div>
@@ -3361,7 +3587,7 @@ export function ProfileView() {
                         </select>
                       ) : (
                         <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
-                          {profileData.gender}
+                          {profileData.gender || "—"}
                         </p>
                       )}
                     </div>
@@ -3374,20 +3600,23 @@ export function ProfileView() {
                     </label>
                     {isEditing ? (
                       <select
-                        value={profileData.medium || "English"}
+                        value={normalizeStudentMedium(profileData.medium)}
                         onChange={(e) => setProfileData({ ...profileData, medium: e.target.value })}
                         className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs bg-white font-medium cursor-pointer"
                       >
-                        <option value="English">English</option>
-                        <option value="Sinhala">Sinhala</option>
-                        <option value="Tamil">Tamil</option>
-                        <option value="Bilingual (English / Sinhala)">Bilingual (English / Sinhala)</option>
-                        <option value="Bilingual (English / Tamil)">Bilingual (English / Tamil)</option>
-                        <option value="Trilingual (English / Sinhala / Tamil)">Trilingual (English / Sinhala / Tamil)</option>
+                        <option value="">Select Medium</option>
+                        {STANDARD_MEDIUM_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>{opt}</option>
+                        ))}
+                        {profileData.medium && !STANDARD_MEDIUM_OPTIONS.includes(normalizeStudentMedium(profileData.medium)) && (
+                          <option value={normalizeStudentMedium(profileData.medium)}>
+                            {normalizeStudentMedium(profileData.medium)}
+                          </option>
+                        )}
                       </select>
                     ) : (
                       <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
-                        {profileData.medium || "English"}
+                        {normalizeStudentMedium(profileData.medium) || "—"}
                       </p>
                     )}
                   </div>
@@ -3400,19 +3629,29 @@ export function ProfileView() {
                         type="text"
                         value={profileData.address}
                         onChange={(e) => setProfileData({ ...profileData, address: e.target.value })}
+                        placeholder="Enter your residential street address"
                         className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0d5c4d]"
                       />
                     ) : (
                       <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
-                        {[
-                          profileData.address,
-                          profileData.city,
-                          profileData.district,
-                          profileData.province,
-                        ]
-                          .map((value) => value?.trim())
-                          .filter(Boolean)
-                          .join(", ")}
+                        {(() => {
+                          const seen = new Set<string>();
+                          const parts = [
+                            profileData.address,
+                            profileData.city,
+                            profileData.district,
+                            profileData.province,
+                          ]
+                            .map((value) => value?.trim())
+                            .filter((value): value is string => {
+                              if (!value) return false;
+                              const key = value.toLowerCase();
+                              if (seen.has(key)) return false;
+                              seen.add(key);
+                              return true;
+                            });
+                          return parts.length > 0 ? parts.join(", ") : "—";
+                        })()}
                       </p>
                     )}
                   </div>
@@ -5037,236 +5276,6 @@ export function ProfileView() {
               </div>
             </div>
           )}
-                {activeTab === "referral" && (
-        <div className="space-y-6">
-          {isLoadingReferral ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              Loading referral information...
-            </div>
-          ) : referralError ? (
-            <div className="p-5 rounded-2xl border border-red-200 bg-red-50 text-sm text-red-700">
-              {referralError}
-            </div>
-          ) : !referralData ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              No referral information available.
-            </div>
-          ) : (
-            <>
-              {/* Referral Program Status */}
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-extrabold text-slate-800">
-                    Referral & Rewards
-                  </h3>
-                  <p className="text-sm text-slate-500 mt-1">
-                    Invite friends and track your referral rewards.
-                  </p>
-                </div>
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-bold ${
-                    referralData.referralProgramEnabled
-                      ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  {referralData.referralProgramEnabled ? "Program Active" : "Program Inactive"}
-                </span>
-              </div>
-
-              {/* Referral Code Card */}
-              <div className="rounded-2xl p-6 bg-[#0d2b26] text-white">
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                  Your Referral Code
-                </p>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
-                  <h2 className="text-3xl font-extrabold tracking-widest">
-                    {referralData.referralCode || "—"}
-                  </h2>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyReferralCode}
-                    disabled={!referralData.referralCode}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white text-sm font-bold transition-colors"
-                  >
-                    <Copy className="h-4 w-4" />
-                    Copy Code
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyReferralLink}
-                    disabled={!referralData.referralCode}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-50 text-white text-sm font-bold transition-colors border border-white/20"
-                  >
-                    Copy Referral Link
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleShareReferral}
-                    disabled={!referralData.referralCode}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white text-sm font-bold transition-colors"
-                  >
-                    <Share2 className="h-4 w-4" />
-                    Share Referral
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleWhatsAppReferral}
-                    disabled={!referralData.referralCode}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-bold transition-colors"
-                  >
-                    WhatsApp
-                  </button>
-                </div>
-
-                <p className="text-xs text-emerald-100/80 mt-3">
-                  Share your code with friends who want to join.
-                </p>
-              </div>
-
-              {/* Referral Statistics */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-5 rounded-2xl border border-slate-200 bg-white">
-                  <p className="text-xs font-bold text-slate-500">Verified Referrals</p>
-                  <p className="text-2xl font-extrabold text-emerald-700 mt-2">
-                    {referralData.verifiedCount ?? 0}
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl border border-slate-200 bg-white">
-                  <p className="text-xs font-bold text-slate-500">Pending Referrals</p>
-                  <p className="text-2xl font-extrabold text-amber-600 mt-2">
-                    {referralData.pendingCount ?? 0}
-                  </p>
-                </div>
-
-                <div className="p-5 rounded-2xl border border-slate-200 bg-white">
-                  <p className="text-xs font-bold text-slate-500">Remaining to Reward</p>
-                  <p className="text-2xl font-extrabold text-slate-800 mt-2">
-                    {referralData.remainingToReward ?? 0}
-                  </p>
-                </div>
-              </div>
-
-              {/* Reward Progress */}
-              <div className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h4 className="font-extrabold text-slate-800">Reward Progress</h4>
-                  <span className="text-sm font-bold text-emerald-700">
-                    {referralData.verifiedCount ?? 0} / {referralData.rewardThreshold ?? 0}
-                  </span>
-                </div>
-
-                <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-emerald-500 transition-all"
-                    style={{
-                      width: `${Math.min(
-                        100,
-                        Math.max(0, referralData.progressPercentage ?? 0)
-                      )}%`,
-                    }}
-                  />
-                </div>
-
-                <p className="text-xs text-slate-500">
-                  {referralData.remainingToReward > 0
-                    ? `${referralData.remainingToReward} more verified referral(s) to reach your reward.`
-                    : "You've reached your referral reward threshold!"}
-                </p>
-              </div>
-
-              {/* Available Offers */}
-              <div className="space-y-3">
-                <h4 className="font-extrabold text-slate-800">My Referral Offers</h4>
-
-                {referralData.offers?.length ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {referralData.offers.map((assignment: any) => (
-                      <div
-                        key={assignment.id}
-                        className="p-4 rounded-2xl border border-emerald-100 bg-emerald-50/50"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h5 className="font-bold text-slate-800">
-                            {assignment.offer?.title || "Referral Offer"}
-                          </h5>
-                          <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-white text-emerald-700 border border-emerald-100">
-                            {assignment.status || "ASSIGNED"}
-                          </span>
-                        </div>
-
-                        {assignment.offer?.description && (
-                          <p className="text-sm text-slate-600 mt-2">
-                            {assignment.offer.description}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-5 rounded-2xl border border-dashed border-slate-200 text-sm text-slate-500 text-center">
-                    No referral offers available yet.
-                  </div>
-                )}
-              </div>
-
-              {/* Referral History */}
-              <div className="space-y-3">
-                <h4 className="font-extrabold text-slate-800">Referral History</h4>
-
-                {referralData.referrals?.length ? (
-                  <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                    <table className="w-full text-sm">
-                      <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
-                        <tr>
-                          <th className="text-left p-3">Referral</th>
-                          <th className="text-left p-3">Date</th>
-                          <th className="text-left p-3">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {referralData.referrals.map((referral: any) => (
-                          <tr key={referral.id}>
-                            <td className="p-3 font-semibold text-slate-700">
-                              {referral.referred?.user?.firstName || "Student"}{" "}
-                              {referral.referred?.user?.lastName || ""}
-                            </td>
-                            <td className="p-3 text-slate-500">
-                              {referral.createdAt
-                                ? new Date(referral.createdAt).toLocaleDateString()
-                                : "—"}
-                            </td>
-                            <td className="p-3">
-                              <span
-                                className={`px-2 py-1 rounded-full text-xs font-bold ${
-                                  referral.status === "VERIFIED"
-                                    ? "bg-emerald-100 text-emerald-700"
-                                    : "bg-amber-100 text-amber-700"
-                                }`}
-                              >
-                                {referral.status || "PENDING"}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                ) : (
-                  <div className="p-5 rounded-2xl border border-dashed border-slate-200 text-sm text-slate-500 text-center">
-                    You haven't referred anyone yet. Share your referral code to get started!
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      )}
         </>
       )}
 
