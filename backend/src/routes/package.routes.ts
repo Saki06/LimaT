@@ -9,6 +9,7 @@ import {
   subscribeToPackage,
   getPackageSubscribers,
   getAllTeacherSubscribers,
+  getSubscriptionSlip,
   verifyBankSlip,
 } from '../controllers/package.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
@@ -34,7 +35,14 @@ router.get(
   getAllTeacherSubscribers
 );
 
-// 2c. Verify / Approve or Reject Bank Deposit Slip
+// 2c. On-demand authenticated payment slip retrieval (strictly owner / tutor / tenant admin)
+router.get(
+  '/subscriptions/:subscriptionId/slip',
+  authenticateToken,
+  getSubscriptionSlip
+);
+
+// 2d. Verify / Approve or Reject Bank Deposit Slip
 router.patch(
   '/subscriptions/:subscriptionId/verify',
   authenticateToken,

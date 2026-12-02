@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useApp } from "@/context/AppContext";
 import { LibraryResource, LibraryResourceType } from "@/types/lms";
 import { api, API_BASE_URL } from "@/lib/api";
+import { useStudentMyPackagesQuery } from "@/hooks/useStudentQueries";
 import { downloadResourceDocument, generateResourcePdfBytes, extractPdfPageCount } from "@/lib/resourceDownload";
 import {
   Library,
@@ -110,6 +111,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   const {
     currentRole,
     currentUser,
+    authUser,
     libraryResources,
     savedResourceIds,
     toggleSaveResource,
@@ -220,29 +222,23 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   const [lockedResourceModal, setLockedResourceModal] = useState<LibraryResource | null>(null);
   const [subscribedPackageIds, setSubscribedPackageIds] = useState<string[]>([]);
 
-  // Load student's active subscriptions to accurately compute lock status
+  // Load student's active subscriptions via shared React Query cache (deduplicated with CourseViews)
+  const studentLibUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || currentUser?.id;
+  const studentPackagesQuery = useStudentMyPackagesQuery(studentLibUserId, currentRole === "student");
+
   useEffect(() => {
-    if (currentRole === "student") {
-      api.students
-        .getMyPackages()
-        .then((res) => {
-          if (res?.success && Array.isArray(res.data)) {
-            const activeIds: string[] = [];
-            (res.data as StudentPackageSub[]).forEach((sub) => {
-              if (sub.status === "ACTIVE") {
-                if (sub.packageId) activeIds.push(sub.packageId);
-                if (sub.package?.id) activeIds.push(sub.package.id);
-                if (sub.package?.teacherId) activeIds.push(sub.package.teacherId);
-              }
-            });
-            setSubscribedPackageIds(activeIds);
-          }
-        })
-        .catch((err) => {
-          console.warn("Could not load student packages:", err);
-        });
+    if (currentRole === "student" && Array.isArray(studentPackagesQuery.data)) {
+      const activeIds: string[] = [];
+      (studentPackagesQuery.data as StudentPackageSub[]).forEach((sub) => {
+        if (sub.status === "ACTIVE") {
+          if (sub.packageId) activeIds.push(sub.packageId);
+          if (sub.package?.id) activeIds.push(sub.package.id);
+          if (sub.package?.teacherId) activeIds.push(sub.package.teacherId);
+        }
+      });
+      setSubscribedPackageIds(activeIds);
     }
-  }, [currentRole]);
+  }, [currentRole, studentPackagesQuery.data]);
 
   // Teacher Upload & Management states
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);

@@ -13,7 +13,7 @@ import {
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Course, LibraryResource, LibraryResourceType } from "@/types/lms";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 
 interface ResourceUploadModalProps {
   isOpen: boolean;
@@ -56,7 +56,8 @@ export function ResourceUploadModal({
   subjectOptions = [],
   onSave
 }: ResourceUploadModalProps) {
-  const { currentUser, isFeatureEnabled } = useApp();
+  const { currentUser } = useAppAuth();
+  const { isFeatureEnabled } = useAppUI();
   const isEditing = Boolean(resourceToEdit);
 
   // Subjects this tutor teaches: profile specializations + their own course titles

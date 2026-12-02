@@ -79,6 +79,7 @@ export const getOrCreateParentProfileSummary = async (userId: string): Promise<a
  */
 export const getOrCreateParentProfile = async (userId: string): Promise<any> => {
   let parent: any = await prisma.parentProfile.findUnique({
+    relationLoadStrategy: 'join',
     where: { userId },
     include: {
       user: {
@@ -93,7 +94,19 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
         },
       },
       students: {
-        include: {
+        select: {
+          id: true,
+          userId: true,
+          studentIdNo: true,
+          gradeLevel: true,
+          section: true,
+          phoneNumber: true,
+          dob: true,
+          gender: true,
+          medium: true,
+          address: true,
+          city: true,
+          district: true,
           user: {
             select: {
               id: true,
@@ -104,11 +117,24 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
             },
           },
           enrollments: {
-            include: {
+            select: {
+              id: true,
+              courseId: true,
+              enrolledAt: true,
+              grade: true,
               course: {
-                include: {
+                select: {
+                  id: true,
+                  title: true,
+                  code: true,
+                  description: true,
+                  teacherId: true,
                   teacher: {
-                    include: {
+                    select: {
+                      id: true,
+                      userId: true,
+                      specialization: true,
+                      title: true,
                       user: {
                         select: {
                           firstName: true,
@@ -123,11 +149,33 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
             },
           },
           packageSubscriptions: {
-            include: {
+            select: {
+              id: true,
+              packageId: true,
+              status: true,
+              startDate: true,
+              endDate: true,
+              paidAmount: true,
+              paymentMethod: true,
+              receiptNo: true,
+              bankRefNo: true,
+              slipFileName: true,
+              paymentNotes: true,
+              createdAt: true,
+              updatedAt: true,
               package: {
-                include: {
+                select: {
+                  id: true,
+                  title: true,
+                  price: true,
+                  billingCycle: true,
+                  teacherId: true,
                   teacher: {
-                    include: {
+                    select: {
+                      id: true,
+                      userId: true,
+                      specialization: true,
+                      title: true,
                       user: {
                         select: {
                           firstName: true,
@@ -142,20 +190,50 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
             },
           },
           liveAttendances: {
-            include: {
-              session: true,
+            select: {
+              id: true,
+              joinedAt: true,
+              leftAt: true,
+              durationSeconds: true,
+              session: {
+                select: {
+                  id: true,
+                  title: true,
+                  topic: true,
+                  startTime: true,
+                  endTime: true,
+                  status: true,
+                  platform: true,
+                },
+              },
             },
             orderBy: { joinedAt: 'desc' },
             take: 25,
           },
           assignmentSubmissions: {
-            include: {
+            select: {
+              id: true,
+              assignmentId: true,
+              status: true,
+              marksObtained: true,
+              teacherFeedback: true,
+              submittedAt: true,
+              markedAt: true,
               assignment: {
-                include: {
+                select: {
+                  id: true,
+                  title: true,
+                  subjectName: true,
+                  topicName: true,
+                  maxMarks: true,
+                  dueDate: true,
                   course: {
-                    include: {
+                    select: {
+                      id: true,
+                      title: true,
+                      code: true,
                       teacher: {
-                        include: {
+                        select: {
                           user: { select: { firstName: true, lastName: true } },
                         },
                       },
@@ -171,9 +249,16 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
       },
       linkRequests: {
         where: { status: 'PENDING' },
-        include: {
+        select: {
+          id: true,
+          studentId: true,
+          status: true,
+          createdAt: true,
           student: {
-            include: {
+            select: {
+              id: true,
+              studentIdNo: true,
+              gradeLevel: true,
               user: {
                 select: {
                   id: true,
@@ -337,19 +422,14 @@ export const getMyChildren = async (
       return;
     }
 
-    const parent = await getOrCreateParentProfile(userId);
-    if (!parent) {
-      res.status(404).json({ success: false, message: 'Parent profile not found' });
-      return;
-    }
+    const reqTenantId = req.user?.tenantId;
 
-    const tenantId = parent.user?.tenantId || req.user?.tenantId;
-
-    // Fetch real upcoming/active live sessions and real announcements from DB
-    const [upcomingSessions, dbAnnouncements, totalStudentsCount] = await Promise.all([
+    // Parallelize parent profile load with tenant-scoped sessions, announcements, and student count
+    const [parent, upcomingSessions, dbAnnouncements, totalStudentsCount] = await Promise.all([
+      getOrCreateParentProfile(userId),
       prisma.liveClassSession.findMany({
         where: {
-          ...(tenantId ? { tenantId } : {}),
+          ...(reqTenantId ? { tenantId: reqTenantId } : {}),
           status: { in: ['SCHEDULED', 'LIVE'] },
         },
         orderBy: { startTime: 'asc' },
@@ -357,16 +437,21 @@ export const getMyChildren = async (
       }),
       prisma.announcement.findMany({
         where: {
-          ...(tenantId ? { tenantId } : {}),
+          ...(reqTenantId ? { tenantId: reqTenantId } : {}),
           targetAudience: { in: ['ALL', 'PARENTS', 'STUDENTS', 'Everyone'] },
         },
         orderBy: { createdAt: 'desc' },
         take: 10,
       }),
       prisma.studentProfile.count({
-        where: tenantId ? { user: { tenantId } } : {},
+        where: reqTenantId ? { user: { tenantId: reqTenantId } } : {},
       }),
     ]);
+
+    if (!parent) {
+      res.status(404).json({ success: false, message: 'Parent profile not found' });
+      return;
+    }
 
     const currentMonthLabel = new Date().toLocaleDateString('en-US', {
       month: 'long',

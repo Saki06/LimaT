@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useMemo, useState, useEffect, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { useStaff } from "@/context/AdminContext";
+import { useStudentTimetableQuery } from "@/hooks/useStudentQueries";
+import { queryKeys } from "@/lib/queryKeys";
 import { TimetableDay, TimetableEntry } from "@/types/lms";
 import {
   Calendar,
@@ -29,7 +32,6 @@ import {
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { api } from "@/lib/api";
 
 const DAYS: TimetableDay[] = [
   "Monday",
@@ -78,16 +80,19 @@ function getTodayDayName(): TimetableDay {
 export function TimetableView() {
   const {
     currentRole,
+    currentUser,
     authUser,
     classes,
     subjects,
     timetable,
+    fetchTimetable: refreshContextTimetable,
     createTimetableEntry,
     updateTimetableEntry,
     deleteTimetableEntry,
     addToast
   } = useApp();
 
+  const queryClient = useQueryClient();
   const staff = useStaff();
   const teachers = staff.filter((member) => member.role === "teacher" && member.status === "active");
 
@@ -95,8 +100,7 @@ export function TimetableView() {
   const [selectedDay, setSelectedDay] = useState<TimetableDay | "All">(todayName);
   const [viewMode, setViewMode] = useState<"cards" | "grid">("cards");
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [backendEntries, setBackendEntries] = useState<TimetableEntry[] | null>(null);
+  const [isRefreshingNonStudent, setIsRefreshingNonStudent] = useState(false);
 
   // Admin editor state
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -105,38 +109,40 @@ export function TimetableView() {
   const [draft, setDraft] = useState<TimetableDraft>(EMPTY_DRAFT);
 
   const isAdmin = currentRole === "admin" || currentRole === "super_admin";
+  const isStudent = currentRole === "student";
+  // Match AppContext's exact authUserId key so repeated SPA visits reuse the 60s React Query cache
+  const studentUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || "";
 
-  const fetchTimetable = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await api.students.getMyTimetable();
-      if (res?.success && Array.isArray(res.data)) {
-        setBackendEntries(res.data);
-      } else {
-        setBackendEntries([]);
-      }
-    } catch (err) {
-      console.warn("Could not load backend student timetable:", err);
-      setBackendEntries([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  // Shared React Query hook using ['students', 'timetable', userId] (deduplicates AppContext + StrictMode)
+  const studentTimetableQuery = useStudentTimetableQuery(studentUserId || undefined, isStudent);
 
   useEffect(() => {
-    let cancelled = false;
-    void fetchTimetable();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchTimetable]);
+    if (isStudent && studentTimetableQuery.isError) {
+      console.warn("Could not load backend student timetable:", studentTimetableQuery.error);
+    }
+  }, [isStudent, studentTimetableQuery.isError, studentTimetableQuery.error]);
+
+  const isLoading = isStudent ? studentTimetableQuery.isFetching : isRefreshingNonStudent;
+
+  const fetchTimetable = useCallback(async () => {
+    if (isStudent) {
+      await studentTimetableQuery.refetch();
+      return;
+    }
+    setIsRefreshingNonStudent(true);
+    try {
+      await refreshContextTimetable();
+    } finally {
+      setIsRefreshingNonStudent(false);
+    }
+  }, [isStudent, studentUserId, queryClient, studentTimetableQuery, refreshContextTimetable]);
 
   const combinedTimetable = useMemo(() => {
-    if (backendEntries !== null) {
-      return backendEntries;
+    if (isStudent && Array.isArray(studentTimetableQuery.data)) {
+      return studentTimetableQuery.data;
     }
     return timetable;
-  }, [backendEntries, timetable]);
+  }, [isStudent, studentTimetableQuery.data, timetable]);
 
   const filteredEntries = useMemo(() => {
     return combinedTimetable

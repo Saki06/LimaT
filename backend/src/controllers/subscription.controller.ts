@@ -40,12 +40,13 @@ const getPlatformBankDetails = async () => {
 };
 
 const countEnrolledStudents = async (tenantId: string): Promise<number> => {
-  const rows = await prisma.enrollment.findMany({
-    where: { course: { tenantId } },
-    select: { studentId: true },
-    distinct: ['studentId'],
-  });
-  return rows.length;
+  const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+    SELECT COUNT(DISTINCT e."studentId")::int AS count
+    FROM "Enrollment" e
+    INNER JOIN "Course" c ON c.id = e."courseId"
+    WHERE c."tenantId" = ${tenantId}
+  `;
+  return Number(rows[0]?.count) || 0;
 };
 
 const studentLimitError = async (
@@ -67,17 +68,19 @@ const stripSlip = (request: Record<string, any> | undefined) => {
 };
 
 const buildSubscriptionPayload = async (tenantId: string) => {
-  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
+  const [tenant, history, enrolledStudents, bankDetails] = await Promise.all([
+    prisma.tenant.findUnique({ where: { id: tenantId } }),
+    prisma.tenantSubscription.findMany({
+      where: { tenantId },
+      orderBy: { createdAt: 'desc' },
+      take: 12,
+    }),
+    countEnrolledStudents(tenantId),
+    getPlatformBankDetails(),
+  ]);
   if (!tenant) return null;
 
   const settings = getSettings(tenant.settings);
-  const history = await prisma.tenantSubscription.findMany({
-    where: { tenantId },
-    orderBy: { createdAt: 'desc' },
-    take: 12,
-  });
-  const enrolledStudents = await countEnrolledStudents(tenantId);
-  const bankDetails = await getPlatformBankDetails();
 
   // Never send the slip image or other admin-only data back in bulk
   const { pendingPlanRequest, ...publicSettings } = settings;
@@ -406,7 +409,9 @@ export const listPaymentRequests = async (
 ): Promise<void> => {
   try {
     const tenants = await prisma.tenant.findMany({
+      relationLoadStrategy: 'join',
       where: { deletedAt: null },
+      orderBy: { createdAt: 'asc' },
       include: {
         subscriptions: {
           orderBy: { createdAt: 'desc' },
@@ -426,7 +431,7 @@ export const listPaymentRequests = async (
           tenantCode: t.slug,
           currentPlan: t.plan,
           adminEmail: settings.adminEmail ?? '',
-          ...request,
+          ...stripSlip(request),
         };
       })
       .filter(Boolean)
@@ -459,7 +464,22 @@ export const listPaymentRequests = async (
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
 
-    const bankDetails = await getPlatformBankDetails();
+    // Derive platform bank details from the already-fetched tenants instead of running a second full-table scan
+    let bankDetails = { ...DEFAULT_BANK_DETAILS };
+    for (const t of tenants) {
+      const s = getSettings(t.settings);
+      if (s.platformBankDetails && typeof s.platformBankDetails === 'object') {
+        const saved = s.platformBankDetails;
+        bankDetails = {
+          bankName: saved.bankName || DEFAULT_BANK_DETAILS.bankName,
+          branch: saved.branch || DEFAULT_BANK_DETAILS.branch,
+          accountName: saved.accountName || DEFAULT_BANK_DETAILS.accountName,
+          accountNumber: saved.accountNumber || DEFAULT_BANK_DETAILS.accountNumber,
+          branchCode: saved.branchCode || DEFAULT_BANK_DETAILS.branchCode,
+        };
+        break;
+      }
+    }
 
     res.status(200).json({
       success: true,
@@ -470,6 +490,73 @@ export const listPaymentRequests = async (
   } catch (error) {
     console.error('List payment requests error:', error);
     res.status(500).json({ success: false, message: 'Failed to load payment requests' });
+  }
+};
+
+/**
+ * GET /api/subscription/requests/:tenantId/slip
+ * Secure on-demand retrieval of a pending tenant upgrade bank slip image.
+ * Strictly restricted to SUPER_ADMIN or the owning tenant's ADMIN/TEACHER.
+ */
+export const getPaymentRequestSlip = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const user = req.user;
+    if (!user) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+
+    const tenantId = String(req.params.tenantId || '').trim();
+    if (!tenantId) {
+      res.status(400).json({ success: false, message: 'Tenant ID is required' });
+      return;
+    }
+
+    const isSuperAdmin = user.role === 'SUPER_ADMIN';
+    const isOwnTenantStaff =
+      (user.role === 'ADMIN' || user.role === 'TEACHER') &&
+      Boolean(user.tenantId) &&
+      user.tenantId === tenantId;
+
+    if (!isSuperAdmin && !isOwnTenantStaff) {
+      res.status(403).json({
+        success: false,
+        message: 'Forbidden: You do not have permission to view this payment slip.',
+      });
+      return;
+    }
+
+    const tenant = await prisma.tenant.findFirst({
+      where: { id: tenantId, deletedAt: null },
+      select: { id: true, settings: true },
+    });
+
+    if (!tenant) {
+      res.status(404).json({ success: false, message: 'Tenant not found' });
+      return;
+    }
+
+    const settings = getSettings(tenant.settings);
+    const pending = settings.pendingPlanRequest;
+    if (!pending) {
+      res.status(404).json({ success: false, message: 'No pending payment request found for this tenant' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        tenantId: tenant.id,
+        slipImage: typeof pending.slipImage === 'string' && pending.slipImage.trim() ? pending.slipImage : null,
+        reference: pending.reference || null,
+      },
+    });
+  } catch (error) {
+    console.error('Get payment request slip error:', error);
+    res.status(500).json({ success: false, message: 'Failed to load payment slip image' });
   }
 };
 

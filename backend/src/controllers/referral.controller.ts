@@ -23,13 +23,18 @@ export const getMyReferralDashboard = async (
       return;
     }
 
-    const studentProfile = await prisma.studentProfile.findUnique({
-      where: { userId },
-      select: {
-        id: true,
-        referralCode: true,
-      },
-    });
+    const [studentProfile, settings] = await Promise.all([
+      prisma.studentProfile.findUnique({
+        where: { userId },
+        select: {
+          id: true,
+          referralCode: true,
+        },
+      }),
+      prisma.referralSettings.findUnique({
+        where: { tenantId },
+      }),
+    ]);
 
     if (!studentProfile) {
       res.status(404).json({
@@ -49,70 +54,58 @@ export const getMyReferralDashboard = async (
       });
     }
 
-    const settings = await prisma.referralSettings.findUnique({
-      where: { tenantId },
-    });
-
     const referralProgramEnabled =
       settings?.referralProgramEnabled ?? true;
 
     const rewardThreshold = settings?.rewardThreshold ?? 10;
 
-    const [verifiedCount, pendingCount, referrals, offers] =
-      await Promise.all([
-        prisma.studentReferral.count({
-          where: {
-            tenantId,
-            referrerStudentId: studentProfile.id,
-            status: 'VERIFIED',
-          },
-        }),
-
-        prisma.studentReferral.count({
-          where: {
-            tenantId,
-            referrerStudentId: studentProfile.id,
-            status: 'PENDING',
-          },
-        }),
-
-        prisma.studentReferral.findMany({
-          where: {
-            tenantId,
-            referrerStudentId: studentProfile.id,
-          },
-          orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            referralCode: true,
-            status: true,
-            verifiedAt: true,
-            createdAt: true,
-            referred: {
-              select: {
-                user: {
-                  select: {
-                    firstName: true,
-                                    lastName: true,
-                    emailVerified: true,
-                  },
+    const [referrals, offers] = await Promise.all([
+      prisma.studentReferral.findMany({
+        relationLoadStrategy: 'join',
+        where: {
+          tenantId,
+          referrerStudentId: studentProfile.id,
+        },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          referralCode: true,
+          status: true,
+          verifiedAt: true,
+          createdAt: true,
+          referred: {
+            select: {
+              user: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  emailVerified: true,
                 },
               },
             },
           },
-        }),
+        },
+      }),
 
-        prisma.referralOfferAssignment.findMany({
-          where: {
-            tenantId,
-            studentProfileId: studentProfile.id,
-          },
-          orderBy: { assignedAt: 'desc' },
-          include: {
-            offer: true,
-          },
-        }),
-      ]);
+      prisma.referralOfferAssignment.findMany({
+        relationLoadStrategy: 'join',
+        where: {
+          tenantId,
+          studentProfileId: studentProfile.id,
+        },
+        orderBy: { assignedAt: 'desc' },
+        include: {
+          offer: true,
+        },
+      }),
+    ]);
+
+    let verifiedCount = 0;
+    let pendingCount = 0;
+    for (const r of referrals) {
+      if (r.status === 'VERIFIED') verifiedCount++;
+      else if (r.status === 'PENDING') pendingCount++;
+    }
 
     const progress =
       rewardThreshold > 0
@@ -223,31 +216,19 @@ export const getAdminReferralAnalytics = async (
     };
 
     const [
-      totalReferrals,
-      pendingCount,
-      verifiedCount,
-      rejectedCount,
+      statusGroups,
       referralRecords,
       leaderboardGroups,
       settings,
     ] = await Promise.all([
-      prisma.studentReferral.count({
+      prisma.studentReferral.groupBy({
+        by: ['status'],
         where: { tenantId },
-      }),
-
-      prisma.studentReferral.count({
-        where: { tenantId, status: 'PENDING' },
-      }),
-
-      prisma.studentReferral.count({
-        where: { tenantId, status: 'VERIFIED' },
-      }),
-
-      prisma.studentReferral.count({
-        where: { tenantId, status: 'REJECTED' },
+        _count: { _all: true },
       }),
 
       prisma.studentReferral.findMany({
+        relationLoadStrategy: 'join',
         where: referralWhere,
         orderBy: { createdAt: 'desc' },
         take: 100,
@@ -265,7 +246,7 @@ export const getAdminReferralAnalytics = async (
                 select: {
                   firstName: true,
                   lastName: true,
-                                  email: true,
+                  email: true,
                 },
               },
             },
@@ -304,6 +285,18 @@ export const getAdminReferralAnalytics = async (
         where: { tenantId },
       }),
     ]);
+
+    let pendingCount = 0;
+    let verifiedCount = 0;
+    let rejectedCount = 0;
+    let totalReferrals = 0;
+    for (const g of statusGroups) {
+      const c = g._count._all;
+      totalReferrals += c;
+      if (g.status === 'PENDING') pendingCount = c;
+      else if (g.status === 'VERIFIED') verifiedCount = c;
+      else if (g.status === 'REJECTED') rejectedCount = c;
+    }
 
     const leaderboardStudentIds = leaderboardGroups.map(
       (item) => item.referrerStudentId

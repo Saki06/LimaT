@@ -3,6 +3,7 @@ import * as crypto from 'crypto';
 import { prisma } from '../../config/prisma';
 import { config } from '../../config';
 import { Role } from '@prisma/client';
+import { appCache } from '../../utils/memoryCache';
 
 export const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
@@ -11,19 +12,58 @@ export const isValidEmail = (email: string): boolean => {
 };
 
 /**
- * Two-tier revoked token registry (VULN-10 remediation):
+ * Two-tier revoked token registry (VULN-10 remediation + Phase 3.1 optimization):
  *   1. Authoritative persistent PostgreSQL `RevokedToken` table (SHA-256 digests only).
- *   2. Process-local `Map` used strictly as a fast-reject cache for already-known
- *      revoked tokens — never used to assume a token is valid.
+ *   2. Process-local `revokedTokenDigests` Map for instant fast-reject of known revoked tokens.
+ *   3. Bounded short-TTL negative cache in `appCache` (default 15s, aligned with
+ *      AUTH_USER_CACHE_TTL_MS in auth.middleware.ts) to avoid a remote DB round-trip
+ *      on every authenticated request while preserving:
+ *        - 0 ms immediate revocation on the instance handling logout
+ *        - <= 15s bounded revocation propagation across serverless/multi-instance workers
+ *        - Fail-closed behavior on DB errors (errors are never cached)
+ *        - Automatic bypass in NODE_ENV=test via MemoryTTLCache
  */
+const MAX_REVOKED_MAP_SIZE = 5_000;
+const REVOKED_TOKEN_NEGATIVE_CACHE_PREFIX = 'auth:revoked:clear:';
+
+const parseRevokedCacheTtlMs = (): number => {
+  const raw = process.env.REVOKED_TOKEN_CACHE_TTL_MS;
+  if (raw === undefined) return 15_000;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0) return 15_000;
+  return Math.min(60_000, Math.floor(parsed));
+};
+
+export const REVOKED_TOKEN_NEGATIVE_CACHE_TTL_MS = parseRevokedCacheTtlMs();
+
 const revokedTokenDigests = new Map<string, number>();
+
+const rememberRevokedDigest = (digest: string, expiresAtMs: number): void => {
+  const now = Date.now();
+  if (revokedTokenDigests.size >= MAX_REVOKED_MAP_SIZE && !revokedTokenDigests.has(digest)) {
+    // Prune expired entries first; if still full, evict oldest entry
+    for (const [key, exp] of revokedTokenDigests.entries()) {
+      if (now > exp) {
+        revokedTokenDigests.delete(key);
+      }
+    }
+    if (revokedTokenDigests.size >= MAX_REVOKED_MAP_SIZE) {
+      const oldestKey = revokedTokenDigests.keys().next().value;
+      if (oldestKey !== undefined) {
+        revokedTokenDigests.delete(oldestKey);
+      }
+    }
+  }
+  revokedTokenDigests.set(digest, expiresAtMs);
+  appCache.delete(`${REVOKED_TOKEN_NEGATIVE_CACHE_PREFIX}${digest}`);
+};
 
 export const hashToken = (rawToken: string): string =>
   crypto.createHash('sha256').update(rawToken).digest('hex');
 
 export const revokeToken = async (rawToken: string): Promise<void> => {
   if (!rawToken) return;
-  const decoded = jwt.decode(rawToken) as { exp?: number } | null;
+  const decoded = jwt.decode(rawToken) as { exp?: number; userId?: string } | null;
   const expiresAtMs =
     decoded?.exp && Number.isFinite(decoded.exp)
       ? decoded.exp * 1000
@@ -44,7 +84,11 @@ export const revokeToken = async (rawToken: string): Promise<void> => {
     }
   }
 
-  revokedTokenDigests.set(digest, expiresAtMs);
+  // Immediately invalidate negative cache & record fast-reject entry on this instance
+  rememberRevokedDigest(digest, expiresAtMs);
+  if (decoded?.userId) {
+    appCache.delete(`auth:user:${decoded.userId}`);
+  }
 
   // Opportunistic non-blocking cleanup of already-expired revocation rows
   prisma.revokedToken
@@ -60,7 +104,7 @@ export const isTokenRevoked = async (rawToken: string): Promise<boolean> => {
   if (!rawToken) return false;
   const digest = hashToken(rawToken);
 
-  // Fast-reject only if this process already observed the revocation
+  // 1. Fast-reject if this process already observed the revocation
   const cachedExpMs = revokedTokenDigests.get(digest);
   if (cachedExpMs !== undefined) {
     if (Date.now() <= cachedExpMs) {
@@ -69,21 +113,38 @@ export const isTokenRevoked = async (rawToken: string): Promise<boolean> => {
     revokedTokenDigests.delete(digest);
   }
 
-  // Always verify against persistent PostgreSQL store; DB errors propagate to fail closed
+  // 2. Bounded short-TTL negative cache (avoids per-request DB round-trip on warm tokens)
+  const negativeCacheKey = `${REVOKED_TOKEN_NEGATIVE_CACHE_PREFIX}${digest}`;
+  if (REVOKED_TOKEN_NEGATIVE_CACHE_TTL_MS > 0) {
+    const confirmedNotRevoked = appCache.get<boolean>(negativeCacheKey);
+    if (confirmedNotRevoked === true) {
+      return false;
+    }
+  }
+
+  // 3. Authoritative PostgreSQL check; DB errors propagate to fail closed (never cached)
   try {
     const record = await prisma.revokedToken.findUnique({
       where: { tokenDigest: digest },
       select: { expiresAt: true },
     });
 
-    if (!record) return false;
-
-    const expMs = record.expiresAt.getTime();
-    if (Date.now() > expMs) {
+    if (!record) {
+      if (REVOKED_TOKEN_NEGATIVE_CACHE_TTL_MS > 0) {
+        appCache.set(negativeCacheKey, true, REVOKED_TOKEN_NEGATIVE_CACHE_TTL_MS);
+      }
       return false;
     }
 
-    revokedTokenDigests.set(digest, expMs);
+    const expMs = record.expiresAt.getTime();
+    if (Date.now() > expMs) {
+      if (REVOKED_TOKEN_NEGATIVE_CACHE_TTL_MS > 0) {
+        appCache.set(negativeCacheKey, true, REVOKED_TOKEN_NEGATIVE_CACHE_TTL_MS);
+      }
+      return false;
+    }
+
+    rememberRevokedDigest(digest, expMs);
     return true;
   } catch (err: any) {
     if (err?.code === 'P2021' || err?.message?.includes('does not exist')) {

@@ -385,12 +385,19 @@ export const api = {
       return api.subscription._send('GET', '/subscription/requests');
     },
 
+    async getRequestSlip(tenantId: string) {
+      return api.subscription._send('GET', `/subscription/requests/${encodeURIComponent(tenantId)}/slip`);
+    },
+
     async getBankDetails() {
       return api.subscription._send('GET', '/subscription/bank-details');
     },
 
-    async getPaymentMethods() {
-      const response = await fetch(`${API_BASE_URL}/subscription/payment-methods`, { method: 'GET' });
+    async getPaymentMethods(signal?: AbortSignal) {
+      const response = await fetch(`${API_BASE_URL}/subscription/payment-methods`, {
+        method: 'GET',
+        signal,
+      });
       const result = await response.json();
       if (!response.ok || !result.success) {
         throw new Error(result.message || 'Failed to load payment methods');
@@ -423,7 +430,7 @@ export const api = {
       });
     },
 
-    async _send(method: string, path: string, body?: unknown) {
+    async _send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
       const token = api.token.get();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -431,6 +438,7 @@ export const api = {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal,
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
@@ -440,35 +448,44 @@ export const api = {
     },
   },
 
-    // Student - Referral API
+  // Student - Referral API
   // Student & Admin - Referral API
-referrals: {
-  async getMe() {
-    return api.subscription._send('GET', '/referrals/me');
+  referrals: {
+    async getMe(signal?: AbortSignal) {
+      return api.subscription._send('GET', '/referrals/me', undefined, signal);
+    },
+
+    async getAdminAnalytics(params?: { search?: string; status?: string }, signal?: AbortSignal) {
+      const query = new URLSearchParams();
+
+      if (params?.search) query.set('search', params.search);
+      if (params?.status) query.set('status', params.status);
+
+      const queryString = query.toString();
+
+      return api.subscription._send(
+        'GET',
+        `/referrals/admin/analytics${queryString ? `?${queryString}` : ''}`,
+        undefined,
+        signal
+      );
+    },
   },
-
-  async getAdminAnalytics(params?: { search?: string; status?: string }) {
-    const query = new URLSearchParams();
-
-    if (params?.search) query.set('search', params.search);
-    if (params?.status) query.set('status', params.status);
-
-    const queryString = query.toString();
-
-    return api.subscription._send(
-      'GET',
-      `/referrals/admin/analytics${queryString ? `?${queryString}` : ''}`
-    );
-  },
-},
   // Super Admin - Tenant API
   tenants: {
-    async getAll() {
+    async getAll(params?: { search?: string; status?: string; limit?: number; cursor?: string }) {
       const token = api.token.get();
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch(`${API_BASE_URL}/tenants`, {
+      const query = new URLSearchParams();
+      if (params?.search) query.append('search', params.search);
+      if (params?.status) query.append('status', params.status);
+      if (params?.limit) query.append('limit', params.limit.toString());
+      if (params?.cursor) query.append('cursor', params.cursor);
+      const qs = query.toString();
+
+      const response = await fetch(`${API_BASE_URL}/tenants${qs ? `?${qs}` : ''}`, {
         method: 'GET',
         headers,
       });
@@ -803,12 +820,13 @@ referrals: {
 
   // Courses & Subjects API
   courses: {
-    async getAll(params?: { search?: string; tenantId?: string; page?: number; limit?: number }) {
+    async getAll(params?: { search?: string; tenantId?: string; page?: number; limit?: number; cursor?: string }) {
       const query = new URLSearchParams();
       if (params?.search) query.append('search', params.search);
       if (params?.tenantId) query.append('tenantId', params.tenantId);
       if (params?.page) query.append('page', params.page.toString());
       if (params?.limit) query.append('limit', params.limit.toString());
+      if (params?.cursor) query.append('cursor', params.cursor);
 
       const res = await fetch(`${API_BASE_URL}/courses?${query.toString()}`);
       return res.json();
@@ -881,12 +899,13 @@ referrals: {
 
   // Tutor Study Packages API
   packages: {
-    async getAll(params?: { search?: string; tenantId?: string; page?: number; limit?: number }) {
+    async getAll(params?: { search?: string; tenantId?: string; page?: number; limit?: number; cursor?: string }) {
       const query = new URLSearchParams();
       if (params?.search) query.append('search', params.search);
       if (params?.tenantId) query.append('tenantId', params.tenantId);
       if (params?.page) query.append('page', params.page.toString());
       if (params?.limit) query.append('limit', params.limit.toString());
+      if (params?.cursor) query.append('cursor', params.cursor);
 
       const res = await fetch(`${API_BASE_URL}/packages?${query.toString()}`);
       return res.json();
@@ -980,6 +999,18 @@ referrals: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+      });
+      return res.json();
+    },
+
+    async getSubscriptionSlip(subscriptionId: string) {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/packages/subscriptions/${encodeURIComponent(subscriptionId)}/slip`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        cache: 'no-store',
       });
       return res.json();
     },
@@ -1093,13 +1124,15 @@ referrals: {
 
   // Assignments & Homework Grading API
   assignments: {
-    async getAll(params?: { courseId?: string; status?: string; subjectName?: string; search?: string }) {
+    async getAll(params?: { courseId?: string; status?: string; subjectName?: string; search?: string; limit?: number; cursor?: string }) {
       const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.courseId) query.append('courseId', params.courseId);
       if (params?.status) query.append('status', params.status);
       if (params?.subjectName) query.append('subjectName', params.subjectName);
       if (params?.search) query.append('search', params.search);
+      if (params?.limit) query.append('limit', params.limit.toString());
+      if (params?.cursor) query.append('cursor', params.cursor);
 
       const res = await fetch(`${API_BASE_URL}/assignments?${query.toString()}`, {
         headers: {
@@ -1491,12 +1524,13 @@ referrals: {
       return res.json();
     },
 
-    async getMyProfile() {
+    async getMyProfile(signal?: AbortSignal) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/teachers/me`, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal,
       });
       return res.json();
     },
@@ -1844,22 +1878,24 @@ referrals: {
       return res.json();
     },
 
-    async getDashboardOverview() {
+    async getDashboardOverview(signal?: AbortSignal) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/students/dashboard`, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal,
       });
       return res.json();
     },
 
-    async getMyCourses() {
+    async getMyCourses(signal?: AbortSignal) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/students/my-courses`, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal,
       });
       return res.json();
     },
@@ -2014,12 +2050,13 @@ referrals: {
       return res.json();
     },
 
-    async getMyTimetable() {
+    async getMyTimetable(signal?: AbortSignal) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/students/my-timetable`, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal,
       });
       return res.json();
     },
@@ -2403,7 +2440,7 @@ referrals: {
       return result;
     },
 
-    async get() {
+    async get(signal?: AbortSignal) {
       const token = api.token.get();
 
       const res = await fetch(`${API_BASE_URL}/super-admin/profile`, {
@@ -2411,6 +2448,7 @@ referrals: {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal,
       });
 
       const result = await res.json();
@@ -2811,15 +2849,22 @@ referrals: {
 
   // 1-on-1 Enrolled Tutor Chat API
   chat: {
-    async getContacts() {
+    async getContacts(signal?: AbortSignal) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/chat/contacts`, {
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal,
       });
-      return res.json();
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(
+          data?.message || `Failed to load chat contacts (HTTP ${res.status})`
+        );
+      }
+      return data;
     },
 
     async getEligibility(partnerId: string) {

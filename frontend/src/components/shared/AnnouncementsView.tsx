@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { useApp } from "@/context/AppContext";
+import { useStudentMyCoursesQuery } from "@/hooks/useStudentQueries";
 import { api } from "@/lib/api";
 import {
   Bell,
@@ -181,21 +182,12 @@ export function AnnouncementsView() {
     }));
   };
 
-  // Student enrolled courses for subscription & batch verification
-  const [enrolledCourses, setEnrolledCourses] = useState<EnrolledCourseItem[]>([]);
-
-  useEffect(() => {
-    if (isStudent) {
-      api.students
-        .getMyCourses()
-        .then((res) => {
-          if (res.success && Array.isArray(res.data)) {
-            setEnrolledCourses(res.data);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [isStudent]);
+  // Student enrolled courses (shared React Query cache — zero duplicate /students/my-courses calls)
+  const myCoursesQuery = useStudentMyCoursesQuery(currentUser?.id, isStudent);
+  const enrolledCourses: EnrolledCourseItem[] = useMemo(
+    () => (Array.isArray(myCoursesQuery.data) ? myCoursesQuery.data : []),
+    [myCoursesQuery.data]
+  );
 
   // Student eligibility filter
   const studentEligibleAnnouncements = useMemo(() => {

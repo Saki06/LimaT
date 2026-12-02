@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
 import { useApp } from "@/context/AppContext";
-import { api } from "@/lib/api";
+import { useStudentDashboardQuery, useStudentMyCoursesQuery } from "@/hooks/useStudentQueries";
+import type { Course } from "@/types/lms";
 import {
   Award,
   Target,
@@ -61,69 +62,75 @@ export function StudentProgressView() {
   } = useApp();
 
   const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
-  const [dashboardData, setDashboardData] = useState<StudentDashboardOverview | null>(null);
-  const [enrolledCourses, setEnrolledCourses] = useState<any[]>([]);
-  const [isCoursesLoaded, setIsCoursesLoaded] = useState<boolean>(false);
-  const [liveAssignments, setLiveAssignments] = useState<any[]>([]);
+  const studentUserId = currentUser?.id || authUser?.id;
 
-  // Load real-time student dashboard metrics from backend
-  const fetchDashboardData = useCallback(async () => {
-    try {
-      const res = await api.students.getDashboardOverview();
-      if (res && res.success && res.data) {
-        setDashboardData(res.data);
-      }
-    } catch (err) {
-      console.warn("Could not load backend student overview metrics:", err);
+  // Reuse shared React Query caches (eliminates duplicate /students/dashboard, /students/my-courses, and /assignments calls)
+  const dashboardQuery = useStudentDashboardQuery(studentUserId, true);
+  const myCoursesQuery = useStudentMyCoursesQuery(studentUserId, true);
+
+  const dashboardData = (dashboardQuery.data ?? null) as StudentDashboardOverview | null;
+  const isCoursesLoaded = myCoursesQuery.isFetched;
+  const liveAssignments = assignments;
+
+  const enrolledCourses = useMemo<Course[]>(() => {
+    const rawCourses = myCoursesQuery.data;
+    if (!Array.isArray(rawCourses) || rawCourses.length === 0) return [];
+    const studentKey = String(studentUserId || "student");
+    let storedCompleted: string[] = [];
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem(`lms_completed_lessons_${studentKey}`);
+        if (raw) storedCompleted = JSON.parse(raw);
+        if (!Array.isArray(storedCompleted)) storedCompleted = [];
+      } catch {}
     }
-  }, []);
 
-  // Fetch only the courses that this student is actually enrolled in
-  const fetchEnrolledCourses = useCallback(async () => {
-    try {
-      const res = await api.students.getMyCourses();
-      if (res && res.success && Array.isArray(res.data)) {
-        const myCourseIds = new Set(res.data.map((c: any) => c.id));
-        // Match with AppContext courses to preserve fully parsed units, lessons, and teacherNames
-        const filtered = (courses || []).filter((c) => myCourseIds.has(c.id));
-        if (filtered.length > 0) {
-          setEnrolledCourses(filtered);
-        } else {
-          setEnrolledCourses(res.data);
+    return rawCourses.map((c: any) => {
+      let syllabusObj: { units?: any[] } | null = null;
+      if (typeof c.syllabus === "string") {
+        try {
+          syllabusObj = JSON.parse(c.syllabus);
+        } catch {
+          syllabusObj = null;
         }
+      } else if (c.syllabus && typeof c.syllabus === "object") {
+        syllabusObj = c.syllabus;
       }
-    } catch (err) {
-      console.warn("Could not load enrolled courses:", err);
-    } finally {
-      setIsCoursesLoaded(true);
-    }
-  }, [courses]);
+      const units = Array.isArray(syllabusObj?.units) ? syllabusObj.units : [];
+      let totalLessons = 0;
+      let completedLessons = 0;
+      units.forEach((u: any) => {
+        (u.topics || []).forEach((t: any) => {
+          (t.lessons || []).forEach((l: any) => {
+            totalLessons += 1;
+            const completedList = Array.isArray(l.completedByStudentIds) ? l.completedByStudentIds : [];
+            if (completedList.includes(studentKey) || storedCompleted.includes(l.id)) {
+              completedLessons += 1;
+            }
+          });
+        });
+      });
+      const teacherName = c.teacher?.user
+        ? `${c.teacher.user.firstName} ${c.teacher.user.lastName || ""}`.trim()
+        : c.teacherName || "Assigned Tutor";
 
-  // Fetch live assignments with mySubmission
-  const fetchLiveAssignments = useCallback(async () => {
-    try {
-      const res = await api.assignments.getAll();
-      if (res && res.success && Array.isArray(res.data)) {
-        setLiveAssignments(res.data);
-      }
-    } catch (err) {
-      console.warn("Could not load live assignments:", err);
-    }
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        void fetchDashboardData();
-        void fetchEnrolledCourses();
-        void fetchLiveAssignments();
-      }
+      return {
+        id: c.id,
+        subjectId: c.id,
+        title: c.title,
+        code: c.code || "",
+        teacherId: c.teacher?.userId || c.teacher?.user?.id || c.teacherId || "tutor",
+        teacherName,
+        gradeName: "Active Batch",
+        className: "Online Cohort",
+        bannerColor: "#0d5c4d",
+        units,
+        totalLessons,
+        completedLessons,
+        syllabusLoaded: true,
+      };
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchDashboardData, fetchEnrolledCourses, fetchLiveAssignments]);
+  }, [myCoursesQuery.data, studentUserId]);
 
   // Fallback to filtering context courses by dashboardData enrollments while loading
   const effectiveEnrolledCourses = useMemo(() => {

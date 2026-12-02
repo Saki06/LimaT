@@ -3,10 +3,11 @@
 import React from "react";
 import { LandingView } from "@/components/auth/LandingView";
 import { ToastContainer } from "@/components/ui/toast";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 
 export default function StudentPortalPage() {
-  const { theme, setIsLanding, setCurrentView } = useApp();
+  const { setIsLanding } = useAppAuth();
+  const { theme, setCurrentView } = useAppUI();
 
   return (
     <div className={theme === "dark" ? "dark bg-slate-950" : "bg-[#fbfcfb]"}>

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { mergeUniqueById } from "@/lib/pagination";
 import type { Assignment } from "@/types/lms";
 import {
   FileText,
@@ -78,6 +79,12 @@ export function AssignmentViews() {
 
   const [backendAssignments, setBackendAssignments] = useState<AssignmentWithMySubmission[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [assignmentsHasMore, setAssignmentsHasMore] = useState(false);
+  const [assignmentsNextCursor, setAssignmentsNextCursor] = useState<string | null>(null);
+  const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
+  const assignmentsInFlightRef = useRef(false);
+  const assignmentsReqSeqRef = useRef(0);
   const [activeFilter, setActiveFilter] = useState<"all" | "pending" | "submitted" | "graded">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -89,34 +96,84 @@ export function AssignmentViews() {
   const [declaredHonorCode, setDeclaredHonorCode] = useState(true);
 
   const [isLoaded, setIsLoaded] = useState(false);
+  const ASSIGNMENTS_PAGE_LIMIT = 20;
 
-  // Load assignments from live backend API
+  // Load assignments from live backend API with cursor pagination
+  const fetchAssignmentsPage = useCallback(
+    async (opts?: { search?: string; cursor?: string | null; append?: boolean }) => {
+      const append = Boolean(opts?.append);
+      if (append && assignmentsInFlightRef.current) return;
+      assignmentsInFlightRef.current = true;
+      const reqSeq = ++assignmentsReqSeqRef.current;
+
+      if (append) {
+        setIsLoadingMore(true);
+      } else {
+        setIsLoading(true);
+        setAssignmentsError(null);
+      }
+
+      try {
+        const res = await api.assignments.getAll({
+          limit: ASSIGNMENTS_PAGE_LIMIT,
+          search: opts?.search?.trim() || undefined,
+          cursor: append ? (opts?.cursor ?? undefined) : undefined,
+        });
+        if (reqSeq !== assignmentsReqSeqRef.current) return;
+
+        if (res?.success && Array.isArray(res.data)) {
+          setBackendAssignments((prev) =>
+            append ? mergeUniqueById(prev, res.data) : res.data
+          );
+          setAssignmentsHasMore(Boolean(res.pagination?.hasMore));
+          setAssignmentsNextCursor(res.pagination?.nextCursor ?? null);
+          setIsLoaded(true);
+        } else if (!append) {
+          setAssignmentsError(res?.message || "Could not load assignments.");
+        }
+      } catch (err) {
+        if (reqSeq !== assignmentsReqSeqRef.current) return;
+        console.warn("Could not load backend assignments:", err);
+        if (!append) {
+          setAssignmentsError("Could not load assignments. Please try refreshing.");
+        }
+      } finally {
+        if (reqSeq === assignmentsReqSeqRef.current) {
+          setIsLoading(false);
+          setIsLoadingMore(false);
+          assignmentsInFlightRef.current = false;
+        }
+      }
+    },
+    []
+  );
+
   const fetchAssignments = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await api.assignments.getAll();
-      if (res?.success && Array.isArray(res.data)) {
-        setBackendAssignments(res.data);
-        setIsLoaded(true);
-      }
-    } catch (err) {
-      console.warn("Could not load backend assignments:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    setAssignmentsNextCursor(null);
+    setAssignmentsHasMore(false);
+    await fetchAssignmentsPage({ search: searchQuery, cursor: null, append: false });
+  }, [fetchAssignmentsPage, searchQuery]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        void fetchAssignments();
-      }
+  const handleLoadMoreAssignments = useCallback(() => {
+    if (!assignmentsHasMore || !assignmentsNextCursor || isLoadingMore || assignmentsInFlightRef.current) {
+      return;
+    }
+    void fetchAssignmentsPage({
+      search: searchQuery,
+      cursor: assignmentsNextCursor,
+      append: true,
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchAssignments]);
+  }, [assignmentsHasMore, assignmentsNextCursor, isLoadingMore, fetchAssignmentsPage, searchQuery]);
+
+  // Reset pagination & refetch when search query changes (debounced) or on initial mount
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setAssignmentsNextCursor(null);
+      setAssignmentsHasMore(false);
+      void fetchAssignmentsPage({ search: searchQuery, cursor: null, append: false });
+    }, searchQuery ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [searchQuery, fetchAssignmentsPage]);
 
   // Use live backend data (excluding online quizzes & auto-removing expired coursework whose due date has passed)
   const combinedAssignments = useMemo<AssignmentWithMySubmission[]>(() => {
@@ -607,6 +664,27 @@ export function AssignmentViews() {
                   </div>
                 );
               })}
+
+              {assignmentsError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-center text-xs text-rose-700">
+                  {assignmentsError}
+                </div>
+              )}
+
+              {assignmentsHasMore && (
+                <div className="pt-2 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isLoadingMore}
+                    onClick={handleLoadMoreAssignments}
+                    className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+                  >
+                    {isLoadingMore ? "Loading more assignments..." : "Load More Assignments"}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>

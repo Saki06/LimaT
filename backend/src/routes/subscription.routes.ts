@@ -5,6 +5,7 @@ import {
   submitPaymentRequest,
   cancelPaymentRequest,
   listPaymentRequests,
+  getPaymentRequestSlip,
   decidePaymentRequest,
   getBankDetails,
   updateBankDetails,
@@ -26,6 +27,7 @@ router.delete('/me/payment-request', requireRoles('TEACHER', 'ADMIN'), cancelPay
 
 // Super Admin: verify payments & manage platform bank account details & payment policies
 router.get('/requests', requireRoles('SUPER_ADMIN'), listPaymentRequests);
+router.get('/requests/:tenantId/slip', requireRoles('SUPER_ADMIN', 'ADMIN', 'TEACHER'), getPaymentRequestSlip);
 router.patch('/requests/:tenantId', requireRoles('SUPER_ADMIN'), decidePaymentRequest);
 router.get('/bank-details', requireRoles('SUPER_ADMIN'), getBankDetails);
 router.put('/bank-details', requireRoles('SUPER_ADMIN'), updateBankDetails);

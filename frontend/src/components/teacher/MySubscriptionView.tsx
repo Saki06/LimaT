@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, X, Loader2, Crown, Clock, Landmark, CreditCard, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 
 type PlanKey = "starter" | "pro" | "enterprise";
 type PaymentMethodType = "CARD" | "BANK_SLIP";
@@ -135,7 +137,9 @@ const compressSlip = (file: File): Promise<string> =>
   });
 
 export function MySubscriptionView() {
-  const { addToast, refreshMyTenant, isFeatureEnabled } = useApp();
+  const { addToast, refreshMyTenant, isFeatureEnabled, authUser } = useApp();
+  const queryClient = useQueryClient();
+  const subUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || "me";
   const isCardMethodAllowed = isFeatureEnabled("sub_tutor_card_payment");
   const isBankMethodAllowed = isFeatureEnabled("sub_tutor_bank_slip_payment");
   const [data, setData] = useState<SubscriptionData | null>(null);
@@ -161,18 +165,26 @@ export function MySubscriptionView() {
   const [slipName, setSlipName] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (forceRefresh = false) => {
     setLoading(true);
     setError(null);
     try {
-      const result = await api.subscription.getMine();
+      const subKey = queryKeys.mySubscription(subUserId);
+      if (forceRefresh) {
+        await queryClient.invalidateQueries({ queryKey: subKey });
+      }
+      const result = await queryClient.fetchQuery({
+        queryKey: subKey,
+        queryFn: () => api.subscription.getMine(),
+        staleTime: 60 * 1000,
+      });
       setData(result.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load subscription");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [queryClient, subUserId]);
 
   useEffect(() => {
     let cancelled = false;

@@ -6,34 +6,51 @@ import { AuthenticatedRequest } from '../middlewares/auth.middleware';
  * Helper to ensure a TeacherProfile exists for a user
  */
 const getOrCreateTeacherProfile = async (userId: string) => {
-  let profile = await prisma.teacherProfile.findUnique({
-    where: { userId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          email: true,
-          firstName: true,
-          lastName: true,
-          avatarUrl: true,
-          role: true,
-          tenantId: true,
-        },
+  const teacherInclude = {
+    user: {
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        avatarUrl: true,
+        role: true,
+        tenantId: true,
       },
-      packages: {
-        include: {
-          subscriptions: {
-            where: { status: 'ACTIVE' },
-          },
-        },
-      },
-      courses: true,
-      libraryResources: true,
     },
+    packages: {
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        price: true,
+        billingCycle: true,
+        isPublished: true,
+        subscriptions: {
+          where: { status: 'ACTIVE' as const },
+          select: { id: true },
+        },
+      },
+    },
+    _count: {
+      select: {
+        courses: true,
+        libraryResources: true,
+      },
+    },
+  };
+
+  let profile = await prisma.teacherProfile.findUnique({
+    relationLoadStrategy: 'join',
+    where: { userId },
+    include: teacherInclude,
   });
 
   if (!profile) {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { firstName: true, lastName: true },
+    });
     const employeeNo = `TUTOR-${userId.substring(0, 8).toUpperCase()}`;
     await prisma.teacherProfile.create({
       data: {
@@ -56,29 +73,9 @@ const getOrCreateTeacherProfile = async (userId: string) => {
     });
 
     profile = await prisma.teacherProfile.findUnique({
+      relationLoadStrategy: 'join',
       where: { userId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            avatarUrl: true,
-            role: true,
-            tenantId: true,
-          },
-        },
-        packages: {
-          include: {
-            subscriptions: {
-              where: { status: 'ACTIVE' },
-            },
-          },
-        },
-        courses: true,
-        libraryResources: true,
-      },
+      include: teacherInclude,
     });
   }
 
@@ -170,8 +167,8 @@ export const getMyTeacherProfile = async (req: AuthenticatedRequest, res: Respon
           totalSubscribers,
           monthlyGrossRevenue,
           totalPackages: profile.packages.length,
-          totalCourses: profile.courses.length,
-          totalResources: profile.libraryResources.length,
+          totalCourses: profile._count.courses,
+          totalResources: profile._count.libraryResources,
         },
       },
     });
@@ -229,8 +226,23 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
       gender,
     } = req.body;
 
-    // Ensure teacher profile exists
-    const existing = await getOrCreateTeacherProfile(userId);
+    // Lightweight existence check (avoids loading packages/subscriptions/_count just to read qualifications)
+    let existing = await prisma.teacherProfile.findUnique({
+      where: { userId },
+      select: { id: true, qualifications: true },
+    });
+    if (!existing) {
+      const employeeNo = `TUTOR-${userId.substring(0, 8).toUpperCase()}`;
+      existing = await prisma.teacherProfile.create({
+        data: {
+          userId,
+          employeeNo,
+          specialization: 'General',
+          title: 'Educator & Instructor',
+        },
+        select: { id: true, qualifications: true },
+      });
+    }
     const existingQ = parseQualificationsField(existing?.qualifications);
 
     // Update User record if names or avatar provided
@@ -350,9 +362,6 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
             tenantId: true,
           },
         },
-        packages: true,
-        courses: true,
-        libraryResources: true,
       },
     });
 
@@ -523,6 +532,7 @@ export const getTutorsMarketplace = async (req: Request, res: Response): Promise
     }
 
     const tutors = await prisma.teacherProfile.findMany({
+      relationLoadStrategy: 'join',
       where: whereClause,
       include: {
         user: {
@@ -544,19 +554,10 @@ export const getTutorsMarketplace = async (req: Request, res: Response): Promise
             features: true,
           },
         },
-        courses: {
-          select: {
-            id: true,
-            title: true,
-            code: true,
-          },
-        },
         _count: {
           select: {
             packages: true,
             courses: true,
-            liveClasses: true,
-            libraryResources: true,
           },
         },
       },
@@ -690,6 +691,7 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
         },
       }),
       prisma.liveClassSession.findMany({
+        relationLoadStrategy: 'join',
         where: {
           OR: [{ teacherId }, ...(tenantId ? [{ tenantId }] : [])],
           startTime: {
@@ -704,16 +706,21 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
         orderBy: { startTime: 'asc' },
       }),
       (prisma.assignmentSubmission as any).findMany({
+        relationLoadStrategy: 'join',
         where: {
           assignment: {
             OR: [{ teacherId }, ...(tenantId ? [{ tenantId }] : [])],
           },
         },
-        include: {
+        select: {
+          id: true,
+          submittedAt: true,
+          status: true,
+          marksObtained: true,
           assignment: { select: { id: true, title: true, maxMarks: true, subjectName: true } },
           student: {
-            include: {
-              user: { select: { firstName: true, lastName: true, email: true, avatarUrl: true } },
+            select: {
+              user: { select: { firstName: true, lastName: true } },
             },
           },
         },

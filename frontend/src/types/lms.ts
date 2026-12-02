@@ -130,6 +130,7 @@ export interface Course {
   units: SyllabusUnit[];
   totalLessons: number;
   completedLessons: number;
+  syllabusLoaded?: boolean;
 }
 
 export interface Assignment {
@@ -588,6 +589,7 @@ export interface ConnectPurchase {
   bankRefNo?: string;
   slipUrl?: string;
   slipFileName?: string;
+  hasSlip?: boolean;
 }
 
 export interface TutorPackage {
@@ -628,6 +630,7 @@ export interface TeacherSubscriber {
   slipReference?: string;
   slipFileName?: string;
   slipUrl?: string;
+  hasSlip?: boolean;
   attendanceRate: number;
   schoolId?: string;
 }

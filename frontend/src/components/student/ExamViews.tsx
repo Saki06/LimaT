@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 import { api } from "@/lib/api";
 import {
   GraduationCap,
@@ -49,7 +49,8 @@ interface BackendExamSummary {
 }
 
 export function ExamViews() {
-  const { currentUser, authUser, addToast } = useApp();
+  const { currentUser, authUser } = useAppAuth();
+  const { addToast } = useAppUI();
 
   const [activeTab, setActiveTab] = useState<"timetable" | "hall" | "results">("timetable");
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);

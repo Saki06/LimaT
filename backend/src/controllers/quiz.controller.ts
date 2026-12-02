@@ -180,6 +180,7 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
     if (user && user.role === 'STUDENT') {
       const student = await prisma.studentProfile.findUnique({
         where: { userId: user.userId },
+        select: { id: true },
       });
       if (!student) {
         res.status(404).json({ success: false, message: 'Student profile not found' });
@@ -187,28 +188,30 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
       }
       studentProfileId = student.id;
 
-      // 1. Direct course enrollments
-      const enrollments = await prisma.enrollment.findMany({
-        where: { studentId: student.id },
-        select: { courseId: true },
-      });
-      const enrolledCourseIds = enrollments.map((e) => e.courseId);
-
-      // 2. Active package subscriptions
-      const activeSubs = await prisma.packageSubscription.findMany({
-        where: {
-          studentId: student.id,
-          status: 'ACTIVE',
-          endDate: { gte: new Date() },
-        },
-        include: {
-          package: {
-            include: {
-              courses: { select: { courseId: true } },
+      // Parallelize direct course enrollments & active package subscriptions (omitting slipUrl)
+      const [enrollments, activeSubs] = await Promise.all([
+        prisma.enrollment.findMany({
+          where: { studentId: student.id },
+          select: { courseId: true },
+        }),
+        prisma.packageSubscription.findMany({
+          relationLoadStrategy: 'join',
+          where: {
+            studentId: student.id,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+          },
+          select: {
+            package: {
+              select: {
+                teacherId: true,
+                courses: { select: { courseId: true } },
+              },
             },
           },
-        },
-      });
+        }),
+      ]);
+      const enrolledCourseIds = enrollments.map((e) => e.courseId);
 
       const subscribedCourseIds: string[] = [];
       const subscribedTeacherIds: string[] = [];
@@ -244,13 +247,22 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
     }
 
     const quizzes = await prisma.assignment.findMany({
+      relationLoadStrategy: 'join',
       where: whereClause,
       include: {
         course: { select: { id: true, title: true, code: true } },
         submissions: {
-          include: {
+          ...(studentProfileId ? { where: { studentId: studentProfileId } } : {}),
+          select: {
+            id: true,
+            studentId: true,
+            status: true,
+            marksObtained: true,
+            submittedAt: true,
+            textContent: true,
             student: {
-              include: {
+              select: {
+                studentIdNo: true,
                 user: { select: { firstName: true, lastName: true, avatarUrl: true } },
               },
             },

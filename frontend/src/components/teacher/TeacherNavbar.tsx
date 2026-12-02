@@ -45,7 +45,6 @@ export function TeacherNavbar() {
     assignments,
     submissions,
     timetable,
-    courses,
     isFeatureEnabled,
     setIsLanding,
     setLandingPortal,

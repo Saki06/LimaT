@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import NextImage from "next/image";
 import { useApp } from "@/context/AppContext";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   User,
   MapPin,
@@ -216,15 +218,10 @@ export function ProfileView() {
     submissions
   } = useApp();
 
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<ProfileTab>("personal");
   const [isEditing, setIsEditing] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
-
-  useEffect(() => {
-    if (currentRole === "teacher") {
-      void refreshTeacherProfile();
-    }
-  }, [currentRole, refreshTeacherProfile]);
 
   const [tenantStatistics, setTenantStatistics] = useState<{
     totalTenants: number;
@@ -1100,7 +1097,12 @@ export function ProfileView() {
 
     const loadSuperAdminProfile = async () => {
       try {
-        const response = await api.superAdminProfile.get();
+        // Reuse the shared React Query cache populated by AppContext (eliminates duplicate GET /super-admin/profile)
+        const response = await queryClient.fetchQuery({
+          queryKey: queryKeys.superAdminProfile(currentUser.id || "none"),
+          queryFn: ({ signal }) => api.superAdminProfile.get(signal),
+          staleTime: 60 * 1000,
+        });
 
         if (!response.success || cancelled) return;
 
@@ -1251,17 +1253,25 @@ export function ProfileView() {
     };
   }, [currentRole, currentUser.id, updateAuthUser]);
 
-  // Load actual enrolled courses for student
+  // Lazy-load enrolled courses only when Academic or Progress tab is selected (reusing shared React Query cache)
   useEffect(() => {
     if (currentRole !== "student") return;
+    if (activeTab !== "academic" && activeTab !== "progress") return;
 
     let cancelled = false;
     const fetchEnrolledCourses = async () => {
       setIsLoadingEnrolledCourses(true);
       try {
-        const response = await api.students.getMyCourses();
-        if (!cancelled && response.success && Array.isArray(response.data)) {
-          setEnrolledCourses(response.data);
+        const data = await queryClient.fetchQuery({
+          queryKey: queryKeys.studentMyCourses(currentUser.id || "anon"),
+          queryFn: async ({ signal }) => {
+            const response = await api.students.getMyCourses(signal);
+            return response?.success && Array.isArray(response.data) ? response.data : [];
+          },
+          staleTime: 60 * 1000,
+        });
+        if (!cancelled && Array.isArray(data)) {
+          setEnrolledCourses(data);
         }
       } catch (err) {
         if (!cancelled) {
@@ -1274,22 +1284,28 @@ export function ProfileView() {
       }
     };
 
-    fetchEnrolledCourses();
+    void fetchEnrolledCourses();
     return () => {
       cancelled = true;
     };
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, activeTab, queryClient]);
 
-  // Load real sports registrations for student
+  // Lazy-load sports registrations only when Sports profile tab is selected
   useEffect(() => {
-    if (currentRole !== "student") return;
+    if (currentRole !== "student" || activeTab !== "sports") return;
 
     let cancelled = false;
     const fetchSports = async () => {
       setIsLoadingSports(true);
       try {
-        const response = await api.sports.getMyRegistrations() as SportsRegistrationRecord[] | { data?: SportsRegistrationRecord[] };
-        const list = Array.isArray(response) ? response : (response?.data && Array.isArray(response.data) ? response.data : []);
+        const list = await queryClient.fetchQuery({
+          queryKey: queryKeys.studentSportsRegistrations(currentUser.id || "anon"),
+          queryFn: async () => {
+            const response = await api.sports.getMyRegistrations() as SportsRegistrationRecord[] | { data?: SportsRegistrationRecord[] };
+            return Array.isArray(response) ? response : (response?.data && Array.isArray(response.data) ? response.data : []);
+          },
+          staleTime: 60 * 1000,
+        });
         if (!cancelled) {
           setSportsRegistrations(list);
         }
@@ -1304,11 +1320,11 @@ export function ProfileView() {
       }
     };
 
-    fetchSports();
+    void fetchSports();
     return () => {
       cancelled = true;
     };
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, activeTab, queryClient]);
 
   // Load Parent Profile from database if parent
   useEffect(() => {

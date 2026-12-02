@@ -44,7 +44,6 @@ export function StudentNavbar() {
     markAnnouncementsRead,
     assignments,
     submissions,
-    quizzes,
     timetable,
     isFeatureEnabled,
     setIsLanding,

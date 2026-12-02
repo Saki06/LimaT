@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
 import {
   BookOpen,
@@ -201,6 +203,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       .join("")
       .toUpperCase() || "T";
 
+  const queryClient = useQueryClient();
   const [isLiveClassModalOpen, setIsLiveClassModalOpen] = useState(false);
   const [dashboardData, setDashboardData] = useState<StudentDashboardOverview | null>(
     () => readStudentCache<StudentDashboardOverview>(userId, "dashboard")
@@ -218,21 +221,32 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
     };
   }, []);
 
-  // Fetch real-time student dashboard metrics from backend
+  // Fetch real-time student dashboard metrics from backend (backed by shared React Query cache)
   const fetchDashboard = useCallback(async (showToast = false) => {
     try {
       if (!hasDashboardData.current) {
         setIsLoadingDashboard(true);
       }
-      const res = await api.students.getDashboardOverview();
+      const dashKey = userId || "anon";
+      if (showToast) {
+        await queryClient.invalidateQueries({ queryKey: queryKeys.studentDashboard(dashKey) });
+      }
+      const data = await queryClient.fetchQuery({
+        queryKey: queryKeys.studentDashboard(dashKey),
+        queryFn: async ({ signal }) => {
+          const res = await api.students.getDashboardOverview(signal);
+          return res && res.success && res.data ? res.data : null;
+        },
+        staleTime: showToast ? 0 : 60 * 1000,
+      });
       if (!isMounted.current) return;
-      if (res && res.success && res.data) {
+      if (data) {
         hasDashboardData.current = true;
-        setDashboardData(res.data);
-        if (Array.isArray(res.data.pendingGuardianRequests)) {
-          setGuardianRequests(res.data.pendingGuardianRequests);
+        setDashboardData(data);
+        if (Array.isArray(data.pendingGuardianRequests)) {
+          setGuardianRequests(data.pendingGuardianRequests);
         }
-        writeStudentCache(userId, "dashboard", res.data);
+        writeStudentCache(userId, "dashboard", data);
         if (showToast) {
           addToast({
             type: "success",
@@ -246,7 +260,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
     } finally {
       if (isMounted.current) setIsLoadingDashboard(false);
     }
-  }, [addToast, userId]);
+  }, [addToast, queryClient, userId]);
 
   const handleGuardianResponse = async (requestId: string, action: "ACCEPT" | "DECLINE") => {
     try {

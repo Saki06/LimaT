@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { useAppAuth, useAppUI } from '@/context/AppContext';
 import { api } from '@/lib/api';
 import {
   AdminDirectoryUser,
@@ -118,7 +118,8 @@ export function useHubSettings() { return useAdmin().hubSettings; }
 const AdminContext = createContext<AdminContextValue | undefined>(undefined);
 
 export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const { currentUser, authUser, authToken, addToast } = useApp();
+  const { currentUser, authUser, authToken } = useAppAuth();
+  const { addToast } = useAppUI();
   const [staff, setStaff] = useState<AdminStaffRecord[]>([]);
   const [directory, setDirectory] = useState<AdminDirectoryUser[]>([]);
   const [overviewData, setOverviewData] = useState<AdminOverviewData | null>(null);

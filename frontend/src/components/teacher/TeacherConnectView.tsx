@@ -373,9 +373,55 @@ export function TeacherConnectView() {
 
   // Selected slip for approval modal
   const [selectedSlipSub, setSelectedSlipSub] = useState<TeacherSubscriber | null>(null);
+  const [slipCache, setSlipCache] = useState<Record<string, string | null>>({});
+  const [isLoadingSelectedSlip, setIsLoadingSelectedSlip] = useState(false);
   const [activeChatSub, setActiveChatSub] = useState<TeacherSubscriber | null>(null);
   const [isSlipLightboxOpen, setIsSlipLightboxOpen] = useState(false);
   const [slipZoom, setSlipZoom] = useState(100);
+
+  // Fetch payment slip on demand when the teacher opens a subscriber's slip modal
+  useEffect(() => {
+    const subId = selectedSlipSub?.id;
+    if (!subId) {
+      setIsLoadingSelectedSlip(false);
+      return;
+    }
+    if (selectedSlipSub.slipUrl || Object.prototype.hasOwnProperty.call(slipCache, subId)) {
+      setIsLoadingSelectedSlip(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsLoadingSelectedSlip(true);
+    api.packages
+      .getSubscriptionSlip(subId)
+      .then((res) => {
+        if (cancelled) return;
+        const fetchedUrl = res?.success ? (res.data?.slipUrl || null) : null;
+        setSlipCache((prev) => ({ ...prev, [subId]: fetchedUrl }));
+        if (fetchedUrl) {
+          setSelectedSlipSub((prev) =>
+            prev && prev.id === subId
+              ? { ...prev, slipUrl: fetchedUrl, slipFileName: res.data?.slipFileName || prev.slipFileName }
+              : prev
+          );
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.warn("Could not load payment slip on demand:", err);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingSelectedSlip(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedSlipSub?.id, selectedSlipSub?.slipUrl, slipCache]);
 
   const handleOpenSlipExternal = (url?: string) => {
     if (!url) return;
@@ -1258,16 +1304,16 @@ export function TeacherConnectView() {
                             {sub.status === "pending_slip" ? (
                               <Button
                                 size="sm"
-                                onClick={() => setSelectedSlipSub(sub)}
+                                onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id] ? sub : { ...sub, slipUrl: slipCache[sub.id] || undefined })}
                                 className="bg-[#b47a16] hover:bg-[#8f6110] text-white text-[11px] font-bold h-7 px-2.5 shadow-2xs cursor-pointer"
                               >
                                 Review Slip
                               </Button>
-                            ) : sub.slipUrl ? (
+                            ) : (sub.hasSlip || sub.slipUrl) ? (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => setSelectedSlipSub(sub)}
+                                onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id] ? sub : { ...sub, slipUrl: slipCache[sub.id] || undefined })}
                                 className="border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-bold h-7 px-2.5 shadow-2xs cursor-pointer"
                               >
                                 View Slip
@@ -1454,7 +1500,12 @@ export function TeacherConnectView() {
 
             {/* Deposit Slip Preview */}
             <div className="p-4 rounded-2xl border-2 border-dashed border-[#c4e9e0] bg-[#ecf8f5]/50 text-center space-y-3">
-              {selectedSlipSub.slipUrl ? (
+              {isLoadingSelectedSlip ? (
+                <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-500">
+                  <div className="h-6 w-6 rounded-full border-2 border-[#0d5c4d] border-t-transparent animate-spin" />
+                  <p className="text-xs font-semibold">Loading bank deposit slip...</p>
+                </div>
+              ) : selectedSlipSub.slipUrl ? (
                 <div className="space-y-3">
                   <div
                     onClick={() => {

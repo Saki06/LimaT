@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { mergeUniqueById } from "@/lib/pagination";
+import { queryKeys } from "@/lib/queryKeys";
 import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
 import {
   BookOpen,
@@ -102,7 +105,7 @@ const formatDisplayDateTime = (dateStr?: string | null): { date: string; time?: 
       });
       return { date: datePart, time: timePart };
     }
-  } catch {}
+  } catch { }
   return { date: dateStr };
 };
 
@@ -229,6 +232,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     topicTitle?: string;
   } | null>(null);
 
+  const queryClient = useQueryClient();
   // Live Backend Courses & Package Subscriptions State (with instant SWR cache)
   const [backendCourses, setBackendCourses] = useState<BackendStudentCourseItem[]>(
     () => readStudentCache<BackendStudentCourseItem[]>(userId, "courses") ?? []
@@ -239,27 +243,49 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   const [activeViewTab, setActiveViewTab] = useState<"courses" | "packages">("courses");
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState<boolean>(false);
   const [allCatalogCourses, setAllCatalogCourses] = useState<BackendStudentCourseItem[]>([]);
+  const [catalogSearch, setCatalogSearch] = useState<string>("");
+  const [catalogNextCursor, setCatalogNextCursor] = useState<string | null>(null);
+  const [catalogHasMore, setCatalogHasMore] = useState<boolean>(false);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(false);
+  const [isLoadingMoreCatalog, setIsLoadingMoreCatalog] = useState<boolean>(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const catalogInFlightRef = useRef<boolean>(false);
+  const catalogReqSeqRef = useRef<number>(0);
   const [isEnrollingId, setIsEnrollingId] = useState<string | null>(null);
   const [isChatWithInstructorOpen, setIsChatWithInstructorOpen] = useState<boolean>(false);
 
-  // Fetch student courses, subscribed packages, and completed lessons from backend
+  // Fetch student courses (shared React Query cache), subscribed packages, and completed lessons
   useEffect(() => {
     let isMounted = true;
     const fetchCoursesAndPackages = async () => {
       try {
-        const [coursesRes, packagesRes, completedRes] = await Promise.all([
-          api.students.getMyCourses(),
-          api.students.getMyPackages(),
+        const [coursesData, packagesData, completedRes] = await Promise.all([
+          queryClient.fetchQuery({
+            queryKey: queryKeys.studentMyCourses(userId || "anon"),
+            queryFn: async ({ signal }) => {
+              const res = await api.students.getMyCourses(signal);
+              return res?.success && Array.isArray(res.data) ? res.data : [];
+            },
+            staleTime: 60 * 1000,
+          }),
+          queryClient.fetchQuery({
+            queryKey: queryKeys.studentMyPackages(userId || "anon"),
+            queryFn: async () => {
+              const res = await api.students.getMyPackages();
+              return res?.success && Array.isArray(res.data) ? res.data : [];
+            },
+            staleTime: 60 * 1000,
+          }),
           api.students.getCompletedLessons().catch(() => ({ success: false, data: [] as string[] })),
         ]);
         if (isMounted) {
-          if (coursesRes.success && Array.isArray(coursesRes.data)) {
-            setBackendCourses(coursesRes.data);
-            writeStudentCache(userId, "courses", coursesRes.data);
+          if (Array.isArray(coursesData)) {
+            setBackendCourses(coursesData);
+            writeStudentCache(userId, "courses", coursesData);
           }
-          if (packagesRes.success && Array.isArray(packagesRes.data)) {
-            setStudentPackages(packagesRes.data);
-            writeStudentCache(userId, "packages", packagesRes.data);
+          if (Array.isArray(packagesData)) {
+            setStudentPackages(packagesData);
+            writeStudentCache(userId, "packages", packagesData);
           }
           if (completedRes && completedRes.success && Array.isArray(completedRes.data)) {
             setCompletedLessonIds((prev) => {
@@ -270,7 +296,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     `lms_completed_lessons_${userId}`,
                     JSON.stringify(Array.from(merged))
                   );
-                } catch {}
+                } catch { }
               }
               return merged;
             });
@@ -286,17 +312,74 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     };
   }, [userId]);
 
-  // Fetch catalog when opening enrollment modal
-  const handleOpenEnrollModal = async () => {
-    setIsEnrollModalOpen(true);
-    try {
-      const res = await api.courses.getAll();
-      if (res.success && Array.isArray(res.data)) {
-        setAllCatalogCourses(res.data);
+  const COURSES_PAGE_LIMIT = 20;
+
+  const fetchCatalogPage = useCallback(
+    async (opts: { search?: string; cursor?: string | null; append?: boolean }) => {
+      if (opts.append && catalogInFlightRef.current) return;
+      catalogInFlightRef.current = true;
+      const reqSeq = ++catalogReqSeqRef.current;
+
+      if (opts.append) {
+        setIsLoadingMoreCatalog(true);
+      } else {
+        setIsLoadingCatalog(true);
+        setCatalogError(null);
       }
-    } catch (err) {
-      console.warn("Could not load catalog courses:", err);
-    }
+
+      try {
+        const res = await api.courses.getAll({
+          limit: COURSES_PAGE_LIMIT,
+          search: opts.search?.trim() || undefined,
+          cursor: opts.append ? (opts.cursor ?? undefined) : undefined,
+        });
+        if (reqSeq !== catalogReqSeqRef.current) return;
+
+        if (res?.success && Array.isArray(res.data)) {
+          setAllCatalogCourses((prev) =>
+            opts.append ? mergeUniqueById(prev, res.data) : res.data
+          );
+          setCatalogHasMore(Boolean(res.pagination?.hasMore));
+          setCatalogNextCursor(res.pagination?.nextCursor ?? null);
+        } else {
+          setCatalogError(res?.message || "Could not load available courses.");
+        }
+      } catch (err) {
+        if (reqSeq !== catalogReqSeqRef.current) return;
+        console.warn("Could not load catalog courses:", err);
+        setCatalogError("Could not load available courses. Please try again.");
+      } finally {
+        if (reqSeq === catalogReqSeqRef.current) {
+          setIsLoadingCatalog(false);
+          setIsLoadingMoreCatalog(false);
+          catalogInFlightRef.current = false;
+        }
+      }
+    },
+    []
+  );
+
+  // Reset pagination & refetch when modal opens or catalog search changes
+  useEffect(() => {
+    if (!isEnrollModalOpen) return;
+    const timer = setTimeout(() => {
+      setCatalogNextCursor(null);
+      setCatalogHasMore(false);
+      void fetchCatalogPage({ search: catalogSearch, cursor: null, append: false });
+    }, catalogSearch ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [isEnrollModalOpen, catalogSearch, fetchCatalogPage]);
+
+  // Fetch catalog when opening enrollment modal
+  const handleOpenEnrollModal = () => {
+    setCatalogSearch("");
+    setCatalogError(null);
+    setIsEnrollModalOpen(true);
+  };
+
+  const handleLoadMoreCatalogCourses = () => {
+    if (!catalogHasMore || !catalogNextCursor || isLoadingMoreCatalog || catalogInFlightRef.current) return;
+    void fetchCatalogPage({ search: catalogSearch, cursor: catalogNextCursor, append: true });
   };
 
   const handleEnrollCourse = async (courseId: string) => {
@@ -1135,7 +1218,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                         <p className="text-[11px] text-slate-400 italic px-2 py-1">
                                           No lessons in this topic yet.
                                         </p>
-                                    )}
+                                      )}
                                   </div>
                                 </div>
                               ))
@@ -1506,11 +1589,10 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             <CheckSquare className="h-3.5 w-3.5 text-black" />
                             <span className="text-[11px] font-black uppercase tracking-wider text-black">Status</span>
                           </div>
-                          <span className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold ${
-                            selectedAssessment.assignment.mySubmission
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-800"
-                          }`}>
+                          <span className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold ${selectedAssessment.assignment.mySubmission
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-amber-100 text-amber-800"
+                            }`}>
                             {selectedAssessment.assignment.mySubmission ? "Submitted ✓" : "Pending Submission"}
                           </span>
                         </div>
@@ -2082,54 +2164,97 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             Browse through courses offered across your institution and self-enroll to access curriculum lessons, syllabus units, and handouts.
           </p>
 
+          <input
+            type="text"
+            placeholder="Search courses by title or code..."
+            aria-label="Search courses by title or code"
+            value={catalogSearch}
+            onChange={(e) => setCatalogSearch(e.target.value)}
+            className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs focus:border-[#0d5c4d] focus:outline-none focus:ring-1 focus:ring-[#0d5c4d]"
+          />
+
           <div className="space-y-3">
-            {allCatalogCourses.length > 0 ? (
-              allCatalogCourses.map((catalogCourse) => {
-                const isAlreadyEnrolled = enrolledCourses.some(
-                  (c) => c.id === catalogCourse.id || c.code === catalogCourse.code
-                );
-
-                return (
-                  <div
-                    key={catalogCourse.id}
-                    className="p-4 rounded-2xl border border-[#e2eae5] bg-[#fbfdfc] hover:bg-white flex items-center justify-between gap-4 transition-all"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-mono font-bold text-[11px] border border-[#c4e9e0]">
-                          {catalogCourse.code}
-                        </span>
-                        <h4 className="text-sm font-black text-[#0d2b26]">{catalogCourse.title}</h4>
-                      </div>
-                      <p className="text-xs text-slate-500 line-clamp-1">
-                        Instructor:{" "}
-                        {catalogCourse.teacher?.user
-                          ? `${catalogCourse.teacher.user.firstName} ${catalogCourse.teacher.user.lastName}`
-                          : "Faculty Member"}
-                      </p>
-                    </div>
-
-                    <Button
-                      size="sm"
-                      disabled={isAlreadyEnrolled || isEnrollingId === catalogCourse.id}
-                      onClick={() => handleEnrollCourse(catalogCourse.id)}
-                      className={`text-xs font-bold rounded-xl h-8.5 px-3.5 shrink-0 ${isAlreadyEnrolled
-                        ? "bg-slate-100 text-slate-400 border border-slate-200"
-                        : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white cursor-pointer"
-                        }`}
-                    >
-                      {isEnrollingId === catalogCourse.id
-                        ? "Enrolling..."
-                        : isAlreadyEnrolled
-                          ? "Enrolled ✓"
-                          : "Enroll Now"}
-                    </Button>
-                  </div>
-                );
-              })
-            ) : (
+            {isLoadingCatalog ? (
               <div className="p-8 text-center text-xs text-slate-400">
                 Loading available course catalog...
+              </div>
+            ) : catalogError ? (
+              <div className="p-6 text-center text-xs text-rose-600 bg-rose-50/60 border border-rose-200 rounded-xl space-y-2">
+                <p>{catalogError}</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void fetchCatalogPage({ search: catalogSearch, cursor: null, append: false })}
+                  className="text-xs font-bold cursor-pointer"
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : allCatalogCourses.length > 0 ? (
+              <>
+                {allCatalogCourses.map((catalogCourse) => {
+                  const isAlreadyEnrolled = enrolledCourses.some(
+                    (c) => c.id === catalogCourse.id || c.code === catalogCourse.code
+                  );
+
+                  return (
+                    <div
+                      key={catalogCourse.id}
+                      className="p-4 rounded-2xl border border-[#e2eae5] bg-[#fbfdfc] hover:bg-white flex items-center justify-between gap-4 transition-all"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-mono font-bold text-[11px] border border-[#c4e9e0]">
+                            {catalogCourse.code}
+                          </span>
+                          <h4 className="text-sm font-black text-[#0d2b26]">{catalogCourse.title}</h4>
+                        </div>
+                        <p className="text-xs text-slate-500 line-clamp-1">
+                          Instructor:{" "}
+                          {catalogCourse.teacher?.user
+                            ? `${catalogCourse.teacher.user.firstName} ${catalogCourse.teacher.user.lastName}`
+                            : "Faculty Member"}
+                        </p>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        disabled={isAlreadyEnrolled || isEnrollingId === catalogCourse.id}
+                        onClick={() => handleEnrollCourse(catalogCourse.id)}
+                        className={`text-xs font-bold rounded-xl h-8.5 px-3.5 shrink-0 ${isAlreadyEnrolled
+                          ? "bg-slate-100 text-slate-400 border border-slate-200"
+                          : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white cursor-pointer"
+                          }`}
+                      >
+                        {isEnrollingId === catalogCourse.id
+                          ? "Enrolling..."
+                          : isAlreadyEnrolled
+                            ? "Enrolled ✓"
+                            : "Enroll Now"}
+                      </Button>
+                    </div>
+                  );
+                })}
+                {catalogHasMore && (
+                  <div className="pt-2 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isLoadingMoreCatalog}
+                      onClick={handleLoadMoreCatalogCourses}
+                      className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      {isLoadingMoreCatalog ? "Loading more courses..." : "Load More Courses"}
+                    </Button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="p-8 text-center text-xs text-slate-400">
+                {catalogSearch
+                  ? `No courses matched "${catalogSearch}".`
+                  : "No available courses found."}
               </div>
             )}
           </div>

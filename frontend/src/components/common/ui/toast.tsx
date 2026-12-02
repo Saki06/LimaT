@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { useApp } from "@/context/AppContext";
+import { useAppUI } from "@/context/AppContext";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 
 export function ToastContainer() {
-  const { toasts, removeToast } = useApp();
+  const { toasts, removeToast } = useAppUI();
 
   if (!toasts.length) return null;
 

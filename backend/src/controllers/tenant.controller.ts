@@ -1,61 +1,88 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../config/prisma';
+import { parsePaginationParams, buildCursorPage } from '../utils/pagination';
 
 export const listTenants = async (req: Request, res: Response): Promise<void> => {
   try {
-    const tenants = await prisma.tenant.findMany({
-      where: {
-        deletedAt: null,
-      },
-      include: {
-        courses: {
-          select: {
-            id: true,
-            title: true,
-            code: true,
-            enrollments: {
-              select: {
-                studentId: true,
-              },
+    const { search, status } = req.query;
+    const { limit: take, cursor } = parsePaginationParams(
+      req.query as Record<string, any>,
+      { defaultLimit: 50, maxLimit: 100 }
+    );
+
+    const whereClause: any = {
+      deletedAt: null,
+    };
+
+    if (typeof status === 'string' && status.trim()) {
+      whereClause.status = status.trim().toUpperCase();
+    }
+
+    if (typeof search === 'string' && search.trim()) {
+      const searchTerm = search.trim();
+      whereClause.OR = [
+        { name: { contains: searchTerm, mode: 'insensitive' } },
+        { slug: { contains: searchTerm, mode: 'insensitive' } },
+        { domain: { contains: searchTerm, mode: 'insensitive' } },
+      ];
+    }
+
+    // Run tenant directory query (cursor-paginated, without unbounded enrollments join) and DB-side COUNT(DISTINCT) in parallel
+    const [tenantRows, enrolledCounts] = await Promise.all([
+      prisma.tenant.findMany({
+        relationLoadStrategy: 'join',
+        where: whereClause,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        take: take + 1,
+        include: {
+          courses: {
+            select: {
+              id: true,
+              title: true,
+              code: true,
             },
           },
-        },
-        users: {
-          select: {
-            id: true,
-            role: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            teacherProfile: {
-              select: {
-                phone: true,
-                specialization: true,
-                address: true,
-                courses: {
-                  select: {
-                    id: true,
-                    enrollments: {
-                      select: {
-                        studentId: true,
-                      },
-                    },
-                  },
+          users: {
+            where: { role: 'TEACHER' },
+            select: {
+              id: true,
+              role: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              teacherProfile: {
+                select: {
+                  phone: true,
+                  specialization: true,
+                  address: true,
                 },
               },
             },
           },
-        },
-        _count: {
-          select: {
-            users: true,
-            courses: true,
+          _count: {
+            select: {
+              users: true,
+              courses: true,
+            },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+      prisma.$queryRaw<Array<{ tenantId: string; count: number }>>`
+        SELECT c."tenantId" AS "tenantId", COUNT(DISTINCT e."studentId")::int AS count
+        FROM "Enrollment" e
+        INNER JOIN "Course" c ON c.id = e."courseId"
+        GROUP BY c."tenantId"
+      `,
+    ]);
+
+    const { items: tenants, hasMore, nextCursor } = buildCursorPage(tenantRows, take);
+
+    const studentCountByTenant = new Map<string, number>();
+    for (const row of enrolledCounts) {
+      studentCountByTenant.set(row.tenantId, Number(row.count) || 0);
+    }
 
     const enriched = tenants.map((t: any) => {
       const settings =
@@ -66,49 +93,27 @@ export const listTenants = async (req: Request, res: Response): Promise<void> =>
         // Do not ship the (large) slip image in the tenant directory listing
         settings.pendingPlanRequest = { ...settings.pendingPlanRequest, slipImage: undefined };
       }
-      const teacherUsers = Array.isArray(t.users)
-        ? t.users.filter((u: any) => u.role === 'TEACHER')
+      const teacherUsers = Array.isArray(t.users) ? t.users : [];
+      const cleanCourses = Array.isArray(t.courses)
+        ? t.courses.map((course: any) => ({ id: course.id, title: course.title, code: course.code }))
         : [];
-      const enrolledStudentIds = new Set<string>();
-      if (Array.isArray(t.courses)) {
-        for (const course of t.courses) {
-          if (Array.isArray(course.enrollments)) {
-            for (const enrollment of course.enrollments) {
-              if (enrollment?.studentId) {
-                enrolledStudentIds.add(enrollment.studentId);
-              }
-            }
-          }
-        }
-      }
-      for (const teacherUser of teacherUsers) {
-        const teacherCourses = teacherUser?.teacherProfile?.courses;
-        if (Array.isArray(teacherCourses)) {
-          for (const course of teacherCourses) {
-            if (Array.isArray(course.enrollments)) {
-              for (const enrollment of course.enrollments) {
-                if (enrollment?.studentId) {
-                  enrolledStudentIds.add(enrollment.studentId);
-                }
-              }
-            }
-          }
-        }
-      }
       const primaryTutor = teacherUsers[0];
       const tutorFullName = primaryTutor
         ? `${primaryTutor.firstName || ''} ${primaryTutor.lastName || ''}`.trim()
         : '';
 
+      const { users: _omitUsers, ...tenantWithoutUsers } = t;
+
       return {
-        ...t,
+        ...tenantWithoutUsers,
+        courses: cleanCourses,
         settings: {
           ...settings,
           adminName: settings.adminName || tutorFullName || t.name,
           adminEmail: settings.adminEmail || primaryTutor?.email || '',
           contactPhone: settings.contactPhone || primaryTutor?.teacherProfile?.phone || '',
           address: settings.address || primaryTutor?.teacherProfile?.address || '',
-          studentCount: enrolledStudentIds.size,
+          studentCount: studentCountByTenant.get(t.id) || 0,
           teacherCount: teacherUsers.length || 1,
           subjects:
             Array.isArray(settings.subjects) && settings.subjects.length > 0
@@ -120,7 +125,15 @@ export const listTenants = async (req: Request, res: Response): Promise<void> =>
       };
     });
 
-    res.status(200).json({ success: true, data: enriched });
+    res.status(200).json({
+      success: true,
+      data: enriched,
+      pagination: {
+        limit: take,
+        hasMore,
+        nextCursor,
+      },
+    });
   } catch (error: any) {
     console.error('Error listing tenants:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });

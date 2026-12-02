@@ -8,6 +8,7 @@ import { generateUniqueReferralCode } from './auth/auth.utils';
  */
 const getOrCreateStudentProfile = async (userId: string) => {
   let profile = await prisma.studentProfile.findUnique({
+    relationLoadStrategy: 'join',
     where: { userId },
     include: {
       user: {
@@ -22,7 +23,9 @@ const getOrCreateStudentProfile = async (userId: string) => {
         },
       },
       guardian: {
-        include: {
+        select: {
+          id: true,
+          phoneNumber: true,
           user: {
             select: {
               id: true,
@@ -59,6 +62,7 @@ const getOrCreateStudentProfile = async (userId: string) => {
     });
 
     profile = await prisma.studentProfile.findUnique({
+      relationLoadStrategy: 'join',
       where: { userId },
       include: {
         user: {
@@ -73,7 +77,9 @@ const getOrCreateStudentProfile = async (userId: string) => {
           },
         },
         guardian: {
-          include: {
+          select: {
+            id: true,
+            phoneNumber: true,
             user: {
               select: {
                 id: true,
@@ -90,6 +96,19 @@ const getOrCreateStudentProfile = async (userId: string) => {
   }
 
   return profile;
+};
+
+/**
+ * Lightweight helper when a route only needs StudentProfile id & gradeLevel (avoids joining user + guardian)
+ */
+const getStudentProfileLight = async (userId: string) => {
+  const light = await prisma.studentProfile.findUnique({
+    where: { userId },
+    select: { id: true, gradeLevel: true },
+  });
+  if (light) return light;
+  const created = await getOrCreateStudentProfile(userId);
+  return created ? { id: created.id, gradeLevel: created.gradeLevel } : null;
 };
 
 /**
@@ -313,21 +332,41 @@ export const getStudentDashboardOverview = async (
       tenantId = activeTenant?.id || undefined;
     }
 
-    // Batch 1: Parallelize Enrollments, Active Package Subscriptions, Existing Submissions, Recent Submissions & Attendance Count
+    // Batch 1: Parallelize Enrollments, Active Package Subscriptions (without slipUrl/syllabus blobs),
+    // Recent 5 Submissions (DB-side limit), Submission Aggregate Stats, Attendance Count, and Pending Guardian Requests
     const [
       enrollments,
       activeSubscriptions,
-      existingSubmissions,
       recentSubmissions,
+      submissionStats,
       totalLiveAttendances,
+      pendingGuardianRequests,
     ] = await Promise.all([
       prisma.enrollment.findMany({
+        relationLoadStrategy: 'join',
         where: { studentId },
-        include: {
+        select: {
+          id: true,
+          courseId: true,
+          studentId: true,
+          enrolledAt: true,
+          grade: true,
           course: {
-            include: {
+            select: {
+              id: true,
+              tenantId: true,
+              teacherId: true,
+              title: true,
+              code: true,
+              description: true,
+              createdAt: true,
+              updatedAt: true,
               teacher: {
-                include: {
+                select: {
+                  id: true,
+                  userId: true,
+                  title: true,
+                  specialization: true,
                   user: {
                     select: {
                       firstName: true,
@@ -343,16 +382,42 @@ export const getStudentDashboardOverview = async (
         orderBy: { enrolledAt: 'desc' },
       }),
       prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
         where: {
           studentId,
           status: 'ACTIVE',
           endDate: { gte: new Date() },
         },
-        include: {
+        select: {
+          id: true,
+          packageId: true,
+          studentId: true,
+          status: true,
+          startDate: true,
+          endDate: true,
+          paidAmount: true,
+          paymentMethod: true,
+          receiptNo: true,
+          bankRefNo: true,
+          slipFileName: true,
+          createdAt: true,
           package: {
-            include: {
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+              description: true,
+              price: true,
+              billingCycle: true,
+              durationDays: true,
+              features: true,
+              teacherId: true,
               teacher: {
-                include: {
+                select: {
+                  id: true,
+                  userId: true,
+                  title: true,
+                  specialization: true,
                   user: {
                     select: {
                       firstName: true,
@@ -363,19 +428,35 @@ export const getStudentDashboardOverview = async (
                 },
               },
               courses: {
-                include: { course: true },
+                select: {
+                  courseId: true,
+                  course: {
+                    select: {
+                      id: true,
+                      title: true,
+                      code: true,
+                      description: true,
+                      teacherId: true,
+                    },
+                  },
+                },
               },
             },
           },
         },
       }),
       prisma.assignmentSubmission.findMany({
+        relationLoadStrategy: 'join',
         where: { studentId },
-        select: { assignmentId: true, marksObtained: true, status: true },
-      }),
-      prisma.assignmentSubmission.findMany({
-        where: { studentId },
-        include: {
+        select: {
+          id: true,
+          assignmentId: true,
+          studentId: true,
+          status: true,
+          marksObtained: true,
+          teacherFeedback: true,
+          submittedAt: true,
+          markedAt: true,
           assignment: {
             select: {
               id: true,
@@ -388,18 +469,53 @@ export const getStudentDashboardOverview = async (
         orderBy: { submittedAt: 'desc' },
         take: 5,
       }),
+      prisma.assignmentSubmission.aggregate({
+        where: { studentId },
+        _count: { id: true },
+        _avg: { marksObtained: true },
+      }),
       prisma.liveClassAttendance.count({
         where: { studentId },
+      }),
+      prisma.parentStudentLinkRequest.findMany({
+        relationLoadStrategy: 'join',
+        where: {
+          studentId,
+          status: 'PENDING',
+        },
+        select: {
+          id: true,
+          parentId: true,
+          studentId: true,
+          status: true,
+          createdAt: true,
+          parent: {
+            select: {
+              id: true,
+              phoneNumber: true,
+              user: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
       }),
     ]);
 
     const enrolledCourseIds = enrollments.map((e) => e.courseId);
     const subscribedPackageIds = activeSubscriptions.map((s) => s.packageId);
-    const submittedAssignmentIds = existingSubmissions.map((s) => s.assignmentId);
 
     // Batch 2: Parallelize Upcoming Live Classes & Pending Assignments
     const [upcomingLiveClasses, pendingAssignments] = await Promise.all([
       prisma.liveClassSession.findMany({
+        relationLoadStrategy: 'join',
         where: {
           OR: [
             { courseId: { in: enrolledCourseIds } },
@@ -411,7 +527,11 @@ export const getStudentDashboardOverview = async (
         },
         include: {
           teacher: {
-            include: {
+            select: {
+              id: true,
+              userId: true,
+              title: true,
+              specialization: true,
               user: {
                 select: {
                   firstName: true,
@@ -432,13 +552,23 @@ export const getStudentDashboardOverview = async (
         take: 6,
       }),
       prisma.assignment.findMany({
+        relationLoadStrategy: 'join',
         where: {
           courseId: { in: enrolledCourseIds },
           status: 'PUBLISHED',
-          id: { notIn: submittedAssignmentIds },
+          submissions: { none: { studentId } },
           topicName: { not: 'ONLINE_QUIZ' },
         },
-        include: {
+        select: {
+          id: true,
+          courseId: true,
+          title: true,
+          subjectName: true,
+          topicName: true,
+          dueDate: true,
+          maxMarks: true,
+          status: true,
+          createdAt: true,
           course: {
             select: { id: true, title: true, code: true },
           },
@@ -448,47 +578,18 @@ export const getStudentDashboardOverview = async (
       }),
     ]);
 
-    // 6. Metrics Calculations
-    const gradedSubmissions = existingSubmissions.filter(
-      (s) => s.marksObtained !== null && s.marksObtained !== undefined
-    );
+    // 6. Metrics Calculations (DB-side aggregate avoids loading full submission history)
     const averageScore =
-      gradedSubmissions.length > 0
-        ? Math.round(
-            gradedSubmissions.reduce((acc, curr) => acc + (curr.marksObtained || 0), 0) /
-              gradedSubmissions.length
-          )
+      submissionStats._avg.marksObtained !== null && submissionStats._avg.marksObtained !== undefined
+        ? Math.round(submissionStats._avg.marksObtained)
         : 88; // friendly baseline if fresh student
-
-    const pendingGuardianRequests = await prisma.parentStudentLinkRequest.findMany({
-      where: {
-        studentId,
-        status: 'PENDING',
-      },
-      include: {
-        parent: {
-          include: {
-            user: {
-              select: {
-                id: true,
-                firstName: true,
-                lastName: true,
-                email: true,
-                avatarUrl: true,
-              },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
 
     const metrics = {
       enrolledCoursesCount: enrollments.length,
       activePackagesCount: activeSubscriptions.length,
       upcomingLiveClassesCount: upcomingLiveClasses.length,
       pendingAssignmentsCount: pendingAssignments.length,
-      submittedAssignmentsCount: existingSubmissions.length,
+      submittedAssignmentsCount: submissionStats._count.id,
       attendanceSessionsCount: totalLiveAttendances,
       averageScore,
       attendanceRate: 94, // baseline %
@@ -536,84 +637,87 @@ export const getMyCourses = async (
       return;
     }
 
-    const profile = await getOrCreateStudentProfile(userId);
+    const profile = await getStudentProfileLight(userId);
     if (!profile) {
       res.status(404).json({ success: false, message: 'Student profile not found' });
       return;
     }
 
-    // 1. Direct course enrollments
-    const enrollments = await prisma.enrollment.findMany({
-      where: { studentId: profile.id },
-      include: {
-        course: {
-          include: {
-            teacher: {
-              include: {
-                user: {
-                  select: {
-                    firstName: true,
-                    lastName: true,
-                    avatarUrl: true,
-                    email: true,
-                  },
-                },
-              },
-            },
-            assignments: {
-              select: { id: true, title: true, dueDate: true, maxMarks: true },
-            },
-            liveClasses: {
-              where: { status: { in: ['SCHEDULED', 'LIVE'] } },
-              take: 3,
+    const courseInclude = {
+      teacher: {
+        select: {
+          id: true,
+          userId: true,
+          title: true,
+          specialization: true,
+          user: {
+            select: {
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
+              email: true,
             },
           },
         },
       },
-      orderBy: { enrolledAt: 'desc' },
-    });
+      assignments: {
+        select: { id: true, title: true, dueDate: true, maxMarks: true },
+      },
+      liveClasses: {
+        where: { status: { in: ['SCHEDULED' as const, 'LIVE' as const] } },
+        select: {
+          id: true,
+          title: true,
+          topic: true,
+          startTime: true,
+          endTime: true,
+          status: true,
+          platform: true,
+          meetingUrl: true,
+        },
+        take: 3,
+      },
+    };
 
-    // 2. Courses from active tuition package subscriptions
-    const activeSubs = await prisma.packageSubscription.findMany({
-      where: {
-        studentId: profile.id,
-        status: 'ACTIVE',
-        endDate: { gte: new Date() },
-      },
-      include: {
-        package: {
-          include: {
-            courses: {
-              include: {
-                course: {
-                  include: {
-                    teacher: {
-                      include: {
-                        user: {
-                          select: {
-                            firstName: true,
-                            lastName: true,
-                            avatarUrl: true,
-                            email: true,
-                          },
-                        },
-                      },
-                    },
-                    assignments: {
-                      select: { id: true, title: true, dueDate: true, maxMarks: true },
-                    },
-                    liveClasses: {
-                      where: { status: { in: ['SCHEDULED', 'LIVE'] } },
-                      take: 3,
-                    },
+    // Parallelize direct course enrollments & active tuition package subscriptions (omitting slipUrl)
+    const [enrollments, activeSubs] = await Promise.all([
+      prisma.enrollment.findMany({
+        relationLoadStrategy: 'join',
+        where: { studentId: profile.id },
+        select: {
+          enrolledAt: true,
+          grade: true,
+          course: {
+            include: courseInclude,
+          },
+        },
+        orderBy: { enrolledAt: 'desc' },
+      }),
+      prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
+        where: {
+          studentId: profile.id,
+          status: 'ACTIVE',
+          endDate: { gte: new Date() },
+        },
+        select: {
+          startDate: true,
+          package: {
+            select: {
+              id: true,
+              title: true,
+              courses: {
+                select: {
+                  course: {
+                    include: courseInclude,
                   },
                 },
               },
             },
           },
         },
-      },
-    });
+      }),
+    ]);
 
     // Map unique courses
     const directCourseList = enrollments.map((e) => ({
@@ -751,39 +855,92 @@ export const getMyPackages = async (
       return;
     }
 
-    const subscriptions = await prisma.packageSubscription.findMany({
-      where: { studentId: profile.id },
-      include: {
-        package: {
-          include: {
-            teacher: {
-              include: {
-                user: {
-                  select: {
-                    firstName: true,
-                    lastName: true,
-                    avatarUrl: true,
-                    email: true,
+    const [subscriptions, subsWithSlips] = await Promise.all([
+      prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
+        where: { studentId: profile.id },
+        select: {
+          id: true,
+          studentId: true,
+          packageId: true,
+          status: true,
+          paymentMethod: true,
+          paidAmount: true,
+          startDate: true,
+          endDate: true,
+          bankRefNo: true,
+          slipFileName: true,
+          paymentNotes: true,
+          receiptNo: true,
+          createdAt: true,
+          updatedAt: true,
+          package: {
+            select: {
+              id: true,
+              tenantId: true,
+              teacherId: true,
+              title: true,
+              slug: true,
+              description: true,
+              price: true,
+              billingCycle: true,
+              durationDays: true,
+              features: true,
+              isPublished: true,
+              createdAt: true,
+              updatedAt: true,
+              teacher: {
+                select: {
+                  id: true,
+                  userId: true,
+                  specialization: true,
+                  title: true,
+                  rating: true,
+                  isVerified: true,
+                  district: true,
+                  city: true,
+                  publicSlug: true,
+                  user: {
+                    select: {
+                      firstName: true,
+                      lastName: true,
+                      avatarUrl: true,
+                      email: true,
+                    },
                   },
                 },
               },
-            },
-            courses: {
-              include: {
-                course: {
-                  select: { id: true, title: true, code: true },
+              courses: {
+                select: {
+                  courseId: true,
+                  course: {
+                    select: { id: true, title: true, code: true },
+                  },
                 },
               },
             },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.packageSubscription.findMany({
+        where: {
+          studentId: profile.id,
+          NOT: { slipUrl: null },
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    const slipIdSet = new Set(subsWithSlips.map((s) => s.id));
+    const safeSubscriptions = subscriptions.map((sub) => ({
+      ...sub,
+      hasSlip: slipIdSet.has(sub.id),
+    }));
 
     res.status(200).json({
       success: true,
-      data: subscriptions,
+      data: safeSubscriptions,
     });
   } catch (error: any) {
     console.error('Error in getMyPackages:', error);
@@ -868,23 +1025,13 @@ export const subscribePackage = async (
     // Automatically enroll student in all courses included in this package ONLY FOR CARD PAYMENTS
     // For BANK_SLIP, enrollment happens after manual approval by tutor/admin
     if (!isBankSlip && pkg.courses && pkg.courses.length > 0) {
-      await Promise.all(
-        pkg.courses.map((pc) =>
-          prisma.enrollment.upsert({
-            where: {
-              courseId_studentId: {
-                courseId: pc.courseId,
-                studentId: profile.id,
-              },
-            },
-            create: {
-              courseId: pc.courseId,
-              studentId: profile.id,
-            },
-            update: {},
-          })
-        )
-      );
+      await prisma.enrollment.createMany({
+        data: pkg.courses.map((pc) => ({
+          courseId: pc.courseId,
+          studentId: profile.id,
+        })),
+        skipDuplicates: true,
+      });
     }
 
     res.status(201).json({
@@ -915,39 +1062,61 @@ export const getMyPurchases = async (
       return;
     }
 
-    const profile = await getOrCreateStudentProfile(userId);
+    const profile = await getStudentProfileLight(userId);
     if (!profile) {
       res.status(404).json({ success: false, message: 'Student profile not found' });
       return;
     }
 
-    const subscriptions = await prisma.packageSubscription.findMany({
-      where: { studentId: profile.id },
-      include: {
-        package: {
-          include: {
-            teacher: {
-              include: {
-                user: {
-                  select: {
-                    firstName: true,
-                    lastName: true,
-                    avatarUrl: true,
-                    email: true,
+    const [subscriptions, subsWithSlips] = await Promise.all([
+      prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
+        where: { studentId: profile.id },
+        select: {
+          id: true,
+          packageId: true,
+          status: true,
+          startDate: true,
+          endDate: true,
+          paidAmount: true,
+          paymentMethod: true,
+          receiptNo: true,
+          bankRefNo: true,
+          slipFileName: true,
+          createdAt: true,
+          package: {
+            select: {
+              id: true,
+              title: true,
+              price: true,
+              teacherId: true,
+              teacher: {
+                select: {
+                  id: true,
+                  websiteUrl: true,
+                  user: {
+                    select: {
+                      firstName: true,
+                      lastName: true,
+                    },
                   },
                 },
               },
             },
-            courses: {
-              include: {
-                course: true,
-              },
-            },
           },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.packageSubscription.findMany({
+        where: {
+          studentId: profile.id,
+          AND: [{ slipUrl: { not: null } }, { slipUrl: { not: '' } }],
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    const slipIdSet = new Set(subsWithSlips.map((s) => s.id));
 
     const purchases = subscriptions.map((sub) => {
       const teacherUser = sub.package?.teacher?.user;
@@ -980,7 +1149,7 @@ export const getMyPurchases = async (
         paymentMethod: sub.paymentMethod === 'BANK_SLIP' ? 'Bank Deposit (Commercial Bank)' : 'Card (Visa/Mastercard)',
         receiptNo,
         bankRefNo: sub.bankRefNo,
-        slipUrl: sub.slipUrl,
+        hasSlip: slipIdSet.has(sub.id) || Boolean(sub.slipFileName),
         slipFileName: sub.slipFileName,
         meetUrl: sub.package?.teacher?.websiteUrl || `https://meet.google.com/limat-${sub.packageId.slice(0, 8)}`,
       };
@@ -1168,23 +1337,13 @@ export const checkoutPackage = async (
     // Automatically enroll student in all courses included in this package ONLY FOR CARD PAYMENTS
     // For BANK_SLIP, enrollment happens after manual approval by tutor/admin via verifyBankSlip
     if (!isBankSlip && pkg.courses && pkg.courses.length > 0) {
-      await Promise.all(
-        pkg.courses.map((pc) =>
-          prisma.enrollment.upsert({
-            where: {
-              courseId_studentId: {
-                courseId: pc.courseId,
-                studentId: profile.id,
-              },
-            },
-            create: {
-              courseId: pc.courseId,
-              studentId: profile.id,
-            },
-            update: {},
-          })
-        )
-      );
+      await prisma.enrollment.createMany({
+        data: pkg.courses.map((pc) => ({
+          courseId: pc.courseId,
+          studentId: profile.id,
+        })),
+        skipDuplicates: true,
+      });
     }
 
     const teacherName = pkg.teacher?.user ? `${pkg.teacher.user.firstName} ${pkg.teacher.user.lastName}` : 'Tutor Specialist';
@@ -1234,7 +1393,7 @@ export const getMyAssignments = async (
       return;
     }
 
-    const profile = await getOrCreateStudentProfile(userId);
+    const profile = await getStudentProfileLight(userId);
     if (!profile) {
       res.status(404).json({ success: false, message: 'Student profile not found' });
       return;
@@ -1242,7 +1401,7 @@ export const getMyAssignments = async (
 
     let tenantId = req.user?.tenantId;
     if (!tenantId) {
-      const activeTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+      const activeTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' }, select: { id: true } });
       tenantId = activeTenant?.id || undefined;
     }
 
@@ -1255,6 +1414,7 @@ export const getMyAssignments = async (
 
     // 2. Fetch assignments for student's courses or tenant
     const assignments = await prisma.assignment.findMany({
+      relationLoadStrategy: 'join',
       where: {
         OR: [
           { courseId: { in: enrolledCourseIds } },
@@ -1267,7 +1427,8 @@ export const getMyAssignments = async (
           select: { id: true, title: true, code: true },
         },
         teacher: {
-          include: {
+          select: {
+            id: true,
             user: {
               select: { firstName: true, lastName: true, avatarUrl: true },
             },
@@ -1308,15 +1469,15 @@ export const getMyAssignments = async (
         status: studentStatus,
         submission: mySub
           ? {
-              id: mySub.id,
-              status: mySub.status,
-              marksObtained: mySub.marksObtained,
-              teacherFeedback: mySub.teacherFeedback,
-              submittedAt: mySub.submittedAt.toISOString(),
-              markedAt: mySub.markedAt ? mySub.markedAt.toISOString() : null,
-              fileAttachmentUrl: mySub.fileAttachmentUrl,
-              fileAttachmentName: mySub.fileAttachmentName,
-            }
+            id: mySub.id,
+            status: mySub.status,
+            marksObtained: mySub.marksObtained,
+            teacherFeedback: mySub.teacherFeedback,
+            submittedAt: mySub.submittedAt.toISOString(),
+            markedAt: mySub.markedAt ? mySub.markedAt.toISOString() : null,
+            fileAttachmentUrl: mySub.fileAttachmentUrl,
+            fileAttachmentName: mySub.fileAttachmentName,
+          }
           : null,
       };
     });
@@ -1426,23 +1587,32 @@ export const getMyResults = async (
       return;
     }
 
-    const profile = await getOrCreateStudentProfile(userId);
+    const profile = await getStudentProfileLight(userId);
     if (!profile) {
       res.status(404).json({ success: false, message: 'Student profile not found' });
       return;
     }
 
     const submissions = await prisma.assignmentSubmission.findMany({
+      relationLoadStrategy: 'join',
       where: {
         studentId: profile.id,
         marksObtained: { not: null },
       },
-      include: {
+      select: {
+        id: true,
+        marksObtained: true,
+        teacherFeedback: true,
+        markedAt: true,
+        updatedAt: true,
         assignment: {
-          include: {
+          select: {
+            title: true,
+            subjectName: true,
+            maxMarks: true,
             course: { select: { title: true, code: true } },
             teacher: {
-              include: {
+              select: {
                 user: { select: { firstName: true, lastName: true } },
               },
             },
@@ -1521,7 +1691,7 @@ export const getMyLiveClasses = async (
       return;
     }
 
-    const profile = await getOrCreateStudentProfile(userId);
+    const profile = await getStudentProfileLight(userId);
     if (!profile) {
       res.status(404).json({ success: false, message: 'Student profile not found' });
       return;
@@ -1529,26 +1699,26 @@ export const getMyLiveClasses = async (
 
     let tenantId = req.user?.tenantId;
     if (!tenantId) {
-      const activeTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+      const activeTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' }, select: { id: true } });
       tenantId = activeTenant?.id || undefined;
     }
 
-    // 1. Enrolled course IDs
-    const enrollments = await prisma.enrollment.findMany({
-      where: { studentId: profile.id },
-      select: { courseId: true },
-    });
+    // Parallelize enrolled course IDs & active package subscriptions
+    const [enrollments, subscriptions] = await Promise.all([
+      prisma.enrollment.findMany({
+        where: { studentId: profile.id },
+        select: { courseId: true },
+      }),
+      prisma.packageSubscription.findMany({
+        where: {
+          studentId: profile.id,
+          status: 'ACTIVE',
+          endDate: { gte: new Date() },
+        },
+        select: { packageId: true },
+      }),
+    ]);
     const enrolledCourseIds = enrollments.map((e) => e.courseId);
-
-    // 2. Subscribed tuition packages
-    const subscriptions = await prisma.packageSubscription.findMany({
-      where: {
-        studentId: profile.id,
-        status: 'ACTIVE',
-        endDate: { gte: new Date() },
-      },
-      select: { packageId: true },
-    });
     const subscribedPackageIds = subscriptions.map((s) => s.packageId);
 
     // If student has no enrollments and no active subscriptions, return empty
@@ -1559,6 +1729,7 @@ export const getMyLiveClasses = async (
 
     // 3. Fetch all live sessions for student's courses or packages
     const sessions = await prisma.liveClassSession.findMany({
+      relationLoadStrategy: 'join',
       where: {
         ...(tenantId ? { tenantId } : {}),
         OR: [
@@ -1570,7 +1741,8 @@ export const getMyLiveClasses = async (
         course: { select: { id: true, title: true, code: true } },
         package: { select: { id: true, title: true, price: true } },
         teacher: {
-          include: {
+          select: {
+            id: true,
             user: { select: { firstName: true, lastName: true, avatarUrl: true } },
           },
         },
@@ -1721,7 +1893,7 @@ export const getMyTimetable = async (
       return;
     }
 
-    const profile = await getOrCreateStudentProfile(userId);
+    const profile = await getStudentProfileLight(userId);
     if (!profile) {
       res.status(404).json({ success: false, message: 'Student profile not found' });
       return;
@@ -1729,26 +1901,26 @@ export const getMyTimetable = async (
 
     let tenantId = req.user?.tenantId;
     if (!tenantId) {
-      const activeTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
+      const activeTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' }, select: { id: true } });
       tenantId = activeTenant?.id || undefined;
     }
 
-    // 1. Enrolled courses
-    const enrollments = await prisma.enrollment.findMany({
-      where: { studentId: profile.id },
-      select: { courseId: true },
-    });
+    // Parallelize enrolled courses & active package subscriptions
+    const [enrollments, subscriptions] = await Promise.all([
+      prisma.enrollment.findMany({
+        where: { studentId: profile.id },
+        select: { courseId: true },
+      }),
+      prisma.packageSubscription.findMany({
+        where: {
+          studentId: profile.id,
+          status: 'ACTIVE',
+          endDate: { gte: new Date() },
+        },
+        select: { packageId: true },
+      }),
+    ]);
     const enrolledCourseIds = enrollments.map((e) => e.courseId);
-
-    // 2. Subscribed tuition packages
-    const subscriptions = await prisma.packageSubscription.findMany({
-      where: {
-        studentId: profile.id,
-        status: 'ACTIVE',
-        endDate: { gte: new Date() },
-      },
-      select: { packageId: true },
-    });
     const subscribedPackageIds = subscriptions.map((s) => s.packageId);
 
     // If student has no enrollments and no active subscriptions, return empty
@@ -1759,6 +1931,7 @@ export const getMyTimetable = async (
 
     // 3. Live sessions scheduled for this week
     const liveSessions = await prisma.liveClassSession.findMany({
+      relationLoadStrategy: 'join',
       where: {
         ...(tenantId ? { tenantId } : {}),
         OR: [
@@ -1767,10 +1940,19 @@ export const getMyTimetable = async (
         ],
         status: { in: ['SCHEDULED', 'LIVE'] },
       },
-      include: {
+      select: {
+        id: true,
+        courseId: true,
+        teacherId: true,
+        topic: true,
+        startTime: true,
+        endTime: true,
+        platform: true,
+        meetingUrl: true,
+        status: true,
         course: { select: { title: true, code: true } },
         teacher: {
-          include: {
+          select: {
             user: { select: { firstName: true, lastName: true } },
           },
         },
@@ -1842,7 +2024,7 @@ export const getMyLibraryResources = async (
       return;
     }
 
-    const profile = await getOrCreateStudentProfile(userId);
+    const profile = await getStudentProfileLight(userId);
     if (!profile) {
       res.status(404).json({ success: false, message: 'Student profile not found' });
       return;
@@ -1851,31 +2033,34 @@ export const getMyLibraryResources = async (
     const tenantId = req.user?.tenantId;
     const { resourceType, subject, year, medium, search } = req.query;
 
-    // Get student's active package subscriptions
-    const subscriptions = await prisma.packageSubscription.findMany({
-      where: {
-        studentId: profile.id,
-        status: 'ACTIVE',
-        endDate: { gte: new Date() },
-      },
-      include: {
-        package: {
-          select: { id: true, teacherId: true },
+    // Parallelize active package subscriptions (without slipUrl) & direct course enrollments
+    const [subscriptions, enrollments] = await Promise.all([
+      prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
+        where: {
+          studentId: profile.id,
+          status: 'ACTIVE',
+          endDate: { gte: new Date() },
         },
-      },
-    });
+        select: {
+          packageId: true,
+          package: {
+            select: { id: true, teacherId: true },
+          },
+        },
+      }),
+      prisma.enrollment.findMany({
+        relationLoadStrategy: 'join',
+        where: { studentId: profile.id },
+        select: {
+          course: { select: { id: true, teacherId: true } },
+        },
+      }),
+    ]);
     const subscribedPackageIds = subscriptions.map((s) => s.packageId);
     const subscribedTeacherIds = subscriptions
       .map((s) => s.package?.teacherId)
       .filter((tId): tId is string => Boolean(tId));
-
-    // Get student's direct course enrollments
-    const enrollments = await prisma.enrollment.findMany({
-      where: { studentId: profile.id },
-      include: {
-        course: { select: { id: true, teacherId: true } },
-      },
-    });
     const enrolledTeacherIds = enrollments
       .map((e) => e.course?.teacherId)
       .filter((tId): tId is string => Boolean(tId));
@@ -1928,10 +2113,12 @@ export const getMyLibraryResources = async (
     }
 
     const resources = await prisma.libraryResource.findMany({
+      relationLoadStrategy: 'join',
       where: whereClause,
       include: {
         teacher: {
-          include: {
+          select: {
+            id: true,
             user: {
               select: { firstName: true, lastName: true, avatarUrl: true },
             },

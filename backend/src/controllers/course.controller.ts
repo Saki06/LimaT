@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { parsePaginationParams, buildCursorPage } from '../utils/pagination';
 
 /**
  * Helper to ensure a TeacherProfile exists for a user
@@ -141,11 +142,11 @@ if (!tenantId) {
  */
 export const listCourses = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { search, tenantId, teacherId, page = '1', limit = '20' } = req.query;
-
-    const pageNumber = Math.max(1, parseInt(page as string, 10) || 1);
-    const take = Math.min(50, Math.max(1, parseInt(limit as string, 10) || 20));
-    const skip = (pageNumber - 1) * take;
+    const { search, tenantId, teacherId } = req.query;
+    const { limit: take, cursor, page: pageNumber, skip } = parsePaginationParams(
+      req.query as Record<string, any>,
+      { defaultLimit: 20, maxLimit: 50 }
+    );
 
     const whereClause: any = {};
 
@@ -166,41 +167,87 @@ export const listCourses = async (req: Request, res: Response): Promise<void> =>
       ];
     }
 
-    const [total, courses] = await Promise.all([
-      prisma.course.count({ where: whereClause }),
-      prisma.course.findMany({
-        where: whereClause,
-        skip,
-        take,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          teacher: {
-            include: {
-              user: {
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  avatarUrl: true,
-                },
-              },
+    const courseSelect = {
+      id: true,
+      tenantId: true,
+      teacherId: true,
+      title: true,
+      code: true,
+      description: true,
+      createdAt: true,
+      updatedAt: true,
+      teacher: {
+        select: {
+          id: true,
+          userId: true,
+          specialization: true,
+          title: true,
+          rating: true,
+          isVerified: true,
+          user: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              avatarUrl: true,
             },
           },
-          _count: {
-            select: { enrollments: true },
-          },
         },
+      },
+      _count: {
+        select: { enrollments: true },
+      },
+    };
+
+    if (cursor) {
+      const rows = await prisma.course.findMany({
+        relationLoadStrategy: 'join',
+        where: whereClause,
+        cursor: { id: cursor },
+        skip: 1,
+        take: take + 1,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: courseSelect,
+      });
+
+      const { items, hasMore, nextCursor } = buildCursorPage(rows, take);
+
+      res.status(200).json({
+        success: true,
+        data: items,
+        pagination: {
+          limit: take,
+          hasMore,
+          nextCursor,
+        },
+      });
+      return;
+    }
+
+    const [total, rows] = await Promise.all([
+      prisma.course.count({ where: whereClause }),
+      prisma.course.findMany({
+        relationLoadStrategy: 'join',
+        where: whereClause,
+        skip,
+        take: take + 1,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: courseSelect,
       }),
     ]);
 
+    const { items, hasMore, nextCursor } = buildCursorPage(rows, take);
+
     res.status(200).json({
       success: true,
-      data: courses,
+      data: items,
       pagination: {
         total,
         page: pageNumber,
         limit: take,
         totalPages: Math.ceil(total / take),
+        hasMore,
+        nextCursor,
       },
     });
   } catch (error: any) {
@@ -268,6 +315,7 @@ export const getCourseById = async (req: Request, res: Response): Promise<void> 
     const id = req.params.id as string;
 
     const course = await prisma.course.findUnique({
+      relationLoadStrategy: 'join',
       where: { id },
       include: {
         tenant: {

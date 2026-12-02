@@ -211,6 +211,7 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
     if (user.role === 'TEACHER') {
       const teacherProfile = await prisma.teacherProfile.findUnique({
         where: { userId: user.userId },
+        select: { id: true },
       });
       if (teacherProfile) {
         whereClause.teacherId = teacherProfile.id;
@@ -218,6 +219,7 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
     } else if (user.role === 'STUDENT') {
       const studentProfile = await prisma.studentProfile.findUnique({
         where: { userId: user.userId },
+        select: { id: true },
       });
 
       if (!studentProfile) {
@@ -225,20 +227,21 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
         return;
       }
 
-      const enrollments = await prisma.enrollment.findMany({
-        where: { studentId: studentProfile.id },
-        select: { courseId: true },
-      });
+      const [enrollments, subscriptions] = await Promise.all([
+        prisma.enrollment.findMany({
+          where: { studentId: studentProfile.id },
+          select: { courseId: true },
+        }),
+        prisma.packageSubscription.findMany({
+          where: {
+            studentId: studentProfile.id,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+          },
+          select: { packageId: true },
+        }),
+      ]);
       const enrolledCourseIds = enrollments.map((e) => e.courseId);
-
-      const subscriptions = await prisma.packageSubscription.findMany({
-        where: {
-          studentId: studentProfile.id,
-          status: 'ACTIVE',
-          endDate: { gte: new Date() },
-        },
-        select: { packageId: true },
-      });
       const subscribedPackageIds = subscriptions.map((s) => s.packageId);
 
       // If student has not enrolled in any course or subscribed to any package, return empty
@@ -254,10 +257,15 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
     }
 
     let liveClasses = await prisma.liveClassSession.findMany({
+      relationLoadStrategy: 'join',
       where: whereClause,
       include: {
         teacher: {
-          include: {
+          select: {
+            id: true,
+            userId: true,
+            specialization: true,
+            title: true,
             user: {
               select: {
                 id: true,

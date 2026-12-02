@@ -15,6 +15,11 @@ interface TenantSchoolsProps {
   onEditTenant: (tenant: Tenant) => void;
   onDeleteTenant: (tenant: Tenant) => void;
   onConfigureFeatures: (tenantId: string) => void;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 export function TenantSchools({
@@ -23,9 +28,22 @@ export function TenantSchools({
   onSimulateTenant,
   onEditTenant,
   onDeleteTenant,
-  onConfigureFeatures
+  onConfigureFeatures,
+  searchQuery: controlledSearchQuery,
+  onSearchChange,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
 }: TenantSchoolsProps) {
-  const [searchQuery, setSearchQuery] = useState("");
+  const [localSearchQuery, setLocalSearchQuery] = useState("");
+  const searchQuery = controlledSearchQuery !== undefined ? controlledSearchQuery : localSearchQuery;
+  const setSearchQuery = (val: string) => {
+    if (onSearchChange) {
+      onSearchChange(val);
+    } else {
+      setLocalSearchQuery(val);
+    }
+  };
 
   const filteredTenants = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -261,6 +279,21 @@ export function TenantSchools({
           );
         })}
       </div>
+      )}
+
+      {hasMore && onLoadMore && (
+        <div className="pt-2 flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isLoadingMore}
+            onClick={onLoadMore}
+            className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+          >
+            {isLoadingMore ? "Loading more tutors..." : "Load More Tutors"}
+          </Button>
+        </div>
       )}
     </div>
   );

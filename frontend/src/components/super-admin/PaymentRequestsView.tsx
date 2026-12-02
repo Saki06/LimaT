@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, CheckCircle2, XCircle, RefreshCw, CreditCard, Landmark, Save, Edit3, Sliders, Building } from "lucide-react";
+import { Loader2, CheckCircle2, XCircle, RefreshCw, CreditCard, Landmark, Save, Edit3, Sliders, Building, Eye } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ interface PaymentRequest {
   transferDate: string;
   note?: string;
   slipImage?: string | null;
+  hasSlip?: boolean;
   requestedAt: string;
 }
 
@@ -72,6 +73,35 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [slipCache, setSlipCache] = useState<Record<string, string | null>>({});
+  const [loadingSlipId, setLoadingSlipId] = useState<string | null>(null);
+
+  const loadRequestSlip = useCallback(async (tenantId: string) => {
+    if (Object.prototype.hasOwnProperty.call(slipCache, tenantId) && slipCache[tenantId]) {
+      return;
+    }
+    setLoadingSlipId(tenantId);
+    try {
+      const res = await api.subscription.getRequestSlip(tenantId);
+      const img = res?.data?.slipImage || null;
+      setSlipCache((prev) => ({ ...prev, [tenantId]: img }));
+      if (!img) {
+        addToast({
+          type: "warning",
+          title: "No Slip Image",
+          message: "No bank slip image was attached to this request.",
+        });
+      }
+    } catch (e) {
+      addToast({
+        type: "error",
+        title: "Failed to Load Slip",
+        message: e instanceof Error ? e.message : "Could not load bank slip image",
+      });
+    } finally {
+      setLoadingSlipId((prev) => (prev === tenantId ? null : prev));
+    }
+  }, [addToast, slipCache]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -518,12 +548,41 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                 {r.note && <p>Note: {r.note}</p>}
               </div>
 
-              {r.slipImage && (
-                <a href={r.slipImage} target="_blank" rel="noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={r.slipImage} alt="Bank slip" className="max-h-56 rounded-lg border border-slate-200" />
-                </a>
-              )}
+              {(() => {
+                const resolvedSlip = r.slipImage || slipCache[r.tenantId] || null;
+                if (resolvedSlip) {
+                  return (
+                    <a href={resolvedSlip} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={resolvedSlip} alt="Bank slip" className="max-h-56 rounded-lg border border-slate-200" />
+                    </a>
+                  );
+                }
+                if (r.hasSlip) {
+                  return (
+                    <div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={loadingSlipId === r.tenantId}
+                        onClick={() => void loadRequestSlip(r.tenantId)}
+                        className="text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-50"
+                      >
+                        {loadingSlipId === r.tenantId ? (
+                          <>
+                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Loading Slip...
+                          </>
+                        ) : (
+                          <>
+                            <Eye className="h-3.5 w-3.5 mr-1.5" /> View Bank Slip
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
 
               {rejectingId === r.tenantId ? (
                 <div className="flex flex-wrap gap-2 items-center">

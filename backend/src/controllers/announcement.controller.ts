@@ -66,7 +66,45 @@ export const getAnnouncements = async (
     const userRole = authReq.user?.role;
     const userId = authReq.user?.userId;
 
-    const [records, readRecords] = await Promise.all([
+    const studentEnrollmentSelect = {
+      gradeLevel: true,
+      enrollments: {
+        select: {
+          course: {
+            select: {
+              title: true,
+              teacher: {
+                select: {
+                  user: { select: { firstName: true, lastName: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      packageSubscriptions: {
+        where: { status: 'ACTIVE' as const },
+        select: {
+          package: {
+            select: {
+              title: true,
+              teacher: {
+                select: {
+                  user: { select: { firstName: true, lastName: true } },
+                },
+              },
+              courses: {
+                select: {
+                  course: { select: { title: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const [records, readRecords, enrollmentContext] = await Promise.all([
       prisma.announcement.findMany({
         where: whereClause,
         orderBy: [
@@ -80,6 +118,33 @@ export const getAnnouncements = async (
             select: { announcementId: true },
           })
         : Promise.resolve([]),
+      userRole === 'STUDENT' && userId
+        ? prisma.studentProfile
+            .findUnique({
+              relationLoadStrategy: 'join',
+              where: { userId },
+              select: studentEnrollmentSelect,
+            })
+            .catch((err) => {
+              console.warn('Error fetching student enrollment context for announcements:', err);
+              return null;
+            })
+        : (userRole === 'PARENT' || role === 'PARENT') && userId
+          ? prisma.parentProfile
+              .findUnique({
+                relationLoadStrategy: 'join',
+                where: { userId },
+                select: {
+                  students: {
+                    select: studentEnrollmentSelect,
+                  },
+                },
+              })
+              .catch((err) => {
+                console.warn('Error fetching parent child enrollment context for announcements:', err);
+                return null;
+              })
+          : Promise.resolve(null),
     ]);
 
     const readAnnouncementIdSet = new Set(readRecords.map((r) => r.announcementId));
@@ -125,96 +190,10 @@ export const getAnnouncements = async (
       });
     };
 
-    if (userRole === 'STUDENT' && userId) {
-      try {
-        const studentProfile = await prisma.studentProfile.findUnique({
-          where: { userId },
-          include: {
-            enrollments: {
-              include: {
-                course: {
-                  include: {
-                    teacher: {
-                      include: {
-                        user: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-            packageSubscriptions: {
-              where: { status: 'ACTIVE' },
-              include: {
-                package: {
-                  include: {
-                    teacher: {
-                      include: {
-                        user: true,
-                      },
-                    },
-                    courses: {
-                      include: {
-                        course: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        });
-        collectStudentEnrollments(studentProfile);
-      } catch (err) {
-        console.warn('Error fetching student enrollment context for announcements:', err);
-      }
-    } else if ((userRole === 'PARENT' || role === 'PARENT') && userId) {
-      try {
-        const parentProfile = await prisma.parentProfile.findUnique({
-          where: { userId },
-          include: {
-            students: {
-              include: {
-                enrollments: {
-                  include: {
-                    course: {
-                      include: {
-                        teacher: {
-                          include: {
-                            user: true,
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-                packageSubscriptions: {
-                  where: { status: 'ACTIVE' },
-                  include: {
-                    package: {
-                      include: {
-                        teacher: {
-                          include: {
-                            user: true,
-                          },
-                        },
-                        courses: {
-                          include: {
-                            course: true,
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        });
-        parentProfile?.students?.forEach((child: any) => collectStudentEnrollments(child));
-      } catch (err) {
-        console.warn('Error fetching parent child enrollment context for announcements:', err);
-      }
+    if (userRole === 'STUDENT' && enrollmentContext) {
+      collectStudentEnrollments(enrollmentContext);
+    } else if ((userRole === 'PARENT' || role === 'PARENT') && enrollmentContext && 'students' in enrollmentContext) {
+      (enrollmentContext as any).students?.forEach((child: any) => collectStudentEnrollments(child));
     }
 
     const eligibleRecords = records.filter((a) => {

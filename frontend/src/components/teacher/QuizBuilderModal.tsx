@@ -15,6 +15,7 @@ import {
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Course, Quiz, QuizQuestion, QuizQuestionType } from "@/types/lms";
+import { useApp } from "@/context/AppContext";
 
 interface QuizBuilderModalProps {
   isOpen: boolean;
@@ -61,6 +62,7 @@ export function QuizBuilderModal({
   courses,
   onSave
 }: QuizBuilderModalProps) {
+  const { loadCourseSyllabus } = useApp();
   const isEditing = Boolean(quizToEdit);
 
   const [title, setTitle] = useState("");
@@ -83,6 +85,13 @@ export function QuizBuilderModal({
   const selectedCourse = useMemo(() => {
     return courses.find((c) => c.id === courseId) || courses[0];
   }, [courses, courseId]);
+
+  // Hydrate course syllabus on demand so topic selector works without list payload bloat
+  useEffect(() => {
+    if (isOpen && selectedCourse && !selectedCourse.syllabusLoaded && !selectedCourse.id.startsWith("crs_")) {
+      void loadCourseSyllabus(selectedCourse.id);
+    }
+  }, [isOpen, selectedCourse, loadCourseSyllabus]);
 
   const quizAvailableTopics = useMemo(() => {
     if (!selectedCourse?.units || selectedCourse.units.length === 0) return [];

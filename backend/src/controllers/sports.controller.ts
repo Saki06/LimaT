@@ -806,11 +806,21 @@ export const registerChampionshipAthlete = async (
         return { kind: 'invalid' as const, message: 'Registration fee is invalid.' };
       }
 
-      for (const event of events) {
-        if (event.maxParticipants === null) continue;
-        const count = await tx.sportsRegistration.count({ where: { eventId: event.id } });
-        if (count >= event.maxParticipants) {
-          return { kind: 'full' as const, title: event.title };
+      const cappedEvents = events.filter((event) => event.maxParticipants !== null);
+      if (cappedEvents.length > 0) {
+        const regCounts = await tx.sportsRegistration.groupBy({
+          by: ['eventId'],
+          where: { eventId: { in: cappedEvents.map((e) => e.id) } },
+          _count: { id: true },
+        });
+        const countByEvent = new Map<string, number>();
+        for (const row of regCounts) {
+          countByEvent.set(row.eventId, row._count.id);
+        }
+        for (const event of cappedEvents) {
+          if ((countByEvent.get(event.id) || 0) >= event.maxParticipants!) {
+            return { kind: 'full' as const, title: event.title };
+          }
         }
       }
 

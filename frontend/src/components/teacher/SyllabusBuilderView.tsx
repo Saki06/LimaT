@@ -95,6 +95,7 @@ export function SyllabusBuilderView() {
     updateLesson,
     deleteLesson,
     syncCourseSyllabus,
+    loadCourseSyllabus,
     addToast,
     currentUser,
     currentRole,
@@ -130,6 +131,13 @@ export function SyllabusBuilderView() {
         : visibleCourses[0]?.id) || "";
 
   const activeCourse = visibleCourses.find((c) => c.id === activeCourseId) || visibleCourses[0];
+
+  // Fetch full course syllabus on demand from GET /api/courses/:id when selecting an unhydrated course
+  useEffect(() => {
+    if (activeCourse && !activeCourse.syllabusLoaded && !activeCourse.id.startsWith("crs_")) {
+      void loadCourseSyllabus(activeCourse.id);
+    }
+  }, [activeCourse, loadCourseSyllabus]);
 
   // Course creation modal state
   const [isCreateCourseModalOpen, setIsCreateCourseModalOpen] = useState(false);

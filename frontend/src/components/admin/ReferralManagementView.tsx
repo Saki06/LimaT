@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   Users,
   Gift,
@@ -12,35 +13,44 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
+import { useAppAuth } from "@/context/AppContext";
 
 export default function ReferralManagementView() {
-  const [data, setData] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { authUser } = useAppAuth();
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [status, setStatus] = useState("");
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const result = await api.referrals.getAdminAnalytics({
-        search,
-        status,
-      });
-
-      setData(result?.data ?? result);
-    } catch (err: any) {
-      setError(err?.message || "Failed to load referral data.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Debounce search input (300ms) so typing does not fire an API request on every keystroke
   useEffect(() => {
-    loadData();
-  }, [search, status]);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const tenantKey = typeof authUser?.tenantId === "string" ? authUser.tenantId : null;
+  const referralQuery = useQuery({
+    queryKey: queryKeys.adminReferrals(tenantKey, debouncedSearch, status),
+    queryFn: async ({ signal }) => {
+      const result = await api.referrals.getAdminAnalytics(
+        { search: debouncedSearch, status },
+        signal
+      );
+      return result?.data ?? result;
+    },
+    staleTime: 60 * 1000,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
+  });
+
+  const data = referralQuery.data ?? null;
+  const loading = referralQuery.isLoading;
+  const error = referralQuery.error instanceof Error ? referralQuery.error.message : "";
+  const loadData = () => {
+    void referralQuery.refetch();
+  };
 
   const analytics = data?.analytics;
   const referrals = data?.referrals ?? [];

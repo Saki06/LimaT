@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 import { downloadResourceDocument } from "@/lib/resourceDownload";
 import {
   BookOpen,
@@ -158,19 +160,14 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     recordResourceView,
     recordResourceDownload,
     fetchLibraryResources,
+    loadCourseSyllabus,
     teacherProfile,
     refreshTeacherProfile,
     isFeatureEnabled,
     addToast
   } = useApp();
 
-  // Make sure the tutor's own profile (with their subject specializations) is loaded
-  useEffect(() => {
-    if (!teacherProfile && currentUser?.role === "teacher") {
-      void refreshTeacherProfile();
-    }
-  }, [teacherProfile, currentUser?.role, refreshTeacherProfile]);
-
+  // Tutor profile is hydrated and deduplicated via React Query in AppContext.
   // Subjects this tutor teaches: profile specializations + subjects of their own courses
   const teacherSubjectOptions: string[] = useMemo(() => {
     const set = new Set<string>();
@@ -193,37 +190,36 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     );
   }, [courses, currentUser]);
 
-  // Tutor's study packages
-  const [tutorPackages, setTutorPackages] = useState<TeacherPackageItem[]>([]);
-
-  useEffect(() => {
-    let isMounted = true;
-    api.packages
-      .getMyPackages()
-      .then((res: PackagesApiResponse) => {
-        if (!isMounted) return;
+  // Tutor's study packages — deduplicated by primitive userId via React Query (fixes x5 cascade)
+  const teacherUserId = currentUser?.id && currentUser.id !== "unauthenticated" ? currentUser.id : "";
+  const tutorPackagesQuery = useQuery({
+    queryKey: queryKeys.teacherMyPackages(teacherUserId || "anon"),
+    queryFn: async () => {
+      try {
+        const res = (await api.packages.getMyPackages()) as PackagesApiResponse;
         const list = Array.isArray(res) ? res : res?.packages || res?.data || [];
         if (Array.isArray(list) && list.length > 0) {
-          setTutorPackages(list);
-        } else {
-          api.packages.getAll().then((allRes: PackagesApiResponse) => {
-            if (!isMounted) return;
-            const allList = Array.isArray(allRes) ? allRes : allRes?.packages || allRes?.data || [];
-            setTutorPackages(Array.isArray(allList) ? allList : []);
-          }).catch(() => {});
+          return list;
         }
-      })
-      .catch(() => {
-        api.packages.getAll().then((allRes: PackagesApiResponse) => {
-          if (!isMounted) return;
-          const allList = Array.isArray(allRes) ? allRes : allRes?.packages || allRes?.data || [];
-          setTutorPackages(Array.isArray(allList) ? allList : []);
-        }).catch(() => {});
-      });
-    return () => {
-      isMounted = false;
-    };
-  }, [currentUser]);
+      } catch {
+        // Fallback to public catalog below
+      }
+      try {
+        const allRes = (await api.packages.getAll()) as PackagesApiResponse;
+        const allList = Array.isArray(allRes) ? allRes : allRes?.packages || allRes?.data || [];
+        return Array.isArray(allList) ? allList : [];
+      } catch {
+        return [] as TeacherPackageItem[];
+      }
+    },
+    enabled: Boolean(teacherUserId),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+  const tutorPackages: TeacherPackageItem[] = useMemo(
+    () => tutorPackagesQuery.data ?? [],
+    [tutorPackagesQuery.data]
+  );
 
   // Target Batch / Audience options for notices & announcements
   const teacherBatchOptions = useMemo(() => {
@@ -394,6 +390,15 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
       setCourseworkSubTab("assignments");
     }
   }, [courseworkSubTab, isFeatureEnabled]);
+
+  // Lazy-load teacher library resources only when entering the Resources sub-tab
+  const resourcesLoadedRef = useRef(false);
+  useEffect(() => {
+    if (activeTab === "assignments" && courseworkSubTab === "resources" && libraryResources.length === 0 && !resourcesLoadedRef.current) {
+      resourcesLoadedRef.current = true;
+      void fetchLibraryResources();
+    }
+  }, [activeTab, courseworkSubTab, libraryResources.length, fetchLibraryResources]);
 
 
   const [selectedSubId, setSelectedSubId] = useState<string>(submissions[0]?.id || "");
@@ -577,6 +582,25 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const activeSelectedUnit = currentUnits.find((u) => u.id === lessonUnitId) || currentUnits[0];
   const currentTopics = activeSelectedUnit?.topics || [];
   const activeSelectedTopic = currentTopics.find((t) => t.id === lessonTopicId) || currentTopics[0];
+
+  // Hydrate full course syllabus on demand when opening course-dependent modals
+  useEffect(() => {
+    if (isCreateAsgModalOpen && currentAsgCourse && !currentAsgCourse.syllabusLoaded) {
+      void loadCourseSyllabus(currentAsgCourse.id);
+    }
+  }, [isCreateAsgModalOpen, currentAsgCourse, loadCourseSyllabus]);
+
+  useEffect(() => {
+    if (isEditAsgModalOpen && currentEditAsgCourse && !currentEditAsgCourse.syllabusLoaded) {
+      void loadCourseSyllabus(currentEditAsgCourse.id);
+    }
+  }, [isEditAsgModalOpen, currentEditAsgCourse, loadCourseSyllabus]);
+
+  useEffect(() => {
+    if (isCreateLessonModalOpen && currentLessonCourse && !currentLessonCourse.syllabusLoaded) {
+      void loadCourseSyllabus(currentLessonCourse.id);
+    }
+  }, [isCreateLessonModalOpen, currentLessonCourse, loadCourseSyllabus]);
 
   const handleMainFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

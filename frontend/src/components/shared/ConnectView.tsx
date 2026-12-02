@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { useHubSettings } from "@/context/AdminContext";
 import { api } from "@/lib/api";
+import { mergeUniqueById } from "@/lib/pagination";
+import { preparePaymentSlipFile } from "@/lib/slipUpload";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   ConnectTeacher,
   ConnectStudent,
@@ -150,6 +154,8 @@ export function ConnectView() {
   } = useApp();
   const hubSettings = useHubSettings();
 
+  const queryClient = useQueryClient();
+
   // Feature Flags for Find Teachers & its 3 Sub-Options
   const isConnectModuleEnabled = isFeatureEnabled("find_teachers") && isFeatureEnabled("tuition_subscriptions");
   const isFindTeachersTabEnabled = isFeatureEnabled("sub_connect_find_teachers");
@@ -188,6 +194,13 @@ export function ConnectView() {
   // State management (strictly live data from DB - no mock)
   const [teachers, setTeachers] = useState<MarketplaceTeacher[]>([]);
   const [packages, setPackages] = useState<MarketplacePackage[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [packagesNextCursor, setPackagesNextCursor] = useState<string | null>(null);
+  const [packagesHasMore, setPackagesHasMore] = useState<boolean>(false);
+  const [isLoadingMorePackages, setIsLoadingMorePackages] = useState<boolean>(false);
+  const packagesInFlightRef = useRef<boolean>(false);
+  const packagesReqSeqRef = useRef<number>(0);
+  const hasMountedPackagesSearchRef = useRef<boolean>(false);
   const [students, setStudents] = useState<ConnectStudent[]>([]);
   const [studyGroups, setStudyGroups] = useState<ConnectStudyGroup[]>([]);
   const [purchases, setPurchases] = useState<ConnectPurchase[]>([]);
@@ -196,9 +209,48 @@ export function ConnectView() {
   const [selectedParentChildId, setSelectedParentChildId] = useState<string>("");
   const [isLoadingMarketplace, setIsLoadingMarketplace] = useState<boolean>(true);
 
-  // Load live tutors and packages from backend Marketplace API
+  const PACKAGES_PAGE_LIMIT = 20;
+
+  const mapMarketplacePackages = useCallback((rawPackages: BackendMarketplacePackage[]): MarketplacePackage[] => {
+    return rawPackages.map((pkg) => {
+      const fee = Number(pkg.price) || 0;
+      const normalizedBillingCycle: TutorPackage["billingCycle"] =
+        pkg.billingCycle === "Term (3 Months)" || pkg.billingCycle === "Full Syllabus Pass"
+          ? pkg.billingCycle
+          : "Monthly";
+      const courseIds = (pkg.courses || []).map((c) => c.courseId || c.course?.id).filter(Boolean) as string[];
+      const courseTitles = (pkg.courses || []).map((c) => c.course?.title).filter(Boolean) as string[];
+      return {
+        id: pkg.id,
+        teacherId: pkg.teacherId,
+        title: pkg.title,
+        subject: pkg.teacher?.specialization || "General",
+        grade: pkg.courses?.[0]?.course?.title || "All Grades",
+        monthlyFeeLkr: fee,
+        monthlyFee: fee,
+        currency: "LKR",
+        description: pkg.description || "Comprehensive tuition program.",
+        features: Array.isArray(pkg.features)
+          ? pkg.features
+          : typeof pkg.features === "string"
+            ? pkg.features.split("\n").filter(Boolean)
+            : [],
+        billingCycle: normalizedBillingCycle,
+        liveClassesPerWeek: 2,
+        status: "active",
+        enrolledCount: pkg._count?.subscriptions || 0,
+        createdAt: pkg.createdAt || new Date().toISOString(),
+        teacher: pkg.teacher,
+        courseIds,
+        courseTitles
+      };
+    });
+  }, []);
+
+  // Load live tutors and initial page of packages from backend Marketplace API
   useEffect(() => {
     let isMounted = true;
+    const reqSeq = ++packagesReqSeqRef.current;
 
     async function loadData() {
       await Promise.resolve();
@@ -207,7 +259,7 @@ export function ConnectView() {
       try {
         const [teachersRes, packagesRes] = await Promise.all([
           api.teachers.getMarketplace(),
-          api.packages.getAll().catch(() => ({ success: false, data: [] }))
+          api.packages.getAll({ limit: PACKAGES_PAGE_LIMIT }).catch(() => ({ success: false, data: [] }))
         ]);
 
         if (!isMounted) return;
@@ -263,49 +315,25 @@ export function ConnectView() {
           setTeachers([]);
         }
 
-        if (packagesRes?.success && Array.isArray(packagesRes.data)) {
-          const mappedPackages: MarketplacePackage[] = (packagesRes.data as BackendMarketplacePackage[]).map((pkg) => {
-            const fee = Number(pkg.price) || 0;
-            const normalizedBillingCycle: TutorPackage["billingCycle"] =
-              pkg.billingCycle === "Term (3 Months)" || pkg.billingCycle === "Full Syllabus Pass"
-                ? pkg.billingCycle
-                : "Monthly";
-            const courseIds = (pkg.courses || []).map((c) => c.courseId || c.course?.id).filter(Boolean) as string[];
-            const courseTitles = (pkg.courses || []).map((c) => c.course?.title).filter(Boolean) as string[];
-            return {
-              id: pkg.id,
-              teacherId: pkg.teacherId,
-              title: pkg.title,
-              subject: pkg.teacher?.specialization || "General",
-              grade: pkg.courses?.[0]?.course?.title || "All Grades",
-              monthlyFeeLkr: fee,
-              monthlyFee: fee,
-              currency: "LKR",
-              description: pkg.description || "Comprehensive tuition program.",
-              features: Array.isArray(pkg.features)
-                ? pkg.features
-                : typeof pkg.features === "string"
-                  ? pkg.features.split("\n").filter(Boolean)
-                  : [],
-              billingCycle: normalizedBillingCycle,
-              liveClassesPerWeek: 2,
-              status: "active",
-              enrolledCount: pkg._count?.subscriptions || 0,
-              createdAt: pkg.createdAt || new Date().toISOString(),
-              teacher: pkg.teacher,
-              courseIds,
-              courseTitles
-            };
-          });
-          setPackages(mappedPackages);
-        } else {
-          setPackages([]);
+        if (reqSeq === packagesReqSeqRef.current) {
+          if (packagesRes?.success && Array.isArray(packagesRes.data)) {
+            setPackages(mapMarketplacePackages(packagesRes.data as BackendMarketplacePackage[]));
+            const pag = (packagesRes as { pagination?: { hasMore?: boolean; nextCursor?: string | null } }).pagination;
+            setPackagesHasMore(Boolean(pag?.hasMore));
+            setPackagesNextCursor(pag?.nextCursor ?? null);
+          } else {
+            setPackages([]);
+            setPackagesHasMore(false);
+            setPackagesNextCursor(null);
+          }
         }
       } catch (err) {
         console.warn("Could not load backend marketplace data:", err);
         if (isMounted) {
           setTeachers([]);
           setPackages([]);
+          setPackagesHasMore(false);
+          setPackagesNextCursor(null);
         }
       } finally {
         if (isMounted) {
@@ -318,7 +346,71 @@ export function ConnectView() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [mapMarketplacePackages]);
+
+  // Reset packages cursor & refetch page 1 when searchQuery changes
+  useEffect(() => {
+    if (!hasMountedPackagesSearchRef.current) {
+      hasMountedPackagesSearchRef.current = true;
+      return;
+    }
+    const timer = setTimeout(async () => {
+      const reqSeq = ++packagesReqSeqRef.current;
+      packagesInFlightRef.current = true;
+      setPackagesNextCursor(null);
+      setPackagesHasMore(false);
+      try {
+        const res = await api.packages.getAll({
+          limit: PACKAGES_PAGE_LIMIT,
+          search: searchQuery.trim() || undefined,
+        });
+        if (reqSeq !== packagesReqSeqRef.current) return;
+        if (res?.success && Array.isArray(res.data)) {
+          setPackages(mapMarketplacePackages(res.data as BackendMarketplacePackage[]));
+          setPackagesHasMore(Boolean(res.pagination?.hasMore));
+          setPackagesNextCursor(res.pagination?.nextCursor ?? null);
+        }
+      } catch (err) {
+        console.warn("Could not search marketplace packages:", err);
+      } finally {
+        if (reqSeq === packagesReqSeqRef.current) {
+          packagesInFlightRef.current = false;
+        }
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, mapMarketplacePackages]);
+
+  const handleLoadMorePackages = useCallback(async () => {
+    if (!packagesHasMore || !packagesNextCursor || isLoadingMorePackages || packagesInFlightRef.current) {
+      return;
+    }
+    packagesInFlightRef.current = true;
+    const reqSeq = ++packagesReqSeqRef.current;
+    setIsLoadingMorePackages(true);
+    try {
+      const res = await api.packages.getAll({
+        limit: PACKAGES_PAGE_LIMIT,
+        search: searchQuery.trim() || undefined,
+        cursor: packagesNextCursor,
+      });
+      if (reqSeq !== packagesReqSeqRef.current) return;
+      if (res?.success && Array.isArray(res.data)) {
+        const mapped = mapMarketplacePackages(res.data as BackendMarketplacePackage[]);
+        setPackages((prev) => mergeUniqueById(prev, mapped));
+        setPackagesHasMore(Boolean(res.pagination?.hasMore));
+        setPackagesNextCursor(res.pagination?.nextCursor ?? null);
+      }
+    } catch (err) {
+      console.warn("Could not load more marketplace packages:", err);
+    } finally {
+      if (reqSeq === packagesReqSeqRef.current) {
+        setIsLoadingMorePackages(false);
+        packagesInFlightRef.current = false;
+      }
+    }
+  }, [packagesHasMore, packagesNextCursor, isLoadingMorePackages, searchQuery, mapMarketplacePackages]);
 
   // Load student's or parent's real purchases and active subscriptions from backend
   useEffect(() => {
@@ -338,9 +430,19 @@ export function ConnectView() {
         }
 
         if (currentRole === "student") {
-          const [purchasesRes, coursesRes] = await Promise.all([
+          const studentKey = currentUser?.id || "anon";
+          const [purchasesRes, cachedCourses] = await Promise.all([
             api.students.getMyPurchases().catch(() => ({ success: false, data: [] })),
-            api.students.getMyCourses().catch(() => ({ success: false, data: [] }))
+            queryClient
+              .fetchQuery({
+                queryKey: queryKeys.studentMyCourses(studentKey),
+                queryFn: async ({ signal }) => {
+                  const res = await api.students.getMyCourses(signal);
+                  return res?.success && Array.isArray(res.data) ? res.data : [];
+                },
+                staleTime: 60 * 1000,
+              })
+              .catch(() => []),
           ]);
           if (!isMounted) return;
           if (purchasesRes?.success && Array.isArray(purchasesRes.data)) {
@@ -348,8 +450,8 @@ export function ConnectView() {
           } else {
             setPurchases([]);
           }
-          if (coursesRes?.success && Array.isArray(coursesRes.data)) {
-            setMyCourses(coursesRes.data);
+          if (Array.isArray(cachedCourses)) {
+            setMyCourses(cachedCourses);
           } else {
             setMyCourses([]);
           }
@@ -381,7 +483,7 @@ export function ConnectView() {
 
   // Filters for Teachers tab
   const [selectedSubject, setSelectedSubject] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  // Marketplace filters (searchQuery declared above for cursor-paginated package search)
   const [groupFilter, setGroupFilter] = useState<"all" | "enrolled">("all");
 
   // Modals
@@ -403,6 +505,7 @@ export function ConnectView() {
   const [bankRefNo, setBankRefNo] = useState<string>("");
   const [uploadedSlipName, setUploadedSlipName] = useState<string>("");
   const [uploadedSlipDataUrl, setUploadedSlipDataUrl] = useState<string | null>(null);
+  const [isCompressingSlip, setIsCompressingSlip] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -416,6 +519,7 @@ export function ConnectView() {
     setBankRefNo("");
     setUploadedSlipName("");
     setUploadedSlipDataUrl(null);
+    setIsCompressingSlip(false);
     setCheckoutError(null);
     setIsProcessing(false);
   };
@@ -442,25 +546,17 @@ export function ConnectView() {
     if (checkoutError) setCheckoutError(null);
   };
 
-  // Automatically sync initial paymentMethod to available enabled method & fetch authoritative database settings
-  useEffect(() => {
-    if (selectedTeacherForSubscribe || selectedPackageForSubscribe) {
-      void api.subscription
-        .getPaymentMethods()
-        .then((res) => {
-          if (res?.data) {
-            updatePaymentSettings(res.data);
-          }
-        })
-        .catch(() => {});
+  const hasCheckoutOpen = Boolean(selectedTeacherForSubscribe || selectedPackageForSubscribe);
 
-      if (isCardPaymentEnabled && !isBankSlipEnabled) {
-        setPaymentMethod("card");
-      } else if (!isCardPaymentEnabled && isBankSlipEnabled) {
-        setPaymentMethod("bank_slip");
-      }
+  // Sync payment method selection when checkout opens (without re-fetching on flag changes)
+  useEffect(() => {
+    if (!hasCheckoutOpen) return;
+    if (isCardPaymentEnabled && !isBankSlipEnabled) {
+      setPaymentMethod("card");
+    } else if (!isCardPaymentEnabled && isBankSlipEnabled) {
+      setPaymentMethod("bank_slip");
     }
-  }, [selectedTeacherForSubscribe, selectedPackageForSubscribe, isCardPaymentEnabled, isBankSlipEnabled, updatePaymentSettings]);
+  }, [hasCheckoutOpen, isCardPaymentEnabled, isBankSlipEnabled]);
 
   const isFormValid = useMemo(() => {
     if (paymentMethod === "card") {
@@ -473,10 +569,10 @@ export function ConnectView() {
     }
     if (paymentMethod === "bank_slip") {
       if (!isBankSlipEnabled) return false;
-      return Boolean(uploadedSlipName || uploadedSlipDataUrl);
+      return Boolean(uploadedSlipDataUrl) && !isCompressingSlip;
     }
     return false;
-  }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipName, uploadedSlipDataUrl, isCardPaymentEnabled, isBankSlipEnabled]);
+  }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipDataUrl, isCompressingSlip, isCardPaymentEnabled, isBankSlipEnabled]);
 
   const activeBankDetails = useMemo(() => {
     if (selectedTeacherForSubscribe) {
@@ -1385,6 +1481,19 @@ export function ConnectView() {
               </p>
             </div>
           )}
+
+          {packagesHasMore && (
+            <div className="pt-2 flex justify-center">
+              <button
+                type="button"
+                disabled={isLoadingMorePackages}
+                onClick={() => void handleLoadMorePackages()}
+                className="px-4 py-2 rounded-xl border border-[#c4e9e0] bg-white hover:bg-[#ecf8f5] text-[#0d5c4d] text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isLoadingMorePackages ? "Loading more packages..." : "Load More Packages"}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -2019,23 +2128,33 @@ export function ConnectView() {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*,.pdf"
+                        accept="image/jpeg,image/png,image/webp,.pdf"
                         className="hidden"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
-                          if (file) {
-                            setUploadedSlipName(file.name);
-                            setCheckoutError(null);
-                            const reader = new FileReader();
-                            reader.onload = () => {
-                              setUploadedSlipDataUrl(reader.result as string);
-                            };
-                            reader.readAsDataURL(file);
+                          if (!file) return;
+                          setCheckoutError(null);
+                          setIsCompressingSlip(true);
+                          try {
+                            const prepared = await preparePaymentSlipFile(file);
+                            setUploadedSlipName(prepared.fileName);
+                            setUploadedSlipDataUrl(prepared.dataUrl);
+                          } catch (err: unknown) {
+                            setUploadedSlipName("");
+                            setUploadedSlipDataUrl(null);
+                            if (fileInputRef.current) fileInputRef.current.value = "";
+                            setCheckoutError(
+                              err instanceof Error
+                                ? err.message
+                                : "Could not process the selected payment slip."
+                            );
+                          } finally {
+                            setIsCompressingSlip(false);
                           }
                         }}
                       />
                       <div
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={() => !isCompressingSlip && fileInputRef.current?.click()}
                         className={`border-2 border-dashed rounded-xl p-3.5 text-center flex items-center justify-center gap-2.5 font-bold cursor-pointer transition-all shadow-2xs ${uploadedSlipName
                           ? "border-emerald-500 bg-emerald-50/70 text-emerald-900"
                           : "border-slate-300 hover:border-emerald-600 bg-white hover:bg-emerald-50/40 text-slate-700"
@@ -2043,9 +2162,17 @@ export function ConnectView() {
                       >
                         <FileCheck className={`h-5 w-5 shrink-0 ${uploadedSlipName ? "text-emerald-600" : "text-slate-400"}`} />
                         <div className="text-left flex-1 min-w-0">
-                          <p className="text-xs font-black truncate">{uploadedSlipName || "Attach Bank Slip (Required)"}</p>
+                          <p className="text-xs font-black truncate">
+                            {isCompressingSlip
+                              ? "Optimizing payment slip..."
+                              : uploadedSlipName || "Attach Bank Slip (Required)"}
+                          </p>
                           <p className="text-[10px] text-slate-400 font-normal">
-                            {uploadedSlipName ? "Click to change attached file" : "Upload JPEG, PNG receipt or PDF"}
+                            {isCompressingSlip
+                              ? "Compressing image for fast upload"
+                              : uploadedSlipName
+                                ? "Click to change attached file"
+                                : "Upload JPEG, PNG receipt or PDF (max 2.5 MB PDF)"}
                           </p>
                         </div>
                       </div>

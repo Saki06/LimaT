@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 import type {
   TuitionInvoice,
   TutorPaperMarkRecord,
@@ -126,7 +126,8 @@ const EMPTY_CHILD_PROFILE: ParentChildProfile = {
 const cachedParentChildren: Record<string, ParentChildProfile[]> = {};
 
 export function ParentDashboardView() {
-  const { currentView, setCurrentView, addToast, currentUser } = useApp();
+  const { currentUser } = useAppAuth();
+  const { currentView, setCurrentView, addToast } = useAppUI();
 
   const parentCacheKey = currentUser?.id || "default";
   const childStorageKey = `lms_parent_selected_child_${parentCacheKey}`;
