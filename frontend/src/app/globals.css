@@ -1,46 +1,200 @@
 @import "tailwindcss";
 
+/* Design tokens: the single source of truth for every color in the app. */
+@theme {
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-soft: #EFF6FF;
+  --color-primary-soft-border: #BFDBFE;
+  --color-secondary: #1E3A8A;
+  --color-accent: #F59E0B;
+  --color-accent-hover: #D97706;
+  --color-accent-soft: #FEF3C7;
+  --color-background: #F8FAFC;
+  --color-foreground: #0F172A;
+  --color-surface: #FFFFFF;
+  --color-muted: #475569;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+  --color-success: #16A34A;
+  --color-warning: #F59E0B;
+  --color-danger: #DC2626;
+
+  /* Legacy brand families remapped onto the palette (same step => same role):
+     600 = primary, 900 = secondary, 50-200 = soft tints. */
+  --color-emerald-50: #EFF6FF;
+  --color-emerald-100: #DBEAFE;
+  --color-emerald-200: #BFDBFE;
+  --color-emerald-300: #93C5FD;
+  --color-emerald-400: #60A5FA;
+  --color-emerald-500: #3B82F6;
+  --color-emerald-600: #2563EB;
+  --color-emerald-700: #1D4ED8;
+  --color-emerald-800: #1E40AF;
+  --color-emerald-900: #1E3A8A;
+  --color-emerald-950: #172554;
+  --color-teal-50: #EFF6FF;
+  --color-teal-100: #DBEAFE;
+  --color-teal-200: #BFDBFE;
+  --color-teal-300: #93C5FD;
+  --color-teal-400: #60A5FA;
+  --color-teal-500: #3B82F6;
+  --color-teal-600: #2563EB;
+  --color-teal-700: #1D4ED8;
+  --color-teal-800: #1E40AF;
+  --color-teal-900: #1E3A8A;
+  --color-teal-950: #172554;
+  --color-cyan-50: #EFF6FF;
+  --color-cyan-100: #DBEAFE;
+  --color-cyan-200: #BFDBFE;
+  --color-cyan-300: #93C5FD;
+  --color-cyan-400: #60A5FA;
+  --color-cyan-500: #3B82F6;
+  --color-cyan-600: #2563EB;
+  --color-cyan-700: #1D4ED8;
+  --color-cyan-800: #1E40AF;
+  --color-cyan-900: #1E3A8A;
+  --color-cyan-950: #172554;
+  --color-sky-50: #EFF6FF;
+  --color-sky-100: #DBEAFE;
+  --color-sky-200: #BFDBFE;
+  --color-sky-300: #93C5FD;
+  --color-sky-400: #60A5FA;
+  --color-sky-500: #3B82F6;
+  --color-sky-600: #2563EB;
+  --color-sky-700: #1D4ED8;
+  --color-sky-800: #1E40AF;
+  --color-sky-900: #1E3A8A;
+  --color-sky-950: #172554;
+  --color-indigo-50: #EFF6FF;
+  --color-indigo-100: #DBEAFE;
+  --color-indigo-200: #BFDBFE;
+  --color-indigo-300: #93C5FD;
+  --color-indigo-400: #60A5FA;
+  --color-indigo-500: #3B82F6;
+  --color-indigo-600: #2563EB;
+  --color-indigo-700: #1D4ED8;
+  --color-indigo-800: #1E40AF;
+  --color-indigo-900: #1E3A8A;
+  --color-indigo-950: #172554;
+  --color-violet-50: #EFF6FF;
+  --color-violet-100: #DBEAFE;
+  --color-violet-200: #BFDBFE;
+  --color-violet-300: #93C5FD;
+  --color-violet-400: #60A5FA;
+  --color-violet-500: #3B82F6;
+  --color-violet-600: #2563EB;
+  --color-violet-700: #1D4ED8;
+  --color-violet-800: #1E40AF;
+  --color-violet-900: #1E3A8A;
+  --color-violet-950: #172554;
+  --color-purple-50: #EFF6FF;
+  --color-purple-100: #DBEAFE;
+  --color-purple-200: #BFDBFE;
+  --color-purple-300: #93C5FD;
+  --color-purple-400: #60A5FA;
+  --color-purple-500: #3B82F6;
+  --color-purple-600: #2563EB;
+  --color-purple-700: #1D4ED8;
+  --color-purple-800: #1E40AF;
+  --color-purple-900: #1E3A8A;
+  --color-purple-950: #172554;
+  --color-fuchsia-50: #EFF6FF;
+  --color-fuchsia-100: #DBEAFE;
+  --color-fuchsia-200: #BFDBFE;
+  --color-fuchsia-300: #93C5FD;
+  --color-fuchsia-400: #60A5FA;
+  --color-fuchsia-500: #3B82F6;
+  --color-fuchsia-600: #2563EB;
+  --color-fuchsia-700: #1D4ED8;
+  --color-fuchsia-800: #1E40AF;
+  --color-fuchsia-900: #1E3A8A;
+  --color-fuchsia-950: #172554;
+  --color-pink-50: #FEF2F2;
+  --color-pink-100: #FEE2E2;
+  --color-pink-200: #FECACA;
+  --color-pink-300: #FCA5A5;
+  --color-pink-400: #F87171;
+  --color-pink-500: #EF4444;
+  --color-pink-600: #DC2626;
+  --color-pink-700: #B91C1C;
+  --color-pink-800: #991B1B;
+  --color-pink-900: #7F1D1D;
+  --color-pink-950: #450A0A;
+  --color-rose-50: #FEF2F2;
+  --color-rose-100: #FEE2E2;
+  --color-rose-200: #FECACA;
+  --color-rose-300: #FCA5A5;
+  --color-rose-400: #F87171;
+  --color-rose-500: #EF4444;
+  --color-rose-600: #DC2626;
+  --color-rose-700: #B91C1C;
+  --color-rose-800: #991B1B;
+  --color-rose-900: #7F1D1D;
+  --color-rose-950: #450A0A;
+  --color-orange-50: #FFFBEB;
+  --color-orange-100: #FEF3C7;
+  --color-orange-200: #FDE68A;
+  --color-orange-300: #FCD34D;
+  --color-orange-400: #FBBF24;
+  --color-orange-500: #F59E0B;
+  --color-orange-600: #D97706;
+  --color-orange-700: #B45309;
+  --color-orange-800: #92400E;
+  --color-orange-900: #78350F;
+  --color-orange-950: #451A03;
+  --color-yellow-50: #FFFBEB;
+  --color-yellow-100: #FEF3C7;
+  --color-yellow-200: #FDE68A;
+  --color-yellow-300: #FCD34D;
+  --color-yellow-400: #FBBF24;
+  --color-yellow-500: #F59E0B;
+  --color-yellow-600: #D97706;
+  --color-yellow-700: #B45309;
+  --color-yellow-800: #92400E;
+  --color-yellow-900: #78350F;
+  --color-yellow-950: #451A03;
+}
+
 :root {
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --background: #fbfcfb;
-  --foreground: #0d2b26;
 
-  /* Nawana Core Colors */
-  --nawana-green: #0d5c4d;
-  --nawana-green-dark: #083e34;
-  --nawana-green-light: #ecf8f5;
-  --nawana-green-border: #c4e9e0;
-  
-  --nawana-gold: #f3b738;
-  --nawana-gold-dark: #d99c25;
-  --nawana-gold-light: #fef7e6;
+  /* Legacy variable names, now aliases of the tokens above */
+  --background: var(--color-background);
+  --foreground: var(--color-foreground);
 
-  --card-bg: #ffffff;
-  --card-border: #e6ece8;
-  --card-hover-border: #0d5c4d;
+  --nawana-green: var(--color-primary);
+  --nawana-green-dark: var(--color-secondary);
+  --nawana-green-light: var(--color-primary-soft);
+  --nawana-green-border: var(--color-primary-soft-border);
 
-  /* Premium Emerald Design System (Student Workspace) */
-  --emerald-primary: #064E3B;
-  --emerald-accent: #059669;
-  --emerald-hover: #047857;
-  --emerald-soft: #D1FAE5;
-  --emerald-soft-border: #A7F3D0;
-  --emerald-page-bg: #F8FAFC;
-  --emerald-card-bg: #FFFFFF;
-  --emerald-text-main: #0F172A;
-  --emerald-text-secondary: #64748B;
-  --emerald-border: #E2E8F0;
+  --nawana-gold: var(--color-accent);
+  --nawana-gold-dark: var(--color-accent-hover);
+  --nawana-gold-light: var(--color-accent-soft);
+
+  --card-bg: var(--color-surface);
+  --card-border: var(--color-border);
+  --card-hover-border: var(--color-primary);
+
+  --emerald-primary: var(--color-secondary);
+  --emerald-accent: var(--color-primary);
+  --emerald-hover: var(--color-primary-hover);
+  --emerald-soft: var(--color-primary-soft);
+  --emerald-soft-border: var(--color-primary-soft-border);
+  --emerald-page-bg: var(--color-background);
+  --emerald-card-bg: var(--color-surface);
+  --emerald-text-main: var(--color-foreground);
+  --emerald-text-secondary: var(--color-muted);
+  --emerald-border: var(--color-border);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--color-background);
+  color: var(--color-foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -54,11 +208,11 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--color-border-strong);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--color-muted);
 }
 
 /* Hide scrollbar utility */
@@ -113,10 +267,10 @@ body {
 
 @keyframes tozy-pulse-glow {
   0%, 100% {
-    box-shadow: 0 0 15px rgba(56, 189, 248, 0.3), 0 0 30px rgba(13, 92, 77, 0.15);
+    box-shadow: 0 0 15px color-mix(in srgb, var(--color-primary) 30%, transparent), 0 0 30px color-mix(in srgb, var(--color-secondary) 15%, transparent);
   }
   50% {
-    box-shadow: 0 0 25px rgba(56, 189, 248, 0.6), 0 0 45px rgba(243, 183, 56, 0.3);
+    box-shadow: 0 0 25px color-mix(in srgb, var(--color-primary) 60%, transparent), 0 0 45px color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
 }
 
@@ -147,12 +301,16 @@ body {
 }
 
 .newtoz-gateway {
+<<<<<<< Updated upstream
   background: linear-gradient(180deg, #d7f3ea 0%, #edf9f5 52%, #dff4ed 100%);
   transition: background 300ms ease, color 300ms ease;
 }
 
 .newtoz-gateway.gateway-dark {
   background: linear-gradient(180deg, #061412 0%, #091d1a 56%, #0c2620 100%);
+=======
+  background: linear-gradient(180deg, var(--color-primary-soft) 0%, var(--color-background) 58%, var(--color-primary-soft) 100%);
+>>>>>>> Stashed changes
 }
 
 .gateway-hero {
@@ -186,7 +344,7 @@ body {
   content: "";
   position: absolute;
   inset: 6%;
-  border: 1px solid rgba(54, 166, 155, 0.35);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
   border-radius: 50%;
   transform: scale(1.35);
   pointer-events: none;
@@ -194,7 +352,7 @@ body {
 
 .gateway-mascot::after {
   transform: scale(1.65);
-  border-color: rgba(54, 166, 155, 0.15);
+  border-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
 }
 
 .portal-panel-wrap {
@@ -221,17 +379,30 @@ body {
   --light-x: 50%;
   --light-y: 0%;
   height: 100%;
+<<<<<<< Updated upstream
   background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(110, 231, 183, 0.42), transparent 58%), rgba(255, 255, 255, 0.9);
   box-shadow: 0 16px 35px rgba(13, 92, 77, 0.12), 0 3px 8px rgba(13, 92, 77, 0.06), inset 0 1px 0 #fff;
   transform: none;
+=======
+  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--color-primary-soft-border) 60%, transparent), transparent 58%), color-mix(in srgb, var(--color-surface) 82%, transparent);
+  box-shadow: 0 16px 35px color-mix(in srgb, var(--color-secondary) 10%, transparent), 0 3px 8px color-mix(in srgb, var(--color-secondary) 5%, transparent), inset 0 1px 0 var(--color-surface);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+>>>>>>> Stashed changes
   transition: transform 280ms ease, box-shadow 280ms ease, border-color 280ms ease;
 }
 
 .portal-panel:hover,
 .portal-panel:focus-within {
+<<<<<<< Updated upstream
   border-color: #78cfc0;
   box-shadow: 0 22px 45px rgba(21, 54, 74, 0.18), 0 0 24px rgba(83, 211, 191, 0.25), inset 0 1px 0 #fff;
   transform: translateY(-4px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+=======
+  border-color: var(--color-primary);
+  box-shadow: 0 22px 45px color-mix(in srgb, var(--color-secondary) 18%, transparent), 0 0 24px color-mix(in srgb, var(--color-primary) 25%, transparent), inset 0 1px 0 var(--color-surface);
+  transform: translateZ(18px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+>>>>>>> Stashed changes
 }
 
 .gateway-dark .portal-panel {
@@ -300,17 +471,17 @@ body {
   background-color: var(--emerald-card-bg);
   border: 1px solid var(--emerald-border);
   border-radius: 1rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px 0 color-mix(in srgb, var(--color-foreground) 5%, transparent);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .emerald-card:hover {
-  border-color: rgba(5, 150, 105, 0.35);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
+  box-shadow: 0 4px 6px -1px color-mix(in srgb, var(--color-foreground) 5%, transparent), 0 2px 4px -2px color-mix(in srgb, var(--color-foreground) 5%, transparent);
 }
 
 .emerald-cockpit-gradient {
-  background: linear-gradient(135deg, #064E3B 0%, #059669 55%, #047857 100%);
+  background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-primary) 55%, var(--color-primary-hover) 100%);
 }
 
 .emerald-progress-track {
@@ -320,7 +491,7 @@ body {
 }
 
 .emerald-progress-fill {
-  background: linear-gradient(90deg, #059669, #10B981);
+  background: linear-gradient(90deg, var(--color-primary), var(--color-primary-hover));
   border-radius: 9999px;
   transition: width 0.5s ease-out;
 }
