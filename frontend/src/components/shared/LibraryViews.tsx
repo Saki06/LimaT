@@ -653,31 +653,31 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
           </div>
 
           {/* Quick Action Badges & Role Controls */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md rounded-xl p-3 border border-white/15 text-xs">
-              <div className="text-center px-2.5 border-r border-white/20">
-                <p className="text-lg font-bold text-white">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto">
+            <div className="grid grid-cols-4 divide-x divide-white/20 bg-white/10 backdrop-blur-md rounded-xl py-3 px-1.5 sm:p-3 border border-white/15 text-xs w-full sm:w-auto">
+              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
+                <p className="text-lg font-bold text-white leading-tight">
                   {combinedResources.length}
                 </p>
-                <p className="text-[10px] text-emerald-200">Total Items</p>
+                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Total Items</p>
               </div>
-              <div className="text-center px-2.5 border-r border-white/20">
-                <p className="text-lg font-bold text-[#f3b738]">
+              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
+                <p className="text-lg font-bold text-[#f3b738] leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "past_paper").length}
                 </p>
-                <p className="text-[10px] text-emerald-200">Past Papers</p>
+                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Past Papers</p>
               </div>
-              <div className="text-center px-2.5 border-r border-white/20">
-                <p className="text-lg font-bold text-[#86efac]">
+              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
+                <p className="text-lg font-bold text-[#86efac] leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "tute").length}
                 </p>
-                <p className="text-[10px] text-emerald-200">Tutes</p>
+                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Tutes</p>
               </div>
-              <div className="text-center px-2.5">
-                <p className="text-lg font-bold text-purple-200">
+              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
+                <p className="text-lg font-bold text-purple-200 leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "book").length}
                 </p>
-                <p className="text-[10px] text-emerald-200">Books</p>
+                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Books</p>
               </div>
             </div>
 
@@ -688,9 +688,9 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   setEditingResource(null);
                   setIsUploadModalOpen(true);
                 }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#f3b738] hover:bg-[#e0a424] text-[#0d2b26] font-bold text-xs shadow-md transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#f3b738] hover:bg-[#e0a424] text-[#0d2b26] font-bold text-xs shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 shrink-0" />
                 <span>Upload Resource</span>
               </button>
             )}
@@ -698,11 +698,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="mt-8 pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-1.5 bg-black/20 backdrop-blur-md p-1 rounded-xl border border-white/10">
+        <div className="mt-6 sm:mt-8 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-black/20 backdrop-blur-md p-1 rounded-xl border border-white/10 w-full sm:w-auto">
             <button
               onClick={() => handleTabSelect("all")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === "all"
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${activeTab === "all"
                 ? "bg-white text-[#0d5c4d] shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
@@ -711,42 +711,42 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </button>
             <button
               onClick={() => handleTabSelect("past_papers")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "past_papers"
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "past_papers"
                 ? "bg-white text-[#0d5c4d] shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
-              <Award className="h-3.5 w-3.5" />
+              <Award className="h-3.5 w-3.5 shrink-0" />
               <span>Past Papers ({libraryResources.filter((r) => r.resourceType === "past_paper" && r.status === "published").length})</span>
             </button>
             <button
               onClick={() => handleTabSelect("tutes")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "tutes"
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "tutes"
                 ? "bg-white text-[#0d5c4d] shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
-              <FileText className="h-3.5 w-3.5" />
+              <FileText className="h-3.5 w-3.5 shrink-0" />
               <span>Tutes / Study Packs ({libraryResources.filter((r) => r.resourceType === "tute" && r.status === "published").length})</span>
             </button>
             <button
               onClick={() => handleTabSelect("books")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "books"
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "books"
                 ? "bg-white text-[#0d5c4d] shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
-              <BookOpen className="h-3.5 w-3.5" />
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
               <span>Books ({libraryResources.filter((r) => r.resourceType === "book" && r.status === "published").length})</span>
             </button>
             <button
               onClick={() => handleTabSelect("saved")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "saved"
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "saved"
                 ? "bg-white text-[#0d5c4d] shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
-              <Bookmark className="h-3.5 w-3.5" />
+              <Bookmark className="h-3.5 w-3.5 shrink-0" />
               <span>My Saved ({savedResourceIds.length})</span>
             </button>
 
@@ -754,18 +754,18 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             {(currentRole === "teacher" || currentRole === "admin") && (
               <button
                 onClick={() => handleTabSelect("manage")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === "manage"
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "manage"
                   ? "bg-[#f3b738] text-[#0d2b26] shadow-xs"
                   : "text-[#f3b738] hover:bg-[#f3b738]/20"
                   }`}
               >
-                <Layers className="h-3.5 w-3.5" />
+                <Layers className="h-3.5 w-3.5 shrink-0" />
                 <span>Teacher Management</span>
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
             <button
               onClick={() => setViewMode("grid")}
               className={`p-1.5 rounded-lg transition-colors ${viewMode === "grid" ? "bg-white/20 text-white" : "text-white/60 hover:text-white"
@@ -1740,25 +1740,25 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="p-6 border-b border-[#e6ece8] flex items-center justify-between bg-[#fbfcfb]">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px] uppercase tracking-wider">
-                  Tute & Study Material
+            <div className="p-4 sm:p-6 border-b border-[#e6ece8] flex items-start sm:items-center justify-between gap-2 bg-[#fbfcfb]">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider whitespace-nowrap shrink-0">
+                  Tute &amp; Study Material
                 </span>
-                <span className="text-xs font-semibold text-slate-500">{selectedTute.subject}</span>
+                <span className="text-xs font-semibold text-slate-500 leading-snug">{selectedTute.subject}</span>
               </div>
               <button
                 type="button"
                 aria-label="Close study material details"
                 onClick={() => setSelectedTute(null)}
-                className="p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                className="p-1.5 sm:p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="p-6 space-y-6">
+            <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
               <div className="flex flex-col sm:flex-row gap-5">
                 <div className="w-32 h-44 rounded-xl overflow-hidden bg-slate-100 shadow-sm border border-slate-200 shrink-0 mx-auto sm:mx-0">
                   <Image
@@ -1827,34 +1827,34 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Actions */}
-            <div className="p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 sm:p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
               <button
                 onClick={() => toggleSaveResource(selectedTute.id)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${savedResourceIds.includes(selectedTute.id)
+                className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap w-full sm:w-auto ${savedResourceIds.includes(selectedTute.id)
                   ? "bg-[#fef7e6] text-[#b47a16] border-[#fde4af]"
                   : "border-slate-300 text-slate-600 hover:bg-slate-100"
                   }`}
               >
-                <Bookmark className="h-4 w-4" />
+                <Bookmark className="h-4 w-4 shrink-0" />
                 <span>{savedResourceIds.includes(selectedTute.id) ? "Saved" : "Save Tute"}</span>
               </button>
 
-              <div className="flex items-center gap-3">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                 {selectedTute.allowDownload && (
                   <button
                     onClick={() => handleDownloadResource(selectedTute)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors"
+                    className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors whitespace-nowrap"
                   >
-                    <Download className="h-4 w-4" />
+                    <Download className="h-4 w-4 shrink-0" />
                     <span>Download Tute</span>
                   </button>
                 )}
 
                 <button
                   onClick={() => handleLaunchViewer(selectedTute)}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02]"
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02] whitespace-nowrap ${!selectedTute.allowDownload ? "col-span-2" : ""}`}
                 >
-                  <Eye className="h-4 w-4" />
+                  <Eye className="h-4 w-4 shrink-0" />
                   <span>View Material</span>
                 </button>
               </div>

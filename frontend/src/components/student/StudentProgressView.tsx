@@ -436,20 +436,22 @@ export function StudentProgressView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* 1. Header Banner */}
-      <div className="bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] rounded-2xl p-5 sm:p-8 text-white shadow-md relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-white/5 rounded-full pointer-events-none blur-2xl" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-white/15 text-xs font-bold tracking-wide backdrop-blur-sm inline-flex items-center gap-1.5 flex-wrap">
-                <span className="font-extrabold text-white">Student ID: {studentIdDisplay}</span>
-                <span className="text-white/60">•</span>
-                <span>{String(gradeLevelDisplay)}</span>
-                <span className="text-white/60">•</span>
-                <span>Academic Year {new Date().getFullYear()}</span>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
+          <div className="space-y-2.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] sm:text-xs font-extrabold text-white tracking-wide backdrop-blur-sm whitespace-nowrap">
+                Student ID: {studentIdDisplay}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] sm:text-xs font-bold text-white/95 tracking-wide backdrop-blur-sm whitespace-nowrap">
+                {String(gradeLevelDisplay)}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] sm:text-xs font-bold text-white/95 tracking-wide backdrop-blur-sm whitespace-nowrap">
+                Academic Year {new Date().getFullYear()}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
               {t.nav.progress || "Student Progress"} &amp; Analytics
             </h1>
             <p className="text-emerald-100 text-xs sm:text-sm max-w-2xl leading-relaxed">
@@ -457,17 +459,17 @@ export function StudentProgressView() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
             <Button
               variant="outline"
               onClick={() => setCurrentView("results")}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/25 text-xs font-bold cursor-pointer"
+              className="bg-white/10 hover:bg-white/20 text-white border-white/25 text-xs font-bold cursor-pointer w-full sm:w-auto justify-center"
             >
               View Exam Results →
             </Button>
             <Button
               onClick={() => setCurrentView("courses")}
-              className="bg-white text-[#064E3B] hover:bg-emerald-50 text-xs font-black shadow-sm cursor-pointer"
+              className="bg-white text-[#064E3B] hover:bg-emerald-50 text-xs font-black shadow-sm cursor-pointer w-full sm:w-auto justify-center"
             >
               Resume Learning
             </Button>
@@ -541,9 +543,10 @@ export function StudentProgressView() {
 
       {/* 3. Enrolled Courses Overview (Replaces the cryptic bar chart with clear human-readable course cards) */}
       <div className="space-y-4">
-        <div>
-          <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
-            <Activity className="w-5 h-5 text-[#059669]" /> Enrolled Subject Performance &amp; Progress
+        <div className="space-y-0.5">
+          <h2 className="text-lg font-black text-[#0F172A] flex items-start sm:items-center gap-2 leading-snug">
+            <Activity className="w-5 h-5 text-[#059669] shrink-0 mt-0.5 sm:mt-0" />
+            <span>Enrolled Subject Performance &amp; Progress</span>
           </h2>
           <p className="text-xs text-slate-500">
             Real-time syllabus completion and evaluated marks for your active enrolled courses.
@@ -555,10 +558,10 @@ export function StudentProgressView() {
             {subjectCardsData.map((subj) => {
               const grade = subj.studentAvgScore !== null ? getGradeInfo(subj.studentAvgScore) : null;
               return (
-                <Card key={subj.id} className="border-[#E2E8F0] bg-white rounded-2xl p-5 shadow-2xs hover:border-[#059669]/40 transition-all flex flex-col justify-between">
+                <Card key={subj.id} className="border-[#E2E8F0] bg-white rounded-2xl p-4 sm:p-5 shadow-2xs hover:border-[#059669]/40 transition-all flex flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <Badge variant="outline" className="text-[10px] text-slate-500 mb-1">
                           Code: {subj.code || "Course"}
                         </Badge>
@@ -571,43 +574,47 @@ export function StudentProgressView() {
                       </div>
 
                       {grade && (
-                        <span className={`px-2.5 py-1 rounded-xl text-xs font-black border ${grade.color} shrink-0`}>
+                        <span className={`px-2.5 py-1 rounded-xl text-xs font-black border ${grade.color} shrink-0 whitespace-nowrap`}>
                           Grade {grade.grade}
                         </span>
                       )}
                     </div>
 
                     {/* Progress & Scores Breakdown */}
-                    <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#E2E8F0]">
-                      <div>
-                        <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="text-slate-500 font-semibold">Syllabus</span>
-                          <span className="font-black text-[#059669]">{subj.lessonPct}%</span>
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-4 pt-3 border-t border-[#E2E8F0]">
+                      <div className="flex flex-col justify-between min-w-0">
+                        <div className="flex items-baseline justify-between gap-1 text-[11px] sm:text-xs mb-1.5">
+                          <span className="text-slate-500 font-semibold truncate">Syllabus</span>
+                          <span className="font-black text-[#059669] whitespace-nowrap shrink-0">{subj.lessonPct}%</span>
                         </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                          <div className="bg-[#059669] h-full rounded-full" style={{ width: `${subj.lessonPct}%` }} />
-                        </div>
-                        <span className="text-[10px] text-slate-400 mt-1 block">
-                          {subj.completedLessons} of {subj.totalLessons} lessons done
-                        </span>
-                      </div>
-
-                      <div>
-                        <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="text-slate-500 font-semibold">Assessment Score</span>
-                          <span className="font-black text-[#0F172A]">
-                            {subj.studentAvgScore !== null ? `${subj.studentAvgScore}%` : "No tests yet"}
+                        <div>
+                          <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                            <div className="bg-[#059669] h-full rounded-full" style={{ width: `${subj.lessonPct}%` }} />
+                          </div>
+                          <span className="text-[10px] text-slate-400 mt-1 block truncate">
+                            {subj.completedLessons} of {subj.totalLessons} lessons done
                           </span>
                         </div>
-                        <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                          <div
-                            className="bg-sky-600 h-full rounded-full"
-                            style={{ width: `${subj.studentAvgScore || 0}%` }}
-                          />
+                      </div>
+
+                      <div className="flex flex-col justify-between min-w-0">
+                        <div className="flex items-baseline justify-between gap-1 text-[11px] sm:text-xs mb-1.5">
+                          <span className="text-slate-500 font-semibold truncate">Assessment</span>
+                          <span className="font-black text-[#0F172A] whitespace-nowrap shrink-0">
+                            {subj.studentAvgScore !== null ? `${subj.studentAvgScore}%` : "No tests"}
+                          </span>
                         </div>
-                        <span className="text-[10px] text-slate-400 mt-1 block">
-                          {subj.gradedTasksCount > 0 ? `${subj.gradedTasksCount} evaluated` : "Pending assignments"}
-                        </span>
+                        <div>
+                          <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                            <div
+                              className="bg-sky-600 h-full rounded-full"
+                              style={{ width: `${subj.studentAvgScore || 0}%` }}
+                            />
+                          </div>
+                          <span className="text-[10px] text-slate-400 mt-1 block truncate">
+                            {subj.gradedTasksCount > 0 ? `${subj.gradedTasksCount} evaluated` : "Pending assignments"}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -641,92 +648,154 @@ export function StudentProgressView() {
 
       {/* 4. Real Evaluated Assessments & Grade History Table (What Real Students Actually Care About!) */}
       <Card className="border-[#E2E8F0] bg-white rounded-2xl shadow-2xs overflow-hidden">
-        <CardHeader className="p-5 border-b border-[#E2E8F0] flex flex-row items-center justify-between">
+        <CardHeader className="p-4 sm:p-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base font-black text-[#0F172A] flex items-center gap-2">
-              <FileText className="w-5 h-5 text-[#059669]" /> Evaluated Coursework &amp; Test Marks History
+            <CardTitle className="text-base font-black text-[#0F172A] flex items-start sm:items-center gap-2 leading-snug">
+              <FileText className="w-5 h-5 text-[#059669] shrink-0 mt-0.5 sm:mt-0" />
+              <span>Evaluated Coursework &amp; Test Marks History</span>
             </CardTitle>
             <p className="text-xs text-slate-500 mt-0.5">
               Verified teacher scores, marks breakdown, and released results.
             </p>
           </div>
-          <Badge variant="emeraldOutline" className="text-xs font-bold px-3 py-1">
+          <Badge variant="emeraldOutline" className="text-xs font-bold px-3 py-1 whitespace-nowrap shrink-0 self-start sm:self-auto">
             {gradedSubmissions.length} Evaluated Record{gradedSubmissions.length === 1 ? "" : "s"}
           </Badge>
         </CardHeader>
 
         <CardContent className="p-0">
           {gradedSubmissions.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8FAFC] text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-[#E2E8F0]">
-                  <tr>
-                    <th className="p-4 pl-6">Assessment Title</th>
-                    <th className="p-4">Subject</th>
-                    <th className="p-4">Format</th>
-                    <th className="p-4">Marks Obtained</th>
-                    <th className="p-4">Grade / Standing</th>
-                    <th className="p-4">Status</th>
-                    <th className="p-4 pr-6 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E2E8F0] text-slate-700">
-                  {gradedSubmissions.map((sub) => {
-                    const grade = getGradeInfo(sub.percentage);
-                    return (
-                      <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="p-4 pl-6 font-extrabold text-[#0F172A]">
+            <>
+              {/* Mobile Card View (< md) — zero horizontal scroll, clean aligned layout */}
+              <div className="md:hidden divide-y divide-[#E2E8F0]">
+                {gradedSubmissions.map((sub) => {
+                  const grade = getGradeInfo(sub.percentage);
+                  return (
+                    <div key={sub.id} className="p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase whitespace-nowrap shrink-0 ${
+                          sub.type === "quiz" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-sky-50 text-sky-700 border border-sky-200"
+                        }`}>
+                          {sub.type === "quiz" ? "Online Quiz" : "Coursework"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Result Released
+                        </span>
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <h4 className="font-extrabold text-[#0F172A] text-sm leading-snug">
                           {sub.title}
-                        </td>
-                        <td className="p-4 text-slate-600 font-medium">
+                        </h4>
+                        <p className="text-xs text-slate-500 font-medium">
                           {sub.subjectName}
-                        </td>
-                        <td className="p-4">
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
-                            sub.type === "quiz" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-sky-50 text-sky-700 border border-sky-200"
-                          }`}>
-                            {sub.type === "quiz" ? "Online Quiz" : "Coursework"}
-                          </span>
-                        </td>
-                        <td className="p-4">
-                          <div className="font-black text-[#0F172A] text-sm">
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
+                        <div>
+                          <div className="font-black text-[#0F172A] text-sm leading-tight">
                             {sub.marksObtained} <span className="text-xs font-normal text-slate-400">/ {sub.maxMarks}</span>
                           </div>
                           <span className="text-[10px] font-bold text-emerald-700">{sub.percentage}% Marks</span>
-                        </td>
-                        <td className="p-4">
-                          <span className={`px-2.5 py-1 rounded-lg text-xs font-black border ${grade.color}`}>
-                            Grade {grade.grade} ({grade.label})
-                          </span>
-                        </td>
-                        <td className="p-4">
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Result Released
-                          </span>
-                        </td>
-                        <td className="p-4 pr-6 text-right">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              if (sub.type === "quiz") {
-                                setCurrentView("results");
-                              } else {
-                                setSelectedAssignmentId(sub.id);
-                                setCurrentView("assignments");
-                              }
-                            }}
-                            className="text-xs font-bold h-7 px-2.5 cursor-pointer text-[#064E3B] border-emerald-200 hover:bg-emerald-50"
-                          >
-                            View Submission
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-black border whitespace-nowrap shrink-0 ${grade.color}`}>
+                          Grade {grade.grade} ({grade.label})
+                        </span>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          if (sub.type === "quiz") {
+                            setCurrentView("results");
+                          } else {
+                            setSelectedAssignmentId(sub.id);
+                            setCurrentView("assignments");
+                          }
+                        }}
+                        className="w-full justify-center text-xs font-bold h-9 cursor-pointer text-[#064E3B] border-emerald-200 hover:bg-emerald-50 rounded-xl"
+                      >
+                        View Submission
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View (>= md) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-xs">
+                  <thead className="bg-[#F8FAFC] text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-[#E2E8F0]">
+                    <tr>
+                      <th className="p-4 pl-6">Assessment Title</th>
+                      <th className="p-4">Subject</th>
+                      <th className="p-4 whitespace-nowrap">Format</th>
+                      <th className="p-4 whitespace-nowrap">Marks Obtained</th>
+                      <th className="p-4 whitespace-nowrap">Grade / Standing</th>
+                      <th className="p-4 whitespace-nowrap">Status</th>
+                      <th className="p-4 pr-6 text-right whitespace-nowrap">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0] text-slate-700">
+                    {gradedSubmissions.map((sub) => {
+                      const grade = getGradeInfo(sub.percentage);
+                      return (
+                        <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="p-4 pl-6 font-extrabold text-[#0F172A] max-w-[240px]">
+                            {sub.title}
+                          </td>
+                          <td className="p-4 text-slate-600 font-medium">
+                            {sub.subjectName}
+                          </td>
+                          <td className="p-4 whitespace-nowrap">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase whitespace-nowrap ${
+                              sub.type === "quiz" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-sky-50 text-sky-700 border border-sky-200"
+                            }`}>
+                              {sub.type === "quiz" ? "Online Quiz" : "Coursework"}
+                            </span>
+                          </td>
+                          <td className="p-4 whitespace-nowrap">
+                            <div className="font-black text-[#0F172A] text-sm">
+                              {sub.marksObtained} <span className="text-xs font-normal text-slate-400">/ {sub.maxMarks}</span>
+                            </div>
+                            <span className="text-[10px] font-bold text-emerald-700">{sub.percentage}% Marks</span>
+                          </td>
+                          <td className="p-4 whitespace-nowrap">
+                            <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-black border whitespace-nowrap ${grade.color}`}>
+                              Grade {grade.grade} ({grade.label})
+                            </span>
+                          </td>
+                          <td className="p-4 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Result Released
+                            </span>
+                          </td>
+                          <td className="p-4 pr-6 text-right whitespace-nowrap">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                if (sub.type === "quiz") {
+                                  setCurrentView("results");
+                                } else {
+                                  setSelectedAssignmentId(sub.id);
+                                  setCurrentView("assignments");
+                                }
+                              }}
+                              className="text-xs font-bold h-7 px-2.5 cursor-pointer text-[#064E3B] border-emerald-200 hover:bg-emerald-50 whitespace-nowrap"
+                            >
+                              View Submission
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : (
             <div className="p-8 text-center space-y-2">
               <CheckCircle2 className="h-8 w-8 text-slate-300 mx-auto" />
@@ -739,9 +808,10 @@ export function StudentProgressView() {
 
       {/* 5. Detailed Subject-wise Syllabus Progress & Chapters */}
       <div className="space-y-4">
-        <div>
-          <h2 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-[#059669]" /> Subject Syllabus Progress &amp; Chapters
+        <div className="space-y-0.5">
+          <h2 className="text-lg font-black text-[#0F172A] flex items-start sm:items-center gap-2 leading-snug">
+            <BookOpen className="w-5 h-5 text-[#059669] shrink-0 mt-0.5 sm:mt-0" />
+            <span>Subject Syllabus Progress &amp; Chapters</span>
           </h2>
           <p className="text-xs text-slate-500">
             Real curriculum units, lesson completions, and study modules from your enrolled courses.
@@ -780,30 +850,30 @@ export function StudentProgressView() {
                         setExpandedSubject(isExpanded ? null : course.id);
                       }
                     }}
-                    className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors"
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-2xl flex items-center justify-center shrink-0 border border-emerald-200">
+                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-xl sm:text-2xl flex items-center justify-center shrink-0 border border-emerald-200 mt-0.5 sm:mt-0">
                         {courseIcon}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-base font-black text-[#0F172A]">{course.title}</h3>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <h3 className="text-sm sm:text-base font-black text-[#0F172A] leading-snug">{course.title}</h3>
                           <Badge
                             variant={progressPct >= 80 ? "emeraldOutline" : progressPct >= 40 ? "warning" : "outline"}
-                            className="text-[10px]"
+                            className="text-[10px] whitespace-nowrap shrink-0"
                           >
                             {progressPct >= 80 ? "Ahead of Schedule" : progressPct >= 40 ? "In Progress" : "Starting"}
                           </Badge>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Tutor: {course.teacherName || "Assigned Tutor"} • {completedCount} of {totalLessonsCount} Lessons Completed
+                        <p className="text-xs text-slate-500 mt-1 leading-snug">
+                          Tutor: {course.teacherName || "Assigned Tutor"} &bull; {completedCount} of {totalLessonsCount} Lessons Completed
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-6 sm:justify-end">
-                      <div className="w-36 text-right sm:text-left">
+                    <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 pt-3 sm:pt-0 border-t border-slate-100 sm:border-t-0 shrink-0">
+                      <div className="flex-1 sm:flex-none sm:w-36 min-w-0">
                         <div className="flex items-center justify-between text-xs mb-1">
                           <span className="text-slate-500 font-bold">Completion</span>
                           <span className="font-black text-[#059669]">{progressPct}%</span>
@@ -816,7 +886,7 @@ export function StudentProgressView() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         <Button
                           size="sm"
                           variant="outline"
@@ -824,13 +894,13 @@ export function StudentProgressView() {
                             e.stopPropagation();
                             handleGoToCourse(course.id);
                           }}
-                          className="text-xs font-bold text-[#059669] border-[#059669]/30 hover:bg-emerald-50 cursor-pointer"
+                          className="text-xs font-bold text-[#059669] border-[#059669]/30 hover:bg-emerald-50 cursor-pointer h-8 px-3 whitespace-nowrap"
                         >
                           Study <ArrowUpRight className="w-3 h-3 ml-1" />
                         </Button>
                         <button
                           type="button"
-                          className="text-slate-400 hover:text-slate-700 p-1"
+                          className="text-slate-400 hover:text-slate-700 p-1 shrink-0"
                           aria-label="Toggle details"
                         >
                           {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
@@ -841,7 +911,7 @@ export function StudentProgressView() {
 
                   {/* Expandable Topic Milestones */}
                   {isExpanded && (
-                    <div className="p-5 pt-0 border-t border-[#E2E8F0] bg-slate-50/50 animate-in slide-in-from-top-2 duration-200">
+                    <div className="p-4 sm:p-5 pt-0 border-t border-[#E2E8F0] bg-slate-50/50 animate-in slide-in-from-top-2 duration-200">
                       <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-3 pt-3">
                         Curriculum Syllabus Structure:
                       </h4>
@@ -850,8 +920,13 @@ export function StudentProgressView() {
                         <div className="space-y-3">
                           {units.map((unit: any, uIdx: number) => (
                             <div key={unit.id || uIdx} className="space-y-2">
-                              <span className="text-xs font-extrabold text-[#064E3B] flex items-center gap-1.5">
-                                <BookOpen className="h-3.5 w-3.5" /> Unit {uIdx + 1}: {unit.title}
+                              <span className="text-xs font-extrabold text-[#064E3B] flex items-start sm:items-center gap-1.5 leading-snug">
+                                <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0" />
+                                <span>
+                                  {/^unit\s+\d+/i.test(unit.title || "")
+                                    ? unit.title
+                                    : `Unit ${uIdx + 1}: ${unit.title}`}
+                                </span>
                               </span>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                                 {(unit.topics || []).map((topic: any, tIdx: number) => {
@@ -863,28 +938,28 @@ export function StudentProgressView() {
                                   return (
                                     <div
                                       key={topic.id || tIdx}
-                                      className="p-3 bg-white rounded-xl border border-[#E2E8F0] flex items-center justify-between gap-3"
+                                      className="p-3 bg-white rounded-xl border border-[#E2E8F0] flex items-start sm:items-center justify-between gap-2.5"
                                     >
-                                      <div className="flex items-center gap-2.5">
+                                      <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
                                         {isTopicDone ? (
-                                          <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                                          <div className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
                                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                                           </div>
                                         ) : (
-                                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center shrink-0 text-xs">
+                                          <div className="w-6 h-6 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center shrink-0 text-xs mt-0.5 sm:mt-0">
                                             ○
                                           </div>
                                         )}
-                                        <div>
-                                          <p className="text-xs font-bold text-slate-800">{topic.title}</p>
-                                          <span className="text-[10px] text-slate-500 font-medium">
-                                            {topicLessons.length} lesson{topicLessons.length === 1 ? "" : "s"} • {isTopicDone ? "Mastered" : "Scheduled"}
+                                        <div className="min-w-0">
+                                          <p className="text-xs font-bold text-slate-800 leading-snug">{topic.title}</p>
+                                          <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+                                            {topicLessons.length} lesson{topicLessons.length === 1 ? "" : "s"} &bull; {isTopicDone ? "Mastered" : "Scheduled"}
                                           </span>
                                         </div>
                                       </div>
 
                                       {isTopicDone ? (
-                                        <Badge variant="emeraldOutline" className="text-[10px] shrink-0">
+                                        <Badge variant="emeraldOutline" className="text-[10px] shrink-0 whitespace-nowrap">
                                           Completed ✓
                                         </Badge>
                                       ) : (

@@ -532,19 +532,19 @@ export function TimetableView() {
             </div>
 
             {/* View Mode Toggle & Search */}
-            <div className="flex items-center gap-2">
-              <div className="relative">
+            <div className="flex items-center gap-2 w-full lg:w-auto">
+              <div className="relative flex-1 lg:flex-none">
                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <input
                   type="text"
                   placeholder="Filter subjects, tutors..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-9 w-44 sm:w-56 rounded-xl border border-slate-200 pl-8 pr-3 text-xs focus:border-[#0d5c4d] focus:outline-none focus:ring-1 focus:ring-[#0d5c4d]"
+                  className="h-9 w-full lg:w-56 rounded-xl border border-slate-200 pl-8 pr-3 text-xs focus:border-[#0d5c4d] focus:outline-none focus:ring-1 focus:ring-[#0d5c4d]"
                 />
               </div>
 
-              <div className="flex items-center rounded-xl bg-[#f4f7f5] p-1 border border-slate-200">
+              <div className="flex items-center h-9 rounded-xl bg-[#f4f7f5] p-1 border border-slate-200 shrink-0">
                 <button
                   type="button"
                   onClick={() => setViewMode("cards")}

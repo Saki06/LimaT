@@ -543,12 +543,12 @@ export function AnnouncementsView() {
           </div>
 
           {/* Clean Dropdown Filters */}
-          <div className="flex items-center gap-2.5 flex-wrap">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 sm:flex-wrap w-full md:w-auto">
             {/* Category Select */}
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as "all" | "exam" | "holiday" | "academic" | "sports")}
-              className="h-10 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+              className="h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
             >
               <option value="all">All Categories</option>
               <option value="exam">Exams & Timetables</option>
@@ -561,7 +561,7 @@ export function AnnouncementsView() {
             <select
               value={filterPriority}
               onChange={(e) => setFilterPriority(e.target.value as any)}
-              className="h-10 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+              className="h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
             >
               <option value="all">All Priorities</option>
               <option value="urgent">Urgent Priority</option>
@@ -574,7 +574,7 @@ export function AnnouncementsView() {
               <select
                 value={filterAudience}
                 onChange={(e) => setFilterAudience(e.target.value as any)}
-                className="h-10 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+                className="col-span-2 sm:col-span-1 h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
               >
                 <option value="all">All Audiences</option>
                 <option value="common">Platform-Wide</option>
@@ -593,7 +593,7 @@ export function AnnouncementsView() {
                   setFilterPriority("all");
                   setFilterAudience("all");
                 }}
-                className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline px-2 py-1 cursor-pointer"
+                className="col-span-2 sm:col-span-1 justify-self-start text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline px-2 py-1 cursor-pointer whitespace-nowrap"
               >
                 Reset
               </button>
@@ -632,19 +632,19 @@ export function AnnouncementsView() {
                 className="border-[#e6ece8] bg-white shadow-xs hover:border-[#b2e5d9] transition-all overflow-hidden"
               >
                 {/* Card Header */}
-                <CardHeader className="p-5 pb-3 border-b border-[#f0f4f1] space-y-3">
-                  <div className="flex items-center justify-between gap-3">
+                <CardHeader className="p-4 sm:p-5 pb-3 border-b border-[#f0f4f1] space-y-2.5 sm:space-y-3">
+                  <div className="flex items-start justify-between gap-2 sm:gap-3">
                     {/* Audience, Category & Priority Badges */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
                       {renderAudienceBadge(ann.targetAudience)}
                       {renderCategoryBadge(getAnnouncementCategory(ann))}
                       {renderPriorityBadge(ann.priority)}
                     </div>
 
                     {/* Right side: Timestamp & 3-Dot Action Menu */}
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono font-semibold text-slate-400 flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
+                    <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                      <span className="text-[11px] sm:text-xs font-mono font-semibold text-slate-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                        <Clock className="h-3 w-3 shrink-0" />
                         {ann.publishedAt}
                       </span>
 
@@ -906,58 +906,64 @@ export function AnnouncementsView() {
         {previewCircular && (
           <div className="space-y-5 pt-1">
             {/* Printable Formal Institutional Letterhead Card */}
-            <div className="p-6 rounded-2xl bg-white border-2 border-[#d8e6df] shadow-xs space-y-4 font-sans text-slate-900">
+            <div className="p-4 sm:p-6 rounded-2xl bg-white border-2 border-[#d8e6df] shadow-xs space-y-4 font-sans text-slate-900">
               {/* Letterhead Header */}
               <div className="text-center pb-4 border-b-2 border-[#0d5c4d] relative">
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <div className="h-8 w-8 rounded-lg bg-[#0d5c4d] text-white flex items-center justify-center font-black text-sm">
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 mb-1.5">
+                  <div className="h-8 w-8 rounded-lg bg-[#0d5c4d] text-white flex items-center justify-center font-black text-sm shrink-0">
                     EP
                   </div>
-                  <h2 className="text-base font-black tracking-wider uppercase text-[#0d2b26]">
+                  <h2 className="text-sm sm:text-base font-black tracking-wider uppercase text-[#0d2b26] leading-tight">
                     EduPlatform Network
                   </h2>
                 </div>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                  Central Administration & Academic Operations Desk
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-snug">
+                  Central Administration &amp; Academic Operations Desk
                 </p>
-                <p className="text-[9px] text-slate-400 mt-0.5">
-                  Ref: EP/NOTICE/2026-{previewCircular.id.replace("ann_", "").slice(0, 8).toUpperCase()} &bull; Dispatched: {previewCircular.publishedAt}
-                </p>
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[10px] text-slate-400 mt-1">
+                  <span className="whitespace-nowrap">
+                    Ref: EP/NOTICE/2026-{previewCircular.id.replace("ann_", "").slice(0, 8).toUpperCase()}
+                  </span>
+                  <span className="hidden sm:inline">&bull;</span>
+                  <span className="whitespace-nowrap">
+                    Dispatched: {previewCircular.publishedAt}
+                  </span>
+                </div>
               </div>
 
               {/* Notice Metadata Band */}
-              <div className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-[#f8faf9] border border-slate-200">
-                <div>
-                  <span className="font-bold text-slate-500 text-[10px] uppercase block">Addressed To:</span>
-                  <span className="font-bold text-[#0d5c4d]">{previewCircular.targetAudience}</span>
+              <div className="flex items-start justify-between gap-3 text-xs py-2.5 px-3 rounded-xl bg-[#f8faf9] border border-slate-200">
+                <div className="min-w-0">
+                  <span className="font-bold text-slate-500 text-[10px] uppercase block whitespace-nowrap">Addressed To:</span>
+                  <span className="font-bold text-[#0d5c4d] leading-snug block mt-0.5">{previewCircular.targetAudience}</span>
                 </div>
-                <div className="text-right">
-                  <span className="font-bold text-slate-500 text-[10px] uppercase block">Priority Rating:</span>
-                  <span className="capitalize font-black text-slate-800">{previewCircular.priority} Priority</span>
+                <div className="text-right shrink-0">
+                  <span className="font-bold text-slate-500 text-[10px] uppercase block whitespace-nowrap">Priority Rating:</span>
+                  <span className="capitalize font-black text-slate-800 leading-snug block mt-0.5 whitespace-nowrap">{previewCircular.priority} Priority</span>
                 </div>
               </div>
 
               {/* Notice Subject */}
               <div>
-                <h3 className="text-base font-black text-[#0d2b26] leading-snug">
+                <h3 className="text-sm sm:text-base font-black text-[#0d2b26] leading-snug">
                   SUBJECT: {previewCircular.title.toUpperCase()}
                 </h3>
               </div>
 
               {/* Notice Message */}
-              <div className="text-sm text-slate-800 whitespace-pre-line leading-relaxed font-normal py-2">
+              <div className="text-sm text-slate-800 whitespace-pre-line leading-relaxed font-normal py-1">
                 {previewCircular.message}
               </div>
 
               {/* Official Sign-off Stamp */}
-              <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
-                <div>
-                  <div className="text-xs font-mono font-bold text-[#0d5c4d]">Digitally Verified Notice</div>
-                  <p className="text-[10px] text-slate-500">EduPlatform Central Administration System</p>
+              <div className="pt-4 border-t border-slate-200 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-xs font-mono font-bold text-[#0d5c4d] leading-snug">Digitally Verified Notice</div>
+                  <p className="text-[10px] text-slate-500 leading-snug mt-0.5">EduPlatform Central Administration System</p>
                 </div>
-                <div className="text-right">
-                  <p className="font-black text-xs text-slate-900">{previewCircular.authorName}</p>
-                  <p className="text-[11px] text-slate-500">{previewCircular.authorRole}</p>
+                <div className="text-right shrink-0">
+                  <p className="font-black text-xs text-slate-900 leading-snug">{previewCircular.authorName}</p>
+                  <p className="text-[11px] text-slate-500 leading-snug mt-0.5">{previewCircular.authorRole}</p>
                 </div>
               </div>
             </div>

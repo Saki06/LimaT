@@ -453,8 +453,8 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
     currentHour < 12
       ? "Good Morning"
       : currentHour < 17
-      ? "Good Afternoon"
-      : "Good Evening";
+        ? "Good Afternoon"
+        : "Good Evening";
 
   const studentFullName =
     currentUser?.name ||
@@ -683,23 +683,23 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
             <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-all hover:border-[#059669]/40">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">
                       NEXT UP
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold whitespace-nowrap shrink-0">
                       {getLivePlatformInfo(nextUpcomingLive).label}
                     </span>
                     <span className="text-xs text-[#64748B] font-semibold flex items-center gap-1">
                       <Clock className="h-3 w-3 text-[#059669]" />
                       {nextUpcomingLive.startTime
                         ? new Date(nextUpcomingLive.startTime).toLocaleString([], {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit"
-                          })
+                          weekday: "short",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit"
+                        })
                         : "Scheduled Session"}
                     </span>
                   </div>
@@ -730,11 +730,11 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               </div>
             </div>
           ) : (
-            <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs">
+            <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">
                       STUDIO READY
                     </span>
                     <span className="text-xs text-[#64748B] font-medium">
@@ -776,22 +776,20 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                 <button
                   type="button"
                   onClick={() => setActiveFeedFilter("all")}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-1 sm:flex-none text-center ${
-                    activeFeedFilter === "all"
-                      ? "bg-[#064E3B] text-white shadow-2xs"
-                      : "text-[#64748B] hover:text-[#0F172A]"
-                  }`}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-1 sm:flex-none text-center ${activeFeedFilter === "all"
+                    ? "bg-[#064E3B] text-white shadow-2xs"
+                    : "text-[#64748B] hover:text-[#0F172A]"
+                    }`}
                 >
                   All Updates
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveFeedFilter("tutor")}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-1 sm:flex-none text-center ${
-                    activeFeedFilter === "tutor"
-                      ? "bg-[#064E3B] text-white shadow-2xs"
-                      : "text-[#64748B] hover:text-[#0F172A]"
-                  }`}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-1 sm:flex-none text-center ${activeFeedFilter === "tutor"
+                    ? "bg-[#064E3B] text-white shadow-2xs"
+                    : "text-[#64748B] hover:text-[#0F172A]"
+                    }`}
                 >
                   Tutor Notices
                 </button>
@@ -977,11 +975,10 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               </CardTitle>
               <Badge
                 variant={nextUpcomingLive ? "emeraldSoft" : "outline"}
-                className={`text-[10px] font-bold ${
-                  nextUpcomingLive
-                    ? getLivePlatformInfo(nextUpcomingLive).color
-                    : "text-slate-500 border-slate-200"
-                }`}
+                className={`text-[10px] font-bold ${nextUpcomingLive
+                  ? getLivePlatformInfo(nextUpcomingLive).color
+                  : "text-slate-500 border-slate-200"
+                  }`}
               >
                 {nextUpcomingLive ? getLivePlatformInfo(nextUpcomingLive).label : "Virtual Classroom"}
               </Badge>
@@ -999,9 +996,9 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     <span className="text-[#059669] font-mono font-bold text-[11px] shrink-0">
                       {nextUpcomingLive.startTime
                         ? new Date(nextUpcomingLive.startTime).toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit"
-                          })
+                          hour: "2-digit",
+                          minute: "2-digit"
+                        })
                         : "Scheduled"}
                     </span>
                   </div>

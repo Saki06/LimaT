@@ -2368,11 +2368,10 @@ export function ProfileView() {
                         type="button"
                         onClick={() => handleSelectSystemAvatar(preset.url, preset.title)}
                         title={preset.title}
-                        className={`group relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer hover:scale-110 shadow-2xs ${
-                          isSelected
+                        className={`group relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer hover:scale-110 shadow-2xs ${isSelected
                             ? "border-[#0d5c4d] ring-2 ring-[#0d5c4d]/30 scale-105"
                             : "border-slate-200 hover:border-[#0d5c4d]/60 opacity-80 hover:opacity-100"
-                        }`}
+                          }`}
                       >
                         <NextImage
                           src={preset.url}
@@ -2422,16 +2421,20 @@ export function ProfileView() {
             </p>
 
             <div className="flex flex-wrap items-center gap-y-2 gap-x-4 pt-1 text-xs text-slate-500">
-              <div className="flex items-center gap-1.5">
-                <School className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                <span className="font-semibold text-slate-700">
-                  {currentRole === "teacher"
-                    ? "Online Tutor Studio & LMS"
-                    : currentRole === "super_admin"
-                      ? "Global Multi-Tenant SaaS Platform"
-                      : profileData.schoolName}
-                </span>
-              </div>
+              {(currentRole === "teacher" ||
+                currentRole === "super_admin" ||
+                Boolean(profileData.schoolName?.trim())) && (
+                  <div className="flex items-center gap-1.5">
+                    <School className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                    <span className="font-semibold text-slate-700">
+                      {currentRole === "teacher"
+                        ? "Online Tutor Studio & LMS"
+                        : currentRole === "super_admin"
+                          ? "Global Multi-Tenant SaaS Platform"
+                          : profileData.schoolName}
+                    </span>
+                  </div>
+                )}
               {currentRole !== "student" && profileData.classRoom && (
                 <div className="flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d]" />
@@ -2480,9 +2483,9 @@ export function ProfileView() {
 
               {(isLoadingReferral || referralData?.referralProgramEnabled !== false) && (
                 <div className="w-full rounded-2xl bg-[#f4faf7] border border-[#c4e9e0] p-3.5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-2">
                     <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#0d5c4d]/80">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#0d5c4d]/80 whitespace-nowrap">
                         Your Referral Code
                       </p>
                       {isLoadingReferral && !referralData ? (
@@ -2493,7 +2496,7 @@ export function ProfileView() {
                           onClick={handleCopyReferralCode}
                           disabled={!referralData?.referralCode}
                           title="Click to copy referral code"
-                          className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-black tracking-wider text-[#0d2b26] hover:text-[#0d5c4d] transition-colors cursor-pointer disabled:cursor-default disabled:opacity-60"
+                          className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-black tracking-wider text-[#0d2b26] hover:text-[#0d5c4d] transition-colors cursor-pointer disabled:cursor-default disabled:opacity-60 max-w-full"
                         >
                           <span className="truncate">{referralData?.referralCode || "—"}</span>
                           {referralData?.referralCode && (
@@ -2503,25 +2506,25 @@ export function ProfileView() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-1.5 w-full sm:w-auto shrink-0">
                       <button
                         type="button"
                         onClick={handleCopyReferralLink}
                         disabled={!referralData?.referralCode}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#ecf8f5] border border-[#c4e9e0] text-[#0d5c4d] text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-white hover:bg-[#ecf8f5] border border-[#c4e9e0] text-[#0d5c4d] text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         title="Copy Referral Link"
                       >
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3 w-3 shrink-0" />
                         <span>Copy Link</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleShareReferral}
                         disabled={!referralData?.referralCode}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         title="Share Referral"
                       >
-                        <Share2 className="h-3 w-3" />
+                        <Share2 className="h-3 w-3 shrink-0" />
                         <span>Share</span>
                       </button>
                     </div>
@@ -2674,15 +2677,15 @@ export function ProfileView() {
             ]
             : currentRole === "parent"
               ? [
-                  { id: "personal", label: "Personal Details", icon: User }
-                ]
+                { id: "personal", label: "Personal Details", icon: User }
+              ]
               : [
-                  { id: "personal", label: "Personal Details", icon: User },
-                  { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
-                  { id: "progress", label: "Learning Progress", icon: TrendingUp },
-                  { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
-                  { id: "sports", label: "Sports & Achievements", icon: Trophy }
-                ]
+                { id: "personal", label: "Personal Details", icon: User },
+                { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
+                { id: "progress", label: "Learning Progress", icon: TrendingUp },
+                { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
+                { id: "sports", label: "Sports & Achievements", icon: Trophy }
+              ]
         ).map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -3696,18 +3699,18 @@ export function ProfileView() {
           {/* PARENT & GUARDIAN CARD (Student only) */}
           {currentRole === "student" && (
             <div className="bg-white rounded-3xl border border-[#e2eae5] p-5 sm:p-7 shadow-xs space-y-6">
-              <div className="pb-4 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                    <Users className="h-4 w-4 text-[#0d5c4d]" />
+              <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-base text-[#0d2b26] flex items-start sm:items-center gap-2 leading-snug">
+                    <Users className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-1 sm:mt-0" />
                     <span>Parent &amp; Guardian Information</span>
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                     Contact information for emergencies, parent-teacher conferences, and academic communications.
                   </p>
                 </div>
                 {isEditing && (
-                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200 whitespace-nowrap shrink-0 self-start sm:self-auto">
                     Editing Mode Active
                   </span>
                 )}
@@ -4704,9 +4707,9 @@ export function ProfileView() {
 
                 {/* Enrolled Subjects & Tutors List */}
                 <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-bold text-sm text-[#0d2b26]">Active Tuition Classes &amp; Tutors</h4>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-sm text-[#0d2b26] leading-snug">Active Tuition Classes &amp; Tutors</h4>
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
                       {enrolledCourses.length} Active {enrolledCourses.length === 1 ? "Batch" : "Batches"}
                     </span>
                   </div>
@@ -4723,37 +4726,43 @@ export function ProfileView() {
                           ? `${course.teacher.user.firstName || ''} ${course.teacher.user.lastName || ''}`.trim()
                           : course.teacherName || "Assigned Educator";
                         const nextLive = Array.isArray(course.liveClasses) && course.liveClasses.length > 0 ? course.liveClasses[0] : null;
+                        const gradeLabel = (course.gradeLevel || course.gradeName || profileData.grade || "").trim();
+                        const subjectLabel = (course.subject || profileData.stream || "Tuition Batch").trim();
+                        const batchMetaText =
+                          gradeLabel && subjectLabel && gradeLabel.toLowerCase() !== subjectLabel.toLowerCase()
+                            ? `${gradeLabel} • ${subjectLabel}`
+                            : gradeLabel || subjectLabel;
 
                         return (
                           <div
                             key={course.id || idx}
-                            className="p-5 rounded-2xl border border-emerald-200 bg-white flex flex-col justify-between gap-4 transition-all hover:shadow-md"
+                            className="p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-white flex flex-col justify-between gap-4 transition-all hover:shadow-md"
                           >
                             <div className="space-y-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-extrabold text-sm text-slate-900">{course.title}</span>
-                                <span className="text-[10px] font-mono font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md border border-[#c4e9e0]">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="font-extrabold text-sm text-slate-900 leading-snug min-w-0">{course.title}</span>
+                                <span className="text-[10px] font-mono font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md border border-[#c4e9e0] whitespace-nowrap shrink-0">
                                   {course.code || "BATCH"}
                                 </span>
                               </div>
                               <div>
                                 <p className="text-xs font-bold text-slate-800">{teacherName}</p>
-                                <p className="text-[11px] text-slate-500">
-                                  {course.gradeLevel || course.gradeName || profileData.grade} &bull; {course.subject || profileData.stream || "Tuition Batch"}
+                                <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                                  {batchMetaText}
                                 </p>
                               </div>
 
                               {nextLive ? (
                                 <div className="p-2.5 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] flex items-center gap-2 text-xs">
                                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                  <span className="font-extrabold text-[#0d5c4d]">Next Live:</span>
+                                  <span className="font-extrabold text-[#0d5c4d] whitespace-nowrap shrink-0">Next Live:</span>
                                   <span className="font-bold text-slate-800 truncate">{nextLive.title || "Scheduled Class"}</span>
                                 </div>
                               ) : (
                                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2 text-xs text-slate-600">
                                   <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                                  <span className="font-semibold text-slate-700">Tuition Status:</span>
-                                  <span className="font-medium text-slate-500">Live Access Active</span>
+                                  <span className="font-semibold text-slate-700 whitespace-nowrap shrink-0">Tuition Status:</span>
+                                  <span className="font-medium text-slate-500 truncate">Live Access Active</span>
                                 </div>
                               )}
 

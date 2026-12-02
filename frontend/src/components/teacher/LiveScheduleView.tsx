@@ -756,19 +756,19 @@ export function LiveScheduleView() {
 
       {/* Top Banner: Header & Navigation */}
       <Card className="border-[#c4e9e0] bg-gradient-to-br from-[#f8fbf9] via-white to-[#ecf8f5] shadow-2xs overflow-hidden">
-        <CardContent className="p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#0d5c4d] text-white text-xs font-bold tracking-wide uppercase flex items-center gap-1.5 shadow-2xs">
-                  <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse" />
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-3 py-1 rounded-full bg-[#0d5c4d] text-white text-[11px] sm:text-xs font-bold tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0">
+                  <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
                   {isTeacher ? "Teacher Teaching Studio" : "Student Live Learning Hub"}
                 </span>
-                <span className="text-xs font-semibold text-slate-500">
+                <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
                   Interactive Video Classes
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
+              <h1 className="text-xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
                 Live Video Classes &amp; Studio
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
@@ -779,7 +779,7 @@ export function LiveScheduleView() {
             </div>
 
             {/* Quick Action Buttons */}
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto">
               <Button
                 variant="outline"
                 onClick={async () => {
@@ -788,7 +788,7 @@ export function LiveScheduleView() {
                   setIsRefreshing(false);
                 }}
                 disabled={isRefreshing}
-                className="border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold text-xs sm:text-sm px-4 py-5 rounded-2xl flex items-center gap-2 cursor-pointer h-12"
+                className="border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold text-xs sm:text-sm px-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 cursor-pointer h-10 sm:h-11 flex-1 sm:flex-initial"
               >
                 <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
                 <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
@@ -796,7 +796,7 @@ export function LiveScheduleView() {
               {isTeacher && (
                 <Button
                   onClick={handleOpenAdd}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-sm shadow-md px-5 py-2.5 rounded-2xl inline-flex items-center gap-2 cursor-pointer transition-all hover:scale-[1.02] h-11"
+                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs sm:text-sm shadow-md px-5 rounded-xl sm:rounded-2xl inline-flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] h-10 sm:h-11 flex-1 sm:flex-initial"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Schedule Live Class</span>
@@ -808,73 +808,83 @@ export function LiveScheduleView() {
       </Card>
 
       {/* Quick KPI Overview */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <Card className="border-[#e6ece8] bg-white shadow-2xs">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">Total Scheduled</p>
-              <p className="text-2xl font-black text-[#0d2b26] mt-1">{slots.length} Classes</p>
-              <p className="text-[10px] text-emerald-700 font-bold mt-0.5">Weekly timetable</p>
+          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Total Scheduled</p>
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-              <Calendar className="h-5 w-5" />
+            <div className="mt-2 sm:mt-3 min-w-0">
+              <p className="text-lg sm:text-2xl font-black text-[#0d2b26] leading-tight whitespace-nowrap">
+                {slots.length} Classes
+              </p>
+              <p className="text-[10px] sm:text-[11px] text-emerald-700 font-bold mt-0.5 truncate">Weekly timetable</p>
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-[#e6ece8] bg-white shadow-2xs">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">Live Right Now</p>
-              <p className="text-2xl font-black text-rose-600 mt-1">
+          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Live Right Now</p>
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <Radio className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-3 min-w-0">
+              <p className="text-lg sm:text-2xl font-black text-rose-600 leading-tight whitespace-nowrap">
                 {slots.filter((s) => s.status === "live_now").length} Active
               </p>
-              <p className="text-[10px] text-rose-700 font-bold mt-0.5">Broadcast studio</p>
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-              <Radio className="h-5 w-5" />
+              <p className="text-[10px] sm:text-[11px] text-rose-700 font-bold mt-0.5 truncate">Broadcast studio</p>
             </div>
           </CardContent>
         </Card>
 
         <Card className="border-[#e6ece8] bg-white shadow-2xs">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="min-w-0 flex-1 pr-2">
-              <p className="text-xs text-slate-500 font-semibold">Next Scheduled</p>
+          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Next Scheduled</p>
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
+                <Clock className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
+            </div>
+            <div className="mt-2 sm:mt-3 min-w-0">
               {nextScheduledSlot ? (
                 <>
-                  <p className="text-base sm:text-lg font-black text-slate-900 mt-1 truncate">
+                  <p className="text-sm sm:text-lg font-black text-slate-900 leading-tight truncate">
                     {nextScheduledSlot.day} &bull; {nextScheduledSlot.startTime}
                   </p>
-                  <p className="text-[10px] text-emerald-600 font-bold mt-0.5 truncate">
+                  <p className="text-[10px] sm:text-[11px] text-emerald-600 font-bold mt-0.5 truncate">
                     {nextScheduledSlot.title || nextScheduledSlot.subject || "Live Session"}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-base font-black text-slate-400 mt-1">None</p>
-                  <p className="text-[10px] text-slate-400 font-medium mt-0.5">No upcoming sessions</p>
+                  <p className="text-sm sm:text-base font-black text-slate-400 leading-tight">None</p>
+                  <p className="text-[10px] sm:text-[11px] text-slate-400 font-medium mt-0.5 truncate">No upcoming sessions</p>
                 </>
               )}
-            </div>
-            <div className="h-11 w-11 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
-              <Clock className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
         {isFeatureEnabled("sub_live_recordings") && (
           <Card className="border-[#e6ece8] bg-white shadow-2xs">
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-slate-500 font-semibold">Recorded Replays</p>
-                <p className="text-2xl font-black text-[#0d2b26] mt-1">
+            <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Recorded Replays</p>
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                  <Play className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+              </div>
+              <div className="mt-2 sm:mt-3 min-w-0">
+                <p className="text-lg sm:text-2xl font-black text-[#0d2b26] leading-tight whitespace-nowrap">
                   {slots.filter((s) => !!s.recordingUrl).length} Videos
                 </p>
-                <p className="text-[10px] text-emerald-600 font-bold mt-0.5">Archive library</p>
-              </div>
-              <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-                <Play className="h-5 w-5" />
+                <p className="text-[10px] sm:text-[11px] text-emerald-600 font-bold mt-0.5 truncate">Archive library</p>
               </div>
             </CardContent>
           </Card>
@@ -884,10 +894,10 @@ export function LiveScheduleView() {
       {/* Tabs & Search Filter Controls */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl w-fit">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl w-full sm:w-fit overflow-x-auto scrollbar-none">
             <button
               onClick={() => setSelectedTab("all")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 selectedTab === "all"
                   ? "bg-[#0d5c4d] text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -897,18 +907,18 @@ export function LiveScheduleView() {
             </button>
             <button
               onClick={() => setSelectedTab("live")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                 selectedTab === "live"
                   ? "bg-rose-600 text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping" />
+              <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping shrink-0" />
               Live Now ({slots.filter((s) => s.status === "live_now").length})
             </button>
             <button
               onClick={() => setSelectedTab("upcoming")}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 selectedTab === "upcoming"
                   ? "bg-[#0d5c4d] text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -919,7 +929,7 @@ export function LiveScheduleView() {
             {isFeatureEnabled("sub_live_recordings") && (
               <button
                 onClick={() => setSelectedTab("recordings")}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedTab === "recordings"
                     ? "bg-[#0d5c4d] text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -984,24 +994,24 @@ export function LiveScheduleView() {
         /* =================================================================== */
         <div className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-[#0d2b26] to-[#0d5c4d] text-white">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center text-white shrink-0">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center text-white shrink-0 mt-0.5 sm:mt-0">
                 <Play className="h-5 w-5 fill-current" />
               </div>
-              <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-sm font-bold text-white flex flex-wrap items-center gap-2 leading-snug">
                   <span>Class Recordings Archive &bull; Video Replay Library</span>
-                  <Badge className="bg-emerald-400/20 text-emerald-200 border-emerald-400/30 text-[10px]">
+                  <Badge className="bg-emerald-400/20 text-emerald-200 border-emerald-400/30 text-[10px] whitespace-nowrap shrink-0">
                     On-Demand
                   </Badge>
                 </h3>
-                <p className="text-xs text-white/80">
+                <p className="text-xs text-white/80 leading-relaxed">
                   Catch up on missed lectures, review exam derivations, and replay interactive masterclasses.
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-emerald-200 bg-white/10 px-3 py-1.5 rounded-xl font-mono">
+            <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+              <span className="text-xs text-emerald-200 bg-white/10 px-3 py-1.5 rounded-xl font-mono whitespace-nowrap">
                 {slots.filter((s) => !!s.recordingUrl).length} Video Lectures Ready
               </span>
             </div>
@@ -1140,35 +1150,35 @@ export function LiveScheduleView() {
                 }`}
               >
                 <div>
-                  <CardHeader className="p-5 pb-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
+                  <CardHeader className="p-4 sm:p-5 pb-3">
+                    <div className="flex items-start justify-between gap-2 sm:gap-3">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 flex-nowrap sm:flex-wrap overflow-x-auto scrollbar-none pb-0.5">
                           {isLive ? (
-                            <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black tracking-wide uppercase flex items-center gap-1 shadow-xs">
-                              <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping" />
+                            <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black tracking-wide uppercase inline-flex items-center gap-1 shadow-xs whitespace-nowrap shrink-0">
+                              <span className="h-1.5 w-1.5 rounded-full bg-white animate-ping shrink-0" />
                               🔴 Live Now
                             </span>
                           ) : isCompleted ? (
-                            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold whitespace-nowrap shrink-0">
                               Completed
                             </span>
                           ) : (
-                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold whitespace-nowrap shrink-0">
                               Scheduled
                             </span>
                           )}
 
-                          <Badge className="bg-[#ecf8f5] text-[#0d5c4d] border-[#c4e9e0] text-[10px] font-bold">
+                          <Badge className="bg-[#ecf8f5] text-[#0d5c4d] border-[#c4e9e0] text-[10px] font-bold px-2 py-0.5 whitespace-nowrap shrink-0 shadow-none">
                             {slot.day} &bull; {slot.startTime}
                           </Badge>
 
-                          <Badge className="bg-slate-100 text-slate-700 text-[10px] font-semibold">
+                          <Badge className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 whitespace-nowrap shrink-0 shadow-none">
                             {slot.platform}
                           </Badge>
                         </div>
 
-                        <h3 className="text-base font-black text-[#0d2b26] mt-2 leading-snug">
+                        <h3 className="text-base font-black text-[#0d2b26] mt-1.5 leading-snug break-words">
                           {slot.title}
                         </h3>
                       </div>
@@ -1195,7 +1205,7 @@ export function LiveScheduleView() {
                     </div>
                   </CardHeader>
 
-                  <CardContent className="p-5 pt-0 space-y-3.5 text-xs">
+                  <CardContent className="p-4 sm:p-5 pt-0 space-y-3.5 text-xs">
                     <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
                       <div>
                         <p className="text-[10px] font-bold text-slate-400 uppercase">Subject &amp; Grade</p>

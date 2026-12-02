@@ -258,7 +258,7 @@ export function StudentNavbar() {
         </div>
 
         {/* Right: Notifications, Student Profile & Mobile Hamburger */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Notifications Dropdown */}
           <div className="relative" ref={notificationsRef}>
             <button
@@ -268,9 +268,9 @@ export function StudentNavbar() {
                 setIsNotificationsOpen(!isNotificationsOpen);
                 setIsProfileOpen(false);
               }}
-              className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-xl border transition-all cursor-pointer ${isNotificationsOpen
+              className={`relative h-10 w-10 sm:h-11 sm:w-11 flex items-center justify-center rounded-xl border transition-all cursor-pointer shrink-0 ${isNotificationsOpen
                   ? "bg-[#D1FAE5] text-[#064E3B] border-emerald-300"
-                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-transparent hover:border-slate-200"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-slate-200/80 sm:border-transparent sm:hover:border-slate-200"
                 }`}
               title="Notifications & Circulars"
             >
@@ -285,7 +285,7 @@ export function StudentNavbar() {
 
             {/* Notification Popover Panel */}
             {isNotificationsOpen && (
-              <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95">
+              <div className="fixed inset-x-3 top-[68px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 sm:max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <p className="font-extrabold text-sm text-[#064E3B]">Announcements</p>
@@ -378,7 +378,7 @@ export function StudentNavbar() {
                 setIsProfileOpen(!isProfileOpen);
                 setIsNotificationsOpen(false);
               }}
-              className="min-h-[44px] flex items-center gap-2.5 pl-2 sm:pl-3 pr-2 py-1 rounded-xl border border-transparent hover:border-slate-200 hover:bg-slate-50 transition-all cursor-pointer group"
+              className="h-10 sm:h-11 flex items-center gap-1.5 sm:gap-2.5 px-1.5 sm:pl-3 sm:pr-2 py-1 rounded-xl border border-transparent hover:border-slate-200 hover:bg-slate-50 transition-all cursor-pointer group shrink-0"
               title="Student Profile & Settings"
             >
               {/* Avatar / Initials */}
@@ -492,7 +492,7 @@ export function StudentNavbar() {
             type="button"
             aria-label="Toggle student mobile menu"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="lg:hidden h-10 w-10 sm:h-11 sm:w-11 flex items-center justify-center rounded-xl border border-slate-200/80 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
           >
             {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -752,7 +752,7 @@ export function StudentNavbar() {
       {/* MOBILE NAVIGATION DRAWER                                 */}
       {/* ========================================================= */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-[60] lg:hidden">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
@@ -760,7 +760,7 @@ export function StudentNavbar() {
           />
 
           {/* Drawer Menu Panel */}
-          <div className="fixed inset-y-0 right-0 w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col z-50 animate-in slide-in-from-right duration-200">
+          <div className="fixed inset-y-0 right-0 w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col z-[60] animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
             <div className="p-4 bg-[#064E3B] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1009,22 +1009,22 @@ export function StudentNavbar() {
             </div>
 
             {/* Drawer Footer */}
-            <div className="p-4 border-t border-slate-100 bg-slate-50 space-y-2">
+            <div className="px-3 py-2.5 border-t border-slate-100 bg-slate-50 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => handleNavigate("profile")}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-100 transition-colors cursor-pointer"
+                className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-[11px] hover:bg-slate-100 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <UserIcon className="h-4 w-4 text-slate-500" />
-                <span>My Profile Settings</span>
+                <UserIcon className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+                <span>Profile</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => logoutUser()}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs hover:bg-rose-100 transition-colors cursor-pointer"
+                className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[11px] hover:bg-rose-100 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
                 <span>Sign Out</span>
               </button>
             </div>
