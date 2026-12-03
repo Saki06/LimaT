@@ -183,7 +183,7 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
     );
 
     const whereClause: any = {
-      ...(tenantId ? { tenantId } : {}),
+      ...(tenantId && user.role !== 'STUDENT' ? { tenantId } : {}),
     };
 
     if (status && typeof status === 'string') {
@@ -243,7 +243,10 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
       const [enrollments, activeSubs] = await Promise.all([
         prisma.enrollment.findMany({
           where: { studentId: student.id },
-          select: { courseId: true },
+          select: {
+            courseId: true,
+            course: { select: { teacherId: true } },
+          },
         }),
         prisma.packageSubscription.findMany({
           relationLoadStrategy: 'join',
@@ -263,6 +266,9 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
         }),
       ]);
       const enrolledCourseIds = enrollments.map((e) => e.courseId);
+      const enrolledTeacherIds = enrollments
+        .map((e) => e.course?.teacherId)
+        .filter((id): id is string => Boolean(id));
 
       const subscribedCourseIds: string[] = [];
       const subscribedTeacherIds: string[] = [];
@@ -276,7 +282,7 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
       });
 
       const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
-      const allowedTeacherIds = Array.from(new Set(subscribedTeacherIds));
+      const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
 
       if (allowedCourseIds.length === 0 && allowedTeacherIds.length === 0) {
         res.status(200).json({
@@ -476,7 +482,7 @@ export const getAssignmentById = async (req: AuthenticatedRequest, res: Response
       },
     });
 
-    if (!assignment || assignment.tenantId !== user.tenantId) {
+    if (!assignment || (user.role !== 'STUDENT' && assignment.tenantId !== user.tenantId)) {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
     }
@@ -488,18 +494,20 @@ export const getAssignmentById = async (req: AuthenticatedRequest, res: Response
         return;
       }
 
+      const enrollmentOr: any[] = [{ course: { teacherId: assignment.teacherId } }];
+      if (assignment.courseId) {
+        enrollmentOr.push({ courseId: assignment.courseId });
+      }
       const orConditions: any[] = [{ package: { teacherId: assignment.teacherId } }];
       if (assignment.courseId) {
         orConditions.push({ package: { courses: { some: { courseId: assignment.courseId } } } });
       }
 
       const [enrollment, activeSub] = await Promise.all([
-        assignment.courseId
-          ? prisma.enrollment.findFirst({
-              where: { studentId: studentProfileId, courseId: assignment.courseId },
-              select: { id: true },
-            })
-          : Promise.resolve(null),
+        prisma.enrollment.findFirst({
+          where: { studentId: studentProfileId, OR: enrollmentOr },
+          select: { id: true },
+        }),
         prisma.packageSubscription.findFirst({
           where: {
             studentId: studentProfileId,
@@ -686,7 +694,7 @@ export const submitAssignment = async (req: AuthenticatedRequest, res: Response)
     if (
       !assignment ||
       assignment.topicName === 'ONLINE_QUIZ' ||
-      (user.tenantId && assignment.tenantId !== user.tenantId)
+      (user.role !== 'STUDENT' && user.tenantId && assignment.tenantId !== user.tenantId)
     ) {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
@@ -695,6 +703,36 @@ export const submitAssignment = async (req: AuthenticatedRequest, res: Response)
     const actualAssignmentId = assignment.id;
 
     const student = await getOrCreateStudentProfile(user.userId);
+
+    if (user.role === 'STUDENT') {
+      const enrollmentOr: any[] = [{ course: { teacherId: assignment.teacherId } }];
+      if (assignment.courseId) {
+        enrollmentOr.push({ courseId: assignment.courseId });
+      }
+      const subOr: any[] = [{ package: { teacherId: assignment.teacherId } }];
+      if (assignment.courseId) {
+        subOr.push({ package: { courses: { some: { courseId: assignment.courseId } } } });
+      }
+      const [enrollment, activeSub] = await Promise.all([
+        prisma.enrollment.findFirst({
+          where: { studentId: student.id, OR: enrollmentOr },
+          select: { id: true },
+        }),
+        prisma.packageSubscription.findFirst({
+          where: {
+            studentId: student.id,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+            OR: subOr,
+          },
+          select: { id: true },
+        }),
+      ]);
+      if (!enrollment && !activeSub) {
+        res.status(403).json({ success: false, message: 'You do not have access to this assignment' });
+        return;
+      }
+    }
 
     const submission = await (prisma.assignmentSubmission as any).upsert({
       where: {

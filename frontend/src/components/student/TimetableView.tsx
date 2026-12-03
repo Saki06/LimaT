@@ -355,57 +355,80 @@ export function TimetableView() {
       </div>
 
       {/* Hero Header Cockpit */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#082a24] via-[#0d4a3e] to-[#0a3830] p-6 lg:p-8 text-white shadow-xl shadow-emerald-950/20 print:hidden">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#082a24] via-[#0d4a3e] to-[#0a3830] p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-emerald-950/20 print:hidden">
         {/* Ambient subtle glow background */}
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />
 
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl text-white">
-              Student Weekly Timetable
-            </h1>
-            <p className="mt-1 text-sm text-emerald-100/90 leading-relaxed">
+        <div className="relative flex flex-col gap-3 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl w-full">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-lg sm:text-3xl font-black tracking-tight text-white leading-snug">
+                Student Weekly Timetable
+              </h1>
+              <button
+                type="button"
+                aria-label="Refresh timetable"
+                onClick={fetchTimetable}
+                disabled={isLoading}
+                className="lg:hidden h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-300 border border-white/20 flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-60"
+                title="Refresh"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              </button>
+            </div>
+            <p className="mt-1 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
               Your personalized weekly schedule for lectures, practical labs, and live masterclasses from Monday to Sunday.
             </p>
 
             {/* Quick Metrics Bar */}
-            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10">
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-emerald-300/80 font-medium">Weekly Periods</p>
-                <p className="text-xl font-black text-white mt-0.5">{totalPeriods} <span className="text-xs font-normal text-emerald-200">Classes</span></p>
+            <div className="mt-3 sm:mt-5 grid grid-cols-4 gap-1.5 sm:gap-3 pt-3 sm:pt-4 border-t border-white/10">
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Weekly</span>
+                  <span className="hidden sm:inline">Weekly Periods</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-white mt-0.5 leading-tight">
+                  {totalPeriods} <span className="hidden sm:inline text-xs font-normal text-emerald-200">Classes</span>
+                </p>
               </div>
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-emerald-300/80 font-medium">Today&apos;s Routine</p>
-                <p className="text-xl font-black text-emerald-300 mt-0.5">{todayClassesCount} <span className="text-xs font-normal text-white">Periods</span></p>
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Today</span>
+                  <span className="hidden sm:inline">Today&apos;s Routine</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-emerald-300 mt-0.5 leading-tight">
+                  {todayClassesCount} <span className="hidden sm:inline text-xs font-normal text-white">Periods</span>
+                </p>
               </div>
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-emerald-300/80 font-medium">Specialist Tutors</p>
-                <p className="text-xl font-black text-white mt-0.5">{uniqueTutorsCount} <span className="text-xs font-normal text-emerald-200">Faculty</span></p>
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Tutors</span>
+                  <span className="hidden sm:inline">Specialist Tutors</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-white mt-0.5 leading-tight">
+                  {uniqueTutorsCount} <span className="hidden sm:inline text-xs font-normal text-emerald-200">Faculty</span>
+                </p>
               </div>
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-emerald-300/80 font-medium">Live Masterclasses</p>
-                <p className="text-xl font-black text-amber-300 mt-0.5">{liveSessionsCount} <span className="text-xs font-normal text-emerald-200">Interactive</span></p>
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Live</span>
+                  <span className="hidden sm:inline">Live Masterclasses</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-amber-300 mt-0.5 leading-tight">
+                  {liveSessionsCount} <span className="hidden sm:inline text-xs font-normal text-emerald-200">Interactive</span>
+                </p>
               </div>
             </div>
           </div>
 
           {/* Action Buttons & Quick Controls */}
-          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
-            <Button
-              onClick={handlePrint}
-              variant="outline"
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md gap-2 rounded-xl text-xs font-bold"
-            >
-              <Printer className="h-4 w-4 text-emerald-300" />
-              <span>Print Timetable</span>
-            </Button>
-
+          <div className={`${isAdmin ? "flex" : "hidden lg:flex"} flex-wrap items-center gap-2.5 self-start lg:self-auto w-full lg:w-auto`}>
             <Button
               onClick={fetchTimetable}
               disabled={isLoading}
               variant="outline"
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md gap-2 rounded-xl text-xs font-bold"
+              className="hidden lg:inline-flex bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md gap-2 rounded-xl text-xs font-bold"
             >
               <RefreshCw className={`h-4 w-4 text-emerald-300 ${isLoading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -414,7 +437,7 @@ export function TimetableView() {
             {isAdmin && (
               <Button
                 onClick={openCreate}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs"
+                className="w-full lg:w-auto justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs"
               >
                 <Plus className="h-4 w-4" /> Add Period
               </Button>
@@ -577,7 +600,7 @@ export function TimetableView() {
               <h2 className="text-base font-black text-[#0d2b26] flex items-center gap-2">
                 {selectedDay === "All" ? "All Weekly Scheduled Periods" : selectedDay}
                 {selectedDay === todayName && (
-                  <span className="rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2 py-0.5 border border-emerald-300">
+                  <span className="rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 leading-none border border-emerald-300">
                     Today
                   </span>
                 )}

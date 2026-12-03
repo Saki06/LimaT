@@ -436,43 +436,44 @@ export function StudentProgressView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* 1. Header Banner */}
-      <div className="bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] rounded-2xl p-5 sm:p-8 text-white shadow-md relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] rounded-2xl p-4 sm:p-8 text-white shadow-md relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-white/5 rounded-full pointer-events-none blur-2xl" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
-          <div className="space-y-2.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] sm:text-xs font-extrabold text-white tracking-wide backdrop-blur-sm whitespace-nowrap">
-                Student ID: {studentIdDisplay}
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
+          <div className="space-y-1.5 sm:space-y-2.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+              <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white/15 text-[10px] sm:text-xs font-extrabold text-white tracking-wide backdrop-blur-sm whitespace-nowrap">
+                ID: {studentIdDisplay}
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] sm:text-xs font-bold text-white/95 tracking-wide backdrop-blur-sm whitespace-nowrap">
+              <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white/15 text-[10px] sm:text-xs font-bold text-white/95 tracking-wide backdrop-blur-sm whitespace-nowrap">
                 {String(gradeLevelDisplay)}
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-white/15 text-[11px] sm:text-xs font-bold text-white/95 tracking-wide backdrop-blur-sm whitespace-nowrap">
-                Academic Year {new Date().getFullYear()}
+              <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-white/15 text-[10px] sm:text-xs font-bold text-white/95 tracking-wide backdrop-blur-sm whitespace-nowrap">
+                {new Date().getFullYear()}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+            <h1 className="text-lg sm:text-3xl font-black tracking-tight leading-snug">
               {t.nav.progress || "Student Progress"} &amp; Analytics
             </h1>
-            <p className="text-emerald-100 text-xs sm:text-sm max-w-2xl leading-relaxed">
+            <p className="text-emerald-100 text-[11px] sm:text-sm max-w-2xl leading-relaxed">
               Track your real course syllabus completion, evaluated test marks, homework transcripts, and upcoming study tasks.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
-            <Button
-              variant="outline"
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 shrink-0 w-full md:w-auto">
+            <button
+              type="button"
               onClick={() => setCurrentView("results")}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/25 text-xs font-bold cursor-pointer w-full sm:w-auto justify-center"
+              className="h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/25 text-[11px] sm:text-xs font-bold cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
             >
-              View Exam Results →
-            </Button>
-            <Button
+              Exam Results →
+            </button>
+            <button
+              type="button"
               onClick={() => setCurrentView("courses")}
-              className="bg-white text-[#064E3B] hover:bg-emerald-50 text-xs font-black shadow-sm cursor-pointer w-full sm:w-auto justify-center"
+              className="h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white text-[#064E3B] hover:bg-emerald-50 text-[11px] sm:text-xs font-black shadow-sm cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
             >
               Resume Learning
-            </Button>
+            </button>
           </div>
         </div>
       </div>
@@ -562,9 +563,6 @@ export function StudentProgressView() {
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <Badge variant="outline" className="text-[10px] text-slate-500 mb-1">
-                          Code: {subj.code || "Course"}
-                        </Badge>
                         <h3 className="text-base font-extrabold text-[#0F172A] leading-snug">
                           {subj.title}
                         </h3>
@@ -574,7 +572,7 @@ export function StudentProgressView() {
                       </div>
 
                       {grade && (
-                        <span className={`px-2.5 py-1 rounded-xl text-xs font-black border ${grade.color} shrink-0 whitespace-nowrap`}>
+                        <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-black border ${grade.color} shrink-0 whitespace-nowrap`}>
                           Grade {grade.grade}
                         </span>
                       )}
@@ -619,19 +617,18 @@ export function StudentProgressView() {
                     </div>
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-[#E2E8F0] flex items-center justify-between">
+                  <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
                     <span className="text-[11px] text-slate-500 font-medium">
                       Curriculum Track
                     </span>
-                    <Button
-                      size="sm"
-                      variant="emeraldOutline"
+                    <button
+                      type="button"
                       onClick={() => handleGoToCourse(subj.id)}
-                      className="text-xs font-bold h-7 px-3 cursor-pointer"
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#059669] hover:bg-emerald-50/40 text-[#064E3B] text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>Study Course</span>
-                      <ArrowUpRight className="w-3 h-3 ml-1" />
-                    </Button>
+                      <ArrowUpRight className="w-3 h-3 shrink-0" />
+                    </button>
                   </div>
                 </Card>
               );
@@ -692,21 +689,17 @@ export function StudentProgressView() {
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl p-3">
-                        <div>
-                          <div className="font-black text-[#0F172A] text-sm leading-tight">
-                            {sub.marksObtained} <span className="text-xs font-normal text-slate-400">/ {sub.maxMarks}</span>
-                          </div>
-                          <span className="text-[10px] font-bold text-emerald-700">{sub.percentage}% Marks</span>
+                      <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2.5">
+                        <div className="font-black text-[#0F172A] text-sm leading-tight">
+                          {sub.marksObtained} <span className="text-xs font-normal text-slate-400">/ {sub.maxMarks}</span>
                         </div>
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-black border whitespace-nowrap shrink-0 ${grade.color}`}>
-                          Grade {grade.grade} ({grade.label})
+                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap">
+                          {sub.percentage}% Marks
                         </span>
                       </div>
 
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <button
+                        type="button"
                         onClick={() => {
                           if (sub.type === "quiz") {
                             setCurrentView("results");
@@ -715,10 +708,10 @@ export function StudentProgressView() {
                             setCurrentView("assignments");
                           }
                         }}
-                        className="w-full justify-center text-xs font-bold h-9 cursor-pointer text-[#064E3B] border-emerald-200 hover:bg-emerald-50 rounded-xl"
+                        className="w-full h-8 inline-flex items-center justify-center text-xs font-bold cursor-pointer text-[#064E3B] border border-emerald-200 bg-white hover:bg-emerald-50 rounded-lg transition-colors"
                       >
                         View Submission
-                      </Button>
+                      </button>
                     </div>
                   );
                 })}
@@ -852,24 +845,19 @@ export function StudentProgressView() {
                     }}
                     className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 cursor-pointer hover:bg-slate-50/70 transition-colors"
                   >
-                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-50 text-xl sm:text-2xl flex items-center justify-center shrink-0 border border-emerald-200 mt-0.5 sm:mt-0">
-                        {courseIcon}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-sm sm:text-base font-black text-[#0F172A] leading-snug min-w-0">{course.title}</h3>
+                        <Badge
+                          variant={progressPct >= 80 ? "emeraldOutline" : progressPct >= 40 ? "warning" : "outline"}
+                          className="text-[10px] whitespace-nowrap shrink-0"
+                        >
+                          {progressPct >= 80 ? "Ahead of Schedule" : progressPct >= 40 ? "In Progress" : "Starting"}
+                        </Badge>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <h3 className="text-sm sm:text-base font-black text-[#0F172A] leading-snug">{course.title}</h3>
-                          <Badge
-                            variant={progressPct >= 80 ? "emeraldOutline" : progressPct >= 40 ? "warning" : "outline"}
-                            className="text-[10px] whitespace-nowrap shrink-0"
-                          >
-                            {progressPct >= 80 ? "Ahead of Schedule" : progressPct >= 40 ? "In Progress" : "Starting"}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1 leading-snug">
-                          Tutor: {course.teacherName || "Assigned Tutor"} &bull; {completedCount} of {totalLessonsCount} Lessons Completed
-                        </p>
-                      </div>
+                      <p className="text-xs text-slate-500 mt-1 leading-snug">
+                        Tutor: {course.teacherName || "Assigned Tutor"} &bull; {completedCount} of {totalLessonsCount} Lessons Completed
+                      </p>
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 pt-3 sm:pt-0 border-t border-slate-100 sm:border-t-0 shrink-0">
@@ -887,17 +875,17 @@ export function StudentProgressView() {
                       </div>
 
                       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                        <Button
-                          size="sm"
-                          variant="outline"
+                        <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleGoToCourse(course.id);
                           }}
-                          className="text-xs font-bold text-[#059669] border-[#059669]/30 hover:bg-emerald-50 cursor-pointer h-8 px-3 whitespace-nowrap"
+                          className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#059669] border border-[#059669]/30 bg-white hover:bg-emerald-50 cursor-pointer h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg whitespace-nowrap transition-colors"
                         >
-                          Study <ArrowUpRight className="w-3 h-3 ml-1" />
-                        </Button>
+                          <span>Study</span>
+                          <ArrowUpRight className="w-3 h-3 shrink-0" />
+                        </button>
                         <button
                           type="button"
                           className="text-slate-400 hover:text-slate-700 p-1 shrink-0"

@@ -161,8 +161,12 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
       topicName: 'ONLINE_QUIZ',
     };
 
-    if (user?.tenantId) {
+    if (user?.tenantId && user.role !== 'STUDENT') {
       whereClause.tenantId = user.tenantId;
+    }
+
+    if (user?.role === 'STUDENT') {
+      whereClause.status = 'PUBLISHED';
     }
 
     if (courseId && typeof courseId === 'string') {
@@ -192,7 +196,10 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
       const [enrollments, activeSubs] = await Promise.all([
         prisma.enrollment.findMany({
           where: { studentId: student.id },
-          select: { courseId: true },
+          select: {
+            courseId: true,
+            course: { select: { teacherId: true } },
+          },
         }),
         prisma.packageSubscription.findMany({
           relationLoadStrategy: 'join',
@@ -212,6 +219,9 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
         }),
       ]);
       const enrolledCourseIds = enrollments.map((e) => e.courseId);
+      const enrolledTeacherIds = enrollments
+        .map((e) => e.course?.teacherId)
+        .filter((id): id is string => Boolean(id));
 
       const subscribedCourseIds: string[] = [];
       const subscribedTeacherIds: string[] = [];
@@ -225,7 +235,7 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
       });
 
       const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
-      const allowedTeacherIds = Array.from(new Set(subscribedTeacherIds));
+      const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
 
       if (allowedCourseIds.length === 0 && allowedTeacherIds.length === 0) {
         res.status(200).json({ success: true, data: [] });
@@ -325,40 +335,37 @@ export const getQuizById = async (req: AuthenticatedRequest, res: Response): Pro
     }
 
     if (user && user.role === 'STUDENT' && studentProfileId) {
-      let hasAccess = false;
-
-      // 1. If quiz is tied to a course, check direct course enrollment
-      if (quiz.courseId) {
-        const enrollment = await prisma.enrollment.findFirst({
-          where: { studentId: studentProfileId, courseId: quiz.courseId },
-        });
-        if (enrollment) {
-          hasAccess = true;
-        }
+      if (quiz.status !== 'PUBLISHED') {
+        res.status(404).json({ success: false, message: 'Quiz not found' });
+        return;
       }
 
-      // 2. Check active package subscription (teacher-level or course-level)
-      if (!hasAccess) {
-        const orConditions: any[] = [{ package: { teacherId: quiz.teacherId } }];
-        if (quiz.courseId) {
-          orConditions.push({ package: { courses: { some: { courseId: quiz.courseId } } } });
-        }
+      const enrollmentOr: any[] = [{ course: { teacherId: quiz.teacherId } }];
+      if (quiz.courseId) {
+        enrollmentOr.push({ courseId: quiz.courseId });
+      }
+      const subOr: any[] = [{ package: { teacherId: quiz.teacherId } }];
+      if (quiz.courseId) {
+        subOr.push({ package: { courses: { some: { courseId: quiz.courseId } } } });
+      }
 
-        const activeSub = await prisma.packageSubscription.findFirst({
+      const [enrollment, activeSub] = await Promise.all([
+        prisma.enrollment.findFirst({
+          where: { studentId: studentProfileId, OR: enrollmentOr },
+          select: { id: true },
+        }),
+        prisma.packageSubscription.findFirst({
           where: {
             studentId: studentProfileId,
             status: 'ACTIVE',
             endDate: { gte: new Date() },
-            OR: orConditions,
+            OR: subOr,
           },
-        });
+          select: { id: true },
+        }),
+      ]);
 
-        if (activeSub) {
-          hasAccess = true;
-        }
-      }
-
-      if (!hasAccess) {
+      if (!enrollment && !activeSub) {
         res.status(403).json({ success: false, message: 'You do not have access to this quiz' });
         return;
       }
@@ -656,10 +663,41 @@ export const submitQuizAttempt = async (
     if (
       !quiz ||
       quiz.topicName !== 'ONLINE_QUIZ' ||
-      (user.tenantId && quiz.tenantId !== user.tenantId)
+      (user.role !== 'STUDENT' && user.tenantId && quiz.tenantId !== user.tenantId)
     ) {
       res.status(404).json({ success: false, message: 'Quiz not found' });
       return;
+    }
+
+    if (user.role === 'STUDENT') {
+      const studentCheck = await getOrCreateStudentProfile(user.userId);
+      const enrollmentOr: any[] = [{ course: { teacherId: quiz.teacherId } }];
+      if (quiz.courseId) {
+        enrollmentOr.push({ courseId: quiz.courseId });
+      }
+      const subOr: any[] = [{ package: { teacherId: quiz.teacherId } }];
+      if (quiz.courseId) {
+        subOr.push({ package: { courses: { some: { courseId: quiz.courseId } } } });
+      }
+      const [enrollment, activeSub] = await Promise.all([
+        prisma.enrollment.findFirst({
+          where: { studentId: studentCheck.id, OR: enrollmentOr },
+          select: { id: true },
+        }),
+        prisma.packageSubscription.findFirst({
+          where: {
+            studentId: studentCheck.id,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+            OR: subOr,
+          },
+          select: { id: true },
+        }),
+      ]);
+      if (!enrollment && !activeSub) {
+        res.status(403).json({ success: false, message: 'You do not have access to this quiz' });
+        return;
+      }
     }
 
     const actualQuizId = quiz.id;

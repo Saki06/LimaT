@@ -475,8 +475,8 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           {/* Top Bar: Workspace Pill + Greeting + Top-Right Refresh Button */}
           <div className="flex items-start sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/15 text-white backdrop-blur-xs border border-white/20">
-                Newtoz Learning Workspace &bull; Tozy Companion
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/15 text-white backdrop-blur-xs border border-white/20 whitespace-nowrap">
+                Newtoz Learning Workspace
               </span>
               <span className="text-xs text-emerald-100 font-semibold flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 inline-block"></span>
@@ -734,9 +734,6 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">
-                      STUDIO READY
-                    </span>
                     <span className="text-xs text-[#64748B] font-medium">
                       No live lectures currently broadcasting
                     </span>

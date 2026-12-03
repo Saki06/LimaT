@@ -195,7 +195,9 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
 
     const { status, courseId, packageId } = req.query;
 
-    const whereClause: any = candidateTenantId ? { tenantId: candidateTenantId } : {};
+    const whereClause: any = candidateTenantId && user.role !== 'STUDENT'
+      ? { tenantId: candidateTenantId }
+      : {};
 
     if (status) {
       whereClause.status = status as string;
@@ -230,29 +232,62 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
       const [enrollments, subscriptions] = await Promise.all([
         prisma.enrollment.findMany({
           where: { studentId: studentProfile.id },
-          select: { courseId: true },
+          select: {
+            courseId: true,
+            course: { select: { teacherId: true } },
+          },
         }),
         prisma.packageSubscription.findMany({
+          relationLoadStrategy: 'join',
           where: {
             studentId: studentProfile.id,
             status: 'ACTIVE',
             endDate: { gte: new Date() },
           },
-          select: { packageId: true },
+          select: {
+            packageId: true,
+            package: {
+              select: {
+                teacherId: true,
+                courses: { select: { courseId: true } },
+              },
+            },
+          },
         }),
       ]);
       const enrolledCourseIds = enrollments.map((e) => e.courseId);
+      const enrolledTeacherIds = enrollments
+        .map((e) => e.course?.teacherId)
+        .filter((id): id is string => Boolean(id));
       const subscribedPackageIds = subscriptions.map((s) => s.packageId);
+      const subscribedCourseIds: string[] = [];
+      const subscribedTeacherIds: string[] = [];
+      subscriptions.forEach((sub) => {
+        if (sub.package?.teacherId) {
+          subscribedTeacherIds.push(sub.package.teacherId);
+        }
+        sub.package?.courses?.forEach((pc) => {
+          subscribedCourseIds.push(pc.courseId);
+        });
+      });
+
+      const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
+      const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
 
       // If student has not enrolled in any course or subscribed to any package, return empty
-      if (enrolledCourseIds.length === 0 && subscribedPackageIds.length === 0) {
+      if (
+        allowedCourseIds.length === 0 &&
+        subscribedPackageIds.length === 0 &&
+        allowedTeacherIds.length === 0
+      ) {
         res.status(200).json({ success: true, data: [] });
         return;
       }
 
       whereClause.OR = [
-        ...(enrolledCourseIds.length > 0 ? [{ courseId: { in: enrolledCourseIds } }] : []),
+        ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
         ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
+        ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
       ];
     }
 

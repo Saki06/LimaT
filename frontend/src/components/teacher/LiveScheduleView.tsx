@@ -758,15 +758,33 @@ export function LiveScheduleView() {
       <Card className="border-[#c4e9e0] bg-gradient-to-br from-[#f8fbf9] via-white to-[#ecf8f5] shadow-2xs overflow-hidden">
         <CardContent className="p-4 sm:p-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#0d5c4d] text-white text-[11px] sm:text-xs font-bold tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0">
-                  <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
-                  {isTeacher ? "Teacher Teaching Studio" : "Student Live Learning Hub"}
-                </span>
-                <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
-                  Interactive Video Classes
-                </span>
+            <div className="space-y-2 flex-1 min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="px-3 py-1 rounded-full bg-[#0d5c4d] text-white text-[11px] sm:text-xs font-bold tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0">
+                    <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
+                    {isTeacher ? "Teacher Teaching Studio" : "Student Live Learning Hub"}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                    Interactive Video Classes
+                  </span>
+                </div>
+
+                {/* Compact Mobile Top-Right Refresh Icon Button */}
+                <button
+                  type="button"
+                  aria-label="Refresh live classes"
+                  onClick={async () => {
+                    setIsRefreshing(true);
+                    await fetchLiveClasses();
+                    setIsRefreshing(false);
+                  }}
+                  disabled={isRefreshing}
+                  className="lg:hidden h-8 w-8 rounded-xl border border-[#0d5c4d]/25 bg-white text-[#0d5c4d] hover:bg-[#0d5c4d]/10 flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-60 shadow-2xs"
+                  title="Refresh"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+                </button>
               </div>
               <h1 className="text-xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
                 Live Video Classes &amp; Studio
@@ -778,8 +796,8 @@ export function LiveScheduleView() {
               </p>
             </div>
 
-            {/* Quick Action Buttons */}
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0 w-full sm:w-auto">
+            {/* Quick Action Buttons (Desktop Refresh + Teacher Schedule Button) */}
+            <div className={`${isTeacher ? "flex" : "hidden lg:flex"} flex-wrap items-center gap-2.5 sm:gap-3 shrink-0 w-full lg:w-auto`}>
               <Button
                 variant="outline"
                 onClick={async () => {
@@ -788,7 +806,7 @@ export function LiveScheduleView() {
                   setIsRefreshing(false);
                 }}
                 disabled={isRefreshing}
-                className="border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold text-xs sm:text-sm px-4 rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 cursor-pointer h-10 sm:h-11 flex-1 sm:flex-initial"
+                className="hidden lg:inline-flex border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold text-sm px-4 rounded-2xl items-center justify-center gap-2 cursor-pointer h-11"
               >
                 <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
                 <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
@@ -796,7 +814,7 @@ export function LiveScheduleView() {
               {isTeacher && (
                 <Button
                   onClick={handleOpenAdd}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs sm:text-sm shadow-md px-5 rounded-xl sm:rounded-2xl inline-flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] h-10 sm:h-11 flex-1 sm:flex-initial"
+                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs sm:text-sm shadow-md px-5 rounded-xl sm:rounded-2xl inline-flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] h-10 sm:h-11 w-full lg:w-auto"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Schedule Live Class</span>
@@ -1206,17 +1224,22 @@ export function LiveScheduleView() {
                   </CardHeader>
 
                   <CardContent className="p-4 sm:p-5 pt-0 space-y-3.5 text-xs">
-                    <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase">Subject &amp; Grade</p>
-                        <p className="font-bold text-slate-800 mt-0.5">{slot.subject}</p>
-                        <p className="text-[11px] text-slate-500">{getSlotGrade(slot)}</p>
+                    <div className="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                      <div className="flex flex-col justify-between min-w-0">
+                        <div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Subject &amp; Grade</p>
+                          <p className="font-bold text-slate-800 mt-0.5 leading-snug break-words">{slot.subject}</p>
+                        </div>
+                        <p className="text-[11px] text-slate-500 mt-1.5 truncate">{getSlotGrade(slot)}</p>
                       </div>
-                      <div>
-                        <p className="text-[10px] font-bold text-slate-400 uppercase">Class Type</p>
-                        <p className="font-bold text-slate-800 mt-0.5">{slot.type}</p>
-                        <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                          <Users className="h-3 w-3" /> {slot.enrolledCount} Students Enrolled
+                      <div className="flex flex-col justify-between min-w-0 border-l border-slate-200/70 pl-3">
+                        <div>
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Class Type</p>
+                          <p className="font-bold text-slate-800 mt-0.5 leading-snug break-words">{slot.type}</p>
+                        </div>
+                        <p className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-1.5 truncate">
+                          <Users className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{slot.enrolledCount} Students Enrolled</span>
                         </p>
                       </div>
                     </div>

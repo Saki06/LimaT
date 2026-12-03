@@ -123,6 +123,9 @@ export function StudentNavbar() {
       // 2. Filter out online quizzes (handled in Online Quizzes section)
       if (a.topicName === "ONLINE_QUIZ") return false;
 
+      // 2b. Exclude past-due assignments whose due date has already passed
+      if (a.dueDate && new Date(a.dueDate).getTime() <= Date.now()) return false;
+
       // 3. Check if already submitted via mySubmission on assignment
       if (a.mySubmission) {
         const status = String(a.mySubmission.status || "").toLowerCase();
@@ -764,8 +767,19 @@ export function StudentNavbar() {
             {/* Drawer Header */}
             <div className="p-4 bg-[#064E3B] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center font-bold text-xs shrink-0">
-                  {studentInitials}
+                <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden ring-1 ring-white/20">
+                  {avatarUrl ? (
+                    <Image
+                      src={avatarUrl}
+                      alt={studentName}
+                      width={36}
+                      height={36}
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    studentInitials
+                  )}
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate leading-tight">{studentName}</p>

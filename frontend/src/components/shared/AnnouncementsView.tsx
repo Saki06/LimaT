@@ -485,33 +485,31 @@ export function AnnouncementsView() {
         </div>
       ) : (
         /* Standard Header for Students & Teachers */
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
-          <div>
-            <h1 className="text-2xl font-black text-[#0d2b26] flex items-center gap-2">
-              <Bell className="h-6 w-6 text-[#0d5c4d]" />
-              Official Notice Board &amp; Circulars
-            </h1>
-          </div>
+        <div className="flex items-start sm:items-center justify-between gap-2.5 pb-3 sm:pb-4 border-b border-[#e6ece8]">
+          <h1 className="text-lg sm:text-2xl font-black text-[#0d2b26] flex items-start sm:items-center gap-2 leading-snug min-w-0">
+            <Bell className="h-5 w-5 sm:h-6 sm:w-6 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
+            <span>Official Notice Board &amp; Circulars</span>
+          </h1>
 
-          <div className="flex items-center gap-2">
-            <Button
-              onClick={async () => {
-                setIsRefreshing(true);
-                try {
-                  if (fetchAnnouncements) {
-                    await fetchAnnouncements();
-                  }
-                } finally {
-                  setTimeout(() => setIsRefreshing(false), 400);
+          <button
+            type="button"
+            aria-label="Refresh notice board"
+            title="Refresh Board"
+            onClick={async () => {
+              setIsRefreshing(true);
+              try {
+                if (fetchAnnouncements) {
+                  await fetchAnnouncements();
                 }
-              }}
-              variant="outline"
-              className="h-9 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 gap-1.5 cursor-pointer shadow-2xs"
-            >
-              <RotateCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-[#0d5c4d]" : "text-slate-500"}`} />
-              <span>Refresh Board</span>
-            </Button>
-          </div>
+              } finally {
+                setTimeout(() => setIsRefreshing(false), 400);
+              }
+            }}
+            className="h-8 w-8 sm:h-9 sm:w-auto sm:px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs shrink-0 transition-colors"
+          >
+            <RotateCw className={`h-3.5 w-3.5 shrink-0 ${isRefreshing ? "animate-spin text-[#0d5c4d]" : "text-slate-500"}`} />
+            <span className="hidden sm:inline whitespace-nowrap">Refresh Board</span>
+          </button>
         </div>
       )}
 
@@ -632,17 +630,19 @@ export function AnnouncementsView() {
                 className="border-[#e6ece8] bg-white shadow-xs hover:border-[#b2e5d9] transition-all overflow-hidden"
               >
                 {/* Card Header */}
-                <CardHeader className="p-4 sm:p-5 pb-3 border-b border-[#f0f4f1] space-y-2.5 sm:space-y-3">
-                  <div className="flex items-start justify-between gap-2 sm:gap-3">
-                    {/* Audience, Category & Priority Badges */}
+                <CardHeader className="p-4 sm:p-5 pb-3 border-b border-[#f0f4f1] space-y-2 sm:space-y-3">
+                  <div className="flex items-center justify-between gap-2 sm:gap-3">
+                    {/* Audience Badge (plus Category & Priority inline on sm+) */}
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
                       {renderAudienceBadge(ann.targetAudience)}
-                      {renderCategoryBadge(getAnnouncementCategory(ann))}
-                      {renderPriorityBadge(ann.priority)}
+                      <div className="hidden sm:contents">
+                        {renderCategoryBadge(getAnnouncementCategory(ann))}
+                        {renderPriorityBadge(ann.priority)}
+                      </div>
                     </div>
 
                     {/* Right side: Timestamp & 3-Dot Action Menu */}
-                    <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                    <div className="flex items-center gap-1 sm:gap-3 shrink-0">
                       <span className="text-[11px] sm:text-xs font-mono font-semibold text-slate-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                         <Clock className="h-3 w-3 shrink-0" />
                         {ann.publishedAt}
@@ -718,6 +718,12 @@ export function AnnouncementsView() {
                         )}
                       </div>
                     </div>
+                  </div>
+
+                  {/* Mobile Row 2: Category & Priority side-by-side */}
+                  <div className="flex sm:hidden flex-wrap items-center gap-1.5">
+                    {renderCategoryBadge(getAnnouncementCategory(ann))}
+                    {renderPriorityBadge(ann.priority)}
                   </div>
 
                   {/* Title */}
@@ -899,32 +905,28 @@ export function AnnouncementsView() {
       <Modal
         isOpen={Boolean(previewCircular)}
         onClose={() => setPreviewCircular(null)}
-        title="Official Announcement Bulletin"
+        title="Official Announcement"
         description="Formatted official bulletin view of this platform broadcast."
         maxWidth="max-w-2xl"
       >
         {previewCircular && (
           <div className="space-y-5 pt-1">
             {/* Printable Formal Institutional Letterhead Card */}
-            <div className="p-4 sm:p-6 rounded-2xl bg-white border-2 border-[#d8e6df] shadow-xs space-y-4 font-sans text-slate-900">
+            <div className="p-3.5 sm:p-6 rounded-2xl bg-white border-2 border-[#d8e6df] shadow-xs space-y-3 sm:space-y-4 font-sans text-slate-900">
               {/* Letterhead Header */}
-              <div className="text-center pb-4 border-b-2 border-[#0d5c4d] relative">
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 mb-1.5">
-                  <div className="h-8 w-8 rounded-lg bg-[#0d5c4d] text-white flex items-center justify-center font-black text-sm shrink-0">
+              <div className="text-center pb-2.5 sm:pb-4 border-b-2 border-[#0d5c4d] relative">
+                <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-1">
+                  <div className="h-6 w-6 sm:h-8 sm:w-8 rounded-md sm:rounded-lg bg-[#0d5c4d] text-white flex items-center justify-center font-black text-[11px] sm:text-sm shrink-0">
                     EP
                   </div>
-                  <h2 className="text-sm sm:text-base font-black tracking-wider uppercase text-[#0d2b26] leading-tight">
+                  <h2 className="text-xs sm:text-base font-black tracking-wider uppercase text-[#0d2b26] leading-tight">
                     EduPlatform Network
                   </h2>
                 </div>
-                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-snug">
+                <p className="text-[8.5px] sm:text-[10px] font-bold text-slate-500 uppercase tracking-wider sm:tracking-widest leading-snug">
                   Central Administration &amp; Academic Operations Desk
                 </p>
-                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[10px] text-slate-400 mt-1">
-                  <span className="whitespace-nowrap">
-                    Ref: EP/NOTICE/2026-{previewCircular.id.replace("ann_", "").slice(0, 8).toUpperCase()}
-                  </span>
-                  <span className="hidden sm:inline">&bull;</span>
+                <div className="flex items-center justify-center text-[9px] sm:text-[10px] text-slate-400 mt-0.5 sm:mt-1">
                   <span className="whitespace-nowrap">
                     Dispatched: {previewCircular.publishedAt}
                   </span>
@@ -956,14 +958,14 @@ export function AnnouncementsView() {
               </div>
 
               {/* Official Sign-off Stamp */}
-              <div className="pt-4 border-t border-slate-200 flex items-start justify-between gap-3">
+              <div className="pt-3 sm:pt-4 border-t border-slate-200 flex items-start justify-between gap-2 sm:gap-3">
                 <div className="min-w-0">
-                  <div className="text-xs font-mono font-bold text-[#0d5c4d] leading-snug">Digitally Verified Notice</div>
-                  <p className="text-[10px] text-slate-500 leading-snug mt-0.5">EduPlatform Central Administration System</p>
+                  <div className="text-[10px] sm:text-xs font-mono font-bold text-[#0d5c4d] leading-tight">Digitally Verified Notice</div>
+                  <p className="text-[9px] sm:text-[10px] text-slate-500 leading-tight mt-0.5">EduPlatform Central Administration System</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-black text-xs text-slate-900 leading-snug">{previewCircular.authorName}</p>
-                  <p className="text-[11px] text-slate-500 leading-snug mt-0.5">{previewCircular.authorRole}</p>
+                  <p className="font-black text-[10px] sm:text-xs text-slate-900 leading-tight">{previewCircular.authorName}</p>
+                  <p className="text-[9px] sm:text-[11px] text-slate-500 leading-tight mt-0.5">{previewCircular.authorRole}</p>
                 </div>
               </div>
             </div>
@@ -984,13 +986,13 @@ export function AnnouncementsView() {
                   <Pencil className="h-3.5 w-3.5 mr-1" /> Edit Announcement
                 </Button>
               )}
-              <Button
+              <button
                 type="button"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
+                className="h-8 px-3.5 rounded-lg bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold transition-colors cursor-pointer"
                 onClick={() => setPreviewCircular(null)}
               >
                 Close
-              </Button>
+              </button>
             </div>
           </div>
         )}

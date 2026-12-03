@@ -510,55 +510,81 @@ export const getStudentDashboardOverview = async (
     ]);
 
     const enrolledCourseIds = enrollments.map((e) => e.courseId);
+    const enrolledTeacherIds = enrollments
+      .map((e) => e.course?.teacherId)
+      .filter((id): id is string => Boolean(id));
     const subscribedPackageIds = activeSubscriptions.map((s) => s.packageId);
+    const subscribedCourseIds: string[] = [];
+    const subscribedTeacherIds: string[] = [];
+    activeSubscriptions.forEach((sub) => {
+      if (sub.package?.teacherId) {
+        subscribedTeacherIds.push(sub.package.teacherId);
+      }
+      sub.package?.courses?.forEach((pc) => {
+        subscribedCourseIds.push(pc.courseId);
+      });
+    });
+
+    const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
+    const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
+
+    const liveAccessOr: any[] = [
+      ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
+      ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
+      ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
+    ];
+    const assignmentAccessOr: any[] = [
+      ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
+      ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
+    ];
 
     // Batch 2: Parallelize Upcoming Live Classes & Pending Assignments
     const [upcomingLiveClasses, pendingAssignments] = await Promise.all([
-      prisma.liveClassSession.findMany({
-        relationLoadStrategy: 'join',
-        where: {
-          OR: [
-            { courseId: { in: enrolledCourseIds } },
-            { packageId: { in: subscribedPackageIds } },
-            ...(tenantId ? [{ tenantId }] : []),
-          ],
-          startTime: { gte: new Date(Date.now() - 3600000) }, // from 1 hour ago into future
-          status: { in: ['SCHEDULED', 'LIVE'] },
-        },
-        include: {
-          teacher: {
-            select: {
-              id: true,
-              userId: true,
-              title: true,
-              specialization: true,
-              user: {
+      liveAccessOr.length === 0
+        ? Promise.resolve([])
+        : prisma.liveClassSession.findMany({
+            relationLoadStrategy: 'join',
+            where: {
+              OR: liveAccessOr,
+              startTime: { gte: new Date(Date.now() - 3600000) }, // from 1 hour ago into future
+              status: { in: ['SCHEDULED', 'LIVE'] },
+            },
+            include: {
+              teacher: {
                 select: {
-                  firstName: true,
-                  lastName: true,
-                  avatarUrl: true,
+                  id: true,
+                  userId: true,
+                  title: true,
+                  specialization: true,
+                  user: {
+                    select: {
+                      firstName: true,
+                      lastName: true,
+                      avatarUrl: true,
+                    },
+                  },
                 },
               },
+              course: {
+                select: { id: true, title: true, code: true },
+              },
+              package: {
+                select: { id: true, title: true },
+              },
             },
-          },
-          course: {
-            select: { id: true, title: true, code: true },
-          },
-          package: {
-            select: { id: true, title: true },
-          },
-        },
-        orderBy: { startTime: 'asc' },
-        take: 6,
-      }),
-      prisma.assignment.findMany({
-        relationLoadStrategy: 'join',
-        where: {
-          courseId: { in: enrolledCourseIds },
-          status: 'PUBLISHED',
-          submissions: { none: { studentId } },
-          topicName: { not: 'ONLINE_QUIZ' },
-        },
+            orderBy: { startTime: 'asc' },
+            take: 6,
+          }),
+      assignmentAccessOr.length === 0
+        ? Promise.resolve([])
+        : prisma.assignment.findMany({
+            relationLoadStrategy: 'join',
+            where: {
+              OR: assignmentAccessOr,
+              status: 'PUBLISHED',
+              submissions: { none: { studentId } },
+              topicName: { not: 'ONLINE_QUIZ' },
+            },
         select: {
           id: true,
           courseId: true,
@@ -1405,21 +1431,70 @@ export const getMyAssignments = async (
       tenantId = activeTenant?.id || undefined;
     }
 
-    // 1. Get student course IDs
-    const enrollments = await prisma.enrollment.findMany({
-      where: { studentId: profile.id },
-      select: { courseId: true },
-    });
-    const enrolledCourseIds = enrollments.map((e) => e.courseId);
+    // 1. Get student's enrolled courses/teachers & active package subscriptions
+    const [enrollments, activeSubs] = await Promise.all([
+      prisma.enrollment.findMany({
+        where: { studentId: profile.id },
+        select: {
+          courseId: true,
+          course: { select: { teacherId: true } },
+        },
+      }),
+      prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
+        where: {
+          studentId: profile.id,
+          status: 'ACTIVE',
+          endDate: { gte: new Date() },
+        },
+        select: {
+          package: {
+            select: {
+              teacherId: true,
+              courses: { select: { courseId: true } },
+            },
+          },
+        },
+      }),
+    ]);
 
-    // 2. Fetch assignments for student's courses or tenant
+    const enrolledCourseIds = enrollments.map((e) => e.courseId);
+    const enrolledTeacherIds = enrollments
+      .map((e) => e.course?.teacherId)
+      .filter((id): id is string => Boolean(id));
+
+    const subscribedCourseIds: string[] = [];
+    const subscribedTeacherIds: string[] = [];
+    activeSubs.forEach((sub) => {
+      if (sub.package?.teacherId) {
+        subscribedTeacherIds.push(sub.package.teacherId);
+      }
+      sub.package?.courses?.forEach((pc) => {
+        subscribedCourseIds.push(pc.courseId);
+      });
+    });
+
+    const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
+    const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
+
+    if (allowedCourseIds.length === 0 && allowedTeacherIds.length === 0) {
+      res.status(200).json({ success: true, data: [] });
+      return;
+    }
+
+    const accessConditions: any[] = [];
+    if (allowedCourseIds.length > 0) {
+      accessConditions.push({ courseId: { in: allowedCourseIds } });
+    }
+    if (allowedTeacherIds.length > 0) {
+      accessConditions.push({ teacherId: { in: allowedTeacherIds } });
+    }
+
+    // 2. Fetch assignments strictly for student's enrolled courses / enrolled tutors / active subscriptions
     const assignments = await prisma.assignment.findMany({
       relationLoadStrategy: 'join',
       where: {
-        OR: [
-          { courseId: { in: enrolledCourseIds } },
-          ...(tenantId ? [{ tenantId }] : []),
-        ],
+        OR: accessConditions,
         status: { in: ['PUBLISHED', 'ARCHIVED'] },
       },
       include: {
@@ -1707,34 +1782,66 @@ export const getMyLiveClasses = async (
     const [enrollments, subscriptions] = await Promise.all([
       prisma.enrollment.findMany({
         where: { studentId: profile.id },
-        select: { courseId: true },
+        select: {
+          courseId: true,
+          course: { select: { teacherId: true } },
+        },
       }),
       prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
         where: {
           studentId: profile.id,
           status: 'ACTIVE',
           endDate: { gte: new Date() },
         },
-        select: { packageId: true },
+        select: {
+          packageId: true,
+          package: {
+            select: {
+              teacherId: true,
+              courses: { select: { courseId: true } },
+            },
+          },
+        },
       }),
     ]);
     const enrolledCourseIds = enrollments.map((e) => e.courseId);
+    const enrolledTeacherIds = enrollments
+      .map((e) => e.course?.teacherId)
+      .filter((id): id is string => Boolean(id));
     const subscribedPackageIds = subscriptions.map((s) => s.packageId);
+    const subscribedCourseIds: string[] = [];
+    const subscribedTeacherIds: string[] = [];
+    subscriptions.forEach((sub) => {
+      if (sub.package?.teacherId) {
+        subscribedTeacherIds.push(sub.package.teacherId);
+      }
+      sub.package?.courses?.forEach((pc) => {
+        subscribedCourseIds.push(pc.courseId);
+      });
+    });
+
+    const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
+    const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
 
     // If student has no enrollments and no active subscriptions, return empty
-    if (enrolledCourseIds.length === 0 && subscribedPackageIds.length === 0) {
+    if (
+      allowedCourseIds.length === 0 &&
+      subscribedPackageIds.length === 0 &&
+      allowedTeacherIds.length === 0
+    ) {
       res.status(200).json({ success: true, data: [] });
       return;
     }
 
-    // 3. Fetch all live sessions for student's courses or packages
+    // 3. Fetch all live sessions strictly for student's enrolled courses, enrolled tutors, or active packages
     const sessions = await prisma.liveClassSession.findMany({
       relationLoadStrategy: 'join',
       where: {
-        ...(tenantId ? { tenantId } : {}),
         OR: [
-          ...(enrolledCourseIds.length > 0 ? [{ courseId: { in: enrolledCourseIds } }] : []),
+          ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
           ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
+          ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
         ],
       },
       include: {
@@ -1909,22 +2016,54 @@ export const getMyTimetable = async (
     const [enrollments, subscriptions] = await Promise.all([
       prisma.enrollment.findMany({
         where: { studentId: profile.id },
-        select: { courseId: true },
+        select: {
+          courseId: true,
+          course: { select: { teacherId: true } },
+        },
       }),
       prisma.packageSubscription.findMany({
+        relationLoadStrategy: 'join',
         where: {
           studentId: profile.id,
           status: 'ACTIVE',
           endDate: { gte: new Date() },
         },
-        select: { packageId: true },
+        select: {
+          packageId: true,
+          package: {
+            select: {
+              teacherId: true,
+              courses: { select: { courseId: true } },
+            },
+          },
+        },
       }),
     ]);
     const enrolledCourseIds = enrollments.map((e) => e.courseId);
+    const enrolledTeacherIds = enrollments
+      .map((e) => e.course?.teacherId)
+      .filter((id): id is string => Boolean(id));
     const subscribedPackageIds = subscriptions.map((s) => s.packageId);
+    const subscribedCourseIds: string[] = [];
+    const subscribedTeacherIds: string[] = [];
+    subscriptions.forEach((sub) => {
+      if (sub.package?.teacherId) {
+        subscribedTeacherIds.push(sub.package.teacherId);
+      }
+      sub.package?.courses?.forEach((pc) => {
+        subscribedCourseIds.push(pc.courseId);
+      });
+    });
+
+    const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
+    const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
 
     // If student has no enrollments and no active subscriptions, return empty
-    if (enrolledCourseIds.length === 0 && subscribedPackageIds.length === 0) {
+    if (
+      allowedCourseIds.length === 0 &&
+      subscribedPackageIds.length === 0 &&
+      allowedTeacherIds.length === 0
+    ) {
       res.status(200).json({ success: true, data: [] });
       return;
     }
@@ -1933,10 +2072,10 @@ export const getMyTimetable = async (
     const liveSessions = await prisma.liveClassSession.findMany({
       relationLoadStrategy: 'join',
       where: {
-        ...(tenantId ? { tenantId } : {}),
         OR: [
-          ...(enrolledCourseIds.length > 0 ? [{ courseId: { in: enrolledCourseIds } }] : []),
+          ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
           ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
+          ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
         ],
         status: { in: ['SCHEDULED', 'LIVE'] },
       },

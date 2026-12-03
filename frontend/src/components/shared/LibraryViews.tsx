@@ -629,14 +629,14 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   return (
     <div className="space-y-6">
       {/* Top Banner & Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#08332b] via-[#0d5c4d] to-[#082a24] text-white p-6 sm:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#08332b] via-[#0d5c4d] to-[#082a24] text-white p-4 sm:p-8 shadow-md">
         <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 opacity-10 pointer-events-none">
           <Library className="h-80 w-80 text-white" />
         </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-6">
+          <div className="space-y-1 sm:space-y-2 max-w-2xl">
+            <h1 className="text-lg sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
               {activeTab === "past_papers"
                 ? "Study Library → Past Papers"
                 : currentRole === "teacher"
@@ -645,7 +645,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     ? "Admin Control → Study Library"
                     : "Student Workspace → Study Library"}
             </h1>
-            <p className="text-sm text-emerald-100/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
               {activeTab === "past_papers"
                 ? "Official G.C.E. Advanced Level & Ordinary Level past exam papers, questions, and resources."
                 : "Explore textbooks, curriculum study packs, revision tutes, and past examination papers in one unified study space."}
@@ -653,31 +653,37 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
           </div>
 
           {/* Quick Action Badges & Role Controls */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto">
-            <div className="grid grid-cols-4 divide-x divide-white/20 bg-white/10 backdrop-blur-md rounded-xl py-3 px-1.5 sm:p-3 border border-white/15 text-xs w-full sm:w-auto">
-              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
-                <p className="text-lg font-bold text-white leading-tight">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full md:w-auto">
+            <div className="grid grid-cols-4 divide-x divide-white/20 bg-white/10 backdrop-blur-md rounded-xl py-2 px-1 sm:p-3 border border-white/15 text-xs w-full sm:w-auto">
+              <div className="flex flex-col items-center justify-start text-center px-1 sm:px-3">
+                <p className="text-base sm:text-lg font-bold text-white leading-tight">
                   {combinedResources.length}
                 </p>
-                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Total Items</p>
+                <p className="text-[9px] sm:text-[10px] text-emerald-200 leading-tight mt-0.5 whitespace-nowrap">
+                  <span className="sm:hidden">Total</span>
+                  <span className="hidden sm:inline">Total Items</span>
+                </p>
               </div>
-              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
-                <p className="text-lg font-bold text-[#f3b738] leading-tight">
+              <div className="flex flex-col items-center justify-start text-center px-1 sm:px-3">
+                <p className="text-base sm:text-lg font-bold text-[#f3b738] leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "past_paper").length}
                 </p>
-                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Past Papers</p>
+                <p className="text-[9px] sm:text-[10px] text-emerald-200 leading-tight mt-0.5 whitespace-nowrap">
+                  <span className="sm:hidden">Papers</span>
+                  <span className="hidden sm:inline">Past Papers</span>
+                </p>
               </div>
-              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
-                <p className="text-lg font-bold text-[#86efac] leading-tight">
+              <div className="flex flex-col items-center justify-start text-center px-1 sm:px-3">
+                <p className="text-base sm:text-lg font-bold text-[#86efac] leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "tute").length}
                 </p>
-                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Tutes</p>
+                <p className="text-[9px] sm:text-[10px] text-emerald-200 leading-tight mt-0.5 whitespace-nowrap">Tutes</p>
               </div>
-              <div className="flex flex-col items-center justify-start text-center px-1.5 sm:px-3">
-                <p className="text-lg font-bold text-purple-200 leading-tight">
+              <div className="flex flex-col items-center justify-start text-center px-1 sm:px-3">
+                <p className="text-base sm:text-lg font-bold text-purple-200 leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "book").length}
                 </p>
-                <p className="text-[10px] text-emerald-200 leading-tight mt-0.5">Books</p>
+                <p className="text-[9px] sm:text-[10px] text-emerald-200 leading-tight mt-0.5 whitespace-nowrap">Books</p>
               </div>
             </div>
 
@@ -688,7 +694,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   setEditingResource(null);
                   setIsUploadModalOpen(true);
                 }}
-                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#f3b738] hover:bg-[#e0a424] text-[#0d2b26] font-bold text-xs shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+                className="flex items-center justify-center gap-2 px-4 py-2 sm:py-2.5 rounded-xl bg-[#f3b738] hover:bg-[#e0a424] text-[#0d2b26] font-bold text-xs shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
               >
                 <Plus className="h-4 w-4 shrink-0" />
                 <span>Upload Resource</span>
@@ -698,8 +704,8 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="mt-6 sm:mt-8 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-black/20 backdrop-blur-md p-1 rounded-xl border border-white/10 w-full sm:w-auto">
+        <div className="mt-3 sm:mt-8 pt-3 sm:pt-4 border-t border-white/15 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none bg-black/20 backdrop-blur-md p-1 rounded-xl border border-white/10 min-w-0 flex-1 sm:flex-initial">
             <button
               onClick={() => handleTabSelect("all")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${activeTab === "all"
@@ -765,7 +771,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             )}
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               onClick={() => setViewMode("grid")}
               className={`p-1.5 rounded-lg transition-colors ${viewMode === "grid" ? "bg-white/20 text-white" : "text-white/60 hover:text-white"
@@ -1737,10 +1743,10 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
       {/* 2. TUTE / STUDY MATERIAL DETAILS MODAL */}
       {/* ------------------------------------------------------------- */}
       {selectedTute && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-[90dvh] flex flex-col border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="p-4 sm:p-6 border-b border-[#e6ece8] flex items-start sm:items-center justify-between gap-2 bg-[#fbfcfb]">
+            <div className="p-3.5 sm:p-6 border-b border-[#e6ece8] flex items-start justify-between gap-2 bg-[#fbfcfb] shrink-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider whitespace-nowrap shrink-0">
                   Tute &amp; Study Material
@@ -1751,16 +1757,16 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 type="button"
                 aria-label="Close study material details"
                 onClick={() => setSelectedTute(null)}
-                className="p-1.5 sm:p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+                className="-mt-1 -mr-1 p-1.5 sm:p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors shrink-0 cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
             </div>
 
             {/* Body */}
-            <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
-              <div className="flex flex-col sm:flex-row gap-5">
-                <div className="w-32 h-44 rounded-xl overflow-hidden bg-slate-100 shadow-sm border border-slate-200 shrink-0 mx-auto sm:mx-0">
+            <div className="p-4 sm:p-6 space-y-4 sm:space-y-5 overflow-y-auto flex-1 min-h-0">
+              <div className="flex flex-row gap-3.5 sm:gap-5 items-start">
+                <div className="w-20 h-28 sm:w-32 sm:h-44 rounded-xl overflow-hidden bg-slate-100 shadow-sm border border-slate-200 shrink-0">
                   <Image
                     src={selectedTute.coverImage}
                     alt={selectedTute.title}
@@ -1771,40 +1777,40 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   />
                 </div>
 
-                <div className="space-y-2.5 flex-1">
-                  <h3 className="text-lg font-extrabold text-[#0d2b26] leading-snug">
+                <div className="space-y-1.5 sm:space-y-2.5 flex-1 min-w-0">
+                  <h3 className="text-base sm:text-lg font-extrabold text-[#0d2b26] leading-snug break-words">
                     {selectedTute.title}
                   </h3>
 
-                  <div className="space-y-1">
+                  <div className="space-y-0.5 sm:space-y-1">
                     <p className="text-xs font-semibold text-[#0d5c4d]">
-                      Teacher/Author: <span className="font-bold">{selectedTute.author}</span>
+                      Tutor/Author: <span className="font-bold">{selectedTute.author}</span>
                     </p>
                     {selectedTute.topic && (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 break-words">
                         Topic: <span className="font-medium text-slate-700">{selectedTute.topic}</span>
                       </p>
                     )}
                   </div>
 
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-slate-600 leading-relaxed break-words">
                     {selectedTute.description}
                   </p>
+                </div>
+              </div>
 
-                  <div className="bg-[#f6f9f7] rounded-xl p-3 grid grid-cols-3 gap-2 text-[11px] border border-[#e6ece8]">
-                    <div>
-                      <p className="text-slate-400">File Type</p>
-                      <p className="font-bold text-[#0d2b26]">{selectedTute.fileType}</p>
-                    </div>
-                    <div>
-                      <p className="text-slate-400">File Size</p>
-                      <p className="font-bold text-[#0d2b26]">{selectedTute.fileSize}</p>
-                    </div>
-                    <div>
-                      <p className="text-slate-400">Uploaded</p>
-                      <p className="font-bold text-[#0d2b26]">{selectedTute.uploadedDate}</p>
-                    </div>
-                  </div>
+              <div className="bg-[#f6f9f7] rounded-xl p-2.5 sm:p-3 grid grid-cols-3 gap-2 text-[11px] border border-[#e6ece8]">
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-[11px] text-slate-400">File Type</p>
+                  <p className="font-bold text-[#0d2b26] truncate">{selectedTute.fileType}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-[11px] text-slate-400">File Size</p>
+                  <p className="font-bold text-[#0d2b26] truncate">{selectedTute.fileSize}</p>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] sm:text-[11px] text-slate-400">Uploaded</p>
+                  <p className="font-bold text-[#0d2b26] truncate">{selectedTute.uploadedDate}</p>
                 </div>
               </div>
 
@@ -1827,15 +1833,15 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Actions */}
-            <div className="p-4 sm:p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="p-3.5 sm:p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
               <button
                 onClick={() => toggleSaveResource(selectedTute.id)}
-                className={`flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap w-full sm:w-auto ${savedResourceIds.includes(selectedTute.id)
+                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap w-full sm:w-auto cursor-pointer ${savedResourceIds.includes(selectedTute.id)
                   ? "bg-[#fef7e6] text-[#b47a16] border-[#fde4af]"
                   : "border-slate-300 text-slate-600 hover:bg-slate-100"
                   }`}
               >
-                <Bookmark className="h-4 w-4 shrink-0" />
+                <Bookmark className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                 <span>{savedResourceIds.includes(selectedTute.id) ? "Saved" : "Save Tute"}</span>
               </button>
 
@@ -1843,18 +1849,18 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 {selectedTute.allowDownload && (
                   <button
                     onClick={() => handleDownloadResource(selectedTute)}
-                    className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors whitespace-nowrap"
+                    className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    <Download className="h-4 w-4 shrink-0" />
+                    <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                     <span>Download Tute</span>
                   </button>
                 )}
 
                 <button
                   onClick={() => handleLaunchViewer(selectedTute)}
-                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02] whitespace-nowrap ${!selectedTute.allowDownload ? "col-span-2" : ""}`}
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02] whitespace-nowrap cursor-pointer ${!selectedTute.allowDownload ? "col-span-2" : ""}`}
                 >
-                  <Eye className="h-4 w-4 shrink-0" />
+                  <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   <span>View Material</span>
                 </button>
               </div>

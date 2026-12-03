@@ -290,7 +290,7 @@ export default function HomePage() {
 
         {/* Full-width Learning Workspace without redundant sidebar */}
         <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
-          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
           </main>
         </div>
@@ -313,7 +313,7 @@ export default function HomePage() {
 
         {/* Full-width Teaching Workspace without redundant sidebar */}
         <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
-          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
           </main>
         </div>

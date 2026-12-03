@@ -52,18 +52,18 @@ export function Modal({
           maxWidth
         )}
       >
-        <div className="flex items-center justify-between pb-4 border-b border-[#e6ece8]">
-          <div>
-            <h2 className="text-xl font-black text-[#0d2b26]">{title}</h2>
+        <div className="flex items-start justify-between gap-2 pb-3 sm:pb-4 border-b border-[#e6ece8]">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15px] sm:text-xl font-black text-[#0d2b26] leading-snug">{title}</h2>
             {description && (
-              <p className="text-xs text-slate-500 mt-1">{description}</p>
+              <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 leading-snug">{description}</p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            className="-mt-1 -mr-1 rounded-xl p-1.5 sm:p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors shrink-0 cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4 sm:h-5 sm:w-5" />
           </button>
         </div>
 

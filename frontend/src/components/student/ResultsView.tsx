@@ -94,56 +94,66 @@ export function ResultsView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#e6ece8]">
         <div>
-          <h1 className="text-2xl font-black text-[#0d2b26]">{t.nav.results}</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26]">{t.nav.results}</h1>
+          <p className="text-xs text-slate-500 mt-0.5 sm:mt-1">
             Review certified teacher evaluations, numerical marks, and personalized written feedback.
           </p>
         </div>
-        <Button
-          variant="outline"
+        <button
+          type="button"
           onClick={() => setCurrentView("progress")}
-          className="text-xs font-bold text-[#0d5c4d] border-[#0d5c4d]/30 hover:bg-[#ecf8f5] shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl border border-[#0d5c4d]/30 bg-white text-[11px] sm:text-xs font-bold text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shrink-0"
         >
-          <TrendingUp className="w-3.5 h-3.5 mr-1.5" /> View Syllabus Progress &amp; Analytics →
-        </Button>
+          <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+          <span>View Syllabus Progress &amp; Analytics →</span>
+        </button>
       </div>
 
       {/* Highlights */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="border-[#e6ece8] bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-              <Award className="h-6 w-6" />
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <Card className="border-[#e6ece8] bg-white p-2.5 sm:p-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-3.5">
+            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+              <Award className="h-4 w-4 sm:h-6 sm:w-6" />
             </div>
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">Total Graded Tasks</p>
-              <p className="text-2xl font-black text-[#0d2b26] mt-0.5">{totalTasks}</p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="border-[#e6ece8] bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-              <TrendingUp className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">Average Score</p>
-              <p className="text-2xl font-black text-[#0d5c4d] mt-0.5">{avgScore}</p>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs text-slate-500 font-semibold leading-tight truncate">
+                <span className="sm:hidden">Graded</span>
+                <span className="hidden sm:inline">Total Graded Tasks</span>
+              </p>
+              <p className="text-base sm:text-2xl font-black text-[#0d2b26] mt-0.5 leading-tight">{totalTasks}</p>
             </div>
           </div>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center">
-              <Star className="h-6 w-6" />
+        <Card className="border-[#e6ece8] bg-white p-2.5 sm:p-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-3.5">
+            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+              <TrendingUp className="h-4 w-4 sm:h-6 sm:w-6" />
             </div>
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">Academic Standing</p>
-              <p className="text-xl font-black text-[#b47a16] mt-0.5">{standing}</p>
+            <div className="min-w-0">
+              <p className="text-[10px] sm:text-xs text-slate-500 font-semibold leading-tight truncate">
+                <span className="sm:hidden">Average</span>
+                <span className="hidden sm:inline">Average Score</span>
+              </p>
+              <p className="text-base sm:text-2xl font-black text-[#0d5c4d] mt-0.5 leading-tight">{avgScore}</p>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="border-[#e6ece8] bg-white p-2.5 sm:p-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-3.5">
+            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
+              <Star className="h-4 w-4 sm:h-6 sm:w-6" />
+            </div>
+            <div className="min-w-0 w-full sm:w-auto">
+              <p className="text-[10px] sm:text-xs text-slate-500 font-semibold leading-tight truncate">
+                <span className="sm:hidden">Standing</span>
+                <span className="hidden sm:inline">Academic Standing</span>
+              </p>
+              <p className="text-xs sm:text-xl font-black text-[#b47a16] mt-0.5 leading-tight truncate">{standing}</p>
             </div>
           </div>
         </Card>

@@ -2146,8 +2146,8 @@ export function ProfileView() {
   return (
     <div className="space-y-6 pb-16 animate-in fade-in duration-300">
       {/* Top Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
+      <div className="flex items-start sm:items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
             <button
               onClick={() => setCurrentView("dashboard")}
@@ -2161,24 +2161,24 @@ export function ProfileView() {
               {currentRole} Profile
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
+          <h1 className="text-xl sm:text-3xl font-black text-[#0d2b26] tracking-tight leading-snug">
             User Profile &amp; Records
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">
             Manage your personal identity, academic records, and institutional credentials.
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0 pt-5 sm:pt-0">
           {currentRole === "teacher" && (
             <button
               type="button"
               onClick={() => setShowPublicPreview(true)}
-              className="px-3.5 py-2 rounded-xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-xs font-bold text-purple-700 transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              className="h-9 px-2.5 sm:px-3.5 rounded-xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-xs font-bold text-purple-700 transition-all inline-flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer shrink-0"
               title="Preview how students and visitors view your tutor studio profile"
             >
-              <Eye className="h-3.5 w-3.5 text-purple-600" />
+              <Eye className="h-3.5 w-3.5 text-purple-600 shrink-0" />
               <span className="hidden sm:inline">Preview Public Page</span>
             </button>
           )}
@@ -2188,19 +2188,20 @@ export function ProfileView() {
               type="button"
               onClick={handleSave}
               disabled={isSavingProfile}
-              className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer disabled:opacity-50"
+              className="h-9 px-3 sm:px-4 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all inline-flex items-center justify-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              <Save className="h-3.5 w-3.5" />
-              <span>{isSavingProfile ? "Saving..." : "Save Changes"}</span>
+              <Save className="h-3.5 w-3.5 shrink-0" />
+              <span>{isSavingProfile ? "Saving..." : "Save"}</span>
             </button>
           ) : (
             <button
               type="button"
+              aria-label="Edit Profile"
+              title="Edit Profile"
               onClick={() => setIsEditing(true)}
-              className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer"
+              className="h-9 w-9 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white transition-all inline-flex items-center justify-center shadow-sm shadow-[#0d5c4d]/20 cursor-pointer shrink-0"
             >
-              <Edit3 className="h-3.5 w-3.5" />
-              <span>Edit Profile</span>
+              <Edit3 className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -2221,255 +2222,258 @@ export function ProfileView() {
           </div>
         )}
 
-        <div className="relative flex flex-col lg:flex-row items-start lg:items-center gap-5 sm:gap-6">
-          {/* Avatar with photo preview & 6 System Presets */}
-          <div className="flex flex-col items-start shrink-0">
-            <div className="relative group">
-              <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-3xl bg-gradient-to-br from-[#0d5c4d] to-[#16423b] flex items-center justify-center overflow-hidden text-white text-3xl sm:text-4xl font-black shadow-lg shadow-[#0d5c4d]/25 border-4 border-white ring-2 ring-[#0d5c4d]/10">
-                {currentRole === "super_admin" &&
-                  (avatarPreviewUrl || savedAvatarImageUrl) ? (
-                  <NextImage
-                    src={avatarPreviewUrl || savedAvatarImageUrl || ""}
-                    alt="Super Admin profile picture"
-                    width={112}
-                    height={112}
-                    unoptimized
-                    className="h-full w-full object-cover"
+        <div className="relative flex flex-col lg:flex-row items-start lg:items-center gap-4 sm:gap-6">
+          {/* Avatar + User Details side-by-side on mobile & desktop */}
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-5 w-full lg:flex-1 min-w-0">
+            {/* Avatar with photo preview & 6 System Presets */}
+            <div className="flex flex-col items-start shrink-0">
+              <div className="relative group">
+                <div className="h-16 w-16 sm:h-28 sm:w-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0d5c4d] to-[#16423b] flex items-center justify-center overflow-hidden text-white text-2xl sm:text-4xl font-black shadow-lg shadow-[#0d5c4d]/25 border-2 sm:border-4 border-white ring-2 ring-[#0d5c4d]/10">
+                  {currentRole === "super_admin" &&
+                    (avatarPreviewUrl || savedAvatarImageUrl) ? (
+                    <NextImage
+                      src={avatarPreviewUrl || savedAvatarImageUrl || ""}
+                      alt="Super Admin profile picture"
+                      width={112}
+                      height={112}
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
+                  ) : profileData.avatarUrl ? (
+                    <NextImage
+                      src={profileData.avatarUrl}
+                      alt={profileData.name}
+                      width={112}
+                      height={112}
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    profileData.name ? profileData.name.charAt(0).toUpperCase() : "T"
+                  )}
+                </div>
+
+                {currentRole === "super_admin" && (
+                  <input
+                    id="super-admin-avatar-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarFileChange}
+                    className="hidden"
+                    aria-label="Select profile picture"
                   />
-                ) : profileData.avatarUrl ? (
-                  <NextImage
-                    src={profileData.avatarUrl}
-                    alt={profileData.name}
-                    width={112}
-                    height={112}
-                    unoptimized
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  profileData.name ? profileData.name.charAt(0).toUpperCase() : "T"
                 )}
-              </div>
 
-              {currentRole === "super_admin" && (
-                <input
-                  id="super-admin-avatar-input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleAvatarFileChange}
-                  className="hidden"
-                  aria-label="Select profile picture"
-                />
-              )}
+                {currentRole !== "super_admin" && (
+                  <input
+                    id="teacher-avatar-file-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleTeacherAvatarFileChange}
+                    className="hidden"
+                    aria-label="Select profile picture"
+                  />
+                )}
 
-              {currentRole !== "super_admin" && (
-                <input
-                  id="teacher-avatar-file-input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleTeacherAvatarFileChange}
-                  className="hidden"
-                  aria-label="Select profile picture"
-                />
-              )}
+                {currentRole === "super_admin" ? (
+                  isEditing && (
+                    <label
+                      htmlFor="super-admin-avatar-input"
+                      className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#f3b738] text-slate-900 flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
+                      title="Change Avatar Photo"
+                    >
+                      <Camera className="h-4 w-4" />
+                    </label>
+                  )
+                ) : (
+                  isEditing && (
+                    <label
+                      htmlFor="teacher-avatar-file-input"
+                      className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
+                      title="Change Profile Photo"
+                    >
+                      <Camera className="h-4 w-4" />
+                    </label>
+                  )
+                )}
 
-              {currentRole === "super_admin" ? (
-                isEditing && (
-                  <label
-                    htmlFor="super-admin-avatar-input"
-                    className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#f3b738] text-slate-900 flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
-                    title="Change Avatar Photo"
-                  >
-                    <Camera className="h-4 w-4" />
-                  </label>
-                )
-              ) : (
-                isEditing && (
-                  <label
-                    htmlFor="teacher-avatar-file-input"
-                    className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
-                    title="Change Profile Photo"
-                  >
-                    <Camera className="h-4 w-4" />
-                  </label>
-                )
-              )}
-
-              {currentRole !== "super_admin" && isEditing && profileData.avatarUrl && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileData((prev) => ({ ...prev, avatarUrl: "" }));
-                    if (typeof window !== "undefined") {
-                      localStorage.removeItem(`lms_avatar_${currentUser.id || currentRole}`);
-                    }
-                    updateAuthUser({ avatarUrl: "" });
-                    if (currentRole === "student") {
-                      api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
-                    } else if (currentRole === "parent") {
-                      api.parents.updateMyProfile({ avatarUrl: "" }).catch(() => { });
-                    } else if (currentRole === "teacher") {
-                      api.teachers.updateMyProfile({ avatarUrl: "" }).catch(() => { });
-                    }
-                    addToast({ type: "info", title: "Photo Removed", message: (currentRole === "student" || currentRole === "parent" || currentRole === "teacher") ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
-                  }}
-                  title="Remove profile picture"
-                  className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
-
-              {currentRole === "super_admin" &&
-                isEditing &&
-                savedAvatarUrl && (
+                {currentRole !== "super_admin" && isEditing && profileData.avatarUrl && (
                   <button
                     type="button"
-                    onClick={handleDeleteAvatar}
-                    disabled={isSavingProfile}
+                    onClick={() => {
+                      setProfileData((prev) => ({ ...prev, avatarUrl: "" }));
+                      if (typeof window !== "undefined") {
+                        localStorage.removeItem(`lms_avatar_${currentUser.id || currentRole}`);
+                      }
+                      updateAuthUser({ avatarUrl: "" });
+                      if (currentRole === "student") {
+                        api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                      } else if (currentRole === "parent") {
+                        api.parents.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                      } else if (currentRole === "teacher") {
+                        api.teachers.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                      }
+                      addToast({ type: "info", title: "Photo Removed", message: (currentRole === "student" || currentRole === "parent" || currentRole === "teacher") ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
+                    }}
                     title="Remove profile picture"
-                    aria-label="Remove profile picture"
-                    className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4h8v2" />
-                      <path d="M19 6l-1 14H6L5 6" />
-                      <path d="M10 11v5" />
-                      <path d="M14 11v5" />
-                    </svg>
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
-            </div>
 
-            {/* 6 System Presets Selector when Editing */}
-            {isEditing && (
-              <div className="mt-3.5 space-y-1.5 max-w-[280px]">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                  <Sparkles className="h-3 w-3 text-amber-500" />
-                  <span>Choose Preset Avatar (6 Styles):</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {EDUCATOR_AVATARS.map((preset, idx) => {
-                    const isSelected = profileData.avatarUrl === preset.url;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleSelectSystemAvatar(preset.url, preset.title)}
-                        title={preset.title}
-                        className={`group relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer hover:scale-110 shadow-2xs ${isSelected
+                {currentRole === "super_admin" &&
+                  isEditing &&
+                  savedAvatarUrl && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteAvatar}
+                      disabled={isSavingProfile}
+                      title="Remove profile picture"
+                      aria-label="Remove profile picture"
+                      className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4h8v2" />
+                        <path d="M19 6l-1 14H6L5 6" />
+                        <path d="M10 11v5" />
+                        <path d="M14 11v5" />
+                      </svg>
+                    </button>
+                  )}
+              </div>
+
+              {/* 6 System Presets Selector when Editing */}
+              {isEditing && (
+                <div className="mt-3.5 space-y-1.5 max-w-[280px]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                    <Sparkles className="h-3 w-3 text-amber-500" />
+                    <span>Choose Preset Avatar (6 Styles):</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {EDUCATOR_AVATARS.map((preset, idx) => {
+                      const isSelected = profileData.avatarUrl === preset.url;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleSelectSystemAvatar(preset.url, preset.title)}
+                          title={preset.title}
+                          className={`group relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer hover:scale-110 shadow-2xs ${isSelected
                             ? "border-[#0d5c4d] ring-2 ring-[#0d5c4d]/30 scale-105"
                             : "border-slate-200 hover:border-[#0d5c4d]/60 opacity-80 hover:opacity-100"
-                          }`}
-                      >
-                        <NextImage
-                          src={preset.url}
-                          alt={preset.title}
-                          width={40}
-                          height={40}
-                          unoptimized
-                          className="h-full w-full object-cover"
-                        />
-                        {isSelected && (
-                          <div className="absolute inset-0 bg-[#0d5c4d]/40 flex items-center justify-center">
-                            <Check className="h-3.5 w-3.5 text-white drop-shadow stroke-[3]" />
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
+                            }`}
+                        >
+                          <NextImage
+                            src={preset.url}
+                            alt={preset.title}
+                            width={40}
+                            height={40}
+                            unoptimized
+                            className="h-full w-full object-cover"
+                          />
+                          {isSelected && (
+                            <div className="absolute inset-0 bg-[#0d5c4d]/40 flex items-center justify-center">
+                              <Check className="h-3.5 w-3.5 text-white drop-shadow stroke-[3]" />
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-          {/* User Details */}
-
-          <div className="flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
-                {profileData.fullName}
-              </h2>
-              {currentRole !== "teacher" && currentRole !== "parent" && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[11px] font-bold capitalize">
-                  {currentRole === "super_admin"
-                    ? "Master Super Admin • Platform Owner"
-                    : currentRole}
-                </span>
-              )}
-              {currentRole !== "parent" && (currentRole === "student" || profileData.stream) && (
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
-                  {currentRole === "student"
-                    ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
-                    : profileData.stream}
-                </span>
               )}
             </div>
+            {/* User Details */}
 
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-              {profileData.bio}
-            </p>
+            <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                <h2 className="text-base sm:text-2xl font-black text-[#0d2b26] leading-snug">
+                  {profileData.fullName}
+                </h2>
+                {currentRole !== "teacher" && currentRole !== "parent" && (
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[10px] sm:text-[11px] font-bold capitalize whitespace-nowrap">
+                    {currentRole === "super_admin"
+                      ? "Master Super Admin • Platform Owner"
+                      : currentRole}
+                  </span>
+                )}
+                {currentRole !== "parent" && (currentRole === "student" || profileData.stream) && (
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] sm:text-[11px] font-bold whitespace-nowrap">
+                    {currentRole === "student"
+                      ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
+                      : profileData.stream}
+                  </span>
+                )}
+              </div>
 
-            <div className="flex flex-wrap items-center gap-y-2 gap-x-4 pt-1 text-xs text-slate-500">
-              {(currentRole === "teacher" ||
-                currentRole === "super_admin" ||
-                Boolean(profileData.schoolName?.trim())) && (
+              <p className="text-[11px] sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
+                {profileData.bio}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-y-1.5 gap-x-3 sm:gap-x-4 pt-0.5 sm:pt-1 text-[11px] sm:text-xs text-slate-500">
+                {(currentRole === "teacher" ||
+                  currentRole === "super_admin" ||
+                  Boolean(profileData.schoolName?.trim())) && (
+                    <div className="flex items-center gap-1.5">
+                      <School className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                      <span className="font-semibold text-slate-700">
+                        {currentRole === "teacher"
+                          ? "Online Tutor Studio & LMS"
+                          : currentRole === "super_admin"
+                            ? "Global Multi-Tenant SaaS Platform"
+                            : profileData.schoolName}
+                      </span>
+                    </div>
+                  )}
+                {currentRole !== "student" && profileData.classRoom && (
                   <div className="flex items-center gap-1.5">
-                    <School className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
-                    <span className="font-semibold text-slate-700">
-                      {currentRole === "teacher"
-                        ? "Online Tutor Studio & LMS"
-                        : currentRole === "super_admin"
-                          ? "Global Multi-Tenant SaaS Platform"
-                          : profileData.schoolName}
-                    </span>
+                    <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                    <span>{profileData.classRoom}</span>
                   </div>
                 )}
-              {currentRole !== "student" && profileData.classRoom && (
                 <div className="flex items-center gap-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                  <span>{profileData.classRoom}</span>
+                  <MapPin className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                  <span>{profileData.city ? `${profileData.city}, Sri Lanka` : "Sri Lanka"}</span>
                 </div>
-              )}
-              <div className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                <span>{profileData.city ? `${profileData.city}, Sri Lanka` : "Sri Lanka"}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyId}
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors font-mono font-bold text-[11px] text-slate-700 cursor-pointer"
+                  title={
+                    currentRole === "teacher"
+                      ? "Click to copy Tutor ID"
+                      : currentRole === "super_admin"
+                        ? "Click to copy Master Root ID"
+                        : "Click to copy Student ID"
+                  }
+                >
+                  <span>
+                    {currentRole === "teacher"
+                      ? `Tutor ID: ${profileData.studentId}`
+                      : currentRole === "super_admin"
+                        ? `Root ID: ${profileData.studentId}`
+                        : `ID: ${profileData.studentId}`}
+                  </span>
+                  {copiedId ? (
+                    <Check className="h-3 w-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-slate-400" />
+                  )}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleCopyId}
-                className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors font-mono font-bold text-[11px] text-slate-700 cursor-pointer"
-                title={
-                  currentRole === "teacher"
-                    ? "Click to copy Tutor ID"
-                    : currentRole === "super_admin"
-                      ? "Click to copy Master Root ID"
-                      : "Click to copy Student ID"
-                }
-              >
-                <span>
-                  {currentRole === "teacher"
-                    ? `Tutor ID: ${profileData.studentId}`
-                    : currentRole === "super_admin"
-                      ? `Root ID: ${profileData.studentId}`
-                      : `ID: ${profileData.studentId}`}
-                </span>
-                {copiedId ? (
-                  <Check className="h-3 w-3 text-emerald-600" />
-                ) : (
-                  <Copy className="h-3 w-3 text-slate-400" />
-                )}
-              </button>
             </div>
           </div>
 
@@ -2527,27 +2531,6 @@ export function ProfileView() {
                         <Share2 className="h-3 w-3 shrink-0" />
                         <span>Share</span>
                       </button>
-                    </div>
-                  </div>
-
-                  {/* Compact Reward Progress */}
-                  <div className="space-y-1.5 pt-2 border-t border-[#d8efe8]">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-slate-700">Reward Progress</span>
-                      <span className="font-extrabold text-[#0d5c4d] font-mono">
-                        {referralData?.verifiedCount ?? 0} / {referralData?.rewardThreshold ?? 10}
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-white border border-[#d8efe8] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#0d5c4d] to-emerald-500 transition-all duration-300"
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.max(0, referralData?.progressPercentage ?? 0)
-                          )}%`,
-                        }}
-                      />
                     </div>
                   </div>
                 </div>
@@ -4823,20 +4806,20 @@ export function ProfileView() {
           {/* =================================================================== */}
           {activeTab === "timetable" && (
             <div className="space-y-6 animate-in fade-in duration-200">
-              <div className="bg-white rounded-3xl border border-[#e2eae5] p-5 sm:p-7 shadow-xs space-y-6">
+              <div className="bg-white rounded-3xl border border-[#e2eae5] p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                  <div>
-                    <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-[#0d5c4d]" />
+                  <div className="min-w-0">
+                    <h3 className="font-extrabold text-base text-[#0d2b26] flex items-start sm:items-center gap-2 leading-snug">
+                      <Calendar className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-1 sm:mt-0" />
                       <span>Online Masterclass Assessments &amp; Model Paper Schedule</span>
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                       Scheduled online model paper dates, timed portal submission windows, proctoring details, and live mentor discussion slots.
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs border border-[#b2e5d9] self-start sm:self-auto">
-                    <Video className="h-3.5 w-3.5" />
+                  <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] font-bold text-[11px] sm:text-xs border border-[#b2e5d9] self-start sm:self-auto whitespace-nowrap shrink-0">
+                    <Video className="h-3.5 w-3.5 shrink-0" />
                     <span>Live Online Proctored</span>
                   </div>
                 </div>
@@ -4847,62 +4830,62 @@ export function ProfileView() {
                     {assignments.slice(0, 4).map((asg: Assignment & { teacherName?: string }) => (
                       <div
                         key={asg.id}
-                        className="bg-[#fcfdfc] rounded-2xl border border-[#e6ece8] p-5 shadow-2xs hover:shadow-md hover:border-[#b2e5d9] transition-all space-y-4"
+                        className="bg-[#fcfdfc] rounded-2xl border border-[#e6ece8] p-4 sm:p-5 shadow-2xs hover:shadow-md hover:border-[#b2e5d9] transition-all space-y-3.5 sm:space-y-4 overflow-hidden"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-bold uppercase tracking-wider">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <span className="inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-bold uppercase tracking-wider">
                               {asg.subjectName || "Coursework"}
                             </span>
-                            <h4 className="font-extrabold text-sm text-[#0d2b26] mt-1.5 leading-snug">
+                            <h4 className="font-extrabold text-sm text-[#0d2b26] mt-1.5 leading-snug break-words">
                               {asg.title}
                             </h4>
                           </div>
 
-                          <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-[11px] border border-amber-200 shrink-0">
+                          <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-[10px] sm:text-[11px] border border-amber-200 whitespace-nowrap shrink-0">
                             {asg.maxMarks} Marks
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 text-xs bg-white p-3 rounded-xl border border-[#eef3f0]">
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <Calendar className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Due Date</p>
-                              <p className="font-bold">{asg.dueDate ? new Date(asg.dueDate).toLocaleDateString() : "Open Submission"}</p>
+                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 text-xs bg-white p-3 rounded-xl border border-[#eef3f0]">
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Due Date</p>
+                              <p className="font-bold text-[11px] sm:text-xs leading-snug mt-0.5">{asg.dueDate ? new Date(asg.dueDate).toLocaleDateString() : "Open Submission"}</p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <Clock className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Session Window</p>
-                              <p className="font-bold">Active Window</p>
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Session Window</p>
+                              <p className="font-bold text-[11px] sm:text-xs leading-snug mt-0.5">Active Window</p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <Video className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Exam Platform</p>
-                              <p className="font-bold line-clamp-1">Apex Portal</p>
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <Video className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Exam Platform</p>
+                              <p className="font-bold text-[11px] sm:text-xs leading-snug mt-0.5 truncate">Apex Portal</p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <ShieldCheck className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Mode</p>
-                              <p className="font-bold text-[#0d5c4d]">Web Proctored</p>
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Mode</p>
+                              <p className="font-bold text-[11px] sm:text-xs text-[#0d5c4d] leading-snug mt-0.5">Web Proctored</p>
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-[#f0f4f1] text-xs">
-                          <span className="text-slate-500 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#f0f4f1] text-xs">
+                          <span className="text-slate-500 text-[11px] truncate">
                             Mentor: <span className="text-slate-800 font-bold">{asg.teacherName || "Assigned Faculty"}</span>
                           </span>
-                          <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                          <span className="text-[10px] sm:text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
                             Active Assessment ✓
                           </span>
                         </div>
@@ -5282,18 +5265,18 @@ export function ProfileView() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-3">
-                    <Trophy className="h-10 w-10 text-slate-400 mx-auto" />
+                  <div className="p-6 sm:p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-3">
+                    <Trophy className="h-9 w-9 sm:h-10 sm:w-10 text-slate-400 mx-auto" />
                     <p className="text-sm font-bold text-slate-700">No Sports Registrations Found</p>
-                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
                       This student is not currently registered for any athletic tournaments, sports teams, or inter-house competitions.
                     </p>
                     <button
                       type="button"
                       onClick={() => setCurrentView("sports")}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 sm:px-4 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-[11px] sm:text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Trophy className="h-3.5 w-3.5" />
+                      <Trophy className="h-3.5 w-3.5 shrink-0" />
                       <span>Explore Sports &amp; Tournaments</span>
                     </button>
                   </div>
