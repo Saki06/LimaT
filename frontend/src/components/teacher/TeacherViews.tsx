@@ -39,7 +39,10 @@ import {
   Download,
   ZoomIn,
   ZoomOut,
+  ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  MoreVertical,
   GraduationCap,
   CheckCheck,
   HelpCircle,
@@ -63,6 +66,15 @@ import {
 import { Assignment, Course, Announcement, Quiz, QuizAttemptRecord, LibraryResource } from "@/types/lms";
 import { QuizBuilderModal } from "./QuizBuilderModal";
 import { ResourceUploadModal } from "./ResourceUploadModal";
+import { CustomSelect } from "@/components/ui/custom-select";
+
+const getDefaultFutureDueDate = (daysAhead = 7): string => {
+  const d = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}T23:59`;
+};
 
 const toDatetimeLocalValue = (val?: string | null): string => {
   if (!val) return "";
@@ -83,6 +95,550 @@ const toDatetimeLocalValue = (val?: string | null): string => {
   } catch {}
   return trimmed;
 };
+
+const toDatePart = (val?: string | null): string => {
+  const dt = toDatetimeLocalValue(val);
+  return dt ? dt.split("T")[0] || "" : "";
+};
+
+const toTimePart = (val?: string | null): string => {
+  const dt = toDatetimeLocalValue(val);
+  return dt && dt.includes("T") ? dt.split("T")[1]?.slice(0, 5) || "23:59" : "23:59";
+};
+
+function TopicDropdown({
+  value,
+  options,
+  onChange,
+}: {
+  value: string;
+  options: string[];
+  onChange: (val: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  const displayLabel =
+    value === "__custom__"
+      ? "✍️ Other / Custom Topic..."
+      : value || options[0] || "Select topic...";
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d] flex items-center justify-between gap-2 text-left cursor-pointer"
+      >
+        <span className="truncate flex-1">{displayLabel}</span>
+        <ChevronDown
+          className={`h-4 w-4 text-slate-500 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 mt-1 z-50 max-h-52 overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-lg py-1">
+          {options.map((topStr) => {
+            const isSelected = value === topStr;
+            return (
+              <button
+                key={topStr}
+                type="button"
+                onClick={() => {
+                  onChange(topStr);
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-xs leading-snug whitespace-normal break-words transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-[#0d5c4d] text-white font-semibold"
+                    : "text-slate-800 hover:bg-[#ecf8f5]"
+                }`}
+              >
+                {topStr}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              onChange("__custom__");
+              setOpen(false);
+            }}
+            className={`w-full px-3 py-2 text-left text-xs leading-snug whitespace-normal break-words border-t border-slate-100 transition-colors cursor-pointer ${
+              value === "__custom__"
+                ? "bg-[#0d5c4d] text-white font-semibold"
+                : "text-slate-700 hover:bg-[#ecf8f5]"
+            }`}
+          >
+            ✍️ Other / Custom Topic...
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CourseDropdown({
+  value,
+  options,
+  onChange,
+  prefix = "📚 ",
+  placeholder = "Select course...",
+  triggerClassName = "w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d] flex items-center justify-between gap-2 text-left cursor-pointer",
+}: {
+  value: string;
+  options: { id: string; title: string }[];
+  onChange: (id: string) => void;
+  prefix?: string;
+  placeholder?: string;
+  triggerClassName?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  const selected = options.find((o) => o.id === value) || options[0];
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className={triggerClassName}
+      >
+        <span className="truncate flex-1">
+          {selected ? `${prefix}${selected.title}` : placeholder}
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 text-slate-500 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 mt-1 z-50 max-h-52 overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-lg py-1">
+          {options.map((c) => {
+            const isSelected = c.id === value;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  onChange(c.id);
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-xs leading-snug whitespace-normal break-words transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-[#0d5c4d] text-white font-semibold"
+                    : "text-slate-800 hover:bg-[#ecf8f5]"
+                }`}
+              >
+                {prefix}{c.title}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function DatePickerDropdown({
+  value,
+  onChange,
+}: {
+  value: string; // YYYY-MM-DD
+  onChange: (val: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const initialDate = useMemo(() => {
+    if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      const [y, m, d] = value.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    return new Date();
+  }, [value]);
+
+  const [viewYear, setViewYear] = useState(initialDate.getFullYear());
+  const [viewMonth, setViewMonth] = useState(initialDate.getMonth());
+
+  useEffect(() => {
+    if (open) {
+      setViewYear(initialDate.getFullYear());
+      setViewMonth(initialDate.getMonth());
+    }
+  }, [open, initialDate]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  const firstDayIdx = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7; // Mon=0..Sun=6
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+  const cells: { day: number; inMonth: boolean; iso: string }[] = [];
+  for (let i = firstDayIdx - 1; i >= 0; i--) {
+    const d = prevMonthDays - i;
+    const dt = new Date(viewYear, viewMonth - 1, d);
+    cells.push({
+      day: d,
+      inMonth: false,
+      iso: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+    });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({
+      day: d,
+      inMonth: true,
+      iso: `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+    });
+  }
+  while (cells.length < 42) {
+    const d = cells.length - (firstDayIdx + daysInMonth) + 1;
+    const dt = new Date(viewYear, viewMonth + 1, d);
+    cells.push({
+      day: d,
+      inMonth: false,
+      iso: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+    });
+  }
+
+  const displayLabel = value && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}`
+    : "Select date";
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d] flex items-center justify-between gap-2 text-left cursor-pointer"
+      >
+        <span className="truncate font-medium">{displayLabel}</span>
+        <Calendar className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+      </button>
+      {open && (
+        <div className="absolute left-0 mt-1.5 z-50 w-[256px] max-w-[calc(100vw-2.5rem)] rounded-2xl bg-white border border-slate-200 shadow-xl p-3">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-black text-[#0d2b26]">
+              {MONTH_NAMES[viewMonth]} {viewYear}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => shiftMonth(-1)}
+                className="h-7 w-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => shiftMonth(1)}
+                className="h-7 w-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-600 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-7 gap-0.5 text-center mb-1">
+            {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((wd) => (
+              <span key={wd} className="text-[10px] font-bold text-slate-400 py-1">
+                {wd}
+              </span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-0.5 text-center">
+            {cells.map((c) => {
+              const isSelected = c.iso === value;
+              return (
+                <button
+                  key={c.iso}
+                  type="button"
+                  onClick={() => {
+                    onChange(c.iso);
+                    setOpen(false);
+                  }}
+                  className={`h-7 w-full rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-[#0d5c4d] text-white font-bold shadow-xs"
+                      : c.inMonth
+                      ? "text-slate-800 hover:bg-[#ecf8f5]"
+                      : "text-slate-300 hover:bg-slate-50"
+                  }`}
+                >
+                  {c.day}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center justify-between pt-2 mt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+              className="text-[11px] font-bold text-slate-500 hover:text-rose-600 cursor-pointer"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const now = new Date();
+                const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                onChange(todayIso);
+                setOpen(false);
+              }}
+              className="text-[11px] font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+            >
+              Today
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TimePickerDropdown({
+  value,
+  onChange,
+}: {
+  value: string; // HH:mm
+  onChange: (val: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const [curHour, curMin] = useMemo(() => {
+    const parts = (value || "23:59").split(":");
+    return [parts[0]?.padStart(2, "0") || "23", parts[1]?.padStart(2, "0") || "59"];
+  }, [value]);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+  const minutes = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "59"];
+
+  return (
+    <div ref={containerRef} className="relative w-full">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d] flex items-center justify-between gap-2 text-left cursor-pointer"
+      >
+        <span className="truncate font-medium">{curHour}:{curMin}</span>
+        <Clock className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+      </button>
+      {open && (
+        <div className="absolute right-0 mt-1.5 z-50 w-44 rounded-2xl bg-white border border-slate-200 shadow-xl p-2.5">
+          <div className="grid grid-cols-2 gap-1.5 text-center mb-1.5">
+            <span className="text-[10px] font-bold uppercase text-slate-400">Hour</span>
+            <span className="text-[10px] font-bold uppercase text-slate-400">Min</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <div className="max-h-40 overflow-y-auto space-y-0.5 pr-0.5">
+              {hours.map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  onClick={() => onChange(`${h}:${curMin}`)}
+                  className={`w-full py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    h === curHour
+                      ? "bg-[#0d5c4d] text-white font-bold"
+                      : "text-slate-700 hover:bg-[#ecf8f5]"
+                  }`}
+                >
+                  {h}
+                </button>
+              ))}
+            </div>
+            <div className="max-h-40 overflow-y-auto space-y-0.5 pr-0.5">
+              {minutes.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => {
+                    onChange(`${curHour}:${m}`);
+                    setOpen(false);
+                  }}
+                  className={`w-full py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    m === curMin
+                      ? "bg-[#0d5c4d] text-white font-bold"
+                      : "text-slate-700 hover:bg-[#ecf8f5]"
+                  }`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NoticeActionsMenu({
+  onView,
+  onEdit,
+  onDelete,
+}: {
+  onView: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={menuRef} className="relative sm:hidden shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+        aria-label="Notice actions"
+      >
+        <MoreVertical className="h-4 w-4" />
+      </button>
+      {open && (
+        <div className="absolute right-0 bottom-8 z-50 w-32 rounded-xl bg-white border border-slate-200 shadow-lg py-1">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onView();
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-bold text-slate-700 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] flex items-center gap-2 cursor-pointer"
+          >
+            <Eye className="h-3.5 w-3.5 shrink-0" />
+            <span>View</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onEdit();
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-bold text-slate-700 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] flex items-center gap-2 cursor-pointer"
+          >
+            <Edit3 className="h-3.5 w-3.5 shrink-0" />
+            <span>Edit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer border-t border-slate-100"
+          >
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+            <span>Delete</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface TeacherPackageItem {
   id?: string;
@@ -478,7 +1034,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const [newTitle, setNewTitle] = useState("");
   const [newTopic, setNewTopic] = useState("Unit 1: Quadratic Functions");
   const [customTopic, setCustomTopic] = useState("");
-  const [newDueDate, setNewDueDate] = useState("2026-10-18 23:59");
+  const [newDueDate, setNewDueDate] = useState(() => getDefaultFutureDueDate(7));
   const [newMaxMarks, setNewMaxMarks] = useState(100);
   const [newInstructions, setNewInstructions] = useState("");
   const [newCourseId, setNewCourseId] = useState(teacherCourses[0]?.id || courses[0]?.id || "");
@@ -775,6 +1331,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     });
     setIsCreateAsgModalOpen(false);
     setNewTitle("");
+    setNewDueDate(getDefaultFutureDueDate(7));
     setNewInstructions("");
     setCustomTopic("");
     setAsgPdfFile(null);
@@ -1017,22 +1574,24 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
       {/* Teacher Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#0d5c4d]">
-              {currentView === "submissions"
-                ? "Assessments & Review"
-                : currentView === "assignments" || currentView === "quizzes"
-                ? (courseworkSubTab === "quizzes" ? "MCQ & Exam Arena" : "Coursework Management")
-                : "Faculty Management System"}
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-[#0d2b26] mt-1">
+          {activeTab !== "home" && (
+            <div className="flex items-center gap-2 mb-1">
+              <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0d5c4d]">
+                {currentView === "submissions"
+                  ? "Assessments & Review"
+                  : courseworkSubTab === "quizzes"
+                  ? "MCQ & Exam Arena"
+                  : "Coursework Management"}
+              </span>
+            </div>
+          )}
+          <h1 className="text-2xl font-black text-[#0d2b26]">
             {currentView === "submissions"
               ? "Submissions & Grading Desk"
               : currentView === "assignments" || currentView === "quizzes"
               ? (courseworkSubTab === "quizzes" ? "Interactive MCQ Quizzes" : "Course Assignments")
-              : "Teaching Studio · Home"}
+              : "Teaching Studio"}
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
             {currentView === "submissions"
@@ -1043,18 +1602,6 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           </p>
         </div>
 
-        {/* Quick Action Buttons */}
-        {activeTab !== "home" && isFeatureEnabled("sub_batches_announcements") && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              onClick={() => setIsCreateAnnouncementModalOpen(true)}
-              variant="outline"
-              className="border-slate-300 text-slate-700 hover:bg-slate-50 font-bold text-xs shadow-2xs cursor-pointer"
-            >
-              <Bell className="h-3.5 w-3.5 mr-1.5" /> Notice
-            </Button>
-          </div>
-        )}
       </div>
 
 
@@ -1062,27 +1609,36 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
       {activeTab === "home" && (
         <div className="space-y-6">
           {/* Quick Action Hub Bar */}
-          <div className="bg-gradient-to-r from-[#0d5c4d] via-[#106e5d] to-[#158066] rounded-2xl p-5 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white backdrop-blur-xs">
-                  Daily Cockpit
-                </span>
-                <span className="text-xs text-white/80 font-medium">
+          <div className="bg-gradient-to-r from-[#0d5c4d] via-[#106e5d] to-[#158066] rounded-2xl p-4 sm:p-5 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] sm:text-xs text-white/85 font-semibold truncate">
                   Welcome back, {currentUser?.name || "Teacher"}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => loadTeacherDashboard()}
+                  disabled={isDashboardLoading}
+                  className="sm:hidden h-8 w-8 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/20 flex items-center justify-center shrink-0 cursor-pointer backdrop-blur-xs disabled:opacity-60"
+                  title="Refresh Studio Dashboard"
+                  aria-label="Refresh Studio Dashboard"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isDashboardLoading ? "animate-spin" : ""}`} />
+                </button>
               </div>
-              <h2 className="text-lg font-black text-white mt-1">Teaching &amp; Assessment Control Center</h2>
-              <p className="text-xs text-white/80 mt-0.5">
+              <h2 className="text-base sm:text-lg font-black text-white mt-1 leading-snug">
+                Teaching &amp; Assessment Control Center
+              </h2>
+              <p className="text-[11px] sm:text-xs text-white/80 mt-0.5 leading-relaxed">
                 Manage today&apos;s lectures, evaluate incoming submissions, and update your batch syllabi.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2.5 w-full md:w-auto shrink-0">
               <Button
                 onClick={() => loadTeacherDashboard()}
                 disabled={isDashboardLoading}
-                className="bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs cursor-pointer backdrop-blur-xs flex items-center gap-1.5"
+                className="hidden sm:inline-flex bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs cursor-pointer backdrop-blur-xs items-center gap-1.5"
                 title="Refresh Studio Dashboard from Cloud Database"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isDashboardLoading ? "animate-spin" : ""}`} />
@@ -1090,53 +1646,55 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               </Button>
               <Button
                 onClick={() => setIsCreateAsgModalOpen(true)}
-                className="bg-white text-[#0d5c4d] hover:bg-emerald-50 font-bold text-xs shadow-xs cursor-pointer"
+                className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white text-[#0d5c4d] hover:bg-emerald-50 font-bold text-[11px] sm:text-xs shadow-xs cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5 mr-1" /> Create Assignment
+                <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 shrink-0" /> Create Assignment
               </Button>
               <Button
                 onClick={() => setIsCreateLessonModalOpen(true)}
-                className="bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs cursor-pointer backdrop-blur-xs"
+                className={`${isFeatureEnabled("sub_batches_announcements") ? "" : "col-span-2"} w-full sm:w-auto justify-center h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-[11px] sm:text-xs cursor-pointer backdrop-blur-xs`}
               >
-                <UploadCloud className="h-3.5 w-3.5 mr-1" /> Add Lesson
+                <UploadCloud className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 shrink-0" /> Add Lesson
               </Button>
               {isFeatureEnabled("sub_batches_announcements") && (
                 <Button
                   onClick={() => setIsCreateAnnouncementModalOpen(true)}
-                  className="bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs cursor-pointer backdrop-blur-xs"
+                  className="w-full sm:w-auto justify-center h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-[11px] sm:text-xs cursor-pointer backdrop-blur-xs"
                 >
-                  <Bell className="h-3.5 w-3.5 mr-1" /> Post Notice
+                  <Bell className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 shrink-0" /> Post Notice
                 </Button>
               )}
             </div>
           </div>
 
           {/* Top 4 Executive KPI Metric Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             {/* Card 1: Total Enrolled Students */}
             <Card 
               onClick={() => setCurrentView("connect")}
-              className="border-[#e6ece8] bg-white hover:border-[#a2dfd2] hover:bg-emerald-50/20 transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer"
+              className="border-[#e6ece8] bg-white hover:border-[#a2dfd2] hover:bg-emerald-50/20 transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer h-full"
             >
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Total Enrolled Students
+              <CardContent className="p-3 sm:p-4 h-full flex flex-col justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">
+                    Enrolled Students
                   </span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black text-[#0d2b26]">
+                  <div className="h-7 w-7 sm:h-10 sm:w-10 rounded-lg sm:rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <Users className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-none">
                       {totalEnrolledStudents}
                     </span>
-                    <Badge variant="outline" className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border-emerald-200">
-                      {totalEnrolledStudents > 0 ? "Active Enrolment" : "No Subscribers"}
+                    <Badge variant="outline" className="text-[8px] sm:text-[10px] !px-1.5 !py-0 sm:!px-2 sm:!py-0.5 leading-tight font-semibold text-emerald-700 bg-emerald-50 border-emerald-200 whitespace-nowrap">
+                      {totalEnrolledStudents > 0 ? "Active" : "None"}
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-[#0d5c4d] font-semibold flex items-center gap-1">
-                    View Subscribers Roster <ChevronRight className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-[11px] text-[#0d5c4d] font-semibold flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                    <span>Subscribers Roster</span> <ChevronRight className="h-3 w-3 shrink-0" />
                   </p>
-                </div>
-                <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Users className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
@@ -1149,27 +1707,29 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   setCurrentView("course-detail");
                 }
               }}
-              className="border-[#e6ece8] bg-white hover:border-[#a2dfd2] transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer"
+              className="border-[#e6ece8] bg-white hover:border-[#a2dfd2] transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer h-full"
             >
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <CardContent className="p-3 sm:p-4 h-full flex flex-col justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">
                     Active Batches
                   </span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black text-[#0d2b26]">
+                  <div className="h-7 w-7 sm:h-10 sm:w-10 rounded-lg sm:rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <BookOpen className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-none">
                       {activeBatchesCount}
                     </span>
-                    <Badge variant="outline" className="text-[10px] font-semibold text-teal-700 bg-teal-50 border-teal-200">
+                    <Badge variant="outline" className="text-[8px] sm:text-[10px] !px-1.5 !py-0 sm:!px-2 sm:!py-0.5 leading-tight font-semibold text-teal-700 bg-teal-50 border-teal-200 whitespace-nowrap">
                       A/L Curricula
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-slate-500 flex items-center gap-1">
-                    {teacherCourses.length > 0 ? `${teacherCourses.length} Active Batches` : "No Active Batches"} <ChevronRight className="h-3 w-3 text-slate-400" />
+                  <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                    <span>{teacherCourses.length > 0 ? `${teacherCourses.length} Active Batches` : "No Active Batches"}</span> <ChevronRight className="h-3 w-3 text-slate-400 shrink-0" />
                   </p>
-                </div>
-                <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <BookOpen className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
@@ -1181,27 +1741,29 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 setActiveTab("grading");
                 setCurrentView("submissions");
               }}
-              className="border-[#e6ece8] bg-white hover:border-amber-300 hover:bg-amber-50/20 transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer"
+              className="border-[#e6ece8] bg-white hover:border-amber-300 hover:bg-amber-50/20 transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer h-full"
             >
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <CardContent className="p-3 sm:p-4 h-full flex flex-col justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">
                     Pending Reviews
                   </span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black text-amber-900">
+                  <div className="h-7 w-7 sm:h-10 sm:w-10 rounded-lg sm:rounded-2xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <ClipboardCheck className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="text-xl sm:text-2xl font-black text-amber-900 leading-none">
                       {pendingReviewsCount}
                     </span>
-                    <Badge variant="warning" className="text-[10px] font-bold">
+                    <Badge variant="warning" className="text-[8px] sm:text-[10px] !px-1.5 !py-0 sm:!px-2 sm:!py-0.5 leading-tight font-bold whitespace-nowrap">
                       Needs Marking
                     </Badge>
                   </div>
-                  <p className="text-[11px] text-amber-700 font-semibold flex items-center gap-1">
-                    Open Grading Desk <ChevronRight className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-[11px] text-amber-700 font-semibold flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                    <span>Open Grading Desk</span> <ChevronRight className="h-3 w-3 shrink-0" />
                   </p>
-                </div>
-                <div className="h-11 w-11 rounded-2xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <ClipboardCheck className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
@@ -1215,33 +1777,35 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   setLiveClassSession(currentSchedule[0]);
                 }
               }}
-              className="border-[#e6ece8] bg-white hover:border-rose-300 hover:bg-rose-50/20 transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer"
+              className="border-[#e6ece8] bg-white hover:border-rose-300 hover:bg-rose-50/20 transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer h-full"
             >
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="space-y-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Today&apos;s Live Sessions
+              <CardContent className="p-3 sm:p-4 h-full flex flex-col justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 leading-tight">
+                    Today&apos;s Live
                   </span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-2xl font-black text-rose-950">
+                  <div className="h-7 w-7 sm:h-10 sm:w-10 rounded-lg sm:rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <Video className="h-3.5 w-3.5 sm:h-5 sm:w-5" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="text-xl sm:text-2xl font-black text-rose-950 leading-none">
                       {liveSessionsTodayCount}
                     </span>
                     {liveNowSession ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+                      <span className="inline-flex items-center gap-1 text-[8px] sm:text-[10px] font-black uppercase tracking-wider px-1.5 py-0 sm:px-2 sm:py-0.5 leading-tight rounded-full bg-rose-100 text-rose-700 border border-rose-200 whitespace-nowrap">
                         <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse" /> Live Now
                       </span>
                     ) : (
-                      <Badge variant="outline" className="text-[10px] text-slate-600 border-slate-200">
+                      <Badge variant="outline" className="text-[8px] sm:text-[10px] !px-1.5 !py-0 sm:!px-2 sm:!py-0.5 leading-tight text-slate-600 border-slate-200 whitespace-nowrap">
                         Scheduled
                       </Badge>
                     )}
                   </div>
-                  <p className="text-[11px] text-rose-700 font-semibold flex items-center gap-1">
-                    {liveNowSession ? "Join Live Stream" : "View Timetable"} <ChevronRight className="h-3 w-3" />
+                  <p className="text-[10px] sm:text-[11px] text-rose-700 font-semibold flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                    <span>{liveNowSession ? "Join Live Stream" : "View Timetable"}</span> <ChevronRight className="h-3 w-3 shrink-0" />
                   </p>
-                </div>
-                <div className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                  <Video className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
@@ -1253,21 +1817,21 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             <div className="lg:col-span-8 space-y-6">
               {/* 1. Today's Class Schedule (Timeline) */}
               <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-                      <Calendar className="h-5 w-5" />
+                <CardHeader className="p-4 sm:p-5 pb-3 border-b border-[#e6ece8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                      <Calendar className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                     </div>
-                    <div>
-                      <CardTitle className="text-sm font-black text-[#0d2b26]">
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm font-black text-[#0d2b26] leading-snug">
                         Today&apos;s Teaching Schedule &amp; Timetable
                       </CardTitle>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
                         Today&apos;s scheduled live batch streams, interactive Google Meet sessions, and student clinics.
                       </p>
                     </div>
                   </div>
-                  <Badge variant="outline" className="text-xs border-[#c4e9e0] text-[#0d5c4d] bg-[#ecf8f5]">
+                  <Badge variant="outline" className="w-fit whitespace-nowrap shrink-0 text-[11px] sm:text-xs border-[#c4e9e0] text-[#0d5c4d] bg-[#ecf8f5]">
                     {liveSessionsTodayCount} Sessions Today
                   </Badge>
                 </CardHeader>
@@ -1422,16 +1986,16 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
               {/* 2. My Active Classes & Syllabus Coverage */}
               <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-                      <BookOpen className="h-5 w-5" />
+                <CardHeader className="p-4 sm:p-5 pb-3 border-b border-[#e6ece8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                      <BookOpen className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                     </div>
-                    <div>
-                      <CardTitle className="text-sm font-black text-[#0d2b26]">
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm font-black text-[#0d2b26] leading-snug">
                         My Active Batches &amp; Syllabus Coverage
                       </CardTitle>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
                         Curriculum pacing and lecture repository across your assigned classrooms
                       </p>
                     </div>
@@ -1440,7 +2004,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     size="sm"
                     variant="ghost"
                     onClick={() => setIsCreateLessonModalOpen(true)}
-                    className="text-xs text-[#0d5c4d] hover:text-[#083e34] hover:bg-[#ecf8f5] font-bold p-0 h-auto"
+                    className="w-fit whitespace-nowrap shrink-0 self-start sm:self-auto text-[11px] sm:text-xs text-[#0d5c4d] hover:text-[#083e34] bg-[#ecf8f5] sm:bg-transparent hover:bg-[#def3ee] sm:hover:bg-[#ecf8f5] font-bold px-2.5 py-1 sm:p-0 h-auto rounded-lg"
                   >
                     + Add Lesson
                   </Button>
@@ -1477,10 +2041,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                           className="p-4 rounded-xl border border-[#e6ece8] hover:border-[#b2e5d9] bg-white shadow-2xs space-y-3 transition-all"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <Badge variant="outline" className="text-[10px] font-mono border-slate-200 text-slate-600 mb-1">
-                                {course.code} · {course.className || "A/L Section"}
-                              </Badge>
+                            <div className="min-w-0">
                               <h4 className="text-sm font-black text-[#0d2b26] line-clamp-1">{course.title}</h4>
                               <p className="text-[11px] text-slate-500">{course.gradeName || "Advanced Level"}</p>
                             </div>
@@ -1551,16 +2112,16 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
               {/* 3. Recent Student Submissions Feed */}
               <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center">
-                      <ClipboardCheck className="h-5 w-5" />
+                <CardHeader className="p-4 sm:p-5 pb-3 border-b border-[#e6ece8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
+                      <ClipboardCheck className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                     </div>
-                    <div>
-                      <CardTitle className="text-sm font-black text-[#0d2b26]">
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm font-black text-[#0d2b26] leading-snug">
                         Recent Student Submissions Feed
                       </CardTitle>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
                         Incoming student hand-ins awaiting marks or recently evaluated
                       </p>
                     </div>
@@ -1572,7 +2133,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                       setCurrentView("submissions");
                     }}
                     variant="outline"
-                    className="border-[#c4e9e0] text-[#0d5c4d] font-bold text-xs hover:bg-[#ecf8f5]"
+                    className="w-fit whitespace-nowrap shrink-0 self-start sm:self-auto h-8 px-2.5 sm:px-3 border-[#c4e9e0] text-[#0d5c4d] font-bold text-[11px] sm:text-xs hover:bg-[#ecf8f5]"
                   >
                     View All Submissions →
                   </Button>
@@ -1585,15 +2146,15 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     return (
                       <div
                         key={sub.id}
-                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#fbfcfb] transition-colors"
+                        className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 hover:bg-[#fbfcfb] transition-colors"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-start sm:items-center gap-3 min-w-0">
                           <div className="h-9 w-9 rounded-full bg-[#e6ece8] text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">
                             {sub.studentName.slice(0, 2).toUpperCase()}
                           </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-slate-900">{sub.studentName}</span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                              <span className="text-xs font-bold text-slate-900 truncate">{sub.studentName}</span>
                               <Badge
                                 variant={
                                   isPending
@@ -1602,21 +2163,21 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                                     ? "success"
                                     : "default"
                                 }
-                                className="text-[10px] py-0"
+                                className="text-[10px] py-0 shrink-0"
                               >
                                 {isPending ? "Pending Review" : sub.status === "result_released" ? "Released" : "Marked"}
                               </Badge>
                             </div>
-                            <p className="text-xs text-slate-600 mt-0.5">
+                            <p className="text-xs text-slate-600 mt-0.5 leading-snug">
                               {asg?.title || sub.assignmentTitle || "Coursework Assignment"}
                             </p>
-                            <span className="text-[11px] text-slate-400 font-mono">
+                            <span className="text-[10.5px] sm:text-[11px] text-slate-400 font-mono block mt-0.5">
                               Submitted: {sub.submittedAt}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 self-end sm:self-center">
+                        <div className="flex items-center justify-between sm:justify-end gap-2 pl-12 sm:pl-0 w-full sm:w-auto shrink-0">
                           {isPending ? (
                             <Button
                               size="sm"
@@ -1626,13 +2187,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                                 setActiveTab("grading");
                                 setCurrentView("submissions");
                               }}
-                              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold shadow-2xs"
+                              className="h-8 px-3 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold shadow-2xs"
                             >
                               Grade Now →
                             </Button>
                           ) : (
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md border border-[#c4e9e0]">
+                            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
+                              <span className="text-[11px] sm:text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] px-2.5 py-1 rounded-md border border-[#c4e9e0]">
                                 {sub.marksObtained != null ? sub.marksObtained : "-"}/{sub.maxMarks || 100}
                               </span>
                               <Button
@@ -1659,16 +2220,16 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               {/* 4. Learning Feed Broadcasts & Notices (Tutor Feed Management) */}
               {isFeatureEnabled("sub_batches_announcements") && (
                 <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                  <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] flex flex-row items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-                      <Bell className="h-5 w-5" />
+                  <CardHeader className="p-4 sm:p-5 pb-3 border-b border-[#e6ece8] flex flex-row items-start sm:items-center justify-between gap-2.5">
+                  <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                    <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                      <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
                     </div>
-                    <div>
-                      <CardTitle className="text-sm font-black text-[#0d2b26]">
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm font-black text-[#0d2b26] leading-snug">
                         Learning Feed Broadcasts &amp; Notices
                       </CardTitle>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
                         Live updates and materials broadcast directly to your students&apos; Learning Feed
                       </p>
                     </div>
@@ -1676,9 +2237,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   <Button
                     size="sm"
                     onClick={() => setIsCreateAnnouncementModalOpen(true)}
-                    className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs shadow-xs cursor-pointer gap-1.5"
+                    className="h-7 sm:h-9 px-2 sm:px-3 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-[10px] sm:text-xs shadow-xs cursor-pointer gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
                   >
-                    <Plus className="h-3.5 w-3.5" /> Post Notice
+                    <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" /> Post Notice
                   </Button>
                 </CardHeader>
                 <CardContent className="p-5 space-y-3">
@@ -1709,18 +2270,27 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                           {item.message}
                         </p>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                          <span className="text-[11px] text-slate-500 font-medium">
+                        <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs">
+                          <span className="text-[11px] text-slate-500 font-medium truncate">
                             Author: <strong className="text-slate-800">{item.authorName}</strong>
                           </span>
-                          <div className="flex items-center gap-1.5">
+
+                          {/* Mobile 3-dot actions menu */}
+                          <NoticeActionsMenu
+                            onView={() => setViewingNotice(item)}
+                            onEdit={() => handleOpenEditNotice(item)}
+                            onDelete={() => handleDeleteNotice(item.id)}
+                          />
+
+                          {/* Desktop inline actions */}
+                          <div className="hidden sm:flex items-center justify-end gap-1.5 shrink-0">
                             <Button
                               size="sm"
                               variant="ghost"
                               onClick={() => setViewingNotice(item)}
                               className="h-7 px-2 text-xs text-slate-600 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold cursor-pointer"
                             >
-                              <Eye className="h-3.5 w-3.5 mr-1" /> View
+                              <Eye className="h-3.5 w-3.5 mr-1 shrink-0" /> View
                             </Button>
                             <Button
                               size="sm"
@@ -1728,7 +2298,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               onClick={() => handleOpenEditNotice(item)}
                               className="h-7 px-2 text-xs text-slate-600 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold cursor-pointer"
                             >
-                              <Edit3 className="h-3.5 w-3.5 mr-1" /> Edit
+                              <Edit3 className="h-3.5 w-3.5 mr-1 shrink-0" /> Edit
                             </Button>
                             <Button
                               size="sm"
@@ -1736,7 +2306,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               onClick={() => handleDeleteNotice(item.id)}
                               className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50 font-bold cursor-pointer"
                             >
-                              <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete
+                              <Trash2 className="h-3.5 w-3.5 mr-1 shrink-0" /> Delete
                             </Button>
                           </div>
                         </div>
@@ -1945,7 +2515,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             <div className="p-3 bg-white border border-[#e6ece8] rounded-2xl shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 {/* Assignment Filter */}
-                <select
+                <CustomSelect
                   value={assignmentFilter}
                   onChange={(e) => setAssignmentFilter(e.target.value)}
                   className="h-9 px-3 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -1956,7 +2526,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                       {a.title} ({a.subjectName || "A/L"})
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
 
                 {/* Status Tabs */}
                 <div className="flex items-center bg-[#f0f4f2] p-1 rounded-xl">
@@ -2375,21 +2945,23 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 </span>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-slate-200 shadow-2xs overflow-x-auto">
+              <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-white rounded-xl border border-slate-200 shadow-2xs w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => {
                     setCourseworkSubTab("assignments");
                     setCurrentView("assignments");
                   }}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     courseworkSubTab === "assignments"
                       ? "bg-[#0d5c4d] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                   }`}
                 >
-                  <FileText className="h-4 w-4" />
-                  <span>Written Assignments ({writtenAssignments.length})</span>
+                  <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span>
+                    <span className="hidden sm:inline">Written </span>Assignments ({writtenAssignments.length})
+                  </span>
                 </button>
 
                 {(isFeatureEnabled("sub_syllabus_quizzes") || isFeatureEnabled("sub_assign_model_exams")) && (
@@ -2399,15 +2971,17 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                       setCourseworkSubTab("quizzes");
                       setCurrentView("quizzes");
                     }}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                       courseworkSubTab === "quizzes"
                         ? "bg-[#0d5c4d] text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                     }`}
                   >
-                    <GraduationCap className="h-4 w-4" />
-                    <span>Online Quizzes &amp; MCQs ({quizzes.length})</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    <GraduationCap className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                    <span>
+                      <span className="hidden sm:inline">Online </span>Quizzes<span className="hidden sm:inline"> &amp; MCQs</span> ({quizzes.length})
+                    </span>
+                    <span className={`hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
                       courseworkSubTab === "quizzes" ? "bg-white/20 text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
                     }`}>
                       Interactive
@@ -2420,37 +2994,22 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             {courseworkSubTab === "assignments" ? (
               <Button
                 onClick={() => setIsCreateAsgModalOpen(true)}
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer"
+                className="w-full sm:w-auto justify-center h-9 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" /> Create Assignment
+                <Plus className="h-3.5 w-3.5 shrink-0" /> Create Assignment
               </Button>
             ) : courseworkSubTab === "quizzes" ? (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    setIsRefreshingQuizzes(true);
-                    await fetchQuizzes();
-                    setIsRefreshingQuizzes(false);
-                  }}
-                  disabled={isRefreshingQuizzes}
-                  className="border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold gap-1.5 text-xs shadow-2xs h-8 cursor-pointer"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${isRefreshingQuizzes ? "animate-spin" : ""}`} />
-                  {isRefreshingQuizzes ? "Refreshing..." : "Refresh"}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setQuizToEdit(null);
-                    setIsQuizModalOpen(true);
-                  }}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer h-8"
-                >
-                  <Plus className="h-3.5 w-3.5" /> Create MCQ Quiz
-                </Button>
-              </div>
+              <Button
+                onClick={() => {
+                  setQuizToEdit(null);
+                  setIsQuizModalOpen(true);
+                }}
+                className="w-full sm:w-auto justify-center h-9 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" /> Create MCQ Quiz
+              </Button>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <Button
                   variant="outline"
                   onClick={async () => {
@@ -2459,9 +3018,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     setIsRefreshingResources(false);
                   }}
                   disabled={isRefreshingResources}
-                  className="border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold gap-1.5 text-xs shadow-2xs h-8 cursor-pointer"
+                  className="flex-1 sm:flex-none justify-center border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold gap-1.5 text-xs shadow-2xs h-9 sm:h-8 rounded-xl cursor-pointer"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${isRefreshingResources ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isRefreshingResources ? "animate-spin" : ""}`} />
                   {isRefreshingResources ? "Refreshing..." : "Refresh"}
                 </Button>
                 <Button
@@ -2469,9 +3028,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     setResourceToEdit(null);
                     setIsResourceModalOpen(true);
                   }}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer h-8"
+                  className="flex-1 sm:flex-none justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer h-9 sm:h-8 rounded-xl whitespace-nowrap"
                 >
-                  <UploadCloud className="h-3.5 w-3.5" /> Upload Material
+                  <UploadCloud className="h-3.5 w-3.5 shrink-0" /> Upload Material
                 </Button>
               </div>
             )}
@@ -2512,26 +3071,26 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
                     return (
                       <Card key={asg.id} className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
-                        <CardHeader className="p-5 pb-3">
-                          <div className="flex items-center justify-between gap-2">
+                        <CardHeader className="p-4 sm:p-5 pb-3">
+                          <div className="flex items-start justify-between gap-2">
                             <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
-                              <span className="text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] border border-[#c4e9e0] px-2.5 py-0.5 rounded-full truncate">
+                              <span className="text-[11px] sm:text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] border border-[#c4e9e0] px-2.5 py-0.5 rounded-full truncate max-w-full">
                                 📚 {asg.subjectName || teacherCourses[0]?.title || "Course"}
                               </span>
-                              <Badge variant="outline" className="text-[10px] font-bold text-slate-700 bg-slate-50 border-slate-200 truncate">
+                              <Badge variant="outline" className="text-[10px] font-bold text-slate-700 bg-slate-50 border-slate-200 truncate max-w-full">
                                 {asg.topicName}
                               </Badge>
                             </div>
-                            <Badge variant="outline" className="text-xs font-mono font-bold whitespace-nowrap shrink-0">
+                            <Badge variant="outline" className="text-[11px] sm:text-xs font-mono font-bold whitespace-nowrap shrink-0">
                               {asg.maxMarks} Marks
                             </Badge>
                           </div>
-                          <CardTitle className="text-base font-black text-[#0d2b26] mt-2">
+                          <CardTitle className="text-base font-black text-[#0d2b26] mt-2 break-words">
                             {asg.title}
                           </CardTitle>
                         </CardHeader>
-                      <CardContent className="p-5 pt-0 space-y-4">
-                        <p className="text-xs text-slate-600 line-clamp-2">
+                      <CardContent className="p-4 sm:p-5 pt-0 space-y-3.5 sm:space-y-4">
+                        <p className="text-xs text-slate-600 line-clamp-2 break-words">
                           {asg.instructions}
                         </p>
 
@@ -2546,12 +3105,12 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                         )}
 
                         <div className="p-3 rounded-xl bg-[#f8faf9] border border-[#e6ece8] space-y-2">
-                          <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
-                            <span>Submissions Progress</span>
-                            <span>
+                          <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs font-semibold text-slate-700">
+                            <span className="whitespace-nowrap">Submissions<span className="hidden sm:inline"> Progress</span></span>
+                            <span className="whitespace-nowrap text-right">
                               {enrolledCount > 0
                                 ? `${submissionCount} / ${enrolledCount} Enrolled (${progressPct}%)`
-                                : `${submissionCount} Submissions (0 Enrolled)`}
+                                : `${submissionCount} Submitted (0 Enrolled)`}
                             </span>
                           </div>
                           <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
@@ -2560,9 +3119,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               style={{ width: `${progressPct}%` }}
                             ></div>
                           </div>
-                          <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 pt-1">
                             <span className="flex items-center gap-1 text-[#b47a16] font-bold">
-                              <Clock className="h-3 w-3" /> Due: {asg.dueDate}
+                              <Clock className="h-3 w-3 shrink-0" /> Due: {asg.dueDate}
                             </span>
                             {pendingCount > 0 && (
                               <span className="text-[#b47a16] font-bold">
@@ -2572,29 +3131,31 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                          <div className="flex items-center gap-1.5">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenEditAssignment(asg)}
-                              className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold gap-1 cursor-pointer h-8"
-                              title="Edit Assignment"
-                            >
-                              <Edit3 className="h-3.5 w-3.5" />
-                              <span>Edit</span>
-                            </Button>
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+                          <div className="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto">
+                            <div className="flex items-center gap-1.5">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenEditAssignment(asg)}
+                                className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-[11px] sm:text-xs font-bold gap-1 cursor-pointer h-8 px-2.5"
+                                title="Edit Assignment"
+                              >
+                                <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                                <span>Edit</span>
+                              </Button>
 
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleOpenExtendModal(asg, false)}
-                              className="border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-bold gap-1 cursor-pointer h-8"
-                              title="Extend Submission Deadline"
-                            >
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>Extend</span>
-                            </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleOpenExtendModal(asg, false)}
+                                className="border-amber-200 text-amber-700 hover:bg-amber-50 text-[11px] sm:text-xs font-bold gap-1 cursor-pointer h-8 px-2.5"
+                                title="Extend Submission Deadline"
+                              >
+                                <Clock className="h-3.5 w-3.5 shrink-0" />
+                                <span>Extend</span>
+                              </Button>
+                            </div>
 
                             <button
                               onClick={() => {
@@ -2602,7 +3163,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                                   deleteAssignment(asg.id);
                                 }
                               }}
-                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
                               title="Delete Assignment"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -2616,9 +3177,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               setCurrentView("submissions");
                               setActiveTab("grading");
                             }}
-                            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs gap-1.5 shadow-2xs h-8 cursor-pointer"
+                            className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs gap-1.5 shadow-2xs h-9 sm:h-8 cursor-pointer whitespace-nowrap"
                           >
-                            <ClipboardCheck className="h-3.5 w-3.5" /> Review Submissions
+                            <ClipboardCheck className="h-3.5 w-3.5 shrink-0" /> Review Submissions
                           </Button>
                         </div>
                       </CardContent>
@@ -2671,22 +3232,22 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
                     return (
                       <Card key={quiz.id} className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
-                        <CardHeader className="p-5 pb-3">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] border border-[#c4e9e0] px-2.5 py-0.5 rounded-full">
+                        <CardHeader className="p-4 sm:p-5 pb-3">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span className="w-fit max-w-full truncate text-[11px] sm:text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] border border-[#c4e9e0] px-2.5 py-0.5 rounded-full">
                               📚 {quiz.subjectName || teacherCourses[0]?.title || "Course"}
                             </span>
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <Badge
                                 variant={quiz.status === "published" ? "success" : "secondary"}
-                                className="text-[10px] uppercase font-bold"
+                                className="text-[10px] uppercase font-bold whitespace-nowrap shrink-0"
                               >
                                 {quiz.status === "published" ? "🟢 Published" : "🟡 Draft"}
                               </Badge>
-                              <Badge variant="outline" className="text-xs font-mono font-bold whitespace-nowrap shrink-0">
+                              <Badge variant="outline" className="text-[10px] sm:text-xs font-mono font-bold whitespace-nowrap shrink-0">
                                 {quiz.totalMarks} Marks
                               </Badge>
-                              <Badge variant="outline" className={`text-[11px] font-bold ${
+                              <Badge variant="outline" className={`text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 ${
                                 quiz.allowRetake
                                   ? "bg-emerald-50 text-emerald-800 border-emerald-200"
                                   : "bg-slate-50 text-slate-600 border-slate-200"
@@ -2695,11 +3256,11 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                               </Badge>
                             </div>
                           </div>
-                          <CardTitle className="text-base font-black text-[#0d2b26] mt-2">
+                          <CardTitle className="text-base font-black text-[#0d2b26] mt-2 leading-snug">
                             {quiz.title}
                           </CardTitle>
                         </CardHeader>
-                        <CardContent className="p-5 pt-0 space-y-4">
+                        <CardContent className="p-4 sm:p-5 pt-0 space-y-3.5 sm:space-y-4">
                           <p className="text-xs text-slate-600 line-clamp-2">
                             {quiz.instructions}
                           </p>
@@ -2744,13 +3305,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                             <button
                               type="button"
                               onClick={() => setExpandedQuizId(isExpanded ? null : quiz.id)}
-                              className="w-full px-3 py-2 text-xs font-bold text-slate-700 flex items-center justify-between hover:bg-slate-100/70 cursor-pointer"
+                              className="w-full px-3 py-2.5 text-[11px] sm:text-xs font-bold text-slate-700 flex items-center justify-between gap-2 text-left hover:bg-slate-100/70 cursor-pointer"
                             >
-                              <span className="flex items-center gap-1.5">
-                                <HelpCircle className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                                Inspect Questions &amp; Answer Keys ({quiz.questions.length})
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                <HelpCircle className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                                <span className="truncate">Inspect Questions &amp; Keys ({quiz.questions.length})</span>
                               </span>
-                              <span className="text-slate-400 text-[10px]">
+                              <span className="text-slate-400 text-[10px] whitespace-nowrap shrink-0">
                                 {isExpanded ? "▲ Hide" : "▼ Preview"}
                               </span>
                             </button>
@@ -2812,57 +3373,59 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                           </div>
 
                           {/* Action Footer */}
-                          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 flex-wrap">
-                            <div className="flex items-center gap-1.5">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                  setQuizToEdit(quiz);
-                                  setIsQuizModalOpen(true);
-                                }}
-                                className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold gap-1 cursor-pointer h-8"
-                                title="Edit Quiz Questions"
-                              >
-                                <Edit3 className="h-3.5 w-3.5" />
-                                <span>Edit</span>
-                              </Button>
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+                            <div className="flex items-center justify-between sm:justify-start gap-1.5 w-full sm:w-auto">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setQuizToEdit(quiz);
+                                    setIsQuizModalOpen(true);
+                                  }}
+                                  className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-[11px] sm:text-xs font-bold gap-1 cursor-pointer h-8 px-2.5"
+                                  title="Edit Quiz Questions"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                                  <span>Edit</span>
+                                </Button>
 
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => handleOpenExtendModal(quiz, true)}
-                                className="border-amber-200 text-amber-700 hover:bg-amber-50 text-xs font-bold gap-1 cursor-pointer h-8"
-                                title="Extend Submission Deadline"
-                              >
-                                <Clock className="h-3.5 w-3.5" />
-                                <span>Extend</span>
-                              </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleOpenExtendModal(quiz, true)}
+                                  className="border-amber-200 text-amber-700 hover:bg-amber-50 text-[11px] sm:text-xs font-bold gap-1 cursor-pointer h-8 px-2.5"
+                                  title="Extend Submission Deadline"
+                                >
+                                  <Clock className="h-3.5 w-3.5 shrink-0" />
+                                  <span>Extend</span>
+                                </Button>
 
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={async () => {
-                                  const nextState = !quiz.allowRetake;
-                                  await updateQuiz(quiz.id, { allowRetake: nextState });
-                                  addToast({
-                                    type: "success",
-                                    title: nextState ? "Retakes Allowed" : "Retakes Disabled",
-                                    message: nextState
-                                      ? `Students are now allowed to retake "${quiz.title}".`
-                                      : `Retakes disabled for "${quiz.title}". Candidates can only submit once.`
-                                  });
-                                }}
-                                className={`text-xs font-bold gap-1 cursor-pointer h-8 ${
-                                  quiz.allowRetake
-                                    ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100"
-                                    : "border-slate-200 text-slate-600 bg-slate-50 hover:bg-slate-100"
-                                }`}
-                                title={quiz.allowRetake ? "Click to lock to single attempt" : "Click to allow student retakes"}
-                              >
-                                <RotateCcw className="h-3 w-3" />
-                                <span>{quiz.allowRetake ? "Retakes Allowed" : "No Retake"}</span>
-                              </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={async () => {
+                                    const nextState = !quiz.allowRetake;
+                                    await updateQuiz(quiz.id, { allowRetake: nextState });
+                                    addToast({
+                                      type: "success",
+                                      title: nextState ? "Retakes Allowed" : "Retakes Disabled",
+                                      message: nextState
+                                        ? `Students are now allowed to retake "${quiz.title}".`
+                                        : `Retakes disabled for "${quiz.title}". Candidates can only submit once.`
+                                    });
+                                  }}
+                                  className={`text-[11px] sm:text-xs font-bold gap-1 cursor-pointer h-8 px-2.5 whitespace-nowrap ${
+                                    quiz.allowRetake
+                                      ? "border-emerald-300 text-emerald-800 bg-emerald-50 hover:bg-emerald-100"
+                                      : "border-slate-200 text-slate-600 bg-slate-50 hover:bg-slate-100"
+                                  }`}
+                                  title={quiz.allowRetake ? "Click to lock to single attempt" : "Click to allow student retakes"}
+                                >
+                                  <RotateCcw className="h-3 w-3 shrink-0" />
+                                  <span>{quiz.allowRetake ? "Retakes" : "No Retake"}</span>
+                                </Button>
+                              </div>
 
                               <button
                                 onClick={() => {
@@ -2870,7 +3433,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                                     deleteQuiz(quiz.id);
                                   }
                                 }}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
                                 title="Delete Quiz"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -2884,9 +3447,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                                 setPreviewAnswers({});
                                 setPreviewResult(null);
                               }}
-                              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs gap-1.5 shadow-2xs h-8 cursor-pointer"
+                              className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs gap-1.5 shadow-2xs h-9 sm:h-8 cursor-pointer whitespace-nowrap"
                             >
-                              <Eye className="h-3.5 w-3.5" /> Test as Student
+                              <Eye className="h-3.5 w-3.5 shrink-0" /> Test as Student
                             </Button>
                           </div>
                         </CardContent>
@@ -2985,7 +3548,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   {/* Visibility Filter */}
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-xs font-bold text-slate-500">Access:</span>
-                    <select
+                    <CustomSelect
                       value={resourceVisibilityFilter}
                       onChange={(e) => setResourceVisibilityFilter(e.target.value as "all" | "public" | "subscribers_only")}
                       className="h-9 px-3 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -2993,7 +3556,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                       <option value="all">All Access Levels</option>
                       <option value="public">🌐 Public Access</option>
                       <option value="subscribers_only">🔒 Subscribers Only</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
 
@@ -3431,23 +3994,17 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Subject / Course <span className="text-rose-500">*</span>
               </label>
-              <select
+              <CourseDropdown
                 value={newCourseId}
-                onChange={(e) => {
-                  setNewCourseId(e.target.value);
-                  const selectedC = courses.find((c) => c.id === e.target.value);
+                options={teacherCourses}
+                onChange={(val) => {
+                  setNewCourseId(val);
+                  const selectedC = courses.find((c) => c.id === val);
                   if (selectedC?.units?.[0]?.topics?.[0]) {
                     setNewTopic(`${selectedC.units[0].title} • ${selectedC.units[0].topics[0].title}`);
                   }
                 }}
-                className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {(teacherCourses.length > 0 ? teacherCourses : courses).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    📚 {c.title}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
@@ -3456,18 +4013,11 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               </label>
               {asgAvailableTopics.length > 0 ? (
                 <div className="space-y-1.5">
-                  <select
+                  <TopicDropdown
                     value={newTopic}
-                    onChange={(e) => setNewTopic(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
-                  >
-                    {asgAvailableTopics.map((topStr) => (
-                      <option key={topStr} value={topStr}>
-                        {topStr}
-                      </option>
-                    ))}
-                    <option value="__custom__">✍️ Other / Custom Topic...</option>
-                  </select>
+                    options={asgAvailableTopics}
+                    onChange={setNewTopic}
+                  />
                   {newTopic === "__custom__" && (
                     <input
                       type="text"
@@ -3492,7 +4042,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
               Assignment Title <span className="text-rose-500">*</span>
             </label>
             <input
@@ -3501,37 +4051,49 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="e.g. Differentiation Proofs Set 02"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="col-span-2 sm:col-span-1">
+              <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Maximum Marks
               </label>
               <input
                 type="number"
                 value={newMaxMarks}
                 onChange={(e) => setNewMaxMarks(Number(e.target.value))}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Due Date &amp; Time
+              <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Due Date
               </label>
-              <input
-                type="datetime-local"
-                value={toDatetimeLocalValue(newDueDate)}
-                onChange={(e) => setNewDueDate(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+              <DatePickerDropdown
+                value={toDatePart(newDueDate)}
+                onChange={(dateVal) => {
+                  setNewDueDate(dateVal ? `${dateVal}T${toTimePart(newDueDate)}` : "");
+                }}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Due Time
+              </label>
+              <TimePickerDropdown
+                value={toTimePart(newDueDate)}
+                onChange={(timeVal) => {
+                  const dateVal = toDatePart(newDueDate) || new Date().toISOString().slice(0, 10);
+                  setNewDueDate(`${dateVal}T${timeVal || "23:59"}`);
+                }}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
               Instructions & Problem Description
             </label>
             <textarea
@@ -3544,34 +4106,34 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
               Attach Assignment Question Paper / PDF (Optional)
             </label>
             {asgPdfFile ? (
               <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
-                <div className="flex items-center gap-2.5">
-                  <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold shrink-0">
                     <FileUp className="h-4 w-4" />
                   </div>
-                  <div>
-                    <p className="font-bold text-slate-800">{asgPdfFile.name}</p>
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-800 truncate">{asgPdfFile.name}</p>
                     <p className="text-[10px] text-slate-400 font-mono">{asgPdfFile.size}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAsgPdfFile(null)}
-                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
                   title="Remove Attachment"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ) : (
-              <label className="flex items-center justify-center gap-2 p-3.5 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-[#f8faf9] rounded-xl cursor-pointer transition-colors group">
-                <UploadCloud className="h-5 w-5 text-[#0d5c4d] group-hover:scale-110 transition-transform" />
-                <span className="text-xs font-bold text-[#0d2b26]">
-                  Upload Assignment PDF Document (.pdf)
+              <label className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-[#f8faf9] rounded-xl cursor-pointer transition-colors group">
+                <UploadCloud className="h-4 w-4 sm:h-5 sm:w-5 text-[#0d5c4d] shrink-0 group-hover:scale-110 transition-transform" />
+                <span className="text-[11px] sm:text-xs font-bold text-[#0d2b26] leading-snug">
+                  Upload Assignment PDF (.pdf)
                 </span>
                 <input
                   type="file"
@@ -3583,15 +4145,16 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2.5 sm:gap-3 pt-3 border-t border-slate-100">
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsCreateAsgModalOpen(false)}
+              className="w-full sm:w-auto justify-center h-9 text-xs font-bold"
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold cursor-pointer">
+            <Button type="submit" className="w-full sm:w-auto justify-center h-9 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer">
               Publish Assignment
             </Button>
           </div>
@@ -3612,23 +4175,17 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Subject / Course <span className="text-rose-500">*</span>
               </label>
-              <select
+              <CourseDropdown
                 value={editCourseId}
-                onChange={(e) => {
-                  setEditCourseId(e.target.value);
-                  const selectedC = courses.find((c) => c.id === e.target.value);
+                options={teacherCourses}
+                onChange={(val) => {
+                  setEditCourseId(val);
+                  const selectedC = courses.find((c) => c.id === val);
                   if (selectedC?.units?.[0]?.topics?.[0]) {
                     setEditTopic(`${selectedC.units[0].title} • ${selectedC.units[0].topics[0].title}`);
                   }
                 }}
-                className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {(teacherCourses.length > 0 ? teacherCourses : courses).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    📚 {c.title}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
@@ -3637,18 +4194,11 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               </label>
               {editAsgAvailableTopics.length > 0 ? (
                 <div className="space-y-1.5">
-                  <select
+                  <TopicDropdown
                     value={editTopic}
-                    onChange={(e) => setEditTopic(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
-                  >
-                    {editAsgAvailableTopics.map((topStr) => (
-                      <option key={topStr} value={topStr}>
-                        {topStr}
-                      </option>
-                    ))}
-                    <option value="__custom__">✍️ Other / Custom Topic...</option>
-                  </select>
+                    options={editAsgAvailableTopics}
+                    onChange={setEditTopic}
+                  />
                   {editTopic === "__custom__" && (
                     <input
                       type="text"
@@ -3686,27 +4236,39 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="col-span-2 sm:col-span-1">
+              <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Maximum Marks
               </label>
               <input
                 type="number"
                 value={editMaxMarks}
                 onChange={(e) => setEditMaxMarks(Number(e.target.value))}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Due Date &amp; Time
+              <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Due Date
               </label>
-              <input
-                type="datetime-local"
-                value={toDatetimeLocalValue(editDueDate)}
-                onChange={(e) => setEditDueDate(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+              <DatePickerDropdown
+                value={toDatePart(editDueDate)}
+                onChange={(dateVal) => {
+                  setEditDueDate(dateVal ? `${dateVal}T${toTimePart(editDueDate)}` : "");
+                }}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Due Time
+              </label>
+              <TimePickerDropdown
+                value={toTimePart(editDueDate)}
+                onChange={(timeVal) => {
+                  const dateVal = toDatePart(editDueDate) || new Date().toISOString().slice(0, 10);
+                  setEditDueDate(`${dateVal}T${timeVal || "23:59"}`);
+                }}
               />
             </div>
           </div>
@@ -3768,11 +4330,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setIsEditAsgModalOpen(false)}
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold"
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Save Changes
             </Button>
           </div>
@@ -3795,11 +4359,15 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
                 Target Course
               </label>
-              <select
+              <CourseDropdown
                 value={lessonCourseId}
-                onChange={(e) => {
-                  setLessonCourseId(e.target.value);
-                  const crs = courses.find((c) => c.id === e.target.value);
+                options={teacherCourses}
+                prefix=""
+                placeholder="Select course..."
+                triggerClassName="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d] flex items-center justify-between gap-2 text-left cursor-pointer"
+                onChange={(val) => {
+                  setLessonCourseId(val);
+                  const crs = courses.find((c) => c.id === val);
                   if (crs && crs.units[0]) {
                     setLessonUnitId(crs.units[0].id);
                     if (crs.units[0].topics[0]) {
@@ -3807,14 +4375,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     }
                   }
                 }}
-                className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {(teacherCourses.length > 0 ? teacherCourses : courses).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             {/* Unit / Module */}
@@ -3822,23 +4383,20 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
                 Unit / Module
               </label>
-              <select
+              <CourseDropdown
                 value={activeSelectedUnit?.id || ""}
-                onChange={(e) => {
-                  setLessonUnitId(e.target.value);
-                  const u = currentUnits.find((unit) => unit.id === e.target.value);
+                options={currentUnits}
+                prefix=""
+                placeholder="Select unit..."
+                triggerClassName="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d] flex items-center justify-between gap-2 text-left cursor-pointer"
+                onChange={(val) => {
+                  setLessonUnitId(val);
+                  const u = currentUnits.find((unit) => unit.id === val);
                   if (u && u.topics[0]) {
                     setLessonTopicId(u.topics[0].id);
                   }
                 }}
-                className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {currentUnits.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.title}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             {/* Syllabus Topic */}
@@ -3846,17 +4404,14 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
                 Syllabus Topic
               </label>
-              <select
+              <CourseDropdown
                 value={activeSelectedTopic?.id || ""}
-                onChange={(e) => setLessonTopicId(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {currentTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
+                options={currentTopics}
+                prefix=""
+                placeholder="Select topic..."
+                triggerClassName="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d] flex items-center justify-between gap-2 text-left cursor-pointer"
+                onChange={setLessonTopicId}
+              />
             </div>
           </div>
 
@@ -4053,19 +4608,19 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
           {lessonContentType === "slides" && (
             <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0d2b26] leading-snug">
                   Upload Presentation Slide Deck:
                 </label>
-                <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
-                  <span>Number of Slides:</span>
+                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-slate-600 font-semibold shrink-0">
+                  <span className="whitespace-nowrap">Number of Slides:</span>
                   <input
                     type="number"
                     min={1}
                     max={120}
                     value={lessonSlidesCount}
                     onChange={(e) => setLessonSlidesCount(Number(e.target.value))}
-                    className="w-16 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-[#0d5c4d]"
+                    className="w-16 h-8 px-2 text-center rounded-lg bg-white border border-slate-300 text-xs font-bold focus:outline-none focus:border-[#0d5c4d]"
                   />
                 </div>
               </div>
@@ -4126,35 +4681,35 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           )}
 
           {lessonContentType === "video" && (
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="block text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0d2b26] leading-snug">
                   Video Lecture Source:
                 </label>
-                <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
-                  <span>Class Duration:</span>
+                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-slate-600 font-semibold shrink-0">
+                  <span className="whitespace-nowrap">Class Duration:</span>
                   <input
                     type="text"
                     value={lessonVideoDuration}
                     onChange={(e) => setLessonVideoDuration(e.target.value)}
                     placeholder="e.g. 45 mins"
-                    className="w-24 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-[#0d5c4d]"
+                    className="w-20 h-7 px-1.5 text-center rounded-lg bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-[#0d5c4d]"
                   />
                 </div>
               </div>
 
               {/* Video URL Input */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                  <Link2 className="h-3 w-3 text-[#0d5c4d]" />
-                  Paste Online Video URL (YouTube, Vimeo, Google Drive, or Google Meet recording):
+                <label className="text-[11px] font-bold text-slate-600 mb-1.5 flex items-start gap-1.5 leading-snug">
+                  <Link2 className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0 mt-0.5" />
+                  <span>Paste Online Video URL (YouTube, Vimeo, Google Drive, or Google Meet recording):</span>
                 </label>
                 <input
                   type="url"
                   value={lessonVideoUrl}
                   onChange={(e) => setLessonVideoUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=... or https://meet.google.com/xyz-record"
-                  className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
                 />
               </div>
 
@@ -4164,12 +4719,12 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
               {uploadedMainFile ? (
                 <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-emerald-200 shadow-2xs">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="h-10 w-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
                       <Film className="h-5 w-5" />
                     </div>
-                    <div>
-                      <p className="font-bold text-xs text-[#0d2b26]">{uploadedMainFile.name}</p>
+                    <div className="min-w-0">
+                      <p className="font-bold text-xs text-[#0d2b26] truncate">{uploadedMainFile.name}</p>
                       <p className="text-[10px] text-emerald-600 font-semibold">
                         {uploadedMainFile.size} • Video uploaded &amp; ready to stream
                       </p>
@@ -4179,15 +4734,15 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     type="button"
                     aria-label="Remove uploaded file"
                     onClick={() => setUploadedMainFile(null)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors shrink-0"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-white rounded-2xl cursor-pointer transition-colors group">
-                  <Video className="h-6 w-6 text-blue-600 group-hover:scale-110 transition-transform mb-1" />
-                  <p className="text-xs font-bold text-[#0d2b26]">
+                <label className="flex flex-col items-center justify-center text-center p-4 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-white rounded-2xl cursor-pointer transition-colors group">
+                  <Video className="h-6 w-6 text-blue-600 group-hover:scale-110 transition-transform mb-1.5" />
+                  <p className="text-xs font-bold text-[#0d2b26] leading-snug">
                     Click to browse or drop video file (.mp4, .webm, .mov)
                   </p>
                   <input
@@ -4231,13 +4786,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
           {/* Supplementary Attachments Bar */}
           <div className="pt-2 border-t border-slate-100 space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#0d2b26] flex items-center gap-1.5">
-                <Paperclip className="h-3.5 w-3.5 text-[#0d5c4d]" />
+            <div className="flex items-start sm:items-center justify-between gap-2.5">
+              <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#0d2b26] flex items-start sm:items-center gap-1.5 min-w-0 leading-snug">
+                <Paperclip className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
                 <span>Attach Supplementary Materials (Worksheets / Past Papers / PDFs):</span>
               </label>
-              <label className="px-3 py-1 rounded-lg bg-[#ecf8f5] hover:bg-[#d6f2ea] text-[#0d5c4d] text-xs font-bold cursor-pointer transition-colors flex items-center gap-1">
-                <Plus className="h-3.5 w-3.5" />
+              <label className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#ecf8f5] hover:bg-[#d6f2ea] text-[#0d5c4d] text-[11px] sm:text-xs font-bold cursor-pointer transition-colors flex items-center gap-1 whitespace-nowrap shrink-0">
+                <Plus className="h-3.5 w-3.5 shrink-0" />
                 <span>Add File</span>
                 <input
                   type="file"
@@ -4272,20 +4827,22 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           </div>
 
           {/* Modal Footer Actions */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100">
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setIsCreateLessonModalOpen(false)}
-              className="rounded-xl border-slate-300 font-bold text-xs"
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl border-slate-300 font-bold text-[11px] sm:text-xs"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs rounded-xl shadow-xs gap-1.5"
+              size="sm"
+              className="h-8 sm:h-9 px-3 sm:px-4 bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-[11px] sm:text-xs rounded-lg sm:rounded-xl shadow-xs gap-1.5"
             >
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               <span>Add to Syllabus</span>
             </Button>
           </div>
@@ -4319,7 +4876,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Target Batch
               </label>
-              <select
+              <CustomSelect
                 value={annAudience}
                 onChange={(e) => setAnnAudience(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
@@ -4330,20 +4887,20 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   </option>
                 ))}
                 <option value="__custom__">✏️ Other / Custom Batch Name...</option>
-              </select>
+              </CustomSelect>
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Priority
               </label>
-              <select
+              <CustomSelect
                 value={annPriority}
                 onChange={(e) => setAnnPriority(e.target.value as "normal" | "high")}
                 className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
               >
                 <option value="normal">Standard Notice</option>
                 <option value="high">High Priority / Urgent</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -4421,7 +4978,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Target Batch
               </label>
-              <select
+              <CustomSelect
                 value={editAnnAudience}
                 onChange={(e) => setEditAnnAudience(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
@@ -4432,20 +4989,20 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   </option>
                 ))}
                 <option value="__custom__">✏️ Other / Custom Batch Name...</option>
-              </select>
+              </CustomSelect>
             </div>
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
                 Priority
               </label>
-              <select
+              <CustomSelect
                 value={editAnnPriority}
                 onChange={(e) => setEditAnnPriority(e.target.value as "normal" | "high")}
                 className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
               >
                 <option value="normal">Standard Notice</option>
                 <option value="high">High Priority / Urgent</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -4482,14 +5039,16 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => {
                 setIsEditAnnouncementModalOpen(false);
                 setEditingNotice(null);
               }}
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold"
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Save Changes
             </Button>
           </div>
@@ -5230,7 +5789,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   <div className="space-y-6 text-sm text-slate-800 leading-relaxed font-sans">
                     <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200 text-xs space-y-1">
                       <span className="font-bold text-amber-900 uppercase tracking-wide block">
-                        Instructor Overview &amp; Study Objective:
+                        Tutor Overview &amp; Study Objective:
                       </span>
                       <p className="text-amber-800">
                         {inspectingResource.description ||

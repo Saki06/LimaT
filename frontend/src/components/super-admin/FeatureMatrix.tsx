@@ -15,6 +15,7 @@ import {
   X
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface FeatureMatrixProps {
   tenants: Tenant[];
@@ -97,7 +98,7 @@ export function FeatureMatrix({
             {/* Select Tenant Dropdown */}
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-slate-700">Select Client:</span>
-              <select
+              <CustomSelect
                 value={selectedTenantForMatrix}
                 onChange={(e) => onSelectTenantForMatrix(e.target.value)}
                 className="min-h-[44px] md:min-h-0 p-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-hidden focus:border-[#0d5c4d]"
@@ -107,7 +108,7 @@ export function FeatureMatrix({
                     {t.name} ({t.type})
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           </div>
         </Card>

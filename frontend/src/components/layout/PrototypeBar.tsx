@@ -4,6 +4,7 @@ import React from "react";
 import { useApp } from "@/context/AppContext";
 import type { UserRole } from "@/types/lms";
 import { Sun, Moon, Globe, Shield, GraduationCap, School, Users, Sparkles } from "lucide-react";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 export function PrototypeBar() {
   const {
@@ -126,7 +127,7 @@ export function PrototypeBar() {
           {/* SaaS Workspace Selector */}
           <div className="flex items-center gap-1.5 bg-[#051c18] border border-[#14473e] rounded-xl px-2 py-1 shrink-0">
             <span className="text-[10px] uppercase font-bold text-slate-400">Workspace:</span>
-            <select
+            <CustomSelect
               value={activeTenantId}
               onChange={(e) => setActiveTenantId(e.target.value)}
               className="bg-transparent text-[11px] font-bold text-emerald-300 focus:outline-hidden cursor-pointer"
@@ -136,7 +137,7 @@ export function PrototypeBar() {
                   👨‍🏫 {tenant.name}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
         </div>
 

@@ -287,7 +287,9 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
       whereClause.OR = [
         ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
         ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
-        ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
+        ...(allowedTeacherIds.length > 0
+          ? [{ AND: [{ courseId: null }, { packageId: null }, { teacherId: { in: allowedTeacherIds } }] }]
+          : []),
       ];
     }
 

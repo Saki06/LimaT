@@ -42,6 +42,7 @@ import { GatewayScene } from "./gateway/GatewayScene";
 import { PortalPanel } from "./gateway/PortalPanel";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type SupportedRole = "student" | "parent" | "teacher" | "admin" | "super_admin";
 type AuthDisplayMode = "closed" | "drawer" | "fullpage";
@@ -881,7 +882,7 @@ export function LandingView({
                       Guardian Full Name *
                     </label>
                     <div className="flex gap-2">
-                      <select
+                      <CustomSelect
                         value={parentTitle}
                         onChange={(e) => setParentTitle(e.target.value)}
                         className="w-24 h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1e3a5f] cursor-pointer shrink-0"
@@ -890,7 +891,7 @@ export function LandingView({
                         <option value="Mr.">Mr.</option>
                         <option value="Dr.">Dr.</option>
                         <option value="Rev.">Rev.</option>
-                      </select>
+                      </CustomSelect>
                       <div className="relative flex-1 min-w-0">
                         <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                         <input
@@ -911,7 +912,7 @@ export function LandingView({
                       <label className="text-xs font-bold text-slate-700 block mb-1">
                         Relationship *
                       </label>
-                      <select
+                      <CustomSelect
                         value={parentRelation}
                         onChange={(e) => setParentRelation(e.target.value)}
                         className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-[#1e3a5f] cursor-pointer"
@@ -920,7 +921,7 @@ export function LandingView({
                         <option value="Father">Father</option>
                         <option value="Legal Guardian">Legal Guardian</option>
                         <option value="Grandparent">Grandparent</option>
-                      </select>
+                      </CustomSelect>
                     </div>
 
                     <div>
@@ -1094,7 +1095,7 @@ export function LandingView({
                         </label>
                         <div className="relative">
                           <GraduationCap className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <select
+                          <CustomSelect
                             required
                             value={studentGrade}
                             onChange={(e) => {
@@ -1121,7 +1122,7 @@ export function LandingView({
                             ].map((g) => (
                               <option key={g} value={g}>{g}</option>
                             ))}
-                          </select>
+                          </CustomSelect>
                           <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
@@ -1132,7 +1133,7 @@ export function LandingView({
                         </label>
                         <div className="relative">
                           <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <select
+                          <CustomSelect
                             required
                             value={studentGender}
                             onChange={(e) => setStudentGender(e.target.value)}
@@ -1141,7 +1142,7 @@ export function LandingView({
                             <option value="" disabled>Select Gender</option>
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
-                          </select>
+                          </CustomSelect>
                           <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
@@ -1154,7 +1155,7 @@ export function LandingView({
                         </label>
                         <div className="relative">
                           <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <select
+                          <CustomSelect
                             required
                             value={studentStream}
                             onChange={(e) => setStudentStream(e.target.value)}
@@ -1170,7 +1171,7 @@ export function LandingView({
                             ].map((stream) => (
                               <option key={stream} value={stream}>{stream}</option>
                             ))}
-                          </select>
+                          </CustomSelect>
                           <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
@@ -1183,7 +1184,7 @@ export function LandingView({
                         </label>
                         <div className="relative">
                           <Globe className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <select
+                          <CustomSelect
                             required
                             value={studentMedium}
                             onChange={(e) => setStudentMedium(e.target.value)}
@@ -1196,7 +1197,7 @@ export function LandingView({
                             ].map((m) => (
                               <option key={m} value={m}>{m}</option>
                             ))}
-                          </select>
+                          </CustomSelect>
                           <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
@@ -1207,7 +1208,7 @@ export function LandingView({
                         </label>
                         <div className="relative">
                           <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <select
+                          <CustomSelect
                             required
                             value={studentDistrict}
                             onChange={(e) => setStudentDistrict(e.target.value)}
@@ -1242,7 +1243,7 @@ export function LandingView({
                             ].map((d) => (
                               <option key={d} value={d}>{d}</option>
                             ))}
-                          </select>
+                          </CustomSelect>
                           <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>

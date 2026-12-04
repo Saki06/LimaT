@@ -32,6 +32,7 @@ import {
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 const DAYS: TimetableDay[] = [
   "Monday",
@@ -846,7 +847,7 @@ export function TimetableView() {
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold text-slate-700">
               Day
-              <select
+              <CustomSelect
                 required
                 value={draft.day}
                 onChange={(event) => setDraft({ ...draft, day: event.target.value as TimetableDay })}
@@ -857,12 +858,12 @@ export function TimetableView() {
                     {day}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </label>
 
             <label className="text-sm font-semibold text-slate-700">
               Class Cohort
-              <select
+              <CustomSelect
                 required
                 value={draft.classId}
                 onChange={(event) => setDraft({ ...draft, classId: event.target.value })}
@@ -874,12 +875,12 @@ export function TimetableView() {
                     {item.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </label>
 
             <label className="text-sm font-semibold text-slate-700">
               Subject
-              <select
+              <CustomSelect
                 required
                 value={draft.subjectId}
                 onChange={(event) => setDraft({ ...draft, subjectId: event.target.value })}
@@ -891,12 +892,12 @@ export function TimetableView() {
                     {item.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </label>
 
             <label className="text-sm font-semibold text-slate-700">
               Teacher / Specialist Tutor
-              <select
+              <CustomSelect
                 required
                 value={draft.teacherId}
                 onChange={(event) => setDraft({ ...draft, teacherId: event.target.value })}
@@ -908,7 +909,7 @@ export function TimetableView() {
                     {item.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </label>
 
             <label className="text-sm font-semibold text-slate-700">

@@ -15,6 +15,7 @@ import {
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/queryKeys";
 import { useAppAuth } from "@/context/AppContext";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 export default function ReferralManagementView() {
   const { authUser } = useAppAuth();
@@ -153,7 +154,7 @@ export default function ReferralManagementView() {
           />
         </div>
 
-        <select
+        <CustomSelect
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="rounded-xl border border-[#e6ece8] bg-white px-4 py-3 text-sm text-[#0d2b26] outline-none focus:border-[#0d5c4d]"
@@ -162,7 +163,7 @@ export default function ReferralManagementView() {
           <option value="PENDING">Pending</option>
           <option value="VERIFIED">Verified</option>
           <option value="REJECTED">Rejected</option>
-        </select>
+        </CustomSelect>
       </div>
 
       {error && (

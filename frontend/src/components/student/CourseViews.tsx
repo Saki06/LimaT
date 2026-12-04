@@ -1025,18 +1025,6 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   </h1>
                   <p className="text-xs text-slate-500">Tutor: {currentCourse?.teacherName || "Assigned Tutor"}</p>
                 </div>
-                {currentCourse?.teacherName && (
-                  <button
-                    type="button"
-                    onClick={() => setIsChatWithInstructorOpen(true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer"
-                    title="Direct 1-on-1 Chat with Course Instructor"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5 text-[#059669]" />
-                    <span>Chat with Instructor</span>
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
-                  </button>
-                )}
               </div>
             </div>
           </div>
@@ -1386,7 +1374,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                 </div>
               ) : (
                 <div className="p-8 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-[#e6ece8]">
-                  No syllabus units published by the instructor yet.
+                  No syllabus units published by the tutor yet.
                 </div>
               )}
             </div>
@@ -1939,7 +1927,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                 <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0d5c4d]">
                                   Slide Topics &amp; Lecture Highlights
                                 </span>
-                                <span className="text-slate-400">Instructor: {currentCourse?.teacherName || "Assigned Tutor"}</span>
+                                <span className="text-slate-400">Tutor: {currentCourse?.teacherName || "Tutor"}</span>
                               </div>
                               <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
                                 {activeLesson.description || activeLesson.contentBody || "Download the attached slide deck above to follow along with the classroom presentation."}
@@ -2037,13 +2025,13 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <div className="h-48 rounded-xl bg-[#f0f4f1] border border-dashed border-[#c4e9e0] flex flex-col items-center justify-center text-slate-400 p-6 space-y-2">
                             <PlayCircle className="h-10 w-10 text-slate-300" />
                             <p className="text-xs font-semibold text-slate-600">No Video Recording Available</p>
-                            <p className="text-[11px] text-slate-400">The instructor has not uploaded a video recording for this lesson yet.</p>
+                            <p className="text-[11px] text-slate-400">The tutor has not uploaded a video recording for this lesson yet.</p>
                           </div>
                         )}
 
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white p-3.5 rounded-xl border border-[#e2eae5]">
                           <span className="font-medium">
-                            Instructor: {currentCourse?.teacherName || "Assigned Tutor"}
+                            Tutor: {currentCourse?.teacherName || "Tutor"}
                           </span>
                           {videoSourceUrl && (
                             <a
@@ -2221,7 +2209,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <h4 className="text-sm font-black text-[#0d2b26]">{catalogCourse.title}</h4>
                         </div>
                         <p className="text-xs text-slate-500 line-clamp-1">
-                          Instructor:{" "}
+                          Tutor:{" "}
                           {catalogCourse.teacher?.user
                             ? `${catalogCourse.teacher.user.firstName} ${catalogCourse.teacher.user.lastName}`
                             : "Faculty Member"}
@@ -2280,7 +2268,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           teacher={{
             id: currentCourse.teacherId || "assigned_instructor",
             name: currentCourse.teacherName || "Assigned Tutor",
-            title: "Course Instructor",
+            title: "Course Tutor",
             subject: currentCourse.title,
             avatarColor: "bg-[#064E3B]",
             initials: (currentCourse.teacherName || "TU").substring(0, 2).toUpperCase(),

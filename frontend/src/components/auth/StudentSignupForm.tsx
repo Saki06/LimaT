@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { User as UserIcon, Phone, Mail, Lock, UserPlus, GraduationCap, Loader2, ChevronDown, Globe, MapPin, BookOpen } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 const GRADE_OPTIONS = [
   "Grade 6",
@@ -247,7 +248,7 @@ useEffect(() => {
           <label className="text-xs font-bold text-slate-700 block mb-1">Enrolled Grade *</label>
           <div className="relative">
             <GraduationCap className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
+            <CustomSelect
               required
               value={selectedGrade}
               onChange={(e) => {
@@ -265,7 +266,7 @@ useEffect(() => {
               {GRADE_OPTIONS.map((g) => (
                 <option key={g} value={g}>{g}</option>
               ))}
-            </select>
+            </CustomSelect>
             <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
@@ -274,7 +275,7 @@ useEffect(() => {
           <label className="text-xs font-bold text-slate-700 block mb-1">Gender *</label>
           <div className="relative">
             <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
+            <CustomSelect
               required
               value={selectedGender}
               onChange={(e) => setSelectedGender(e.target.value)}
@@ -284,7 +285,7 @@ useEffect(() => {
               {GENDER_OPTIONS.map((gender) => (
                 <option key={gender} value={gender}>{gender}</option>
               ))}
-            </select>
+            </CustomSelect>
             <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
@@ -295,7 +296,7 @@ useEffect(() => {
           <label className="text-xs font-bold text-slate-700 block mb-1">A/L Subject Stream *</label>
           <div className="relative">
             <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
+            <CustomSelect
               required
               value={selectedStream}
               onChange={(e) => setSelectedStream(e.target.value)}
@@ -304,7 +305,7 @@ useEffect(() => {
               {STREAM_OPTIONS.map((stream) => (
                 <option key={stream} value={stream}>{stream}</option>
               ))}
-            </select>
+            </CustomSelect>
             <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
@@ -315,7 +316,7 @@ useEffect(() => {
           <label className="text-xs font-bold text-slate-700 block mb-1">Medium of Study *</label>
           <div className="relative">
             <Globe className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
+            <CustomSelect
               required
               value={selectedMedium}
               onChange={(e) => setSelectedMedium(e.target.value)}
@@ -324,7 +325,7 @@ useEffect(() => {
               {MEDIUM_OPTIONS.map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
-            </select>
+            </CustomSelect>
             <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
@@ -333,7 +334,7 @@ useEffect(() => {
           <label className="text-xs font-bold text-slate-700 block mb-1">District / City *</label>
           <div className="relative">
             <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <select
+            <CustomSelect
               required
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
@@ -342,7 +343,7 @@ useEffect(() => {
               {DISTRICT_OPTIONS.map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}
-            </select>
+            </CustomSelect>
             <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>

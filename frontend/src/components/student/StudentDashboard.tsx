@@ -402,7 +402,36 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
         enrolledTeacherNames.push(`${u.firstName || ""} ${u.lastName || ""}`.trim().toLowerCase());
       }
       if (sub.package?.title) enrolledBatchTitles.push(sub.package.title.toLowerCase());
+      (sub.package as { courses?: Array<{ course?: { title?: string } | null }> } | null)?.courses?.forEach(
+        (pc) => {
+          if (pc.course?.title) enrolledBatchTitles.push(pc.course.title.toLowerCase());
+        }
+      );
     });
+
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const isBroadcastToAllTeacherStudents = (audienceLower: string): boolean => {
+      const trimmed = audienceLower.trim();
+      return (
+        !trimmed ||
+        trimmed === "all enrolled students" ||
+        trimmed === "all students" ||
+        trimmed === "students & subscribers" ||
+        trimmed === "platform-wide (everyone)" ||
+        trimmed === "everyone" ||
+        trimmed === "all batches"
+      );
+    };
+    const matchesBatchTitle = (audienceLower: string, batchTitle: string): boolean => {
+      const a = audienceLower.trim();
+      const b = batchTitle.trim();
+      if (!a || !b) return false;
+      if (a === b) return true;
+      const shorter = a.length <= b.length ? a : b;
+      const longer = a.length <= b.length ? b : a;
+      const boundaryRegex = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(shorter)}(?:$|[^a-z0-9])`, "i");
+      return boundaryRegex.test(longer);
+    };
 
     return announcements.filter((a) => {
       if (a.targetAudience === "Tutors & Coaches") return false;
@@ -430,12 +459,14 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
         const isStudentOfTeacher = enrolledTeacherNames.some(
           (name) => name && (author.includes(name) || name.includes(author))
         );
-        const isEnrolledInBatch = enrolledBatchTitles.some(
-          (title) => title && (audienceLower.includes(title) || title.includes(audienceLower))
+        const isEnrolledInBatch = enrolledBatchTitles.some((title) =>
+          matchesBatchTitle(audienceLower, title)
         );
 
-        if (!isStudentOfTeacher && !isEnrolledInBatch) {
-          return false;
+        if (isBroadcastToAllTeacherStudents(audienceLower)) {
+          if (!isStudentOfTeacher) return false;
+        } else {
+          if (!isEnrolledInBatch) return false;
         }
       }
 
@@ -654,7 +685,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                       {activeLiveNow.title || activeLiveNow.course?.title || "Live Lecture Masterclass"}
                     </h2>
                     <p className="text-xs text-[#64748B] font-medium">
-                      Instructor:{" "}
+                      Tutor:{" "}
                       <span className="font-bold text-[#0F172A]">
                         {activeLiveNow.teacher?.user
                           ? `${activeLiveNow.teacher.user.firstName} ${activeLiveNow.teacher.user.lastName}`
@@ -709,7 +740,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                       {nextUpcomingLive.title || nextUpcomingLive.course?.title || "Curriculum Masterclass"}
                     </h2>
                     <p className="text-xs text-[#64748B] font-medium">
-                      Instructor:{" "}
+                      Tutor:{" "}
                       <span className="font-bold text-[#0F172A]">
                         {nextUpcomingLive.teacher?.user
                           ? `${nextUpcomingLive.teacher.user.firstName} ${nextUpcomingLive.teacher.user.lastName}`
@@ -833,7 +864,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                               )}
                             </div>
                             <p className="text-[11px] text-[#64748B] font-medium mt-0.5">
-                              {post.authorRole || "Instructor"} &bull; {post.publishedAt || "Recently"}
+                              {post.authorRole || "Tutor"} &bull; {post.publishedAt || "Recently"}
                             </p>
                           </div>
                         </div>
@@ -1005,7 +1036,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                   </p>
 
                   <p className="text-[11px] text-[#64748B]">
-                    Instructor:{" "}
+                    Tutor:{" "}
                     {nextUpcomingLive.teacher?.user
                       ? `${nextUpcomingLive.teacher.user.firstName} ${nextUpcomingLive.teacher.user.lastName}`
                       : tutorName}
@@ -1179,7 +1210,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     </a>
                   ) : (
                     <span className="text-[11px] text-slate-400 italic">
-                      Live session link will be shared by instructor
+                      Live session link will be shared by tutor
                     </span>
                   )}
                 </div>

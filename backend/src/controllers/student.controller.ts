@@ -531,11 +531,15 @@ export const getStudentDashboardOverview = async (
     const liveAccessOr: any[] = [
       ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
       ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
-      ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
+      ...(allowedTeacherIds.length > 0
+        ? [{ AND: [{ courseId: null }, { packageId: null }, { teacherId: { in: allowedTeacherIds } }] }]
+        : []),
     ];
     const assignmentAccessOr: any[] = [
       ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
-      ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
+      ...(allowedTeacherIds.length > 0
+        ? [{ AND: [{ courseId: null }, { teacherId: { in: allowedTeacherIds } }] }]
+        : []),
     ];
 
     // Batch 2: Parallelize Upcoming Live Classes & Pending Assignments
@@ -1487,7 +1491,9 @@ export const getMyAssignments = async (
       accessConditions.push({ courseId: { in: allowedCourseIds } });
     }
     if (allowedTeacherIds.length > 0) {
-      accessConditions.push({ teacherId: { in: allowedTeacherIds } });
+      accessConditions.push({
+        AND: [{ courseId: null }, { teacherId: { in: allowedTeacherIds } }],
+      });
     }
 
     // 2. Fetch assignments strictly for student's enrolled courses / enrolled tutors / active subscriptions
@@ -1834,14 +1840,16 @@ export const getMyLiveClasses = async (
       return;
     }
 
-    // 3. Fetch all live sessions strictly for student's enrolled courses, enrolled tutors, or active packages
+    // 3. Fetch all live sessions strictly for student's enrolled courses or active packages
     const sessions = await prisma.liveClassSession.findMany({
       relationLoadStrategy: 'join',
       where: {
         OR: [
           ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
           ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
-          ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
+          ...(allowedTeacherIds.length > 0
+            ? [{ AND: [{ courseId: null }, { packageId: null }, { teacherId: { in: allowedTeacherIds } }] }]
+            : []),
         ],
       },
       include: {
@@ -2075,7 +2083,9 @@ export const getMyTimetable = async (
         OR: [
           ...(allowedCourseIds.length > 0 ? [{ courseId: { in: allowedCourseIds } }] : []),
           ...(subscribedPackageIds.length > 0 ? [{ packageId: { in: subscribedPackageIds } }] : []),
-          ...(allowedTeacherIds.length > 0 ? [{ teacherId: { in: allowedTeacherIds } }] : []),
+          ...(allowedTeacherIds.length > 0
+            ? [{ AND: [{ courseId: null }, { packageId: null }, { teacherId: { in: allowedTeacherIds } }] }]
+            : []),
         ],
         status: { in: ['SCHEDULED', 'LIVE'] },
       },

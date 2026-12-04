@@ -78,6 +78,7 @@ interface StaffDirectoryRecord extends AdminStaffRecord {
   city?: string;
 }
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
@@ -1516,7 +1517,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                    <select
+                    <CustomSelect
                       value={tutorSubjectFilter}
                       onChange={(e) => setTutorSubjectFilter(e.target.value)}
                       className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[#0d5c4d]"
@@ -1527,9 +1528,9 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       <option value="Chemistry">Chemistry</option>
                       <option value="Biology">Biology</option>
                       <option value="Information & Communication Technology">ICT</option>
-                    </select>
+                    </CustomSelect>
 
-                    <select
+                    <CustomSelect
                       value={tutorStatusFilter}
                       onChange={(e) => setTutorStatusFilter(e.target.value as "all" | "active" | "suspended")}
                       className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[#0d5c4d]"
@@ -1537,7 +1538,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       <option value="all">All Statuses</option>
                       <option value="active">Verified Badged Only</option>
                       <option value="suspended">Unverified / Pending</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
 
@@ -1714,7 +1715,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/20"
                   />
                 </div>
-                <select
+                <CustomSelect
                   value={staffStatusFilter}
                   onChange={(event) => {
                     setStaffStatusFilter(event.target.value as "all" | AdminRecordStatus);
@@ -1726,8 +1727,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <option value="active">Active</option>
                   <option value="on_leave">On leave</option>
                   <option value="resigned">Resigned</option>
-                </select>
-                <select
+                </CustomSelect>
+                <CustomSelect
                   value={staffSubjectFilter}
                   onChange={(event) => {
                     setStaffSubjectFilter(event.target.value);
@@ -1741,7 +1742,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       {option}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
                 <button
                   type="button"
                   onClick={() => setStaffSort(staffSort === "name" ? "status" : "name")}
@@ -2441,7 +2442,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Tutor Payout Schedule
                   </label>
-                  <select
+                  <CustomSelect
                     value={tutorPayoutCycle}
                     onChange={(e) => setTutorPayoutCycle(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
@@ -2449,7 +2450,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     <option value="weekly">Weekly (Every Monday)</option>
                     <option value="biweekly">Bi-Weekly (Every 14 Days)</option>
                     <option value="monthly">Monthly (Last Day of Month)</option>
-                  </select>
+                  </CustomSelect>
                   <p className="text-[10px] text-slate-400 mt-1">Disbursement timing for verified earnings</p>
                 </div>
 
@@ -2477,14 +2478,14 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Platform Currency
                   </label>
-                  <select
+                  <CustomSelect
                     value={currencySymbol}
                     onChange={(e) => setCurrencySymbol(e.target.value)}
                     className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
                   >
                     <option value="LKR">LKR (Sri Lankan Rupee - Rs.)</option>
                     <option value="USD">USD (US Dollar - $)</option>
-                  </select>
+                  </CustomSelect>
                   <p className="text-[10px] text-slate-400 mt-1">Primary billing and pricing currency</p>
                 </div>
               </div>
@@ -2695,7 +2696,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <p className="text-xs font-bold text-slate-700">Default Interface Language</p>
                   <p className="text-[10px] text-slate-500">Primary interface language for new users</p>
                 </div>
-                <select
+                <CustomSelect
                   value={defaultLocale}
                   onChange={(e) => setDefaultLocale(e.target.value)}
                   className="h-8 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
@@ -2703,7 +2704,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <option value="en">English</option>
                   <option value="ta">தமிழ் (Tamil)</option>
                   <option value="si">සිංහල (Sinhala)</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="h-px bg-[#e6ece8]" />
@@ -2861,7 +2862,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Province
               </label>
-              <select
+              <CustomSelect
                 value={province}
                 onChange={(e) => setProvince(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
@@ -2875,7 +2876,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <option value="North Central">North Central</option>
                 <option value="Uva">Uva</option>
                 <option value="Sabaragamuwa">Sabaragamuwa</option>
-              </select>
+              </CustomSelect>
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -2929,7 +2930,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Grade Level
               </label>
-              <select
+              <CustomSelect
                 value={gradeId}
                 onChange={(e) => setGradeId(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -2939,7 +2940,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {g.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -2996,7 +2997,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Grade Level
               </label>
-              <select
+              <CustomSelect
                 value={editClassGradeId}
                 onChange={(e) => setEditClassGradeId(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3006,7 +3007,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {g.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -3115,7 +3116,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Grade Stream
               </label>
-              <select
+              <CustomSelect
                 value={subjectGradeId}
                 onChange={(e) => setSubjectGradeId(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3125,7 +3126,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {g.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -3181,7 +3182,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Grade Stream
               </label>
-              <select
+              <CustomSelect
                 value={editSubjectGradeId}
                 onChange={(e) => setEditSubjectGradeId(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3191,7 +3192,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {g.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -3387,7 +3388,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Platform Role</label>
-                <select
+                <CustomSelect
                   value={editUserRole}
                   onChange={(e) => setEditUserRole(e.target.value as "student" | "teacher" | "admin")}
                   className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3395,11 +3396,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <option value="student">Student</option>
                   <option value="teacher">Teacher</option>
                   <option value="admin">Administrator</option>
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Account Status</label>
-                <select
+                <CustomSelect
                   value={editUserStatus}
                   onChange={(e) => setEditUserStatus(e.target.value)}
                   className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3407,7 +3408,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
                   <option value="Suspended">Suspended</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
             <div>
@@ -3632,7 +3633,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Subject Specialization *</label>
-                <select
+                <CustomSelect
                   value={newTutorForm.subject}
                   onChange={(e) => setNewTutorForm({ ...newTutorForm, subject: e.target.value })}
                   className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3644,7 +3645,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <option value="Information & Communication Technology">ICT</option>
                   <option value="Accounting">Accounting</option>
                   <option value="Business Studies">Business Studies</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -3861,7 +3862,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Choose Tutor to Enroll In *
               </label>
-              <select
+              <CustomSelect
                 value={manualEnrollTutorName}
                 onChange={(e) => setManualEnrollTutorName(e.target.value)}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3871,7 +3872,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {t.name} — {t.subject} (LKR {t.monthlyFee.toLocaleString()}/mo)
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] text-xs text-[#0d5c4d]">
@@ -3943,7 +3944,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Academic Stream</label>
-                <select
+                <CustomSelect
                   value={newStudentForm.grade}
                   onChange={(e) => setNewStudentForm({ ...newStudentForm, grade: e.target.value })}
                   className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3953,7 +3954,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <option value="Grade 13 - Physical Science">Grade 13 - Physical Science</option>
                   <option value="Grade 13 - Commerce">Grade 13 - Commerce</option>
                   <option value="Grade 13 - Technology">Grade 13 - Technology</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
 
@@ -3961,7 +3962,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Assign Initial Tutor (Optional)
               </label>
-              <select
+              <CustomSelect
                 value={newStudentForm.enrolledTutor}
                 onChange={(e) => setNewStudentForm({ ...newStudentForm, enrolledTutor: e.target.value })}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -3972,7 +3973,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {t.name} — {t.subject} (LKR {t.monthlyFee.toLocaleString()}/mo)
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           </div>
 

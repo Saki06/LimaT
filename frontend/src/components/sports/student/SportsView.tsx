@@ -44,6 +44,7 @@ import {
   StoredAthleteRegistration,
 } from "@/components/sports/sportsRegistrationData";
 import { api, SportsRegistration } from "@/lib/api";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type SportsTab =
   | "tournaments"
@@ -930,7 +931,7 @@ export function SportsView({
                   <Filter className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-slate-400 shrink-0" />
                   <span>Sport:</span>
                 </span>
-                <select
+                <CustomSelect
                   value={selectedSport}
                   onChange={(e) => setSelectedSport(e.target.value)}
                   className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
@@ -941,12 +942,12 @@ export function SportsView({
                       {sp.name}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs font-bold text-slate-600 min-w-0">
                 <span className="text-[10px] sm:text-xs text-slate-500 sm:text-slate-600">Status:</span>
-                <select
+                <CustomSelect
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
@@ -956,7 +957,7 @@ export function SportsView({
                   <option value="upcoming">Upcoming</option>
                   <option value="registration_open">Registration Open</option>
                   <option value="completed">Completed</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
           </div>
@@ -1483,7 +1484,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Sport Discipline *
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={tournamentForm.sportName}
                   onChange={(e) =>
@@ -1500,7 +1501,7 @@ export function SportsView({
                       {sp.name}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -1527,7 +1528,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Tournament Format
                 </label>
-                <select
+                <CustomSelect
                   value={tournamentForm.format}
                   onChange={(e) =>
                     setTournamentForm({
@@ -1543,7 +1544,7 @@ export function SportsView({
                   <option value="knockout">Pure Knockout Cup</option>
                   <option value="round_robin">Round Robin League</option>
                   <option value="league">Points League</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -1649,7 +1650,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Initial Status
                 </label>
-                <select
+                <CustomSelect
                   value={tournamentForm.status}
                   onChange={(e) =>
                     setTournamentForm({
@@ -1665,7 +1666,7 @@ export function SportsView({
                     Registration Open
                   </option>
                   <option value="completed">Completed</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -1751,7 +1752,7 @@ export function SportsView({
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                 Tournament (Optional)
               </label>
-              <select
+              <CustomSelect
                 value={fixtureForm.tournamentId}
                 onChange={(event) => {
                   const tournament = tournaments.find(
@@ -1780,7 +1781,7 @@ export function SportsView({
                     {tournament.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
@@ -1846,7 +1847,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Sport
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={fixtureForm.sportName}
                   onChange={(e) =>
@@ -1863,7 +1864,7 @@ export function SportsView({
                       {sp.name}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -2072,7 +2073,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Tournament Status
                 </label>
-                <select
+                <CustomSelect
                   value={editTournamentForm.status}
                   onChange={(e) =>
                     setEditTournamentForm({
@@ -2087,7 +2088,7 @@ export function SportsView({
                   <option value="ongoing">Ongoing (Active)</option>
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -2220,7 +2221,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Sport *
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={teamForm.sportName}
                   onChange={(e) =>
@@ -2237,7 +2238,7 @@ export function SportsView({
                   <option value="Athletics">Athletics</option>
                   <option value="Volleyball">Volleyball</option>
                   <option value="Badminton">Badminton</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
 
@@ -2247,7 +2248,7 @@ export function SportsView({
                   Head Coach
                 </label>
                 {currentRole === "admin" ? (
-                  <select
+                  <CustomSelect
                     value={teamForm.coachId}
                     onChange={(e) =>
                       setTeamForm({
@@ -2263,7 +2264,7 @@ export function SportsView({
                         {coach.name}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 ) : (
                   <input
                     type="text"

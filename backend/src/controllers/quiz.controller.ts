@@ -247,7 +247,9 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
         accessConditions.push({ courseId: { in: allowedCourseIds } });
       }
       if (allowedTeacherIds.length > 0) {
-        accessConditions.push({ teacherId: { in: allowedTeacherIds } });
+        accessConditions.push({
+          AND: [{ courseId: null }, { teacherId: { in: allowedTeacherIds } }],
+        });
       }
 
       whereClause.AND = [
@@ -340,14 +342,12 @@ export const getQuizById = async (req: AuthenticatedRequest, res: Response): Pro
         return;
       }
 
-      const enrollmentOr: any[] = [{ course: { teacherId: quiz.teacherId } }];
-      if (quiz.courseId) {
-        enrollmentOr.push({ courseId: quiz.courseId });
-      }
-      const subOr: any[] = [{ package: { teacherId: quiz.teacherId } }];
-      if (quiz.courseId) {
-        subOr.push({ package: { courses: { some: { courseId: quiz.courseId } } } });
-      }
+      const enrollmentOr: any[] = quiz.courseId
+        ? [{ courseId: quiz.courseId }]
+        : [{ course: { teacherId: quiz.teacherId } }];
+      const subOr: any[] = quiz.courseId
+        ? [{ package: { courses: { some: { courseId: quiz.courseId } } } }]
+        : [{ package: { teacherId: quiz.teacherId } }];
 
       const [enrollment, activeSub] = await Promise.all([
         prisma.enrollment.findFirst({
@@ -671,14 +671,12 @@ export const submitQuizAttempt = async (
 
     if (user.role === 'STUDENT') {
       const studentCheck = await getOrCreateStudentProfile(user.userId);
-      const enrollmentOr: any[] = [{ course: { teacherId: quiz.teacherId } }];
-      if (quiz.courseId) {
-        enrollmentOr.push({ courseId: quiz.courseId });
-      }
-      const subOr: any[] = [{ package: { teacherId: quiz.teacherId } }];
-      if (quiz.courseId) {
-        subOr.push({ package: { courses: { some: { courseId: quiz.courseId } } } });
-      }
+      const enrollmentOr: any[] = quiz.courseId
+        ? [{ courseId: quiz.courseId }]
+        : [{ course: { teacherId: quiz.teacherId } }];
+      const subOr: any[] = quiz.courseId
+        ? [{ package: { courses: { some: { courseId: quiz.courseId } } } }]
+        : [{ package: { teacherId: quiz.teacherId } }];
       const [enrollment, activeSub] = await Promise.all([
         prisma.enrollment.findFirst({
           where: { studentId: studentCheck.id, OR: enrollmentOr },

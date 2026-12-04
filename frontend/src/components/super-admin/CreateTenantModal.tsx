@@ -7,6 +7,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { mapBackendTenant } from "@/lib/tenantMapper";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface CreateTenantModalProps {
   isOpen: boolean;
@@ -265,7 +266,7 @@ onChange={(e) =>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Subscription Status</label>
-            <select
+            <CustomSelect
   value={draft.status}
   onChange={(e) =>
     setDraft({
@@ -279,7 +280,7 @@ onChange={(e) =>
 <option value="inactive">Inactive</option>
 <option value="trial">Trial</option>
 <option value="suspended">Suspended</option>
-            </select>
+            </CustomSelect>
           </div>
         </div>
 

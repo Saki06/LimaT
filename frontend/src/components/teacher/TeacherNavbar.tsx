@@ -73,7 +73,7 @@ export function TeacherNavbar() {
       ? authUser.name.trim()
       : typeof currentUser?.name === "string" && currentUser.name.trim()
       ? currentUser.name.trim()
-      : "Instructor";
+      : "Tutor";
 
   const teacherEmail: string =
     typeof authUser?.email === "string"
@@ -442,7 +442,7 @@ export function TeacherNavbar() {
                   {teacherName}
                 </p>
                 <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
-                  Instructor / Tutor
+                  Tutor
                 </p>
               </div>
 
@@ -475,7 +475,7 @@ export function TeacherNavbar() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900 truncate">{teacherName}</p>
-                      <p className="text-[10px] text-slate-500 truncate">{teacherEmail || "Instructor"}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{teacherEmail || "Tutor"}</p>
                     </div>
                   </div>
                 </div>
@@ -777,7 +777,7 @@ export function TeacherNavbar() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate leading-tight">{teacherName}</p>
-                  <p className="text-[10px] text-emerald-200 truncate mt-0.5">Instructor / Tutor</p>
+                  <p className="text-[10px] text-emerald-200 truncate mt-0.5">Tutor</p>
                 </div>
               </div>
 

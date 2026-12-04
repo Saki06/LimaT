@@ -54,7 +54,7 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-2 pb-3 sm:pb-4 border-b border-[#e6ece8]">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] sm:text-xl font-black text-[#0d2b26] leading-snug">{title}</h2>
+            <h2 className="text-lg sm:text-xl font-black text-[#0d2b26] leading-snug">{title}</h2>
             {description && (
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 leading-snug">{description}</p>
             )}

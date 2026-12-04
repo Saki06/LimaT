@@ -18,6 +18,7 @@ import {
   StoredAthleteRegistration,
   ChampionshipSportItem
 } from "@/components/sports/sportsRegistrationData";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface AdminSportsRegistrationsDeskProps {
   registrations: StoredAthleteRegistration[];
@@ -417,7 +418,7 @@ export function AdminSportsRegistrationsDesk({
 
           {/* Sport Filter */}
           <div>
-            <select
+            <CustomSelect
               value={selectedSportFilter}
               onChange={(e) => setSelectedSportFilter(e.target.value)}
               className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
@@ -428,12 +429,12 @@ export function AdminSportsRegistrationsDesk({
                   {s.name}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           {/* District Filter */}
           <div>
-            <select
+            <CustomSelect
               value={selectedDistrictFilter}
               onChange={(e) => setSelectedDistrictFilter(e.target.value)}
               className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
@@ -444,12 +445,12 @@ export function AdminSportsRegistrationsDesk({
                   {d}
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           {/* Age Bracket */}
           <div>
-            <select
+            <CustomSelect
               value={selectedAgeFilter}
               onChange={(e) => setSelectedAgeFilter(e.target.value)}
               className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
@@ -460,12 +461,12 @@ export function AdminSportsRegistrationsDesk({
               <option value="U16">Under 16</option>
               <option value="U18">Under 18</option>
               <option value="Open">Open</option>
-            </select>
+            </CustomSelect>
           </div>
 
           {/* Gender */}
           <div>
-            <select
+            <CustomSelect
               value={selectedGenderFilter}
               onChange={(e) => setSelectedGenderFilter(e.target.value)}
               className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
@@ -473,12 +474,12 @@ export function AdminSportsRegistrationsDesk({
               <option value="All">All Genders</option>
               <option value="Boys">Boys Only</option>
               <option value="Girls">Girls Only</option>
-            </select>
+            </CustomSelect>
           </div>
 
           {/* Entry Type Filter */}
           <div>
-            <select
+            <CustomSelect
               value={selectedTypeFilter}
               onChange={(e) => setSelectedTypeFilter(e.target.value as "All" | "Squads" | "Individual")}
               className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
@@ -486,12 +487,12 @@ export function AdminSportsRegistrationsDesk({
               <option value="All">All Entry Types</option>
               <option value="Squads">Team Squads Only</option>
               <option value="Individual">Individual Only</option>
-            </select>
+            </CustomSelect>
           </div>
 
           {/* Status */}
           <div>
-            <select
+            <CustomSelect
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
               className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
@@ -501,7 +502,7 @@ export function AdminSportsRegistrationsDesk({
               <option value="Pending">Pending</option>
               <option value="Approved">Approved</option>
               <option value="Rejected">Rejected</option>
-            </select>
+            </CustomSelect>
           </div>
         </div>
 
@@ -874,7 +875,7 @@ export function AdminSportsRegistrationsDesk({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Category</label>
-                <select
+                <CustomSelect
                   value={newSportCategory}
                   onChange={(e) => setNewSportCategory(e.target.value)}
                   className="w-full h-10 px-2 rounded-xl border border-slate-200 text-xs font-bold"
@@ -884,19 +885,19 @@ export function AdminSportsRegistrationsDesk({
                   <option value="Combat Sports">Combat Sports</option>
                   <option value="Ball Games">Ball Games</option>
                   <option value="Aquatics">Aquatics</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Format Type</label>
-                <select
+                <CustomSelect
                   value={newSportIsTeam ? "Team" : "Individual"}
                   onChange={(e) => setNewSportIsTeam(e.target.value === "Team")}
                   className="w-full h-10 px-2 rounded-xl border border-slate-200 text-xs font-bold"
                 >
                   <option value="Individual">Individual Sport</option>
                   <option value="Team">Team Sport</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
 
@@ -931,7 +932,7 @@ export function AdminSportsRegistrationsDesk({
             {formError && <p role="alert" className="text-sm text-rose-700">{formError}</p>}
             <div>
               <label className="font-bold text-slate-700 block mb-1">Target Sport Discipline *</label>
-              <select
+              <CustomSelect
                 value={targetSportId}
                 onChange={(e) => setTargetSportId(e.target.value)}
                 required
@@ -942,7 +943,7 @@ export function AdminSportsRegistrationsDesk({
                     {s.name} ({s.category})
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
               {sportsList.length === 0 && (
                 <p className="mt-1 text-[11px] text-amber-700">Create a sport before adding events.</p>
               )}
@@ -986,7 +987,7 @@ export function AdminSportsRegistrationsDesk({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Age Bracket</label>
-                <select
+                <CustomSelect
                   value={newEventAge}
                   onChange={(e) => setNewEventAge(e.target.value as "U12" | "U14" | "U16" | "U18" | "Open")}
                   className="w-full h-10 px-2 rounded-xl border border-slate-200 text-xs font-bold"
@@ -996,12 +997,12 @@ export function AdminSportsRegistrationsDesk({
                   <option value="U16">Under-16</option>
                   <option value="U18">Under-18</option>
                   <option value="Open">Open</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
                 <label className="font-bold text-slate-700 block mb-1">Gender Restriction</label>
-                <select
+                <CustomSelect
                   value={newEventGender}
                   onChange={(e) => setNewEventGender(e.target.value as "Boys" | "Girls" | "Mixed" | "All")}
                   className="w-full h-10 px-2 rounded-xl border border-slate-200 text-xs font-bold"
@@ -1010,7 +1011,7 @@ export function AdminSportsRegistrationsDesk({
                   <option value="Girls">Girls Only</option>
                   <option value="Mixed">Mixed</option>
                   <option value="All">All Participants</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
 

@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Course, LibraryResource, LibraryResourceType } from "@/types/lms";
 import { useAppAuth, useAppUI } from "@/context/AppContext";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface ResourceUploadModalProps {
   isOpen: boolean;
@@ -334,7 +335,7 @@ export function ResourceUploadModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">Material Category <span className="text-rose-500">*</span></label>
-              <select
+              <CustomSelect
                 value={resourceType}
                 onChange={(e) => setResourceType(e.target.value as LibraryResourceType)}
                 className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-bold text-slate-800"
@@ -346,12 +347,12 @@ export function ResourceUploadModal({
                 {isFeatureEnabled("sub_syllabus_digital_books") && (
                   <option value="book">📖 Study Guide / Reference Book</option>
                 )}
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">Subject Course <span className="text-rose-500">*</span></label>
-              <select
+              <CustomSelect
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-semibold text-slate-800"
@@ -370,19 +371,19 @@ export function ResourceUploadModal({
                     📚 {resourceToEdit.subject}
                   </option>
                 )}
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">Access Mode</label>
-              <select
+              <CustomSelect
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as "public" | "subscribers_only")}
                 className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-semibold text-slate-800"
               >
                 <option value="public">🌐 Public (Free for all Students)</option>
                 <option value="subscribers_only">🔒 Subscribers Only (Tuition Packages)</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -451,7 +452,7 @@ export function ResourceUploadModal({
 
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-700">Language Medium</label>
-                <select
+                <CustomSelect
                   value={medium}
                   onChange={(e) => setMedium(e.target.value as "Tamil" | "English" | "Sinhala" | "Trilingual")}
                   className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white"
@@ -460,12 +461,12 @@ export function ResourceUploadModal({
                   <option value="English">English</option>
                   <option value="Sinhala">Sinhala (සිංහල)</option>
                   <option value="Trilingual">Trilingual Set</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-700">Exam Level</label>
-                <select
+                <CustomSelect
                   value={examType}
                   onChange={(e) => setExamType(e.target.value as "G.C.E. Advanced Level" | "G.C.E. Ordinary Level" | "Provincial Term Test" | "School Model Paper")}
                   className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white"
@@ -474,12 +475,12 @@ export function ResourceUploadModal({
                   <option value="G.C.E. Ordinary Level">G.C.E. O/L</option>
                   <option value="Provincial Term Test">Provincial Test</option>
                   <option value="School Model Paper">Model Exam</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-700">Paper Component</label>
-                <select
+                <CustomSelect
                   value={paperPart}
                   onChange={(e) => setPaperPart(e.target.value as "Complete Set (Paper I + II)" | "Paper I (MCQ)" | "Paper II (Structured & Essay)")}
                   className="w-full text-xs p-2 rounded-lg border border-slate-300 bg-white"
@@ -487,7 +488,7 @@ export function ResourceUploadModal({
                   <option value="Complete Set (Paper I + II)">Complete Set (I + II)</option>
                   <option value="Paper I (MCQ)">Paper I (MCQ)</option>
                   <option value="Paper II (Structured & Essay)">Paper II (Essay)</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
 

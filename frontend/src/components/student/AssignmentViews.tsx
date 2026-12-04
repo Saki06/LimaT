@@ -349,7 +349,7 @@ export function AssignmentViews() {
         title: isEditingExisting ? "Submission Updated" : "Coursework Submitted",
         message: isEditingExisting
           ? "Your coursework submission has been updated successfully."
-          : "Your coursework has been submitted to your instructor for grading."
+          : "Your coursework has been submitted to your tutor for grading."
       });
 
       setIsSubmitModalOpen(false);
@@ -841,7 +841,7 @@ export function AssignmentViews() {
                               <div className="rounded-xl bg-white p-4 border border-emerald-200/80 shadow-2xs space-y-2">
                                 <div className="flex items-center gap-2 text-xs font-bold text-[#0d5c4d]">
                                   <MessageSquare className="h-4 w-4 text-emerald-600" />
-                                  <span>Instructor&apos;s Feedback:</span>
+                                  <span>Tutor&apos;s Feedback:</span>
                                 </div>
                                 <blockquote className="text-xs text-slate-700 italic leading-relaxed pl-3 border-l-2 border-emerald-500">
                                   &ldquo;{currentSubmission.teacherFeedback}&rdquo;
@@ -1154,7 +1154,7 @@ export function AssignmentViews() {
                   ? "Saving Work..."
                   : currentSubmission
                   ? "Save Updated Submission"
-                  : "Submit to Instructor"}
+                  : "Submit to Tutor"}
               </span>
             </Button>
           </div>

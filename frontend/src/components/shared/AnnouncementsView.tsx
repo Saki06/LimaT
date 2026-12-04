@@ -32,6 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Announcement } from "@/types/lms";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface EnrolledCourseItem {
   title?: string;
@@ -235,18 +236,42 @@ export function AnnouncementsView() {
           return (tFirst && author.includes(tFirst)) || (tFull && author.includes(tFull));
         });
 
+        const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const matchesBatchTitle = (audienceStr: string, batchTitle: string): boolean => {
+          const a = audienceStr.trim();
+          const b = batchTitle.trim();
+          if (!a || !b) return false;
+          if (a === b) return true;
+          const shorter = a.length <= b.length ? a : b;
+          const longer = a.length <= b.length ? b : a;
+          const boundaryRegex = new RegExp("(?:^|[^a-z0-9])" + escapeRegex(shorter) + "(?:$|[^a-z0-9])", "i");
+          return boundaryRegex.test(longer);
+        };
+        const trimmedAudience = audienceLower.trim();
+        const isBroadcastToAll =
+          !trimmedAudience ||
+          trimmedAudience === "all enrolled students" ||
+          trimmedAudience === "all students" ||
+          trimmedAudience === "students & subscribers" ||
+          trimmedAudience === "platform-wide (everyone)" ||
+          trimmedAudience === "everyone" ||
+          trimmedAudience === "all batches";
+
         const isEnrolledInBatch = enrolledCourses.some((c) => {
           const cTitle = (c.title || "").toLowerCase();
           const pkgName = (c.packageName || "").toLowerCase();
           return (
-            (cTitle && (audienceLower.includes(cTitle) || cTitle.includes(audienceLower))) ||
-            (pkgName && (audienceLower.includes(pkgName) || pkgName.includes(audienceLower)))
+            matchesBatchTitle(audienceLower, cTitle) ||
+            matchesBatchTitle(audienceLower, pkgName)
           );
         });
 
-        // The student MUST be enrolled with this teacher or enrolled in this batch
-        if (!isStudentOfTeacher && !isEnrolledInBatch) {
-          return false;
+        // Broadcast notices go to all students of this teacher;
+        // batch-targeted notices go ONLY to students enrolled in that specific batch/course/package.
+        if (isBroadcastToAll) {
+          if (!isStudentOfTeacher) return false;
+        } else {
+          if (!isEnrolledInBatch) return false;
         }
       }
 
@@ -543,9 +568,10 @@ export function AnnouncementsView() {
           {/* Clean Dropdown Filters */}
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 sm:flex-wrap w-full md:w-auto">
             {/* Category Select */}
-            <select
+            <CustomSelect
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as "all" | "exam" | "holiday" | "academic" | "sports")}
+              containerClassName="w-full sm:w-auto shrink-0"
               className="h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
             >
               <option value="all">All Categories</option>
@@ -553,32 +579,34 @@ export function AnnouncementsView() {
               <option value="holiday">Holidays & Closures</option>
               <option value="academic">Academic Masterclasses</option>
               <option value="sports">Sports & Athletics</option>
-            </select>
+            </CustomSelect>
 
             {/* Priority Select */}
-            <select
+            <CustomSelect
               value={filterPriority}
               onChange={(e) => setFilterPriority(e.target.value as any)}
+              containerClassName="w-full sm:w-auto shrink-0"
               className="h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
             >
               <option value="all">All Priorities</option>
               <option value="urgent">Urgent Priority</option>
               <option value="high">High Priority</option>
               <option value="normal">Normal Priority</option>
-            </select>
+            </CustomSelect>
 
             {/* Audience filter: only show for admin or teacher if needed */}
             {(!isStudent || isAdmin) && (
-              <select
+              <CustomSelect
                 value={filterAudience}
                 onChange={(e) => setFilterAudience(e.target.value as any)}
-                className="col-span-2 sm:col-span-1 h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
+                containerClassName="col-span-2 sm:col-span-1 w-full sm:w-auto shrink-0"
+                className="h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
               >
                 <option value="all">All Audiences</option>
                 <option value="common">Platform-Wide</option>
                 <option value="teachers">Tutors & Coaches</option>
                 <option value="students">Students & Subscribers</option>
-              </select>
+              </CustomSelect>
             )}
 
             {/* Clear Filters Reset */}
@@ -823,7 +851,7 @@ export function AnnouncementsView() {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Target Audience <span className="text-rose-500">*</span>
               </label>
-              <select
+              <CustomSelect
                 value={draft.targetAudience}
                 onChange={(e) => setDraft({ ...draft, targetAudience: e.target.value })}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -833,7 +861,7 @@ export function AnnouncementsView() {
                     {opt.label}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
               <p className="text-[11px] text-slate-500 mt-1">
                 {audienceOptions.find((o) => o.value === draft.targetAudience)?.desc || "Designated announcement recipients"}
               </p>
@@ -844,7 +872,7 @@ export function AnnouncementsView() {
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                 Priority Level <span className="text-rose-500">*</span>
               </label>
-              <select
+              <CustomSelect
                 value={draft.priority}
                 onChange={(e) => setDraft({ ...draft, priority: e.target.value as Announcement["priority"] })}
                 className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
@@ -852,7 +880,7 @@ export function AnnouncementsView() {
                 <option value="normal">Normal (Routine Notice)</option>
                 <option value="high">High (Featured Announcement)</option>
                 <option value="urgent">Urgent (Immediate Attention)</option>
-              </select>
+              </CustomSelect>
               <div className="mt-1.5 flex items-center gap-1 text-[11px]">
                 {draft.priority === "urgent" && (
                   <span className="text-rose-600 font-bold flex items-center gap-1">

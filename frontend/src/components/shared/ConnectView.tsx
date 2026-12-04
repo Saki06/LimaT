@@ -44,6 +44,7 @@ import {
 import { TeacherConnectView } from "@/components/teacher/TeacherConnectView";
 import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
 import { UserAvatar } from "@/components/shared/UserAvatar";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type ConnectTab = "teachers" | "purchases" | "groups" | "students";
 
@@ -1002,7 +1003,7 @@ export function ConnectView() {
                   </span>
                 )}
                 {parentChildren.length > 1 && (
-                  <select
+                  <CustomSelect
                     value={parentActiveChild?.id || ""}
                     onChange={(e) => setSelectedParentChildId(e.target.value)}
                     className="px-2.5 py-1 rounded-xl bg-white/15 border border-white/25 text-white text-xs font-bold focus:outline-none cursor-pointer"
@@ -1012,7 +1013,7 @@ export function ConnectView() {
                         {ch.name} ({ch.admissionNo || ch.grade})
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 )}
               </div>
               <p className="text-xs text-emerald-100/90 mt-0.5">
@@ -1179,7 +1180,7 @@ export function ConnectView() {
               </div>
 
               <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-                <select
+                <CustomSelect
                   value={selectedSubject}
                   onChange={(e) => setSelectedSubject(e.target.value)}
                   className="w-full sm:w-auto min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20"
@@ -1190,7 +1191,7 @@ export function ConnectView() {
                       {sub}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
 
                 <div className="relative min-w-0">
                   <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

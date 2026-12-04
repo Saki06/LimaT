@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Download, Printer, Search, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { SportsStandingRecord } from "@/lib/api";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 export function ChampionshipStandingsView({
   defaultStandings = [],
@@ -107,13 +108,13 @@ export function ChampionshipStandingsView({
         </label>
         <label className="min-w-0">
           <span className="sr-only">Filter by sport</span>
-          <select
+          <CustomSelect
             value={selectedSport}
             onChange={(event) => setSelectedSport(event.target.value)}
             className="h-9 sm:h-10 w-full rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm"
           >
             {sports.map((sport) => <option key={sport}>{sport}</option>)}
-          </select>
+          </CustomSelect>
         </label>
       </div>
 

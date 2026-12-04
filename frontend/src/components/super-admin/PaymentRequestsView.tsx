@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface PaymentRequest {
   tenantId: string;
@@ -241,7 +242,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Bank Name <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={bankDetails.bankName}
                   onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
@@ -262,7 +263,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                   <option value="Amana Bank">Amana Bank</option>
                   <option value="Union Bank of Colombo">Union Bank of Colombo</option>
                   <option value="Standard Chartered Sri Lanka">Standard Chartered Sri Lanka</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>

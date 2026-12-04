@@ -27,6 +27,7 @@ import { CreateTenantModal, EditTenantModal, DeleteTenantModal } from "./CreateT
 import { api } from "@/lib/api";
 import { mapBackendTenant } from "@/lib/tenantMapper";
 import { TENANT_PRESETS } from "@/data/tenantMockData";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type SuperAdminTab = "tenants" | "feature_matrix" | "pricing_plans" | "payments";
 
@@ -497,7 +498,7 @@ const saveTenantFeatures = (
 
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-600 hidden sm:inline">Switch Workspace:</span>
-          <select
+          <CustomSelect
             aria-label="Switch Workspace"
             value={activeTenantId}
             onChange={(e) => {
@@ -511,7 +512,7 @@ const saveTenantFeatures = (
                 {t.name} (Tutor)
               </option>
             ))}
-          </select>
+          </CustomSelect>
           <button
             type="button"
             onClick={handleReloadTenants}

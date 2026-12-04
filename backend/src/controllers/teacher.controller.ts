@@ -678,22 +678,18 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
           })
         : Promise.resolve(0),
       prisma.course.count({
-        where: {
-          OR: [{ teacherId }, ...(tenantId ? [{ tenantId }] : [])],
-        },
+        where: { teacherId },
       }),
       (prisma.assignmentSubmission as any).count({
         where: {
-          assignment: {
-            OR: [{ teacherId }, ...(tenantId ? [{ tenantId }] : [])],
-          },
+          assignment: { teacherId },
           status: 'SUBMITTED',
         },
       }),
       prisma.liveClassSession.findMany({
         relationLoadStrategy: 'join',
         where: {
-          OR: [{ teacherId }, ...(tenantId ? [{ tenantId }] : [])],
+          teacherId,
           startTime: {
             gte: startOfToday,
             lte: endOfToday,
@@ -708,9 +704,7 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
       (prisma.assignmentSubmission as any).findMany({
         relationLoadStrategy: 'join',
         where: {
-          assignment: {
-            OR: [{ teacherId }, ...(tenantId ? [{ tenantId }] : [])],
-          },
+          assignment: { teacherId },
         },
         select: {
           id: true,

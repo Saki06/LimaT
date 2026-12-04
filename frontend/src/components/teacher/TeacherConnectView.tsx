@@ -38,6 +38,7 @@ import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
 import { UserAvatar } from "@/components/shared/UserAvatar";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type TeacherConnectTab = "packages" | "subscribers" | "slips";
 
@@ -811,80 +812,88 @@ export function TeacherConnectView() {
       </Card>
 
       {/* KPI Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
-          <CardContent className="p-5 flex items-center justify-between">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <Card className="border-[#e6ece8] bg-white shadow-2xs h-full">
+          <CardContent className="p-3.5 sm:p-5 h-full flex flex-col justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-snug">Active Subscribers</p>
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                <Users className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
+            </div>
             <div>
-              <p className="text-xs text-slate-500 font-semibold">Active Subscribers</p>
-              <p className="text-2xl font-black text-[#0d2b26] mt-1">{activeSubscribersCount} Students</p>
+              <p className="text-lg sm:text-2xl font-black text-[#0d2b26] leading-tight whitespace-nowrap">{activeSubscribersCount} Students</p>
               <p className="text-[10px] text-emerald-600 font-bold mt-0.5">{totalEnrolledStudents > 0 ? `${totalEnrolledStudents} in packages` : "Real-time records"}</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-              <Users className="h-5 w-5" />
-            </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
-          <CardContent className="p-5 flex items-center justify-between">
+        <Card className="border-[#e6ece8] bg-white shadow-2xs h-full">
+          <CardContent className="p-3.5 sm:p-5 h-full flex flex-col justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-snug">Monthly Revenue</p>
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
+            </div>
             <div>
-              <p className="text-xs text-slate-500 font-semibold">Monthly Tuition Revenue</p>
-              <p className="text-2xl font-black text-[#0d5c4d] mt-1">LKR {totalPackageRevenue.toLocaleString()}</p>
+              <p className="text-lg sm:text-2xl font-black text-[#0d5c4d] leading-tight whitespace-nowrap">LKR {totalPackageRevenue.toLocaleString()}</p>
               <p className="text-[10px] text-slate-400 font-semibold mt-0.5">From active packages</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-              <CreditCard className="h-5 w-5" />
-            </div>
           </CardContent>
         </Card>
 
-        <Card className={`border shadow-2xs ${pendingSlips.length > 0 ? "border-amber-200 bg-amber-50/40" : "border-[#e6ece8] bg-white"}`}>
-          <CardContent className="p-5 flex items-center justify-between">
+        <Card className={`border shadow-2xs h-full ${pendingSlips.length > 0 ? "border-amber-200 bg-amber-50/40" : "border-[#e6ece8] bg-white"}`}>
+          <CardContent className="p-3.5 sm:p-5 h-full flex flex-col justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-snug">Pending Bank Slips</p>
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
+                <Receipt className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
+            </div>
             <div>
-              <p className="text-xs text-slate-500 font-semibold">Pending Bank Slips</p>
-              <p className="text-2xl font-black text-[#b47a16] mt-1">
+              <p className="text-lg sm:text-2xl font-black text-[#b47a16] leading-tight whitespace-nowrap">
                 {pendingSlips.length} Slips
               </p>
               <button
                 onClick={() => handleTabChange("slips")}
-                className="text-[10px] text-[#b47a16] hover:underline font-bold mt-0.5 cursor-pointer block"
+                className="text-[10px] text-[#b47a16] hover:underline font-bold mt-0.5 cursor-pointer block text-left"
               >
                 Review &amp; approve &rarr;
               </button>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center">
-              <Receipt className="h-5 w-5" />
-            </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-slate-500 font-semibold">Total Packages</p>
-              <p className="text-2xl font-black text-[#0d2b26] mt-1">{packages.length}</p>
-              <p className="text-[10px] text-emerald-600 font-bold mt-0.5">{packages.filter((p) => p.status === 'active').length} active</p>
+        <Card className="border-[#e6ece8] bg-white shadow-2xs h-full">
+          <CardContent className="p-3.5 sm:p-5 h-full flex flex-col justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-snug">Total Packages</p>
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                <Package className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
-              <Package className="h-5 w-5" />
+            <div>
+              <p className="text-lg sm:text-2xl font-black text-[#0d2b26] leading-tight">{packages.length}</p>
+              <p className="text-[10px] text-emerald-600 font-bold mt-0.5">{packages.filter((p) => p.status === 'active').length} active</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Teacher Connect Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white/80 backdrop-blur-md border border-[#c4e9e0] shadow-xs">
+      <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-white/80 backdrop-blur-md border border-[#c4e9e0] shadow-xs overflow-x-auto flex-nowrap sm:flex-wrap">
         {isFeatureEnabled("sub_tuition_plans") && (
           <button
             onClick={() => handleTabChange("packages")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "packages"
+            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "packages"
               ? "bg-[#0d5c4d] text-white shadow-xs font-black"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
           >
-            <Package className="h-4 w-4" />
+            <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span>Fee Packages</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "packages" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${activeTab === "packages" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
               }`}>
               {packages.length}
             </span>
@@ -894,14 +903,14 @@ export function TeacherConnectView() {
         {isFeatureEnabled("sub_connect_subscriptions") && (
           <button
             onClick={() => handleTabChange("subscribers")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "subscribers"
+            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "subscribers"
               ? "bg-[#0d5c4d] text-white shadow-xs font-black"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
           >
-            <Users className="h-4 w-4" />
+            <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span>Subscribed Students</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${activeTab === "subscribers" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${activeTab === "subscribers" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
               }`}>
               {filteredSubscribers.length}
             </span>
@@ -911,15 +920,15 @@ export function TeacherConnectView() {
         {isFeatureEnabled("sub_tuition_slips") && (
           <button
             onClick={() => handleTabChange("slips")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "slips"
+            className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "slips"
               ? "bg-[#0d5c4d] text-white shadow-xs font-black"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
               }`}
           >
-            <Receipt className="h-4 w-4" />
+            <Receipt className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
             <span>Bank Slip Approvals</span>
             {pendingSlips.length > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#fef7e6] text-[#b47a16]">
+              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#fef7e6] text-[#b47a16] shrink-0">
                 {pendingSlips.length} Pending
               </span>
             )}
@@ -965,21 +974,22 @@ export function TeacherConnectView() {
               />
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
-              <span className="text-xs text-slate-500 font-bold flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <span className="text-xs text-slate-500 font-bold flex items-center gap-1 whitespace-nowrap shrink-0">
                 <Filter className="h-3.5 w-3.5" /> Status:
               </span>
-              <select
+              <CustomSelect
                 value={packageStatusFilter}
                 onChange={(e) => setPackageStatusFilter(e.target.value as "all" | "active" | "draft")}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0d5c4d]"
+                containerClassName="w-auto shrink-0"
+                className="w-auto px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0d5c4d]"
               >
                 <option value="all">All Packages ({packages.length})</option>
                 <option value="active">Active Only ({packages.filter((p) => p.status === "active").length})</option>
                 <option value="draft">Drafts ({packages.filter((p) => p.status === "draft").length})</option>
-              </select>
+              </CustomSelect>
 
-              <div className="hidden lg:flex items-center gap-2 pl-3 border-l border-slate-200 text-xs font-bold text-slate-600">
+              <div className="hidden lg:flex items-center gap-2 pl-3 border-l border-slate-200 text-xs font-bold text-slate-600 whitespace-nowrap shrink-0">
                 <span>Revenue:</span>
                 <span className="text-[#0d5c4d] font-black">LKR {totalPackageRevenue.toLocaleString()} / mo</span>
               </div>
@@ -1167,7 +1177,7 @@ export function TeacherConnectView() {
               <span className="text-xs text-slate-500 font-bold flex items-center gap-1">
                 <Filter className="h-3.5 w-3.5" /> Filter:
               </span>
-              <select
+              <CustomSelect
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as "all" | "active" | "pending_slip" | "expired")}
                 className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#0d5c4d]"
@@ -1176,7 +1186,7 @@ export function TeacherConnectView() {
                 <option value="active">Active (Subscribed)</option>
                 <option value="pending_slip">Pending Bank Slip Approval</option>
                 <option value="expired">Expired / Renewal Due</option>
-              </select>
+              </CustomSelect>
               <Button
                 variant="outline"
                 size="sm"
@@ -1440,15 +1450,15 @@ export function TeacherConnectView() {
           selectedSlipSub?.status === "active"
             ? "Verified Bank Deposit Slip"
             : selectedSlipSub?.status === "expired"
-            ? "Expired Bank Deposit Slip"
-            : "Review Bank Deposit Slip"
+              ? "Expired Bank Deposit Slip"
+              : "Review Bank Deposit Slip"
         }
         description={
           selectedSlipSub?.status === "active"
             ? "This student's subscription is already approved and currently active."
             : selectedSlipSub?.status === "expired"
-            ? "This subscription has expired or was declined."
-            : "Verify the bank transaction seal and activate the student's tuition subscription."
+              ? "This subscription has expired or was declined."
+              : "Verify the bank transaction seal and activate the student's tuition subscription."
         }
       >
         {selectedSlipSub && (
@@ -1757,7 +1767,7 @@ export function TeacherConnectView() {
                   </span>
                 )}
               </div>
-              <select
+              <CustomSelect
                 value={ALL_PREDEFINED_SUBJECTS.includes(packageFormData.subject) ? packageFormData.subject : "__custom__"}
                 onChange={(e) => {
                   if (e.target.value === "__custom__") {
@@ -1780,7 +1790,7 @@ export function TeacherConnectView() {
                 <optgroup label="Custom / Other">
                   <option value="__custom__">✍️ Other / Custom Subject (Type manually)...</option>
                 </optgroup>
-              </select>
+              </CustomSelect>
 
               {(!ALL_PREDEFINED_SUBJECTS.includes(packageFormData.subject) || packageFormData.subject === "") && (
                 <div className="mt-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -1808,7 +1818,7 @@ export function TeacherConnectView() {
                   </span>
                 )}
               </div>
-              <select
+              <CustomSelect
                 value={ALL_PREDEFINED_GRADES.includes(packageFormData.grade) ? packageFormData.grade : "__custom__"}
                 onChange={(e) => {
                   if (e.target.value === "__custom__") {
@@ -1831,7 +1841,7 @@ export function TeacherConnectView() {
                 <optgroup label="Custom / Other">
                   <option value="__custom__">✍️ Other / Custom Grade (Type manually)...</option>
                 </optgroup>
-              </select>
+              </CustomSelect>
 
               {(!ALL_PREDEFINED_GRADES.includes(packageFormData.grade) || packageFormData.grade === "") && (
                 <div className="mt-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -1851,7 +1861,7 @@ export function TeacherConnectView() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Fee (LKR) <span className="text-rose-500">*</span>
@@ -1865,25 +1875,25 @@ export function TeacherConnectView() {
                 value={packageFormData.monthlyFeeLkr === 0 ? "" : packageFormData.monthlyFeeLkr}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setPackageFormData({ ...packageFormData, monthlyFeeLkr: e.target.value === "" ? 0 : Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Billing Cycle</label>
-              <select
+              <CustomSelect
                 value={packageFormData.billingCycle}
                 onChange={(e) => setPackageFormData({ ...packageFormData, billingCycle: e.target.value as TutorPackage["billingCycle"] })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
               >
                 <option value="Monthly">Monthly</option>
                 <option value="Term (3 Months)">Term (3 Months)</option>
                 <option value="Full Syllabus Pass">Full Syllabus Pass</option>
-              </select>
+              </CustomSelect>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Live Classes / Wk</label>
+            <div className="col-span-2 sm:col-span-1">
+              <label className="block text-xs font-bold text-slate-700 mb-1">Live Classes / Week</label>
               <input
                 type="number"
                 min="0"
@@ -1892,12 +1902,12 @@ export function TeacherConnectView() {
                 value={packageFormData.liveClassesPerWeek === 0 ? "" : packageFormData.liveClassesPerWeek}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setPackageFormData({ ...packageFormData, liveClassesPerWeek: e.target.value === "" ? 0 : Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Highlight Badge (Optional)</label>
               <input
@@ -1911,14 +1921,14 @@ export function TeacherConnectView() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Initial Status</label>
-              <select
+              <CustomSelect
                 value={packageFormData.status}
                 onChange={(e) => setPackageFormData({ ...packageFormData, status: e.target.value as "active" | "draft" })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               >
                 <option value="active">Active (Published to Marketplace)</option>
                 <option value="draft">Draft (Private / Coming Soon)</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -1967,34 +1977,34 @@ export function TeacherConnectView() {
                     handleAddPerk();
                   }
                 }}
-                className="flex-1 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="flex-1 min-w-0 h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
               />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={handleAddPerk}
-                className="text-xs font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-[#ecf8f5] cursor-pointer shrink-0"
+                className="h-9 text-xs font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-[#ecf8f5] cursor-pointer shrink-0"
               >
-                <Plus className="h-3.5 w-3.5 mr-1" /> Add Perk
+                <Plus className="h-3.5 w-3.5 mr-1 shrink-0" /> Add Perk
               </Button>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 pt-3 border-t border-slate-100">
             <Button
               type="button"
               variant="outline"
               onClick={() => setIsCreatePackageModalOpen(false)}
-              className="text-xs font-bold"
+              className="w-full sm:w-auto justify-center h-9 text-xs font-bold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold px-4 shadow-xs cursor-pointer"
+              className="w-full sm:w-auto justify-center h-9 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold px-4 shadow-xs cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Publish Package
+              <Plus className="h-3.5 w-3.5 mr-1 shrink-0" /> Publish Package
             </Button>
           </div>
         </form>
@@ -2036,7 +2046,7 @@ export function TeacherConnectView() {
                   </span>
                 )}
               </div>
-              <select
+              <CustomSelect
                 value={ALL_PREDEFINED_SUBJECTS.includes(packageFormData.subject) ? packageFormData.subject : "__custom__"}
                 onChange={(e) => {
                   if (e.target.value === "__custom__") {
@@ -2059,7 +2069,7 @@ export function TeacherConnectView() {
                 <optgroup label="Custom / Other">
                   <option value="__custom__">✍️ Other / Custom Subject (Type manually)...</option>
                 </optgroup>
-              </select>
+              </CustomSelect>
 
               {(!ALL_PREDEFINED_SUBJECTS.includes(packageFormData.subject) || packageFormData.subject === "") && (
                 <div className="mt-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -2087,7 +2097,7 @@ export function TeacherConnectView() {
                   </span>
                 )}
               </div>
-              <select
+              <CustomSelect
                 value={ALL_PREDEFINED_GRADES.includes(packageFormData.grade) ? packageFormData.grade : "__custom__"}
                 onChange={(e) => {
                   if (e.target.value === "__custom__") {
@@ -2110,7 +2120,7 @@ export function TeacherConnectView() {
                 <optgroup label="Custom / Other">
                   <option value="__custom__">✍️ Other / Custom Grade (Type manually)...</option>
                 </optgroup>
-              </select>
+              </CustomSelect>
 
               {(!ALL_PREDEFINED_GRADES.includes(packageFormData.grade) || packageFormData.grade === "") && (
                 <div className="mt-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -2130,7 +2140,7 @@ export function TeacherConnectView() {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Fee (LKR) <span className="text-rose-500">*</span>
@@ -2144,25 +2154,25 @@ export function TeacherConnectView() {
                 value={packageFormData.monthlyFeeLkr === 0 ? "" : packageFormData.monthlyFeeLkr}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setPackageFormData({ ...packageFormData, monthlyFeeLkr: e.target.value === "" ? 0 : Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Billing Cycle</label>
-              <select
+              <CustomSelect
                 value={packageFormData.billingCycle}
                 onChange={(e) => setPackageFormData({ ...packageFormData, billingCycle: e.target.value as TutorPackage["billingCycle"] })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
               >
                 <option value="Monthly">Monthly</option>
                 <option value="Term (3 Months)">Term (3 Months)</option>
                 <option value="Full Syllabus Pass">Full Syllabus Pass</option>
-              </select>
+              </CustomSelect>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Live Classes / Wk</label>
+            <div className="col-span-2 sm:col-span-1">
+              <label className="block text-xs font-bold text-slate-700 mb-1">Live Classes / Week</label>
               <input
                 type="number"
                 min="0"
@@ -2171,12 +2181,12 @@ export function TeacherConnectView() {
                 value={packageFormData.liveClassesPerWeek === 0 ? "" : packageFormData.liveClassesPerWeek}
                 onFocus={(e) => e.target.select()}
                 onChange={(e) => setPackageFormData({ ...packageFormData, liveClassesPerWeek: e.target.value === "" ? 0 : Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Highlight Badge</label>
               <input
@@ -2190,14 +2200,14 @@ export function TeacherConnectView() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>
-              <select
+              <CustomSelect
                 value={packageFormData.status}
                 onChange={(e) => setPackageFormData({ ...packageFormData, status: e.target.value as "active" | "draft" })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 font-bold focus:outline-none focus:border-[#0d5c4d]"
               >
                 <option value="active">Active (Published)</option>
                 <option value="draft">Draft (Private)</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 

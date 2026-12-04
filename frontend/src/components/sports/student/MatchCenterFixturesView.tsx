@@ -5,6 +5,7 @@ import { Calendar, Clock, MapPin, Pencil, Search, Trophy, Trash2 } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Fixture } from "@/types/lms";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 export type MatchStatusFilter = "all" | "live" | "upcoming" | "completed";
 
@@ -119,13 +120,13 @@ export function MatchCenterFixturesView({
               className="h-9 sm:h-10 w-full rounded-xl border border-slate-200 bg-white pl-8 sm:pl-9 pr-3 text-xs sm:text-sm sm:w-56"
             />
           </label>
-          <select
+          <CustomSelect
             value={selectedSport}
             onChange={(event) => setSelectedSport(event.target.value)}
             className="h-9 sm:h-10 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs sm:text-sm"
           >
             {sportOptions.map((sport) => <option key={sport}>{sport}</option>)}
-          </select>
+          </CustomSelect>
         </div>
       </div>
 

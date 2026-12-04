@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import {
   Layers,
@@ -43,6 +43,89 @@ const normalizeStr = (str?: string | null): string => {
     .replace(/\s+/g, " ")
     .trim();
 };
+
+function SyllabusCourseSwitcher({
+  value,
+  courses,
+  onChange,
+  showIcon = true,
+  placeholder = "Select course...",
+  wrapperClassName = "relative w-full sm:w-auto sm:min-w-[230px] sm:max-w-[300px]",
+}: {
+  value: string;
+  courses: { id: string; title: string }[];
+  onChange: (id: string) => void;
+  showIcon?: boolean;
+  placeholder?: string;
+  wrapperClassName?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  const active = courses.find((c) => c.id === value) || courses[0];
+
+  return (
+    <div ref={containerRef} className={wrapperClassName}>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full h-9 px-3 rounded-xl bg-white border border-[#c4e9e0] shadow-2xs flex items-center justify-between gap-2 text-left cursor-pointer hover:border-[#0d5c4d] transition-colors"
+      >
+        <span className="flex items-center gap-2 min-w-0 flex-1">
+          {showIcon && <BookOpen className="h-4 w-4 text-[#0d5c4d] shrink-0" />}
+          <span className="text-xs font-bold text-[#0d2b26] truncate">
+            {active?.title || placeholder}
+          </span>
+        </span>
+        <ChevronDown
+          className={`h-4 w-4 text-slate-500 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div className="absolute left-0 right-0 mt-1.5 z-50 max-h-56 overflow-y-auto rounded-xl bg-white border border-[#c4e9e0] shadow-lg py-1">
+          {courses.map((crs) => {
+            const isSelected = crs.id === value;
+            return (
+              <button
+                key={crs.id}
+                type="button"
+                onClick={() => {
+                  onChange(crs.id);
+                  setOpen(false);
+                }}
+                className={`w-full px-3 py-2 text-left text-xs leading-snug whitespace-normal break-words transition-colors cursor-pointer ${
+                  isSelected
+                    ? "bg-[#0d5c4d] text-white font-semibold"
+                    : "text-slate-800 hover:bg-[#ecf8f5]"
+                }`}
+              >
+                {crs.title}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 const isItemForTopic = (
   item: { title?: string; topicName?: string; instructions?: string },
@@ -105,16 +188,14 @@ export function SyllabusBuilderView() {
     setCurrentView
   } = useApp();
 
-  // If viewed by an individual teacher, show only their assigned batches
+  // If viewed by an individual teacher, show only their own courses/batches
   const visibleCourses = useMemo(() => {
     if (currentRole === "teacher") {
-      const filtered = courses.filter(
+      return courses.filter(
         (c) =>
           (c.teacherId && currentUser?.id && c.teacherId === currentUser.id) ||
-          (c.teacherName && currentUser?.name && c.teacherName.toLowerCase() === currentUser.name.toLowerCase()) ||
-          (!c.teacherId && !c.teacherName)
+          (!c.teacherId && c.teacherName && currentUser?.name && c.teacherName.toLowerCase() === currentUser.name.toLowerCase())
       );
-      return filtered.length > 0 ? filtered : courses;
     }
     return courses;
   }, [courses, currentRole, currentUser]);
@@ -1214,7 +1295,7 @@ export function SyllabusBuilderView() {
                   Recorded Video Lecture
                 </span>
                 <span className="text-[11px] text-slate-500 font-mono">
-                  Duration: {lesson.videoDuration || "45 mins"} &bull; {activeCourse?.teacherName || "Instructor"}
+                  Duration: {lesson.videoDuration || "45 mins"} &bull; {activeCourse?.teacherName || "Tutor"}
                 </span>
               </div>
 
@@ -1450,71 +1531,63 @@ export function SyllabusBuilderView() {
         </div>
 
         {/* Action Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto">
           {/* Target Course Switcher Dropdown */}
-          <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-[#c4e9e0] shadow-2xs">
-            <BookOpen className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-            <select
-              value={activeCourseId}
-              onChange={(e) => {
-                setActiveCourseId(e.target.value);
-                setSelectedCourseId(e.target.value);
-              }}
-              className="bg-transparent text-xs font-bold text-[#0d2b26] focus:outline-none cursor-pointer max-w-[280px] truncate"
+          <SyllabusCourseSwitcher
+            value={activeCourseId}
+            courses={visibleCourses}
+            onChange={(id) => {
+              setActiveCourseId(id);
+              setSelectedCourseId(id);
+            }}
+          />
+
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <Button
+              size="sm"
+              onClick={() => setIsCreateCourseModalOpen(true)}
+              className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1 text-xs shadow-2xs h-9 sm:h-8 px-3 rounded-xl cursor-pointer shrink-0"
             >
-              {visibleCourses.map((crs) => (
-                <option key={crs.id} value={crs.id}>
-                  {crs.title}
-                </option>
-              ))}
-            </select>
+              <Plus className="h-3.5 w-3.5 shrink-0" /> New Course
+            </Button>
+
+            <Button
+              size="sm"
+              onClick={() => handleOpenAddLesson()}
+              className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs h-9 sm:h-8 px-3.5 rounded-xl cursor-pointer shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" /> Add Lesson
+            </Button>
           </div>
-
-          <Button
-            size="sm"
-            onClick={() => setIsCreateCourseModalOpen(true)}
-            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1 text-xs shadow-2xs h-8 px-3 rounded-xl cursor-pointer shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5" /> New Course
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={() => handleOpenAddLesson()}
-            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs h-8 px-3.5 rounded-xl cursor-pointer shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add Lesson
-          </Button>
         </div>
       </div>
 
       {/* Course Overview Banner */}
       <Card className="border-[#c4e9e0] bg-gradient-to-br from-[#f8fbf9] to-[#ecf8f5] shadow-2xs overflow-hidden">
-        <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-1.5">
-
-              <h2 className="text-xl font-black text-[#0d2b26]">
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+            <div className="space-y-1 min-w-0">
+              <h2 className="text-lg sm:text-xl font-black text-[#0d2b26] leading-snug">
                 {activeCourse.title}
               </h2>
               <p className="text-xs text-slate-600">
-                Assigned Instructor: <span className="font-bold text-[#0d5c4d]">{activeCourse.teacherName}</span>
+                Tutor: <span className="font-bold text-[#0d5c4d]">{activeCourse.teacherName}</span>
               </p>
             </div>
 
             {/* Quick Stats Grid */}
-            <div className="grid grid-cols-3 gap-4 border-t md:border-t-0 md:border-l border-[#c4e9e0] pt-4 md:pt-0 md:pl-6">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Units</p>
-                <p className="text-2xl font-black text-[#0d2b26] mt-0.5">{(activeCourse.units || []).length}</p>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t md:border-t-0 md:border-l border-[#c4e9e0] pt-3.5 md:pt-0 md:pl-6 text-center md:text-left">
+              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-[#d6efe8] md:border-0">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Units</p>
+                <p className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-0.5 leading-none">{(activeCourse.units || []).length}</p>
               </div>
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Topics</p>
-                <p className="text-2xl font-black text-[#0d2b26] mt-0.5">{totalTopicsCount}</p>
+              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-[#d6efe8] md:border-0">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Topics</p>
+                <p className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-0.5 leading-none">{totalTopicsCount}</p>
               </div>
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Lessons</p>
-                <p className="text-2xl font-black text-[#0d5c4d] mt-0.5">{activeCourse.totalLessons || 0}</p>
+              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-[#d6efe8] md:border-0">
+                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Lessons</p>
+                <p className="text-xl sm:text-2xl font-black text-[#0d5c4d] mt-0.5 leading-none">{activeCourse.totalLessons || 0}</p>
               </div>
             </div>
           </div>
@@ -1523,23 +1596,24 @@ export function SyllabusBuilderView() {
 
       {/* Units & Topics Architecture Tree */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1">
-          <div>
-            <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#0d5c4d]" />
-              Syllabus Structure &amp; Learning Modules ({(activeCourse.units || []).length} Units)
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-1">
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-start sm:items-center gap-2 leading-snug">
+              <Layers className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
+              <span>Syllabus Structure &amp; Learning Modules ({(activeCourse.units || []).length} Units)</span>
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
               Click any unit to expand its topics and uploaded coursework
             </p>
           </div>
 
           <Button
+            size="sm"
             onClick={() => setIsAddUnitModalOpen(true)}
             variant="outline"
-            className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs shadow-2xs cursor-pointer shrink-0"
+            className="w-full sm:w-auto justify-center h-9 sm:h-9 border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs shadow-2xs cursor-pointer shrink-0 rounded-xl"
           >
-            <FolderPlus className="h-3.5 w-3.5 mr-1.5" /> Add Unit / Module
+            <FolderPlus className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Add Unit / Module
           </Button>
         </div>
 
@@ -1569,16 +1643,16 @@ export function SyllabusBuilderView() {
                 className="rounded-2xl border border-[#e6ece8] bg-white shadow-2xs overflow-hidden transition-all hover:border-[#b2e5d9]"
               >
                 {/* Unit Header Bar */}
-                <div className="p-5 flex items-center justify-between gap-4 bg-[#fcfdfc] border-b border-[#e6ece8]">
+                <div className="p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-[#fcfdfc] border-b border-[#e6ece8]">
                   <div
                     onClick={() => toggleUnit(unit.id)}
-                    className="flex items-center gap-3.5 flex-1 cursor-pointer select-none"
+                    className="flex items-start sm:items-center gap-3 flex-1 min-w-0 cursor-pointer select-none"
                   >
                     <button
                       type="button"
                       aria-expanded={isExpanded}
                       aria-label={isExpanded ? `Collapse Unit ${unitIdx + 1}` : `Expand Unit ${unitIdx + 1}`}
-                      className="h-7 w-7 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0"
+                      className="h-7 w-7 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0"
                     >
                       {isExpanded ? (
                         <ChevronDown className="h-4 w-4" />
@@ -1586,23 +1660,23 @@ export function SyllabusBuilderView() {
                         <ChevronRight className="h-4 w-4" />
                       )}
                     </button>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
                           Unit {unitIdx + 1}
                         </span>
-                        <span className="text-xs text-slate-400 font-mono">
+                        <span className="text-[11px] sm:text-xs text-slate-400 font-mono whitespace-nowrap">
                           {unit.topics.length} {unit.topics.length === 1 ? "Topic" : "Topics"} &bull; {unitLessonCount} Lessons
                         </span>
                       </div>
-                      <h4 className="text-base font-black text-[#0d2b26] mt-0.5">
+                      <h4 className="text-sm sm:text-base font-black text-[#0d2b26] mt-1 leading-snug break-words">
                         {unit.title}
                       </h4>
                     </div>
                   </div>
 
                   {/* Unit Action Controls */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 pl-10 sm:pl-0 w-full sm:w-auto shrink-0">
                     <Button
                       size="sm"
                       onClick={() => {
@@ -1610,36 +1684,38 @@ export function SyllabusBuilderView() {
                         setIsAddTopicModalOpen(true);
                       }}
                       variant="outline"
-                      className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold gap-1 shadow-2xs cursor-pointer"
+                      className="h-8 px-2.5 sm:px-3 border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-[11px] sm:text-xs font-bold gap-1 shadow-2xs cursor-pointer whitespace-nowrap"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5 shrink-0" />
                       <span>Add Topic</span>
                     </Button>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingUnit({ id: unit.id, title: unit.title });
-                        setIsEditUnitModalOpen(true);
-                      }}
-                      className="p-1.5 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded-lg transition-colors cursor-pointer"
-                      title="Edit Unit"
-                    >
-                      <Edit3 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingUnit({ id: unit.id, title: unit.title });
+                          setIsEditUnitModalOpen(true);
+                        }}
+                        className="p-1.5 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded-lg transition-colors cursor-pointer"
+                        title="Edit Unit"
+                      >
+                        <Edit3 className="h-4 w-4" />
+                      </button>
 
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (confirm(`Remove "${unit.title}" from syllabus?`)) {
-                          deleteUnit(activeCourse.id, unit.id);
-                        }
-                      }}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
-                      title="Delete Unit"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm(`Remove "${unit.title}" from syllabus?`)) {
+                            deleteUnit(activeCourse.id, unit.id);
+                          }
+                        }}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                        title="Delete Unit"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -1686,43 +1762,45 @@ export function SyllabusBuilderView() {
                               )}
                             </div>
 
-                            <div className="flex items-center gap-2 self-end sm:self-auto">
+                            <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-1 sm:pt-0 shrink-0">
                               <Button
                                 size="sm"
                                 onClick={() => handleOpenAddLesson(unit.id, topic.id)}
-                                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-1 shadow-2xs cursor-pointer"
+                                className="h-8 px-2.5 sm:px-3 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold gap-1 shadow-2xs cursor-pointer whitespace-nowrap"
                               >
-                                <Plus className="h-3 w-3" />
+                                <Plus className="h-3 w-3 shrink-0" />
                                 <span>Add Lesson</span>
                               </Button>
 
-                              <button
-                                onClick={() => {
-                                  setEditingTopic({
-                                    unitId: unit.id,
-                                    id: topic.id,
-                                    title: topic.title,
-                                    description: topic.description || ""
-                                  });
-                                  setIsEditTopicModalOpen(true);
-                                }}
-                                className="p-1 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded transition-colors cursor-pointer"
-                                title="Edit Topic"
-                              >
-                                <Edit3 className="h-3.5 w-3.5" />
-                              </button>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  onClick={() => {
+                                    setEditingTopic({
+                                      unitId: unit.id,
+                                      id: topic.id,
+                                      title: topic.title,
+                                      description: topic.description || ""
+                                    });
+                                    setIsEditTopicModalOpen(true);
+                                  }}
+                                  className="p-1.5 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded-lg transition-colors cursor-pointer"
+                                  title="Edit Topic"
+                                >
+                                  <Edit3 className="h-3.5 w-3.5" />
+                                </button>
 
-                              <button
-                                onClick={() => {
-                                  if (confirm(`Remove topic "${topic.title}"?`)) {
-                                    deleteTopic(activeCourse.id, unit.id, topic.id);
-                                  }
-                                }}
-                                className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                                title="Delete Topic"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                                <button
+                                  onClick={() => {
+                                    if (confirm(`Remove topic "${topic.title}"?`)) {
+                                      deleteTopic(activeCourse.id, unit.id, topic.id);
+                                    }
+                                  }}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                  title="Delete Topic"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </div>
                           </div>
 
@@ -1878,11 +1956,13 @@ export function SyllabusBuilderView() {
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setIsAddUnitModalOpen(false)}
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold"
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Add Unit
             </Button>
           </div>
@@ -1930,11 +2010,13 @@ export function SyllabusBuilderView() {
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setIsAddTopicModalOpen(false)}
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold"
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Create Topic
             </Button>
           </div>
@@ -1956,40 +2038,34 @@ export function SyllabusBuilderView() {
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
                 Target Unit / Module
               </label>
-              <select
+              <SyllabusCourseSwitcher
                 value={modalActiveUnit?.id || ""}
-                onChange={(e) => {
-                  setLessonTargetUnitId(e.target.value);
-                  const u = modalUnits.find((unit) => unit.id === e.target.value);
+                courses={modalUnits}
+                showIcon={false}
+                placeholder="Select unit..."
+                wrapperClassName="relative w-full"
+                onChange={(val) => {
+                  setLessonTargetUnitId(val);
+                  const u = modalUnits.find((unit) => unit.id === val);
                   if (u && u.topics[0]) {
                     setLessonTargetTopicId(u.topics[0].id);
                   }
                 }}
-                className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {modalUnits.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.title}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
                 Syllabus Topic
               </label>
-              <select
+              <SyllabusCourseSwitcher
                 value={modalActiveTopic?.id || ""}
-                onChange={(e) => setLessonTargetTopicId(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {modalTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
+                courses={modalTopics}
+                showIcon={false}
+                placeholder="Select topic..."
+                wrapperClassName="relative w-full"
+                onChange={setLessonTargetTopicId}
+              />
             </div>
           </div>
 
@@ -2264,7 +2340,7 @@ export function SyllabusBuilderView() {
                     value={lessonVideoDuration}
                     onChange={(e) => setLessonVideoDuration(e.target.value)}
                     placeholder="e.g. 45 mins"
-                    className="w-24 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-[#0d5c4d]"
+                    className="w-20 h-7 px-1.5 text-center rounded-lg bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-[#0d5c4d]"
                   />
                 </div>
               </div>
@@ -2388,13 +2464,16 @@ export function SyllabusBuilderView() {
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setIsCreateLessonModalOpen(false)}
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold shadow-xs cursor-pointer"
+              size="sm"
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold shadow-xs cursor-pointer"
             >
               Add to Syllabus
             </Button>
@@ -2435,14 +2514,16 @@ export function SyllabusBuilderView() {
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => {
                 setIsEditUnitModalOpen(false);
                 setEditingUnit(null);
               }}
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold"
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Save Changes
             </Button>
           </div>
@@ -2497,14 +2578,16 @@ export function SyllabusBuilderView() {
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => {
                 setIsEditTopicModalOpen(false);
                 setEditingTopic(null);
               }}
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold"
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Save Changes
             </Button>
           </div>
@@ -2526,40 +2609,34 @@ export function SyllabusBuilderView() {
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
                 Target Unit / Module
               </label>
-              <select
+              <SyllabusCourseSwitcher
                 value={editModalActiveUnit?.id || ""}
-                onChange={(e) => {
-                  setEditLessonTargetUnitId(e.target.value);
-                  const u = editModalUnits.find((unit) => unit.id === e.target.value);
+                courses={editModalUnits}
+                showIcon={false}
+                placeholder="Select unit..."
+                wrapperClassName="relative w-full"
+                onChange={(val) => {
+                  setEditLessonTargetUnitId(val);
+                  const u = editModalUnits.find((unit) => unit.id === val);
                   if (u && u.topics[0]) {
                     setEditLessonTargetTopicId(u.topics[0].id);
                   }
                 }}
-                className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {editModalUnits.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.title}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
                 Syllabus Topic
               </label>
-              <select
+              <SyllabusCourseSwitcher
                 value={editModalActiveTopic?.id || ""}
-                onChange={(e) => setEditLessonTargetTopicId(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-semibold focus:outline-none focus:border-[#0d5c4d]"
-              >
-                {editModalTopics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
+                courses={editModalTopics}
+                showIcon={false}
+                placeholder="Select topic..."
+                wrapperClassName="relative w-full"
+                onChange={setEditLessonTargetTopicId}
+              />
             </div>
           </div>
 
@@ -2832,7 +2909,7 @@ export function SyllabusBuilderView() {
                     value={editLessonVideoDuration}
                     onChange={(e) => setEditLessonVideoDuration(e.target.value)}
                     placeholder="e.g. 50 mins"
-                    className="w-24 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-[#0d5c4d]"
+                    className="w-20 h-7 px-1.5 text-center rounded-lg bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-[#0d5c4d]"
                   />
                 </div>
               </div>

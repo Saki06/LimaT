@@ -182,7 +182,7 @@ export function QuizViews() {
           </div>
           <h3 className="text-base font-extrabold text-[#0d2b26]">No Quizzes Available</h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
-            There are no interactive quizzes published for your enrolled courses yet. Check back when your instructors release practice quizzes.
+            There are no interactive quizzes published for your enrolled courses yet. Check back when your tutors release practice quizzes.
           </p>
         </div>
       ) : !isPlaying ? (

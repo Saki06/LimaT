@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
 import type { Course } from "@/types/lms";
@@ -28,11 +28,81 @@ import {
   Download,
   Eye,
   Paperclip,
-  RefreshCw
+  RefreshCw,
+  MoreVertical
 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { CustomSelect } from "@/components/ui/custom-select";
+
+function SlotActionsMenu({
+  onEdit,
+  onDelete,
+}: {
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={menuRef} className="relative sm:hidden shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+        aria-label="Class slot actions"
+      >
+        <MoreVertical className="h-4 w-4" />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-8 z-30 w-32 rounded-xl bg-white border border-slate-200 shadow-lg py-1">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onEdit();
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-bold text-slate-700 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] flex items-center gap-2 cursor-pointer"
+          >
+            <Edit2 className="h-3.5 w-3.5 shrink-0" />
+            <span>Edit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2 cursor-pointer border-t border-slate-100"
+          >
+            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+            <span>Delete</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 import { Modal } from "@/components/ui/modal";
 
 export interface LiveSlot {
@@ -1190,10 +1260,6 @@ export function LiveScheduleView() {
                           <Badge className="bg-[#ecf8f5] text-[#0d5c4d] border-[#c4e9e0] text-[10px] font-bold px-2 py-0.5 whitespace-nowrap shrink-0 shadow-none">
                             {slot.day} &bull; {slot.startTime}
                           </Badge>
-
-                          <Badge className="bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 whitespace-nowrap shrink-0 shadow-none">
-                            {slot.platform}
-                          </Badge>
                         </div>
 
                         <h3 className="text-base font-black text-[#0d2b26] mt-1.5 leading-snug break-words">
@@ -1203,22 +1269,28 @@ export function LiveScheduleView() {
 
                       {/* Options menu for teacher */}
                       {isTeacher && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            onClick={() => handleOpenEdit(slot)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
-                            title="Edit Class Slot"
-                          >
-                            <Edit2 className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => setDeletingSlot(slot)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                            title="Delete Class Slot"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
+                        <>
+                          <SlotActionsMenu
+                            onEdit={() => handleOpenEdit(slot)}
+                            onDelete={() => setDeletingSlot(slot)}
+                          />
+                          <div className="hidden sm:flex items-center gap-1 shrink-0">
+                            <button
+                              onClick={() => handleOpenEdit(slot)}
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+                              title="Edit Class Slot"
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => setDeletingSlot(slot)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                              title="Delete Class Slot"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </>
                       )}
                     </div>
                   </CardHeader>
@@ -1299,15 +1371,15 @@ export function LiveScheduleView() {
                 </div>
 
                 {/* Slot Footer Action Controls */}
-                <div className="p-4 pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60">
-                  <div className="flex items-center gap-1.5">
+                <div className="p-3.5 sm:p-4 pt-3 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/60">
+                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => handleCopyLink(slot.meetingUrl, slot.title)}
-                      className="border-slate-300 text-slate-700 hover:bg-white text-xs font-bold cursor-pointer"
+                      className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3 border-slate-300 text-slate-700 hover:bg-white text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                     >
-                      <Copy className="h-3.5 w-3.5 mr-1" /> Copy Link
+                      <Copy className="h-3.5 w-3.5 mr-1 shrink-0" /> Copy Link
                     </Button>
 
                     {isTeacher && (
@@ -1317,10 +1389,10 @@ export function LiveScheduleView() {
                             size="sm"
                             variant="outline"
                             onClick={() => setAttendanceSlot(slot)}
-                            className="border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold cursor-pointer"
+                            className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3 border-slate-300 text-slate-700 hover:bg-slate-50 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                             title="View Attendance Log"
                           >
-                            <Users className="h-3.5 w-3.5 mr-1 text-[#0d5c4d]" /> Attendance
+                            <Users className="h-3.5 w-3.5 mr-1 text-[#0d5c4d] shrink-0" /> Attendance
                           </Button>
                         )}
                         {isFeatureEnabled("sub_live_sms_alerts") && (
@@ -1328,10 +1400,10 @@ export function LiveScheduleView() {
                             size="sm"
                             variant="outline"
                             onClick={() => setBroadcastingSlot(slot)}
-                            className="border-amber-300 text-amber-900 hover:bg-amber-50 text-xs font-bold cursor-pointer"
+                            className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3 border-amber-300 text-amber-900 hover:bg-amber-50 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                             title="Send SMS & In-App notification to enrolled students"
                           >
-                            <Send className="h-3.5 w-3.5 mr-1" /> Broadcast
+                            <Send className="h-3.5 w-3.5 mr-1 shrink-0" /> Broadcast
                           </Button>
                         )}
                       </>
@@ -1339,7 +1411,7 @@ export function LiveScheduleView() {
                   </div>
 
                   {/* Role Specific Launch Button */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 w-full sm:w-auto">
                     {isTeacher ? (
                       <>
                         {isLive ? (
@@ -1351,20 +1423,20 @@ export function LiveScheduleView() {
                                 window.open(slot.meetingUrl, "_blank");
                               }
                             }}
-                            className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs flex items-center gap-1.5 cursor-pointer"
+                            className="w-full sm:w-auto justify-center h-8 sm:h-9 bg-rose-600 hover:bg-rose-700 text-white text-[11px] sm:text-xs font-black shadow-xs flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Video className="h-3.5 w-3.5" /> Enter Studio ↗
+                            <Video className="h-3.5 w-3.5 shrink-0" /> Enter Studio ↗
                           </Button>
                         ) : isCompleted ? (
                           isFeatureEnabled("sub_live_recordings") ? (
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 w-full sm:w-auto">
                               {slot.recordingUrl && (
                                 <Button
                                   size="sm"
                                   onClick={() => setViewingReplaySlot(slot)}
-                                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer gap-1"
+                                  className="flex-1 sm:flex-none justify-center h-8 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer gap-1 whitespace-nowrap"
                                 >
-                                  <Play className="h-3 w-3 fill-current" /> Preview Replay
+                                  <Play className="h-3 w-3 fill-current shrink-0" /> Preview Replay
                                 </Button>
                               )}
                               <Button
@@ -1374,9 +1446,9 @@ export function LiveScheduleView() {
                                   setRecordingModalSlot(slot);
                                   setRecordingInputUrl(slot.recordingUrl || "");
                                 }}
-                                className="border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                                className="flex-1 sm:flex-none justify-center h-8 border-slate-300 text-slate-700 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                               >
-                                <Play className="h-3.5 w-3.5 mr-1 text-[#0d5c4d]" />{" "}
+                                <Play className="h-3.5 w-3.5 mr-1 text-[#0d5c4d] shrink-0" />{" "}
                                 {slot.recordingUrl ? "Update URL" : "+ Add URL"}
                               </Button>
                             </div>
@@ -1386,9 +1458,9 @@ export function LiveScheduleView() {
                         ) : (
                           <Button
                             onClick={() => handleToggleStatus(slot, "live_now")}
-                            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                            className="w-full sm:w-auto justify-center h-8 sm:h-9 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Radio className="h-3.5 w-3.5 text-rose-300" /> Start Live Class ↗
+                            <Radio className="h-3.5 w-3.5 text-rose-300 shrink-0" /> Start Live Class ↗
                           </Button>
                         )}
                       </>
@@ -1529,7 +1601,7 @@ export function LiveScheduleView() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Course / Subject</label>
-              <select
+              <CustomSelect
                 value={formData.subject}
                 onChange={(e) => {
                   const selectedCourse = teacherCourses.find((c) => c.title === e.target.value);
@@ -1551,7 +1623,7 @@ export function LiveScheduleView() {
                 ) : (
                   <option value="" disabled>No subjects/courses assigned to your account</option>
                 )}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
@@ -1567,7 +1639,7 @@ export function LiveScheduleView() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Target Package (Access)</label>
-              <select
+              <CustomSelect
                 value={formData.packageId || ""}
                 onChange={(e) => setFormData({ ...formData, packageId: e.target.value })}
                 className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
@@ -1578,7 +1650,7 @@ export function LiveScheduleView() {
                     🔒 {pkg.title} (Rs. {pkg.price})
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -1586,7 +1658,7 @@ export function LiveScheduleView() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Day of Week</label>
-              <select
+              <CustomSelect
                 value={formData.day}
                 onChange={(e) => setFormData({ ...formData, day: e.target.value as LiveSlot["day"] })}
                 className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
@@ -1598,7 +1670,7 @@ export function LiveScheduleView() {
                 <option value="Friday">Friday</option>
                 <option value="Saturday">Saturday</option>
                 <option value="Sunday">Sunday</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
@@ -1628,7 +1700,7 @@ export function LiveScheduleView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Class Format</label>
-              <select
+              <CustomSelect
                 value={formData.type}
                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                 className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
@@ -1640,12 +1712,12 @@ export function LiveScheduleView() {
                 {isFeatureEnabled("sub_live_doubt_chat") && (
                   <option value="Doubt Clearing Hour">Doubt Clearing Hour</option>
                 )}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Meeting Provider</label>
-              <select
+              <CustomSelect
                 value={formData.platform}
                 onChange={(e) => {
                   const plat = e.target.value as LiveSlot["platform"];
@@ -1674,7 +1746,7 @@ export function LiveScheduleView() {
                 )}
                 <option value="YouTube Live">YouTube Live</option>
                 <option value="Custom">Custom Link</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 

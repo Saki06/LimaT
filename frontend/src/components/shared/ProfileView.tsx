@@ -59,6 +59,7 @@ import {
   TeacherSocialChannel
 } from "@/types/lms";
 import { api } from "@/lib/api";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface EnrolledCourseRecord {
   id?: string;
@@ -191,7 +192,7 @@ const EDUCATOR_AVATARS = [
     url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80"
   },
   {
-    title: "Academic Instructor",
+    title: "Tutor",
     url: "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?w=400&auto=format&fit=crop&q=80"
   },
   {
@@ -3086,7 +3087,7 @@ export function ProfileView() {
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Gender</label>
-                        <select
+                        <CustomSelect
                           value={profileData.gender}
                           onChange={(e) => setProfileData({ ...profileData, gender: e.target.value })}
                           className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0d5c4d] bg-white cursor-pointer"
@@ -3094,7 +3095,7 @@ export function ProfileView() {
                           <option value="">Select Gender</option>
                           <option value="Male">Male</option>
                           <option value="Female">Female</option>
-                        </select>
+                        </CustomSelect>
                       </div>
                     </div>
                   </div>
@@ -3242,7 +3243,7 @@ export function ProfileView() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Primary Medium of Study</label>
-                        <select
+                        <CustomSelect
                           value={profileData.medium || "English"}
                           onChange={(e) => setProfileData({ ...profileData, medium: e.target.value })}
                           className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs bg-white font-medium cursor-pointer focus:outline-none focus:border-[#0d5c4d]"
@@ -3253,7 +3254,7 @@ export function ProfileView() {
                           <option value="Bilingual (English / Sinhala)">Bilingual (English / Sinhala)</option>
                           <option value="Bilingual (English / Tamil)">Bilingual (English / Tamil)</option>
                           <option value="Trilingual (English / Sinhala / Tamil)">Trilingual (English / Sinhala / Tamil)</option>
-                        </select>
+                        </CustomSelect>
                       </div>
 
                       <div className="space-y-1.5">
@@ -3578,7 +3579,7 @@ export function ProfileView() {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-700">Gender</label>
                       {isEditing ? (
-                        <select
+                        <CustomSelect
                           value={profileData.gender}
                           onChange={(e) => setProfileData({ ...profileData, gender: e.target.value })}
                           className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0d5c4d]"
@@ -3586,7 +3587,7 @@ export function ProfileView() {
                           <option value="">Select Gender</option>
                           <option value="Male">Male</option>
                           <option value="Female">Female</option>
-                        </select>
+                        </CustomSelect>
                       ) : (
                         <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
                           {profileData.gender || "—"}
@@ -3601,7 +3602,7 @@ export function ProfileView() {
                       {currentRole === "super_admin" ? "Languages" : "Medium of Study"}
                     </label>
                     {isEditing ? (
-                      <select
+                      <CustomSelect
                         value={normalizeStudentMedium(profileData.medium)}
                         onChange={(e) => setProfileData({ ...profileData, medium: e.target.value })}
                         className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs bg-white font-medium cursor-pointer"
@@ -3615,7 +3616,7 @@ export function ProfileView() {
                             {normalizeStudentMedium(profileData.medium)}
                           </option>
                         )}
-                      </select>
+                      </CustomSelect>
                     ) : (
                       <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
                         {normalizeStudentMedium(profileData.medium) || "—"}
@@ -5720,7 +5721,7 @@ export function ProfileView() {
 
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Badge Classification</label>
-                  <select
+                  <CustomSelect
                     value={accreditationModalState.data.badge}
                     onChange={(e) => {
                       const badge = e.target.value;
@@ -5740,7 +5741,7 @@ export function ProfileView() {
                     <option value="Master Trainer">Master Trainer</option>
                     <option value="Provincial Award">Provincial Award</option>
                     <option value="Accredited Educator">Accredited Educator</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
@@ -5815,7 +5816,7 @@ export function ProfileView() {
             >
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Commercial Bank Name *</label>
-                <select
+                <CustomSelect
                   value={bankModalState.data.bankName}
                   onChange={(e) => setBankModalState({
                     ...bankModalState,
@@ -5835,7 +5836,7 @@ export function ProfileView() {
                   <option value="Pan Asia Bank">Pan Asia Bank</option>
                   <option value="Union Bank of Colombo">Union Bank of Colombo</option>
                   <option value="Standard Chartered Sri Lanka">Standard Chartered Sri Lanka</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1">
@@ -5971,7 +5972,7 @@ export function ProfileView() {
             >
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Platform *</label>
-                <select
+                <CustomSelect
                   value={socialModalState.data.platform}
                   onChange={(e) => {
                     const platform = e.target.value;
@@ -6000,7 +6001,7 @@ export function ProfileView() {
                   <option value="linkedin">LinkedIn</option>
                   <option value="discord">Discord</option>
                   <option value="website">Custom Website</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1">

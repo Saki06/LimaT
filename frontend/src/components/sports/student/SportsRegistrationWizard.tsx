@@ -31,6 +31,7 @@ import {
   SquadPlayer,
   TeamSquadDetails
 } from "@/components/sports/sportsRegistrationData";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface SportsRegistrationWizardProps {
   championshipSports: ChampionshipSportItem[];
@@ -566,7 +567,7 @@ export function SportsRegistrationWizard({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">Gender *</label>
-                    <select
+                    <CustomSelect
                       value={gender}
                       onChange={(e) => {
                         const value = e.target.value;
@@ -577,7 +578,7 @@ export function SportsRegistrationWizard({
                       <option value="Boys">Boys (Male)</option>
                       <option value="Girls">Girls (Female)</option>
                       <option value="Mixed">Mixed</option>
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   <div>
@@ -666,7 +667,7 @@ export function SportsRegistrationWizard({
 
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">School Type</label>
-                    <select
+                    <CustomSelect
                       value={schoolType}
                       onChange={(e) => setSchoolType(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -675,7 +676,7 @@ export function SportsRegistrationWizard({
                       <option value="Provincial School (1C)">Provincial School (1C)</option>
                       <option value="Private / International School">Private / International School</option>
                       <option value="Independent Academy">Independent Academy</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
               </div>
@@ -1218,7 +1219,7 @@ export function SportsRegistrationWizard({
                     <label className="text-xs font-bold text-slate-700 block mb-1">
                       Relationship to Athlete *
                     </label>
-                    <select
+                    <CustomSelect
                       value={guardianRelationship}
                       onChange={(e) => setGuardianRelationship(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -1227,7 +1228,7 @@ export function SportsRegistrationWizard({
                       <option value="Father">Father</option>
                       <option value="Legal Guardian">Legal Guardian</option>
                       <option value="School Coach">School Coach / Teacher-in-Charge</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
 

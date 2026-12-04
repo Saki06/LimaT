@@ -45,6 +45,7 @@ import {
   RotateCcw,
   ExternalLink
 } from "lucide-react";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface StudentPackageSub {
   status?: string;
@@ -1119,9 +1120,9 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         <div className="space-y-6">
           {/* SEARCH & FILTERS SECTION */}
           <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#e6ece8] shadow-xs space-y-4">
-            <div className="flex flex-col md:flex-row gap-3">
+            <div className="flex flex-col md:flex-row md:items-center gap-3">
               {/* Search Bar */}
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0 md:min-w-[260px]">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                 <input
                   type="text"
@@ -1143,10 +1144,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
               </div>
 
               {/* Subject Filter */}
-              <select
+              <CustomSelect
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
-                className="py-2.5 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20"
+                containerClassName="w-full md:w-auto shrink-0"
+                className="w-full md:w-auto min-w-[140px] py-2.5 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20"
               >
                 <option value="all">All Subjects</option>
                 {availableSubjects.map((sub) => (
@@ -1154,18 +1156,19 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     {sub}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
 
               {/* Sort By */}
-              <select
+              <CustomSelect
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as "recent" | "popular" | "rating" | "title")}
-                className="py-2.5 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20"
+                containerClassName="w-full md:w-auto shrink-0"
+                className="w-full md:w-auto min-w-[150px] py-2.5 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20"
               >
                 <option value="recent">Recently Added</option>
                 <option value="popular">Most Popular</option>
                 <option value="title">Alphabetical (A-Z)</option>
-              </select>
+              </CustomSelect>
 
               {(searchQuery || selectedSubject !== "all") && activeTab !== "past_papers" && (
                 <button
@@ -1182,18 +1185,19 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
             {/* Specialized Past Paper Secondary Filter Bar */}
             {activeTab === "past_papers" && (
-              <div className="pt-3 border-t border-[#f0f4f1] flex flex-wrap items-center justify-between gap-3 bg-[#f8faf9] p-3 rounded-xl border border-[#eef3f0]">
+              <div className="pt-3 border-t border-[#f0f4f1] flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#f8faf9] p-3 rounded-xl border border-[#eef3f0]">
                 <div className="flex items-center gap-2 flex-wrap text-xs">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#0d5c4d] mr-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#0d5c4d] mr-1 shrink-0">
                     <Award className="w-3.5 h-3.5" />
                     <span>Past Paper Filters:</span>
                   </div>
 
                   {/* Year selector */}
-                  <select
+                  <CustomSelect
                     value={selectedYear}
                     onChange={(e) => setSelectedYear(e.target.value)}
-                    className="py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
+                    containerClassName="w-auto shrink-0"
+                    className="w-auto py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
                   >
                     <option value="all">All Exam Years</option>
                     {EXAM_YEARS.map((y) => (
@@ -1201,31 +1205,33 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         {y}{y === 2026 ? " (Upcoming)" : y === 2025 ? " (Latest)" : ""}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
 
                   {/* Medium selector */}
-                  <select
+                  <CustomSelect
                     value={selectedMedium}
                     onChange={(e) => setSelectedMedium(e.target.value)}
-                    className="py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
+                    containerClassName="w-auto shrink-0"
+                    className="w-auto py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
                   >
                     <option value="all">All Mediums</option>
                     <option value="Tamil">தமிழ் (Tamil)</option>
                     <option value="English">English Medium</option>
                     <option value="Sinhala">සිංහල (Sinhala)</option>
-                  </select>
+                  </CustomSelect>
 
                   {/* Exam Type selector */}
-                  <select
+                  <CustomSelect
                     value={selectedExamType}
                     onChange={(e) => setSelectedExamType(e.target.value)}
-                    className="py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
+                    containerClassName="w-auto shrink-0"
+                    className="w-auto py-1.5 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold focus:outline-none"
                   >
                     <option value="all">All Exam Levels</option>
                     <option value="G.C.E. Advanced Level">G.C.E. Advanced Level (A/L)</option>
                     <option value="G.C.E. Ordinary Level">G.C.E. Ordinary Level (O/L)</option>
                     <option value="Provincial Term Test">Provincial Model Papers</option>
-                  </select>
+                  </CustomSelect>
 
                   {(searchQuery || selectedYear !== "all" || selectedMedium !== "all" || selectedExamType !== "all" || selectedSubject !== "all") && (
                     <button
@@ -2897,7 +2903,7 @@ function TeacherUploadModal({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700 text-[11px]">Exam Year *</label>
-                  <select
+                  <CustomSelect
                     value={year}
                     onChange={(e) => setYear(Number(e.target.value))}
                     className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-semibold"
@@ -2907,12 +2913,12 @@ function TeacherUploadModal({
                         {y}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 </div>
 
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700 text-[11px]">Medium *</label>
-                  <select
+                  <CustomSelect
                     value={medium}
                     onChange={(e) => setMedium(e.target.value as "Tamil" | "English" | "Sinhala" | "Trilingual" | "All")}
                     className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-semibold"
@@ -2921,12 +2927,12 @@ function TeacherUploadModal({
                     <option value="English">English</option>
                     <option value="Sinhala">Sinhala (සිංහල)</option>
                     <option value="Trilingual">Trilingual</option>
-                  </select>
+                  </CustomSelect>
                 </div>
 
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700 text-[11px]">Exam Level *</label>
-                  <select
+                  <CustomSelect
                     value={examType}
                     onChange={(e) => setExamType(e.target.value as "G.C.E. Advanced Level" | "G.C.E. Ordinary Level" | "Provincial Term Test" | "School Model Paper")}
                     className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-semibold"
@@ -2935,12 +2941,12 @@ function TeacherUploadModal({
                     <option value="G.C.E. Ordinary Level">G.C.E. O/L</option>
                     <option value="Provincial Term Test">Provincial / Model</option>
                     <option value="School Model Paper">School Model Paper</option>
-                  </select>
+                  </CustomSelect>
                 </div>
 
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700 text-[11px]">Component</label>
-                  <select
+                  <CustomSelect
                     value={paperPart}
                     onChange={(e) => setPaperPart(e.target.value as "Paper I (MCQ)" | "Paper II (Structured & Essay)" | "Complete Set (Paper I + II)" | "Marking Scheme")}
                     className="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-semibold"
@@ -2949,7 +2955,7 @@ function TeacherUploadModal({
                     <option value="Paper I (MCQ)">Paper I (MCQ)</option>
                     <option value="Paper II (Structured & Essay)">Paper II (Essay)</option>
                     <option value="Marking Scheme">Marking Scheme Only</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
@@ -3018,7 +3024,7 @@ function TeacherUploadModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-bold text-slate-700">Subject *</label>
-              <select
+              <CustomSelect
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:ring-2 focus:ring-[#0d5c4d]/20"
@@ -3030,7 +3036,7 @@ function TeacherUploadModal({
                 ))}
                 <option value="General Science">General Science</option>
                 <option value="Economics">Economics</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div className="space-y-1">
@@ -3062,7 +3068,7 @@ function TeacherUploadModal({
 
             <div className="space-y-1">
               <label className="font-bold text-slate-700">Category</label>
-              <select
+              <CustomSelect
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:ring-2 focus:ring-[#0d5c4d]/20"
@@ -3073,7 +3079,7 @@ function TeacherUploadModal({
                 <option value="Tute & Problem Pack">Tute & Problem Pack</option>
                 <option value="Past Papers & Model Exams">Past Papers & Model Exams</option>
                 <option value="Reference & Handbook">Reference & Handbook</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 
@@ -3243,7 +3249,7 @@ function TeacherUploadModal({
                     LKR {selectedPackagePrice.toLocaleString()} / mo
                   </span>
                 </div>
-                <select
+                <CustomSelect
                   value={selectedPackageId}
                   onChange={(e) => {
                     const id = e.target.value;
@@ -3265,7 +3271,7 @@ function TeacherUploadModal({
                       </option>
                     ))
                   )}
-                </select>
+                </CustomSelect>
                 <p className="text-[10px] text-amber-800/80 leading-relaxed">
                   Students without an active monthly subscription to this package will see a &quot;Subscribe to Unlock (LKR {selectedPackagePrice.toLocaleString()})&quot; prompt.
                 </p>
