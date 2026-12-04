@@ -394,24 +394,24 @@ export function AnnouncementsView() {
     const cat = getAudienceCategory(targetAudience);
     if (cat === "teachers") {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-          <Lock className="h-3.5 w-3.5 text-indigo-600" />
-          Tutors & Coaches
+        <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 whitespace-nowrap max-w-full">
+          <Lock className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+          <span className="truncate">Tutors & Coaches</span>
         </span>
       );
     }
     if (cat === "students") {
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
-          <GraduationCap className="h-3.5 w-3.5 text-sky-600" />
-          {targetAudience}
+        <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap max-w-full">
+          <GraduationCap className="h-3.5 w-3.5 text-sky-600 shrink-0" />
+          <span className="truncate">{targetAudience}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]">
-        <Globe className="h-3.5 w-3.5 text-[#0d5c4d]" />
-        Platform-Wide
+      <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-bold bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] whitespace-nowrap max-w-full">
+        <Globe className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+        <span className="truncate">Platform-Wide</span>
       </span>
     );
   };
@@ -424,17 +424,17 @@ export function AnnouncementsView() {
       {canManage ? (
         <div className="space-y-5">
           {/* Header */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 pb-3.5 sm:pb-4 border-b border-[#e6ece8]">
             <div>
-              <div className="flex items-center gap-2.5">
-                <div className="h-10 w-10 rounded-2xl bg-[#0d5c4d] text-white flex items-center justify-center shadow-md">
+              <div className="flex items-start gap-3">
+                <div className="h-10 w-10 rounded-xl sm:rounded-2xl bg-[#0d5c4d] text-white flex items-center justify-center shadow-md shrink-0 mt-0.5">
                   <Megaphone className="h-5 w-5" />
                 </div>
-                <div>
-                  <h1 className="text-2xl font-black text-[#0d2b26] flex items-center gap-2">
+                <div className="min-w-0">
+                  <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-tight">
                     {isTeacher ? "Class Notices & Announcements" : "Platform Announcements"}
                   </h1>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                     {isTeacher
                       ? "Publish and review class circulars, exam updates, and notices for your students."
                       : "Broadcast platform-wide updates, tutor guidelines, student notices, and system alerts."}
@@ -443,64 +443,64 @@ export function AnnouncementsView() {
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 w-full sm:w-auto">
               <Button
                 onClick={openCreate}
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold h-10 px-4 rounded-xl shadow-sm gap-2 cursor-pointer transition-all active:scale-95"
+                className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl shadow-sm gap-1.5 cursor-pointer transition-all active:scale-95"
               >
-                <Plus className="h-4 w-4" />
-                {isTeacher ? "Post Class Notice" : "Publish Announcement"}
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span>{isTeacher ? "Post Class Notice" : "Publish Announcement"}</span>
               </Button>
             </div>
           </div>
 
           {/* Broadcast Overview KPI Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
             {/* Card 1: Total Announcements */}
-            <Card className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
-              <CardContent className="p-4 flex items-center gap-3.5">
-                <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
-                  <FileText className="h-5 w-5" />
+            <Card className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow h-full">
+              <CardContent className="p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 h-full">
+                <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                  <FileText className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <div>
-                  <p className="text-2xl font-black text-[#0d2b26] leading-none">{totalCount}</p>
-                  <p className="text-xs font-bold text-slate-500 mt-1">Total Announcements</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Active platform broadcasts</p>
+                <div className="min-w-0">
+                  <p className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-none">{totalCount}</p>
+                  <p className="text-[11px] sm:text-xs font-bold text-slate-500 mt-1 truncate">Total Notices</p>
+                  <p className="hidden sm:block text-[10px] text-slate-400 mt-0.5">Active platform broadcasts</p>
                 </div>
               </CardContent>
             </Card>
 
             {/* Card 2: High / Urgent Alerts */}
-            <Card className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
-              <CardContent className="p-4 flex items-center gap-3.5">
-                <div className="h-11 w-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                  <AlertCircle className="h-5 w-5" />
+            <Card className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow h-full">
+              <CardContent className="p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 h-full">
+                <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                  <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
-                <div>
-                  <p className="text-2xl font-black text-rose-600 leading-none">{urgentHighCount}</p>
-                  <p className="text-xs font-bold text-slate-500 mt-1">Active High & Urgent Alerts</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Priority broadcasts highlighted in feeds</p>
+                <div className="min-w-0">
+                  <p className="text-xl sm:text-2xl font-black text-rose-600 leading-none">{urgentHighCount}</p>
+                  <p className="text-[11px] sm:text-xs font-bold text-slate-500 mt-1 truncate">Urgent Alerts</p>
+                  <p className="hidden sm:block text-[10px] text-slate-400 mt-0.5">Priority broadcasts highlighted in feeds</p>
                 </div>
               </CardContent>
             </Card>
 
             {/* Card 3: Audience Reach Breakdown */}
-            <Card className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
-              <CardContent className="p-4 flex items-center gap-3.5">
-                <div className="h-11 w-11 rounded-2xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
-                  <Users className="h-5 w-5" />
+            <Card className="col-span-2 sm:col-span-1 border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow h-full">
+              <CardContent className="p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3.5 h-full">
+                <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
+                  <Users className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-slate-600">Audience Reach</p>
-                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d]">
-                      <Globe className="h-3 w-3" /> {wholeSchoolCount} All Users
+                  <p className="text-[11px] sm:text-xs font-bold text-slate-600">Audience Reach</p>
+                  <div className="flex items-center gap-1.5 sm:gap-2 mt-1.5 flex-wrap">
+                    <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] whitespace-nowrap">
+                      <Globe className="h-3 w-3 shrink-0" /> {wholeSchoolCount} All Users
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">
-                      <Lock className="h-3 w-3" /> {teachersCount} Tutors
+                    <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 whitespace-nowrap">
+                      <Lock className="h-3 w-3 shrink-0" /> {teachersCount} Tutors
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700">
-                      <GraduationCap className="h-3 w-3" /> {studentsCount} Students
+                    <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 whitespace-nowrap">
+                      <GraduationCap className="h-3 w-3 shrink-0" /> {studentsCount} Students
                     </span>
                   </div>
                 </div>
@@ -764,7 +764,7 @@ export function AnnouncementsView() {
                 </CardHeader>
 
                 {/* Card Body */}
-                <CardContent className="p-5 space-y-4">
+                <CardContent className="p-4 sm:p-5 space-y-3.5 sm:space-y-4">
                   <div className="text-sm text-slate-700 leading-relaxed">
                     <div className={`whitespace-pre-line space-y-2 ${!isExpanded && isLong ? "line-clamp-3" : ""}`}>
                       {ann.message}
@@ -790,24 +790,28 @@ export function AnnouncementsView() {
                   </div>
 
                   {/* Card Footer */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#f0f4f1] text-xs text-slate-500">
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-7 w-7 rounded-full bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs flex items-center justify-center border border-[#c4e9e0]">
-                        {ann.authorName.charAt(0)}
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#f0f4f1] text-xs text-slate-500">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="h-7 w-7 rounded-full overflow-hidden bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs flex items-center justify-center border border-[#c4e9e0] shrink-0">
+                        {ann.authorAvatar ? (
+                          <img src={ann.authorAvatar} alt={ann.authorName} className="h-full w-full object-cover" />
+                        ) : (
+                          ann.authorName.charAt(0).toUpperCase()
+                        )}
                       </div>
-                      <div>
+                      <div className="truncate">
                         <span className="font-bold text-slate-800">{ann.authorName}</span>
-                        <span className="text-[11px] text-slate-400 ml-1.5 font-medium">({ann.authorRole})</span>
+                        <span className="text-[11px] text-slate-400 ml-1 font-medium">({ann.authorRole})</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 shrink-0">
                       <button
                         type="button"
                         onClick={() => setPreviewCircular(ann)}
-                        className="text-xs font-bold text-[#0d5c4d] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-[11px] sm:text-xs font-bold text-[#0d5c4d] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
-                        <FileText className="h-3.5 w-3.5" /> Official Bulletin
+                        <FileText className="h-3.5 w-3.5 shrink-0" /> Official Bulletin
                       </button>
                     </div>
                   </div>

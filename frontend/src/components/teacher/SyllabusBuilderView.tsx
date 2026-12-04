@@ -1473,13 +1473,7 @@ export function SyllabusBuilderView() {
       <div className="space-y-6 animate-in fade-in duration-300">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0d5c4d]">
-                Curriculum Architecture
-              </span>
-            </div>
-            <h1 className="text-2xl font-black text-[#0d2b26] mt-1">Syllabus Builder</h1>
+            <h1 className="text-2xl font-black text-[#0d2b26]">Syllabus Builder</h1>
             <p className="text-xs text-slate-500 mt-0.5">
               Organize national curriculum units, define syllabus topics, and manage lesson delivery.
             </p>
@@ -1518,13 +1512,7 @@ export function SyllabusBuilderView() {
       {/* Top Header */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#0d5c4d]">
-              Curriculum Architecture
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-[#0d2b26] mt-1">Syllabus Builder</h1>
+          <h1 className="text-2xl font-black text-[#0d2b26]">Syllabus Builder</h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Organize syllabus units, define topics, and manage lesson delivery.
           </p>
@@ -1542,23 +1530,13 @@ export function SyllabusBuilderView() {
             }}
           />
 
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-            <Button
-              size="sm"
-              onClick={() => setIsCreateCourseModalOpen(true)}
-              className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1 text-xs shadow-2xs h-9 sm:h-8 px-3 rounded-xl cursor-pointer shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" /> New Course
-            </Button>
-
-            <Button
-              size="sm"
-              onClick={() => handleOpenAddLesson()}
-              className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs h-9 sm:h-8 px-3.5 rounded-xl cursor-pointer shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5 shrink-0" /> Add Lesson
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            onClick={() => handleOpenAddLesson()}
+            className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs h-9 sm:h-8 px-3.5 rounded-xl cursor-pointer shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" /> Add Lesson
+          </Button>
         </div>
       </div>
 

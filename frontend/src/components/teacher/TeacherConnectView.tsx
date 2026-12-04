@@ -788,21 +788,13 @@ export function TeacherConnectView() {
 
       {/* Top Banner: Teacher Faculty Connect Studio */}
       <Card className="border-[#c4e9e0] bg-gradient-to-br from-[#f8fbf9] via-white to-[#ecf8f5] shadow-2xs overflow-hidden">
-        <CardContent className="p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-lg bg-[#0d5c4d] text-white text-[11px] font-bold uppercase tracking-wider">
-                  Teaching Studio &bull; Connect Hub
-                </span>
-                <span className="text-xs text-slate-500 font-semibold">
-                  A/L Combined Mathematics Tuition Masterclass
-                </span>
-              </div>
-              <h1 className="text-2xl font-black text-[#0d2b26]">
+        <CardContent className="p-4 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+            <div className="space-y-1.5 sm:space-y-2">
+              <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-tight">
                 Subscribers &amp; Tuition Hub
               </h1>
-              <p className="text-xs text-slate-600 max-w-2xl">
+              <p className="text-xs text-slate-600 max-w-2xl leading-relaxed">
                 Manage student tuition packages, track active enrolled students, and verify bank deposit payment slips.
               </p>
             </div>

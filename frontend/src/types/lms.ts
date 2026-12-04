@@ -341,6 +341,7 @@ export interface Announcement {
   publishedAt: string;
   authorName: string;
   authorRole: string;
+  authorAvatar?: string;
   targetAudience: string;
   priority: 'normal' | 'high' | 'urgent';
   isRead?: boolean;

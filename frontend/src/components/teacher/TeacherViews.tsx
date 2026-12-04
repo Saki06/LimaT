@@ -1597,34 +1597,57 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const liveNowSession = currentSchedule.find((s) => s.status === "in_progress");
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
+    <div className="space-y-1.5 sm:space-y-6 animate-in fade-in duration-300">
       {/* Teacher Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
-        <div>
-          {activeTab !== "home" && (
-            <div className="flex items-center gap-2 mb-1">
-              <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0d5c4d]">
-                {currentView === "submissions"
-                  ? "Assessments & Review"
-                  : courseworkSubTab === "quizzes"
-                  ? "MCQ & Exam Arena"
-                  : "Coursework Management"}
-              </span>
-            </div>
-          )}
-          <h1 className="text-2xl font-black text-[#0d2b26]">
-            {currentView === "submissions"
-              ? "Submissions & Grading Desk"
-              : currentView === "assignments" || currentView === "quizzes"
-              ? (courseworkSubTab === "quizzes" ? "Interactive MCQ Quizzes" : "Course Assignments")
-              : "Teaching Studio"}
-          </h1>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 pb-2 sm:pb-4 border-b border-[#e6ece8]">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-tight">
+              {currentView === "submissions"
+                ? "Submissions & Grading Desk"
+                : activeTab === "assignments"
+                ? (courseworkSubTab === "quizzes"
+                    ? "Interactive MCQ Quizzes"
+                    : courseworkSubTab === "resources"
+                    ? "Resource, Past Paper & Tute Upload Hub"
+                    : "Course Assignments")
+                : "Teaching Studio"}
+            </h1>
+            {(currentView === "submissions" || (activeTab === "assignments" && courseworkSubTab === "resources")) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  if (currentView === "submissions") {
+                    await fetchSubmissions?.();
+                    await fetchAssignments?.();
+                  } else {
+                    setIsRefreshingResources(true);
+                    await fetchLibraryResources();
+                    setIsRefreshingResources(false);
+                  }
+                }}
+                disabled={activeTab === "assignments" && courseworkSubTab === "resources" && isRefreshingResources}
+                className="h-8 w-8 sm:h-9 sm:w-auto px-0 sm:px-3 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:text-[#0d5c4d] hover:bg-slate-50 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs shrink-0"
+                title={currentView === "submissions" ? "Refresh Submissions from Cloud Database" : "Refresh Study Materials"}
+                aria-label={currentView === "submissions" ? "Refresh Submissions" : "Refresh Study Materials"}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 text-[#0d5c4d] ${activeTab === "assignments" && courseworkSubTab === "resources" && isRefreshingResources ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">
+                  {activeTab === "assignments" && courseworkSubTab === "resources" && isRefreshingResources ? "Refreshing..." : "Refresh"}
+                </span>
+              </Button>
+            )}
+          </div>
           <p className="text-xs text-slate-500 mt-0.5">
             {currentView === "submissions"
               ? "Review student submissions, assign marks based on curriculum rubrics, and release results."
-              : currentView === "assignments" || currentView === "quizzes"
-              ? (courseworkSubTab === "quizzes" ? "Build, test, and publish interactive multiple choice diagnostic quizzes." : "Publish and manage coursework assignments, problem sets, and submission deadlines.")
+              : activeTab === "assignments"
+              ? (courseworkSubTab === "quizzes"
+                  ? "Build, test, and publish interactive multiple choice diagnostic quizzes."
+                  : courseworkSubTab === "resources"
+                  ? "Publish class tutes, past papers, model exams, and revision guides. Set access controls (Public or Subscribers Only)."
+                  : "Publish and manage coursework assignments, problem sets, and submission deadlines.")
               : "Overview of your classes, student performance analytics, and institutional activity."}
           </p>
         </div>
@@ -2464,77 +2487,39 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
         return (
           <div className="space-y-5">
-            {/* Header & Batch Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-              <div>
-                <h2 className="text-xl font-black text-[#0d2b26] flex items-center gap-2.5">
-                  <ClipboardCheck className="h-6 w-6 text-[#0d5c4d]" />
-                  Submissions Review &amp; Grading Desk
-                </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Evaluate student answer scripts, assign marks against G.C.E A/L benchmarks, and release official results.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
+            {/* Batch Controls */}
+            {draftCount > 0 && (
+              <div className="flex items-center justify-start sm:justify-end gap-2">
                 <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={async () => {
-                    await fetchSubmissions?.();
-                    await fetchAssignments?.();
-                  }}
-                  className="h-9 px-3 rounded-xl border-slate-200 text-xs font-bold text-slate-700 hover:text-[#0d5c4d] hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                  title="Refresh Submissions from Cloud Database"
+                  onClick={handleBatchRelease}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-4 rounded-xl shadow-xs flex items-center gap-2 cursor-pointer transition-all animate-in fade-in"
                 >
-                  <RefreshCw className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                  Refresh
+                  <CheckCheck className="h-4 w-4" />
+                  Release All Graded Drafts ({draftCount})
                 </Button>
-
-                {draftCount > 0 && (
-                  <Button
-                    onClick={handleBatchRelease}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-4 rounded-xl shadow-xs flex items-center gap-2 cursor-pointer transition-all animate-in fade-in"
-                  >
-                    <CheckCheck className="h-4 w-4" />
-                    Release All Graded Drafts ({draftCount})
-                  </Button>
-                )}
               </div>
-            </div>
+            )}
 
             {/* Quick KPI Metric Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-              <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Total Received</span>
-                <div className="flex items-center justify-between mt-1.5">
-                  <span className="text-2xl font-black text-slate-900">{totalSubs}</span>
-                  <Badge variant="outline" className="text-[10px] bg-slate-50 border-slate-200">Submissions</Badge>
-                </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
+              <div className="p-3 sm:p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs flex flex-col justify-between">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">Total Received</span>
+                <span className="text-xl sm:text-2xl font-black text-slate-900 leading-none mt-1.5 block">{totalSubs}</span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-2xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 block">Pending Evaluation</span>
-                <div className="flex items-center justify-between mt-1.5">
-                  <span className="text-2xl font-black text-amber-900">{pendingCount}</span>
-                  <Badge variant="warning" className="text-[10px] bg-[#f3b738] text-slate-950 font-black">Needs Review</Badge>
-                </div>
+              <div className="p-3 sm:p-4 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-2xs flex flex-col justify-between">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-700 block truncate">Pending Evaluation</span>
+                <span className="text-xl sm:text-2xl font-black text-amber-900 leading-none mt-1.5 block">{pendingCount}</span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 shadow-2xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 block">Draft Saved</span>
-                <div className="flex items-center justify-between mt-1.5">
-                  <span className="text-2xl font-black text-blue-900">{draftCount}</span>
-                  <Badge variant="default" className="text-[10px] bg-blue-600 text-white">Unreleased</Badge>
-                </div>
+              <div className="p-3 sm:p-4 rounded-2xl bg-blue-50/70 border border-blue-200 shadow-2xs flex flex-col justify-between">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-700 block truncate">Draft Saved</span>
+                <span className="text-xl sm:text-2xl font-black text-blue-900 leading-none mt-1.5 block">{draftCount}</span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-2xs">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 block">Class Average</span>
-                <div className="flex items-center justify-between mt-1.5">
-                  <span className="text-2xl font-black text-emerald-900">{avgScore}%</span>
-                  <Badge variant="success" className="text-[10px] bg-[#0d5c4d] text-white font-bold">A/L Cohort</Badge>
-                </div>
+              <div className="p-3 sm:p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 shadow-2xs flex flex-col justify-between">
+                <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700 block truncate">Class Average</span>
+                <span className="text-xl sm:text-2xl font-black text-emerald-900 leading-none mt-1.5 block">{avgScore}%</span>
               </div>
             </div>
 
@@ -2661,10 +2646,14 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className={`h-9 w-9 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                          <div className={`h-9 w-9 rounded-xl overflow-hidden flex items-center justify-center text-xs font-black shrink-0 ${
                             isSelected ? "bg-[#0d5c4d] text-white" : "bg-[#ecf8f5] text-[#0d5c4d]"
                           }`}>
-                            {initials}
+                            {sub.studentAvatar ? (
+                              <img src={sub.studentAvatar} alt={sub.studentName} className="h-full w-full object-cover" />
+                            ) : (
+                              initials
+                            )}
                           </div>
 
                           <div className="flex-1 min-w-0">
@@ -2719,21 +2708,25 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               {/* Right Column: Grading Desk & Feedback Composer (7 cols) */}
               <div className="lg:col-span-7">
                 {activeSubmission ? (
-                  <Card className="border-[#e6ece8] bg-white shadow-2xs p-6 space-y-6">
+                  <Card className="border-[#e6ece8] bg-white shadow-2xs p-4 sm:p-6 space-y-4 sm:space-y-6">
                     {/* Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#e6ece8]">
-                      <div className="flex items-center gap-3">
-                        <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-[#0d5c4d] to-[#1a7f6c] text-white flex items-center justify-center font-black text-sm shadow-xs shrink-0">
-                          {activeSubmission.studentName
-                            .split(" ")
-                            .map((n) => n[0])
-                            .slice(0, 2)
-                            .join("")
-                            .toUpperCase()}
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3 pb-3.5 sm:pb-4 border-b border-[#e6ece8]">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl overflow-hidden bg-gradient-to-br from-[#0d5c4d] to-[#1a7f6c] text-white flex items-center justify-center font-black text-xs sm:text-sm shadow-xs shrink-0 mt-0.5">
+                          {activeSubmission.studentAvatar ? (
+                            <img src={activeSubmission.studentAvatar} alt={activeSubmission.studentName} className="h-full w-full object-cover" />
+                          ) : (
+                            activeSubmission.studentName
+                              .split(" ")
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join("")
+                              .toUpperCase()
+                          )}
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-lg font-black text-[#0d2b26]">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <h3 className="text-base sm:text-lg font-black text-[#0d2b26] leading-snug">
                               {activeSubmission.studentName}
                             </h3>
                             <Badge
@@ -2744,7 +2737,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                                   ? "default"
                                   : "warning"
                               }
-                              className="text-[10px]"
+                              className="text-[10px] whitespace-nowrap shrink-0"
                             >
                               {activeSubmission.status === "result_released"
                                 ? "Marks Released"
@@ -2753,37 +2746,37 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                                 : "Awaiting Evaluation"}
                             </Badge>
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5 font-medium">
+                          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 font-medium leading-relaxed">
                             {activeSubmission.assignmentTitle} &bull; Submitted: {activeSubmission.submittedAt}
                           </p>
                         </div>
                       </div>
 
-                      <Badge variant="outline" className="text-xs font-mono font-bold bg-[#f8faf9] border-slate-300 self-start sm:self-auto">
+                      <Badge variant="outline" className="text-[11px] sm:text-xs font-mono font-bold bg-[#f8faf9] border-slate-300 self-start whitespace-nowrap shrink-0 ml-[52px] sm:ml-0">
                         Max Marks: {activeSubmission.maxMarks}
                       </Badge>
                     </div>
 
                     {/* Student's answer text and file */}
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                          <FileText className="h-4 w-4 text-[#0d5c4d]" />
-                          Student&apos;s Submitted Work &amp; Solution:
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5 min-w-0">
+                          <FileText className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                          <span>Student&apos;s Submitted Work &amp; Solution:</span>
                         </p>
                         {activeSubmission.textContent && (
                           <button
                             onClick={() => {
                               navigator.clipboard?.writeText(activeSubmission.textContent || "");
                             }}
-                            className="text-[11px] text-slate-400 hover:text-slate-700 flex items-center gap-1 cursor-pointer"
+                            className="text-[11px] text-slate-400 hover:text-slate-700 flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
                           >
                             <Copy className="h-3 w-3" /> Copy
                           </button>
                         )}
                       </div>
 
-                      <div className="p-4 rounded-xl bg-[#f8faf9] border border-[#e6ece8] text-sm text-slate-800 leading-relaxed whitespace-pre-wrap font-sans">
+                      <div className="p-3 sm:p-4 rounded-xl bg-[#f8faf9] border border-[#e6ece8] text-xs sm:text-sm text-slate-800 leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-auto max-w-full font-sans">
                         {activeSubmission.textContent || "No written response text was entered. Please inspect attached answer sheet file below."}
                       </div>
 
@@ -2819,17 +2812,17 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     {/* Teacher Marks Entry, Sri Lankan A/L Grade & Quick Feedback */}
                     <div className="space-y-4 pt-4 border-t border-[#e6ece8]">
                       <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <label className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                            <GraduationCap className="h-4 w-4 text-[#0d5c4d]" />
-                            Marks &amp; A/L Grade Classification:
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2 mb-2.5 sm:mb-2">
+                          <label className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <GraduationCap className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                            <span>Marks &amp; A/L Grade Classification:</span>
                           </label>
 
                           {/* Calculated Grade Badge */}
                           {(() => {
                             const currentGrade = getALGrade(Number(marksInput), activeSubmission.maxMarks);
                             return (
-                              <span className={`px-2.5 py-0.5 rounded-lg font-bold text-xs border ${currentGrade.color}`}>
+                              <span className={`px-2.5 py-0.5 rounded-lg font-bold text-[11px] sm:text-xs border whitespace-nowrap self-start sm:self-auto ${currentGrade.color}`}>
                                 Grade: {currentGrade.grade} ({currentGrade.label})
                               </span>
                             );
@@ -2907,20 +2900,20 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                       </div>
 
                       {/* Actions: Save Draft vs Release Results vs Save & Next */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                      <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2 sm:gap-3 pt-3 border-t border-slate-100">
                         <Button
                           variant="outline"
                           onClick={() => handleSaveGrade(false)}
-                          className="text-xs font-bold border-slate-300 hover:bg-slate-50 cursor-pointer"
+                          className="w-full sm:w-auto justify-center h-9 px-2.5 sm:px-4 text-[11px] sm:text-xs font-bold border-slate-300 hover:bg-slate-50 cursor-pointer whitespace-nowrap"
                         >
                           Save Marks as Draft
                         </Button>
 
-                        <div className="flex items-center gap-2.5">
+                        <div className="contents sm:flex sm:items-center sm:gap-2.5">
                           <Button
                             variant="outline"
                             onClick={() => handleGradeAndNext(false)}
-                            className="text-xs font-bold border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] cursor-pointer"
+                            className="w-full sm:w-auto justify-center h-9 px-2.5 sm:px-4 text-[11px] sm:text-xs font-bold border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] cursor-pointer whitespace-nowrap"
                           >
                             Save &amp; Next <ChevronRight className="h-3.5 w-3.5 ml-1" />
                           </Button>
@@ -2928,7 +2921,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                           {activeSubmission.status === "result_released" ? (
                             <Button
                               onClick={() => setIsReleaseConfirmModalOpen(true)}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 text-xs shadow-sm cursor-pointer"
+                              className="col-span-2 w-full sm:w-auto justify-center h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2 text-xs shadow-sm cursor-pointer"
                               title="Results already released. Click to update marks/feedback and re-release."
                             >
                               <CheckCircle2 className="h-4 w-4" />
@@ -2937,7 +2930,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                           ) : (
                             <Button
                               onClick={() => setIsReleaseConfirmModalOpen(true)}
-                              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-sm cursor-pointer"
+                              className="col-span-2 w-full sm:w-auto justify-center h-9 bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-sm cursor-pointer"
                             >
                               <Send className="h-4 w-4" />
                               <span>{t.academic.releaseResults || "Release Results to Student"}</span>
@@ -2961,9 +2954,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
       {/* TAB 2: Course Assignments & Quizzes Manager */}
       {activeTab === "assignments" && (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-5">
           {/* SubTab Segmented Controller: Assignments vs Quizzes vs Resources */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 bg-[#f8faf9] border border-[#e6ece8] rounded-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 p-1.5 sm:p-2 bg-[#f8faf9] border border-[#e6ece8] rounded-xl sm:rounded-2xl">
             {courseworkSubTab === "resources" ? (
               <div className="flex items-center gap-2 px-2.5 py-1">
                 <BookOpen className="h-4 w-4 text-[#0d5c4d]" />
@@ -2979,7 +2972,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     setCourseworkSubTab("assignments");
                     setCurrentView("assignments");
                   }}
-                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                     courseworkSubTab === "assignments"
                       ? "bg-[#0d5c4d] text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
@@ -2998,7 +2991,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                       setCourseworkSubTab("quizzes");
                       setCurrentView("quizzes");
                     }}
-                    className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                    className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                       courseworkSubTab === "quizzes"
                         ? "bg-[#0d5c4d] text-white shadow-xs"
                         : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
@@ -3021,7 +3014,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             {courseworkSubTab === "assignments" ? (
               <Button
                 onClick={() => setIsCreateAsgModalOpen(true)}
-                className="w-full sm:w-auto justify-center h-9 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer"
+                className="w-full sm:w-auto justify-center h-8 sm:h-9 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" /> Create Assignment
               </Button>
@@ -3031,35 +3024,20 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   setQuizToEdit(null);
                   setIsQuizModalOpen(true);
                 }}
-                className="w-full sm:w-auto justify-center h-9 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto justify-center h-8 sm:h-9 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" /> Create MCQ Quiz
               </Button>
             ) : (
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Button
-                  variant="outline"
-                  onClick={async () => {
-                    setIsRefreshingResources(true);
-                    await fetchLibraryResources();
-                    setIsRefreshingResources(false);
-                  }}
-                  disabled={isRefreshingResources}
-                  className="flex-1 sm:flex-none justify-center border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold gap-1.5 text-xs shadow-2xs h-9 sm:h-8 rounded-xl cursor-pointer"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${isRefreshingResources ? "animate-spin" : ""}`} />
-                  {isRefreshingResources ? "Refreshing..." : "Refresh"}
-                </Button>
-                <Button
-                  onClick={() => {
-                    setResourceToEdit(null);
-                    setIsResourceModalOpen(true);
-                  }}
-                  className="flex-1 sm:flex-none justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer h-9 sm:h-8 rounded-xl whitespace-nowrap"
-                >
-                  <UploadCloud className="h-3.5 w-3.5 shrink-0" /> Upload Material
-                </Button>
-              </div>
+              <Button
+                onClick={() => {
+                  setResourceToEdit(null);
+                  setIsResourceModalOpen(true);
+                }}
+                className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer h-9 sm:h-8 rounded-xl whitespace-nowrap"
+              >
+                <UploadCloud className="h-3.5 w-3.5 shrink-0" /> Upload Material
+              </Button>
             )}
           </div>
 
@@ -3316,12 +3294,12 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
                           {/* Cohort attempts & average banner */}
                           {quiz.attempts && quiz.attempts.length > 0 && (
-                            <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] text-xs">
-                              <span className="text-[#0d5c4d] font-black flex items-center gap-1.5">
-                                <Users className="h-3.5 w-3.5" />
-                                <span>{quiz.attempts.length} Candidates Submitted</span>
+                            <div className="flex items-center justify-between gap-1.5 px-2 py-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] text-[10px] sm:text-xs">
+                              <span className="text-[#0d5c4d] font-bold sm:font-black flex items-center gap-1 sm:gap-1.5 min-w-0 truncate">
+                                <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                                <span className="truncate">{quiz.attempts.length} Candidates Submitted</span>
                               </span>
-                              <span className="font-mono font-black text-slate-800 text-xs">
+                              <span className="font-mono font-bold sm:font-black text-slate-800 text-[10px] sm:text-xs whitespace-nowrap shrink-0">
                                 Cohort Avg: {Math.round(quiz.attempts.reduce((acc, a) => acc + a.percentage, 0) / quiz.attempts.length)}%
                               </span>
                             </div>
@@ -3491,56 +3469,46 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           {/* SUB-VIEW 3: Tutes & Study Materials Hub */}
           {courseworkSubTab === "resources" && (isFeatureEnabled("past_papers_library") || isFeatureEnabled("sub_syllabus_past_papers")) && (
             <div className="space-y-5">
-              {/* Hub Intro & Header */}
-              <div>
-                <h2 className="text-base font-extrabold text-[#0d2b26] flex items-center gap-2">
-                  <BookOpen className="h-5 w-5 text-[#0d5c4d]" />
-                  Resource &amp; Tute Upload Hub
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Publish class tutes, past papers, model exams, and revision guides. Set access controls (Public or Subscribers Only).
-                </p>
-              </div>
 
               {/* KPI Summary Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Materials</span>
-                  <div className="flex items-baseline justify-between mt-1">
-                    <span className="text-xl font-black text-[#0d2b26]">{myTeacherResources.length}</span>
-                    <Badge variant="outline" className="text-[10px] font-bold text-[#0d5c4d] bg-[#ecf8f5] border-[#c4e9e0]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs flex flex-col justify-between">
+                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">Total Materials</span>
+                  <div className="flex items-center justify-between gap-1.5 mt-1.5">
+                    <span className="text-xl font-black text-[#0d2b26] leading-none">{myTeacherResources.length}</span>
+                    <Badge variant="outline" className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 font-bold text-[#0d5c4d] bg-[#ecf8f5] border-[#c4e9e0] whitespace-nowrap shrink-0">
                       Active
                     </Badge>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Class Tutes</span>
-                  <div className="flex items-baseline justify-between mt-1">
-                    <span className="text-xl font-black text-[#0d5c4d]">
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs flex flex-col justify-between">
+                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">Class Tutes</span>
+                  <div className="flex items-center justify-between gap-1.5 mt-1.5">
+                    <span className="text-xl font-black text-[#0d5c4d] leading-none">
                       {myTeacherResources.filter((r) => r.resourceType === "tute").length}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-medium">Handouts</span>
+                    <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap shrink-0">Handouts</span>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Past Papers & Models</span>
-                  <div className="flex items-baseline justify-between mt-1">
-                    <span className="text-xl font-black text-amber-600">
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs flex flex-col justify-between">
+                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">Past Papers &amp; Models</span>
+                  <div className="flex items-center justify-between gap-1.5 mt-1.5">
+                    <span className="text-xl font-black text-amber-600 leading-none">
                       {myTeacherResources.filter((r) => r.resourceType === "past_paper").length}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-medium">Exam Sets</span>
+                    <span className="text-[10px] text-slate-400 font-medium whitespace-nowrap shrink-0">Exam Sets</span>
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Subscribers-Only</span>
-                  <div className="flex items-baseline justify-between mt-1">
-                    <span className="text-xl font-black text-slate-800">
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs flex flex-col justify-between">
+                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">Subscribers-Only</span>
+                  <div className="flex items-center justify-between gap-1.5 mt-1.5">
+                    <span className="text-xl font-black text-slate-800 leading-none">
                       {myTeacherResources.filter((r) => r.visibility === "subscribers_only").length}
                     </span>
-                    <Badge variant="warning" className="text-[10px]">
+                    <Badge variant="warning" className="text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 whitespace-nowrap shrink-0">
                       🔒 Protected
                     </Badge>
                   </div>
@@ -3573,12 +3541,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                   </div>
 
                   {/* Visibility Filter */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs font-bold text-slate-500">Access:</span>
+                  <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+                    <span className="text-xs font-bold text-slate-500 whitespace-nowrap shrink-0">Access:</span>
                     <CustomSelect
                       value={resourceVisibilityFilter}
                       onChange={(e) => setResourceVisibilityFilter(e.target.value as "all" | "public" | "subscribers_only")}
-                      className="h-9 px-3 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      containerClassName="flex-1 md:w-auto"
+                      className="w-full md:w-auto h-9 px-3 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
                     >
                       <option value="all">All Access Levels</option>
                       <option value="public">🌐 Public Access</option>
@@ -3588,39 +3557,45 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 </div>
 
                 {/* Type pills filter */}
-                <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-slate-100">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Type:</span>
-                  {[
-                    { id: "all" as const, label: "All Items", count: myTeacherResources.length },
-                    {
-                      id: "tute" as const,
-                      label: "📝 Class Tutes",
-                      count: myTeacherResources.filter((r) => r.resourceType === "tute").length
-                    },
-                    {
-                      id: "past_paper" as const,
-                      label: "📑 Past Papers & Model Exams",
-                      count: myTeacherResources.filter((r) => r.resourceType === "past_paper").length
-                    },
-                    {
-                      id: "book" as const,
-                      label: "📖 Books & Guides",
-                      count: myTeacherResources.filter((r) => r.resourceType === "book").length
-                    }
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setResourceTypeFilter(tab.id)}
-                      className={`text-xs px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                        resourceTypeFilter === tab.id
-                          ? "bg-[#0d5c4d] text-white shadow-xs"
-                          : "bg-[#f8faf9] text-slate-600 hover:bg-slate-100 border border-slate-200"
-                      }`}
-                    >
-                      {tab.label} ({tab.count})
-                    </button>
-                  ))}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-1.5 pt-2.5 border-t border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 sm:mr-1">Type:</span>
+                  <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-1.5 w-full sm:w-auto">
+                    {[
+                      { id: "all" as const, label: "All Items", mobileLabel: "All Items", count: myTeacherResources.length },
+                      {
+                        id: "tute" as const,
+                        label: "📝 Class Tutes",
+                        mobileLabel: "📝 Class Tutes",
+                        count: myTeacherResources.filter((r) => r.resourceType === "tute").length
+                      },
+                      {
+                        id: "past_paper" as const,
+                        label: "📑 Past Papers & Model Exams",
+                        mobileLabel: "📑 Past Papers",
+                        count: myTeacherResources.filter((r) => r.resourceType === "past_paper").length
+                      },
+                      {
+                        id: "book" as const,
+                        label: "📖 Books & Guides",
+                        mobileLabel: "📖 Books & Guides",
+                        count: myTeacherResources.filter((r) => r.resourceType === "book").length
+                      }
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setResourceTypeFilter(tab.id)}
+                        className={`w-full sm:w-auto flex items-center justify-center text-[11px] sm:text-xs px-2 sm:px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap truncate ${
+                          resourceTypeFilter === tab.id
+                            ? "bg-[#0d5c4d] text-white shadow-xs"
+                            : "bg-[#f8faf9] text-slate-600 hover:bg-slate-100 border border-slate-200"
+                        }`}
+                      >
+                        <span className="sm:hidden truncate">{tab.mobileLabel} ({tab.count})</span>
+                        <span className="hidden sm:inline">{tab.label} ({tab.count})</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

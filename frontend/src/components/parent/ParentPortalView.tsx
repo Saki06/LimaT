@@ -573,27 +573,53 @@ export function ParentDashboardView() {
       {/* ========================================================= */}
       {/* TOP BANNER: SOLO TUTOR SAAS PARENT COMMAND CENTER         */}
       {/* ========================================================= */}
-      <div className="rounded-3xl bg-gradient-to-r from-[#082a24] via-[#0d5c4d] to-[#14473e] p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-[#167866]">
+      <div className="rounded-3xl bg-gradient-to-r from-[#082a24] via-[#0d5c4d] to-[#14473e] p-4 sm:p-8 text-white shadow-xl relative overflow-hidden border border-[#167866]">
         <div className="absolute -right-16 -top-16 w-64 h-64 bg-white/5 rounded-full blur-2xl pointer-events-none" />
         <div className="absolute -left-12 -bottom-12 w-48 h-48 bg-[#f3b738]/10 rounded-full blur-xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
           {/* Identity & Portal Title */}
-          <div className="space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <div className="space-y-1.5 sm:space-y-2">
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white leading-tight">
               Tuition Batches &amp; Fee Tracking
             </h1>
-            <p className="text-sm text-emerald-100/90 max-w-xl font-medium">
+            <p className="text-xs sm:text-sm text-emerald-100/90 max-w-xl font-medium leading-relaxed">
               Real-time monitoring of enrolled masterclasses, monthly bank slip clearances, and live Google Meet attendance for <strong className="text-white font-bold">{activeChild.name}</strong> ({activeChild.grade}).
             </p>
           </div>
 
           {/* Child Switcher Selector Pills */}
-          <div className="bg-black/30 backdrop-blur-md p-2 rounded-2xl border border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 max-w-full">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 px-2 sm:px-3 text-center sm:text-left shrink-0">
-              Select Child:
-            </span>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar min-w-0 py-0.5">
+          <div className="bg-black/30 backdrop-blur-md p-2.5 sm:p-2 rounded-2xl border border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-2 max-w-full">
+            <div className="flex items-center justify-between gap-2 sm:contents">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-200/80 px-1 sm:px-3 text-left shrink-0">
+                Select Child:
+              </span>
+
+              {/* Mobile Link Child & Refresh Actions */}
+              <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsLinkChildModalOpen(true)}
+                  className="h-7 flex items-center gap-1 px-2.5 rounded-lg bg-[#f3b738] hover:bg-[#e5a92a] text-slate-950 text-[11px] font-black transition-all cursor-pointer shrink-0 shadow-xs"
+                  title="Link a Child Student Account"
+                >
+                  <PlusCircle className="h-3 w-3" />
+                  <span className="whitespace-nowrap">Link Child</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fetchParentData(true)}
+                  disabled={isLoading}
+                  className="h-7 w-7 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer flex items-center justify-center shrink-0"
+                  title="Refresh Children Records"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:overflow-x-auto no-scrollbar min-w-0 py-0.5">
               {childrenList.length === 0 ? (
                 <span className="px-3 py-1.5 rounded-xl bg-white/10 text-emerald-100 text-xs font-semibold">
                   No linked students yet
@@ -604,7 +630,7 @@ export function ParentDashboardView() {
                   return (
                     <div
                       key={child.id}
-                      className={`h-10 flex items-center gap-1.5 pl-2.5 pr-1.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                      className={`h-10 flex items-center justify-between sm:justify-start gap-1.5 pl-2.5 pr-1.5 rounded-xl text-xs font-bold transition-all w-full sm:w-auto sm:shrink-0 min-w-0 ${
                         isSelected
                           ? "bg-white text-[#082a24] shadow-lg font-black"
                           : "bg-white/10 text-white hover:bg-white/20 hover:text-emerald-100"
@@ -613,7 +639,7 @@ export function ParentDashboardView() {
                       <button
                         type="button"
                         onClick={() => handleChildSwitch(child.id)}
-                        className="flex items-center gap-2 cursor-pointer focus:outline-none"
+                        className="flex items-center gap-2 cursor-pointer focus:outline-none min-w-0 flex-1"
                       >
                         <div
                           className={`h-6.5 w-6.5 rounded-lg flex items-center justify-center font-black text-[11px] shrink-0 ${
@@ -622,16 +648,11 @@ export function ParentDashboardView() {
                         >
                           {child.avatarText || "ST"}
                         </div>
-                        <div className="text-left leading-tight">
-                          <div className="flex items-center gap-1.5">
-                            <p className="whitespace-nowrap font-bold">{child.name}</p>
-                            {(child.isPendingApproval || child.isRejected) && (
-                              <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-black shrink-0 ${child.isRejected ? "bg-rose-200 text-rose-900" : "bg-amber-400 text-amber-950"}`}>
-                                {child.isRejected ? "Declined" : "Pending"}
+
                               </span>
                             )}
                           </div>
-                          <p className={`text-[10px] whitespace-nowrap ${isSelected ? "text-slate-600 font-semibold" : "text-emerald-200/80"}`}>
+                          <p className={`text-[10px] truncate sm:whitespace-nowrap ${isSelected ? "text-slate-600 font-semibold" : "text-emerald-200/80"}`}>
                             {child.admissionNo || child.grade}
                           </p>
                         </div>
@@ -659,8 +680,8 @@ export function ParentDashboardView() {
               )}
             </div>
 
-            {/* Compact Link Child & Refresh Actions */}
-            <div className="flex items-center gap-1.5 shrink-0 self-center">
+            {/* Desktop Link Child & Refresh Actions */}
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0 self-center">
               <button
                 type="button"
                 onClick={() => setIsLinkChildModalOpen(true)}
@@ -737,49 +758,49 @@ export function ParentDashboardView() {
       {activeTab === "overview" && (
         <div className="space-y-6">
           {/* Key Executive KPI Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
             {/* Card 1: Active Tutors */}
-            <div className="bg-white rounded-2xl p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Tuition Tutors</span>
-                <span className="p-2 rounded-xl bg-emerald-50 text-[#0d5c4d]">
-                  <GraduationCap className="h-5 w-5" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-1.5">
+                <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider leading-snug">Active Tutors</span>
+                <span className="p-1.5 sm:p-2 rounded-xl bg-emerald-50 text-[#0d5c4d] shrink-0">
+                  <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
               </div>
-              <div className="mt-3">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-[#0d2b26]">
+              <div className="mt-2 sm:mt-3">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className="text-xl sm:text-3xl font-black text-[#0d2b26] leading-none">
                     {uniqueTutorsCount} {uniqueTutorsCount === 1 ? "Tutor" : "Tutors"}
                   </span>
-                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap">
                     {activeChild.enrolments.length} {activeChild.enrolments.length === 1 ? "Package" : "Packages"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">Theory &amp; Model Paper Batches</p>
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Theory &amp; Model Paper Batches</p>
               </div>
             </div>
 
             {/* Card 2: Monthly Tuition Fee */}
-            <div className="bg-white rounded-2xl p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Monthly Tuition Fee</span>
-                <span className="p-2 rounded-xl bg-amber-50 text-amber-700">
-                  <CreditCard className="h-5 w-5" />
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-1.5">
+                <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider leading-snug">Monthly Fee</span>
+                <span className="p-1.5 sm:p-2 rounded-xl bg-amber-50 text-amber-700 shrink-0">
+                  <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
               </div>
-              <div className="mt-3">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-[#0d2b26]">
+              <div className="mt-2 sm:mt-3">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className="text-xl sm:text-3xl font-black text-[#0d2b26] leading-none">
                     LKR {(
                       activeChild.monthlyInvestmentLkr ??
                       (activeChild.enrolments || []).reduce((sum, e) => sum + (Number(e.monthlyFeeLkr) || 0), 0)
                     ).toLocaleString()}
                   </span>
-                  <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] sm:text-xs font-bold text-slate-600 bg-slate-100 px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap">
                     / month
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">
                   Status:{" "}
                   {(activeChild.pendingSlipsCount ?? 0) > 0
                     ? `${activeChild.pendingSlipsCount} Slip(s) Under Review`
@@ -791,18 +812,18 @@ export function ParentDashboardView() {
             </div>
 
             {/* Card 3: Assignments & Marks Performance */}
-            <div className="bg-white rounded-2xl p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assignments &amp; Marks Average</span>
-                <span className="p-2 rounded-xl bg-indigo-50 text-indigo-700">
-                  <Award className="h-5 w-5" />
+            <div className="col-span-2 md:col-span-1 bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">Assignments &amp; Marks Average</span>
+                <span className="p-1.5 sm:p-2 rounded-xl bg-indigo-50 text-indigo-700 shrink-0">
+                  <Award className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
               </div>
-              <div className="mt-3">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-[#0d2b26]">{activeChild.overallAverage ?? 0}%</span>
+              <div className="mt-2 sm:mt-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl sm:text-3xl font-black text-[#0d2b26] leading-none">{activeChild.overallAverage ?? 0}%</span>
                   {(activeChild.paperMarks || []).length > 0 ? (
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap">
                       {(activeChild.paperMarks || []).length} Graded
                     </span>
                   ) : (
@@ -858,19 +879,19 @@ export function ParentDashboardView() {
           </div>
 
           {/* Upcoming Live Masterclasses Schedule Strip */}
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h2 className="text-base font-black text-[#0d2b26]">Upcoming Live Online Classes for {activeChild.name}</h2>
-                <p className="text-xs text-slate-500">Live lecture schedule with 1-click meeting access and WhatsApp updates</p>
+          <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#e6ece8] shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-black text-[#0d2b26] leading-snug">Upcoming Live Online Classes for {activeChild.name}</h2>
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">Live lecture schedule with 1-click meeting access and WhatsApp updates</p>
               </div>
               <button
                 type="button"
                 onClick={() => handleTabChange("tuition_classes")}
-                className="text-xs font-bold text-[#0d5c4d] hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-xs font-bold text-[#0d5c4d] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 self-start sm:self-auto"
               >
                 <span>View Enrolled Tutors</span>
-                <ChevronRight className="h-3 w-3" />
+                <ChevronRight className="h-3 w-3 shrink-0" />
               </button>
             </div>
 
@@ -882,18 +903,18 @@ export function ParentDashboardView() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
                 {activeChild.enrolments.map((enrol) => (
                   <div
                     key={enrol.id}
-                    className="p-4 rounded-2xl border border-slate-200 bg-[#fbfdfc] hover:border-[#0d5c4d]/50 transition-all space-y-3"
+                    className="p-3.5 sm:p-4 rounded-2xl border border-slate-200 bg-[#fbfdfc] hover:border-[#0d5c4d]/50 transition-all space-y-2.5 sm:space-y-3"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[11px] sm:text-xs font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md leading-snug min-w-0">
                         {enrol.subject}
                       </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 flex items-center gap-1">
-                        <Video className="h-3 w-3 text-purple-600" />
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 inline-flex items-center gap-1 whitespace-nowrap shrink-0 mt-0.5">
+                        <Video className="h-3 w-3 text-purple-600 shrink-0" />
                         <span>{enrol.platform}</span>
                       </span>
                     </div>
@@ -957,13 +978,13 @@ export function ParentDashboardView() {
               {activeChild.enrolments.map((enrol) => (
                 <div
                   key={enrol.id}
-                  className="rounded-2xl border border-[#c4e9e0] bg-[#fdfefe] p-5 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                  className="rounded-2xl border border-[#c4e9e0] bg-[#fdfefe] p-4 sm:p-5 hover:shadow-md transition-all flex flex-col justify-between space-y-3.5 sm:space-y-4"
                 >
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
                         <div
-                          className="h-11 w-11 rounded-xl bg-[#0d5c4d] text-white font-black text-sm flex items-center justify-center shrink-0 shadow-2xs overflow-hidden"
+                          className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-[#0d5c4d] text-white font-black text-xs sm:text-sm flex items-center justify-center shrink-0 shadow-2xs overflow-hidden mt-0.5"
                         >
                           {enrol.avatarUrl ? (
                             <img
@@ -975,14 +996,14 @@ export function ParentDashboardView() {
                             <span>{enrol.initials || "ED"}</span>
                           )}
                         </div>
-                        <div>
-                          <h3 className="font-extrabold text-sm text-[#0d2b26]">{enrol.teacherName}</h3>
-                          <p className="text-xs font-semibold text-slate-500">{enrol.subject}</p>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-extrabold text-sm text-[#0d2b26] leading-snug truncate">{enrol.teacherName}</h3>
+                          <p className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-snug line-clamp-2 mt-0.5">{enrol.subject}</p>
                         </div>
                       </div>
 
                       <span
-                        className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                        className={`text-[10px] font-black uppercase px-2 sm:px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 mt-0.5 ${
                           enrol.feeStatus === "paid"
                             ? "bg-emerald-100 text-emerald-800"
                             : enrol.feeStatus === "pending_slip"
@@ -998,22 +1019,25 @@ export function ParentDashboardView() {
                       {enrol.packageName}
                     </p>
 
-                    <div className="p-3 rounded-xl bg-[#f6f9f7] border border-slate-200/80 space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Monthly Fee:</span>
-                        <span className="font-black text-[#0d2b26]">LKR {enrol.monthlyFeeLkr.toLocaleString()}</span>
+                    <div className="p-3 rounded-xl bg-[#f6f9f7] border border-slate-200/80 space-y-2 text-[11px] sm:text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 whitespace-nowrap shrink-0">Monthly Fee:</span>
+                        <span className="font-black text-[#0d2b26] text-right whitespace-nowrap">LKR {enrol.monthlyFeeLkr.toLocaleString()}</span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Access Valid:</span>
-                        <span className="font-bold text-slate-700">{enrol.validUntil}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 whitespace-nowrap shrink-0">Access Valid:</span>
+                        <span className="font-bold text-slate-700 text-right truncate">{enrol.validUntil}</span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Attendance:</span>
-                        <span className="font-black text-emerald-700">{enrol.attendanceRate}% ({enrol.attendedSessions}/{enrol.totalSessions} Sessions)</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 whitespace-nowrap shrink-0">Attendance:</span>
+                        <span className="font-black text-emerald-700 text-right whitespace-nowrap">{enrol.attendanceRate}% ({enrol.attendedSessions}/{enrol.totalSessions} Sessions)</span>
                       </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-slate-500">Latest Assignment Score:</span>
-                        <span className="font-black text-[#0d5c4d]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-slate-500 whitespace-nowrap shrink-0">
+                          <span className="sm:hidden">Latest Score:</span>
+                          <span className="hidden sm:inline">Latest Assignment Score:</span>
+                        </span>
+                        <span className="font-black text-[#0d5c4d] text-right truncate">
                           {enrol.latestPaperMark > 0 ? `${enrol.latestPaperMark}/${enrol.latestPaperMax}` : "No assignment graded yet"}
                         </span>
                       </div>
