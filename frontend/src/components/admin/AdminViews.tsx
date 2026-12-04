@@ -56,6 +56,7 @@ import {
   MapPin
 } from "lucide-react";
 import ReferralManagementView from "./ReferralManagementView";
+import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
 
 interface DirectoryStudentRecord {
   id: string;
@@ -82,6 +83,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
+import { getTranslation } from "@/lib/i18n";
 
 export interface PlatformUser {
   id: string;
@@ -149,9 +151,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     updateSubject,
     deleteSubject,
     currentUser,
+    locale,
     setCurrentView,
     addToast
   } = useApp();
+  const authCopy = getTranslation(locale).auth;
   const staff = useStaff();
   const teacherHubs = useTeacherHubs();
   const subscriptions = useSubscriptions();
@@ -618,7 +622,15 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       addToast({ type: "error", title: "Unable to save tutor account", message: result.error });
       return;
     }
-    addToast({ type: "success", title: "Tutor Registered!", message: `${newTutor.name} is now enrolled in the LMS.` });
+    addToast({
+      type: result.activationStatus === "pending" ? "warning" : "success",
+      title: "Tutor Registered",
+      message: result.activationStatus === "pending"
+        ? authCopy.activationEmailPending
+        : result.activationStatus === "simulated"
+          ? authCopy.activationEmailSimulated
+          : authCopy.activationEmailSent,
+    });
   };
 
   const handleConfirmDeleteTutor = () => {
@@ -655,7 +667,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     });
   };
 
-  const handleSaveAddStudent = (e: React.FormEvent) => {
+  const handleSaveAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newStudentForm.name.trim() || !newStudentForm.email.trim()) return;
     const newStud = {
@@ -672,29 +684,38 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       enrolledTutors: newStudentForm.enrolledTutor ? [newStudentForm.enrolledTutor] : [],
       subscriptionStatus: newStudentForm.enrolledTutor ? "Active Paid (1 Tutor)" : "Free Student"
     };
-    setPlatformUsers((prev) => [newStud, ...prev]);
-    setIsAddStudentModalOpen(false);
-    setNewStudentForm({
-      name: "",
-      email: "",
-      school: "Colombo Hindu College",
-      grade: "Grade 12 - Physical Science",
-      enrolledTutor: "Ms. Kavitha Rajan (Combined Maths)"
-    });
-    addToast({ type: "success", title: "Student Registered", message: `${newStud.name} added to student directory!` });
-
-    // Persist to backend database
-    api.admin.createStudent({
-      name: newStud.name,
-      email: newStud.email,
-      grade: newStud.grade,
-    }).then((created: { id?: string } | null | undefined) => {
-      if (created?.id) {
-        setPlatformUsers((prev) => prev.map((u) => u.id === newStud.id ? { ...u, id: created.id! } : u));
-      }
-    }).catch((err: unknown) => {
-      console.warn("Backend student creation skipped:", err);
-    });
+    try {
+      const created = await api.admin.createStudent({
+        name: newStud.name,
+        email: newStud.email,
+        grade: newStud.grade,
+      });
+      if (!created?.id) throw new Error("Student account creation could not be confirmed.");
+      setPlatformUsers((prev) => [{ ...newStud, id: created.id }, ...prev]);
+      setIsAddStudentModalOpen(false);
+      setNewStudentForm({
+        name: "",
+        email: "",
+        school: "Colombo Hindu College",
+        grade: "Grade 12 - Physical Science",
+        enrolledTutor: "Ms. Kavitha Rajan (Combined Maths)"
+      });
+      addToast({
+        type: created.activationStatus === "pending" ? "warning" : "success",
+        title: "Student Registered",
+        message: created.activationStatus === "pending"
+          ? authCopy.activationEmailPending
+          : created.activationStatus === "simulated"
+            ? authCopy.activationEmailSimulated
+            : authCopy.activationEmailSent,
+      });
+    } catch (error) {
+      addToast({
+        type: "error",
+        title: "Unable to create student",
+        message: error instanceof Error ? error.message : "Unable to create the account. Please try again.",
+      });
+    }
   };
 
   // User 3-dot menu and action states
@@ -855,7 +876,17 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       addToast({ type: "error", title: "Unable to save staff", message: result.error });
       return;
     }
-    addToast({ type: "success", title: editingStaff ? "Staff updated" : "Staff added" });
+    addToast({
+      type: !editingStaff && result.activationStatus === "pending" ? "warning" : "success",
+      title: editingStaff ? "Staff updated" : "Staff added",
+      message: !editingStaff
+        ? result.activationStatus === "pending"
+          ? authCopy.activationEmailPending
+          : result.activationStatus === "simulated"
+            ? authCopy.activationEmailSimulated
+            : authCopy.activationEmailSent
+        : undefined,
+    });
     setIsStaffModalOpen(false);
   };
 
@@ -1223,6 +1254,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       {/* TAB: Classes & Grades */}
       {activeAdminTab === "classes" && (
         <div className="space-y-4">
+          <AcademicWorkspace role="admin" />
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-extrabold text-[#0d2b26] flex items-center gap-2">

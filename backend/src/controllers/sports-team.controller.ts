@@ -107,8 +107,8 @@ export const addTeamMember = async (
     }
 
     // Verify user exists
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
+    const user = await prisma.user.findFirst({
+      where: { id: userId, tenantId },
     });
 
     if (!user) {
@@ -197,12 +197,17 @@ export const updateTeamMember = async (
       return;
     }
 
-    const updated = await prisma.sportsTeamMember.update({
-      where: { id: memberId },
+    const changed = await prisma.sportsTeamMember.updateMany({
+      where: { id: memberId, tenantId },
       data,
-      include: {
-        user: { select: { id: true, firstName: true, lastName: true, email: true } },
-      },
+    });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Team member not found.' });
+      return;
+    }
+    const updated = await prisma.sportsTeamMember.findFirst({
+      where: { id: memberId, tenantId },
+      include: { user: { select: { id: true, firstName: true, lastName: true, email: true } } },
     });
 
     res.status(200).json({ success: true, data: updated });
@@ -239,8 +244,8 @@ export const removeTeamMember = async (
       return;
     }
 
-    await prisma.sportsTeamMember.update({
-      where: { id: memberId },
+    await prisma.sportsTeamMember.updateMany({
+      where: { id: memberId, tenantId },
       data: {
         isActive: false,
         leftAt: new Date(),
@@ -332,8 +337,8 @@ export const sendTeamInvitation = async (
     }
 
     // Verify user exists
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
+    const user = await prisma.user.findFirst({
+      where: { id: userId, tenantId },
     });
 
     if (!user) {
@@ -411,6 +416,7 @@ export const acceptTeamInvitation = async (
       where: {
         code: invitationCode.toUpperCase(),
         tenantId,
+        team: { tenantId },
       },
     });
 
@@ -456,8 +462,8 @@ export const acceptTeamInvitation = async (
       });
 
       // Update invitation
-      await tx.sportsTeamInvitation.update({
-        where: { id: invitation.id },
+      await tx.sportsTeamInvitation.updateMany({
+        where: { id: invitation.id, tenantId, userId: user.userId, status: 'PENDING', team: { tenantId } },
         data: {
           status: 'ACCEPTED',
           acceptedAt: new Date(),
@@ -506,6 +512,7 @@ export const rejectTeamInvitation = async (
       where: {
         code: invitationCode.toUpperCase(),
         tenantId,
+        team: { tenantId },
       },
     });
 
@@ -524,8 +531,8 @@ export const rejectTeamInvitation = async (
       return;
     }
 
-    await prisma.sportsTeamInvitation.update({
-      where: { id: invitation.id },
+    await prisma.sportsTeamInvitation.updateMany({
+      where: { id: invitation.id, tenantId, userId: user.userId, status: 'PENDING', team: { tenantId } },
       data: {
         status: 'REJECTED',
         rejectedAt: new Date(),

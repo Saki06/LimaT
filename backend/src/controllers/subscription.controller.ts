@@ -1,9 +1,12 @@
 import { Request, Response } from 'express';
+import { pipeline } from 'stream/promises';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 import { SAAS_PLANS, SaasPlan, isSaasPlanId } from '../config/saasPlans';
-
-const MAX_SLIP_CHARS = 1_500_000; // ~1.1MB image once base64-decoded
+import { MAX_PAYMENT_EVIDENCE_SIZE } from '../middlewares/privateFileUpload.middleware';
+import { markPrivateFileForDeletion, PrivateFileError, privateFileResponseHeaders, storePrivateFile } from '../services/privateFileAssets.service';
+import { getPrivateObject } from '../services/privateFileStorage.service';
+import { safeLegacyFileReference } from '../utils/legacyFileReference';
 
 const DEFAULT_BANK_DETAILS = {
   bankName: process.env.SAAS_BANK_NAME || 'Commercial Bank of Ceylon',
@@ -189,6 +192,8 @@ export const submitPaymentRequest = async (
   req: AuthenticatedRequest,
   res: Response
 ): Promise<void> => {
+  let uploadedAssetId: string | undefined;
+  let uploadTenantId: string | undefined;
   try {
     const tenantId = req.user?.tenantId;
     if (!tenantId) {
@@ -279,6 +284,7 @@ export const submitPaymentRequest = async (
           decidedAt: new Date().toISOString(),
         },
       });
+      await prisma.fileAsset.updateMany({ where: { tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId, category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
 
       const payload = await buildSubscriptionPayload(tenantId);
       res.status(200).json({
@@ -312,46 +318,40 @@ export const submitPaymentRequest = async (
       return;
     }
 
-    let slipImage: string | undefined;
-    if (req.body?.slipImage !== undefined && req.body.slipImage !== null && req.body.slipImage !== '') {
-      const slip = req.body.slipImage;
-      if (
-        typeof slip !== 'string' ||
-        !/^data:image\/(jpeg|png|webp);base64,/.test(slip) ||
-        slip.length > MAX_SLIP_CHARS
-      ) {
-        res.status(400).json({
-          success: false,
-          message: 'Slip must be a JPG, PNG or WebP image under 1 MB',
-        });
-        return;
-      }
-      slipImage = slip;
+    if (req.body?.slipImage) {
+      res.status(400).json({ success: false, message: 'Client-supplied image data is not accepted. Upload a file directly.' });
+      return;
+    }
+    const file = (req as any).file as Express.Multer.File | undefined;
+    if (!file?.buffer) {
+      res.status(400).json({ success: false, message: 'A payment slip upload is required.' });
+      return;
     }
 
     const note =
       typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 300) : '';
 
-    await prisma.tenant.update({
-      where: { id: tenantId },
-      data: {
-        settings: {
-          ...settings,
-          lastPaymentDecision: null,
-          pendingPlanRequest: {
-            plan: plan.id,
-            planName: plan.name,
-            amount: plan.monthlyFeeLkr,
-            reference,
-            transferDate: transferDateRaw,
-            note,
-            slipImage: slipImage ?? null,
-            requestedAt: new Date().toISOString(),
-            requestedBy: req.user?.email ?? null,
-          },
-        },
-      },
+    uploadTenantId = tenantId;
+    const stored = await storePrivateFile({
+      file, tenantId, uploaderId: req.user!.userId, category: 'TENANT_PLAN_PAYMENT_EVIDENCE',
+      entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId,
+      keyPrefix: `tenants/${tenantId}/plan-payment-evidence`, maxBytes: MAX_PAYMENT_EVIDENCE_SIZE,
+      allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
     });
+    uploadedAssetId = stored.assetId;
+    await prisma.$transaction(async (tx) => {
+      const current = await tx.tenant.findFirst({ where: { id: tenantId, deletedAt: null } });
+      if (!current) throw new Error('Tenant not found.');
+      await tx.tenant.update({ where: { id: tenantId }, data: { settings: {
+        ...getSettings(current.settings), lastPaymentDecision: null,
+        pendingPlanRequest: { plan: plan.id, planName: plan.name, amount: plan.monthlyFeeLkr, reference,
+          transferDate: transferDateRaw, note, slipImage: `/api/subscription/requests/${tenantId}/slip`,
+          requestedAt: new Date().toISOString(), requestedBy: req.user?.email ?? null },
+      } } });
+      await tx.fileAsset.updateMany({ where: { tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId, category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
+      await tx.fileAsset.update({ where: { id: stored.assetId }, data: { status: 'AVAILABLE' } });
+    });
+    uploadedAssetId = undefined;
 
     const payload = await buildSubscriptionPayload(tenantId);
     res.status(201).json({
@@ -360,6 +360,11 @@ export const submitPaymentRequest = async (
       data: payload,
     });
   } catch (error) {
+    if (uploadedAssetId && uploadTenantId) await markPrivateFileForDeletion(uploadedAssetId, uploadTenantId).catch(() => undefined);
+    if (error instanceof PrivateFileError) {
+      res.status(error.statusCode).json({ success: false, message: error.message });
+      return;
+    }
     console.error('Submit payment request error:', error);
     res.status(500).json({ success: false, message: 'Failed to submit payment' });
   }
@@ -389,6 +394,7 @@ export const cancelPaymentRequest = async (
     }
 
     await prisma.tenant.update({ where: { id: tenantId }, data: { settings: rest } });
+    await prisma.fileAsset.updateMany({ where: { tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId, category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
 
     const payload = await buildSubscriptionPayload(tenantId);
     res.status(200).json({ success: true, message: 'Payment request cancelled', data: payload });
@@ -415,11 +421,15 @@ export const listPaymentRequests = async (
       },
     });
 
-    const requests = tenants
-      .map((t) => {
+    const requests = (await Promise.all(tenants
+      .map(async (t) => {
         const settings = getSettings(t.settings);
         const request = settings.pendingPlanRequest;
         if (!request) return null;
+        const asset = await prisma.fileAsset.findFirst({ where: {
+          tenantId: t.id, entityType: 'TENANT_PLAN_REQUEST', entityId: t.id,
+          category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE', deletedAt: null,
+        }, select: { id: true } });
         return {
           tenantId: t.id,
           tenantName: t.name,
@@ -427,9 +437,11 @@ export const listPaymentRequests = async (
           currentPlan: t.plan,
           adminEmail: settings.adminEmail ?? '',
           ...request,
+          hasSlip: Boolean(request.slipImage),
+          slipImage: asset ? `/api/subscription/requests/${t.id}/slip` : safeLegacyFileReference(request.slipImage),
         };
       })
-      .filter(Boolean)
+    )).filter(Boolean)
       .sort((a: any, b: any) => String(b.requestedAt).localeCompare(String(a.requestedAt)));
 
     const completedPayments = tenants
@@ -470,6 +482,28 @@ export const listPaymentRequests = async (
   } catch (error) {
     console.error('List payment requests error:', error);
     res.status(500).json({ success: false, message: 'Failed to load payment requests' });
+  }
+};
+
+/** Super Admin-only stream for a pending tenant SaaS payment slip. */
+export const downloadTenantPlanPaymentEvidence = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  try {
+    if (req.user?.role !== 'SUPER_ADMIN') { res.status(403).json({ success: false, message: 'Super Admin access is required.' }); return; }
+    const tenantId = String(req.params.tenantId || '');
+    const tenant = await prisma.tenant.findFirst({ where: { id: tenantId, deletedAt: null }, select: { id: true, settings: true } });
+    const request = tenant ? getSettings(tenant.settings).pendingPlanRequest : null;
+    const expectedPath = `/api/subscription/requests/${tenantId}/slip`;
+    if (!tenant || !request || request.slipImage !== expectedPath) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
+    const asset = await prisma.fileAsset.findFirst({ where: {
+      tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId,
+      category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE', deletedAt: null,
+    } });
+    if (!asset) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
+    const stream = await getPrivateObject(asset.storageKey);
+    for (const [header, value] of Object.entries(privateFileResponseHeaders(asset.originalFilename, asset.verifiedMimeType))) res.setHeader(header, value);
+    await pipeline(stream, res);
+  } catch {
+    if (!res.headersSent) res.status(503).json({ success: false, message: 'Payment evidence is temporarily unavailable.' });
   }
 };
 
@@ -592,6 +626,7 @@ export const decidePaymentRequest = async (
           },
         },
       });
+      await prisma.fileAsset.updateMany({ where: { tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId, category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
       res.status(200).json({ success: true, message: 'Payment rejected' });
       return;
     }
@@ -619,6 +654,7 @@ export const decidePaymentRequest = async (
         decidedAt,
       },
     });
+    await prisma.fileAsset.updateMany({ where: { tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId, category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
 
     res.status(200).json({ success: true, message: `Approved. ${plan.name} is now active.` });
   } catch (error) {

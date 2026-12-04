@@ -30,6 +30,7 @@ import { ParentDashboardView, ParentNavbar } from "@/components/parent";
 import { AdminViews } from "@/components/admin";
 import { SuperAdminPortalView } from "@/components/super-admin";
 import { SportsView } from "@/components/sports";
+import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
 import {
   AnnouncementsView,
   LibraryViews,
@@ -87,7 +88,7 @@ export default function HomePage() {
         case "pastPapers":
           return <LibraryViews key="past_papers" initialTab="past_papers" />;
         case "results":
-          return <ResultsView />;
+          return <><AcademicWorkspace role="student" /><ResultsView /></>;
         case "progress":
           return <StudentProgressView />;
         case "library":
@@ -110,7 +111,7 @@ export default function HomePage() {
           return <EventsView />;
         case "timetable":
         case "student_timetable":
-          return <TimetableView />;
+          return <><AcademicWorkspace role="student" /><TimetableView /></>;
         case "live_schedule":
         case "liveSchedule":
           return <LiveScheduleView />;
@@ -121,6 +122,8 @@ export default function HomePage() {
       }
     } else if (currentRole === "teacher") {
       switch (currentView) {
+        case "academic_workspace":
+          return <AcademicWorkspace role="teacher" />;
         case "dashboard":
           return <TeacherViews initialTab="home" />;
         case "live_schedule":
@@ -257,7 +260,7 @@ export default function HomePage() {
         case "announcements":
           return <AnnouncementsView />;
         case "timetable":
-          return <TimetableView />;
+          return <AcademicWorkspace role="admin" />;
         case "sports":
         case "sports_tournaments":
           return <SportsView key="tournaments" initialTab="tournaments" />;

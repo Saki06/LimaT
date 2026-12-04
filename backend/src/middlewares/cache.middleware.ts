@@ -1,16 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
-import crypto from 'crypto';
 import { appCache } from '../utils/memoryCache';
-
-function getUserScope(req: Request): string {
-  const auth = req.headers.authorization;
-  if (!auth) return 'anon';
-  return crypto.createHash('sha256').update(auth).digest('hex').slice(0, 16);
-}
 
 /**
  * Short-TTL response cache middleware for read-heavy API route groups.
- * - Caches 2xx GET JSON responses scoped by auth token hash + full URL.
+ * - Caches unauthenticated public 2xx GET JSON responses by full URL.
+ * - Authenticated requests bypass the cache so authorization, revocation and
+ *   tenant membership are re-evaluated by the route on every request.
  * - Automatically invalidates the namespace (and optional linked namespaces)
  *   whenever any POST / PUT / PATCH / DELETE succeeds.
  */
@@ -46,14 +41,18 @@ export function responseCache(
       return;
     }
 
+    if (req.headers.authorization) {
+      next();
+      return;
+    }
+
     // Allow callers to explicitly bypass cache if needed
     if (req.headers['cache-control']?.includes('no-cache') || req.query._fresh === '1') {
       next();
       return;
     }
 
-    const scope = getUserScope(req);
-    const cacheKey = `http:${namespace}:${scope}:${req.originalUrl}`;
+    const cacheKey = `http:${namespace}:public:${req.originalUrl}`;
 
     const cached = appCache.get<{ statusCode: number; body: unknown }>(cacheKey);
     if (cached !== undefined) {

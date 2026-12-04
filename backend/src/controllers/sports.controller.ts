@@ -1108,7 +1108,7 @@ export const updateSportsTeam = async (
       res.status(404).json({ success: false, message: 'Sports team not found.' });
       return;
     }
-    const team = await prisma.sportsTeam.findUnique({ where: { id } });
+    const team = await prisma.sportsTeam.findFirst({ where: { id, tenantId } });
     res.status(200).json({ success: true, data: team });
   } catch (error: any) {
     console.error('Error updating sports team:', error);
@@ -1228,8 +1228,8 @@ export const updateSportsTournament = async (
     const participatingTeams = Array.isArray(body.participatingTeams)
       ? body.participatingTeams.filter((team: unknown): team is string => typeof team === 'string')
       : existing.participatingTeams;
-    const tournament = await prisma.sportsTournament.update({
-      where: { id },
+    const changed = await prisma.sportsTournament.updateMany({
+      where: { id, tenantId },
       data: {
         name: typeof body.name === 'string' ? body.name.trim() : existing.name,
         sportName: typeof body.sportName === 'string' ? body.sportName.trim() : existing.sportName,
@@ -1250,6 +1250,11 @@ export const updateSportsTournament = async (
         runnerUp: typeof body.runnerUp === 'string' ? body.runnerUp : existing.runnerUp,
       },
     });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Sports tournament not found.' });
+      return;
+    }
+    const tournament = await prisma.sportsTournament.findFirst({ where: { id, tenantId } });
     res.status(200).json({ success: true, data: tournament });
   } catch (error: any) {
     console.error('Error updating sports tournament:', error);
@@ -1400,7 +1405,7 @@ export const recordSportsFixtureResult = async (
       res.status(404).json({ success: false, message: 'Sports fixture not found.' });
       return;
     }
-    const fixture = await prisma.sportsFixture.findUnique({ where: { id } });
+    const fixture = await prisma.sportsFixture.findFirst({ where: { id, tenantId } });
     res.status(200).json({ success: true, data: fixture });
   } catch (error: any) {
     console.error('Error recording sports fixture result:', error);
@@ -1485,7 +1490,7 @@ export const updateSportsFixture = async (
       res.status(404).json({ success: false, message: 'Sports fixture not found.' });
       return;
     }
-    const fixture = await prisma.sportsFixture.findUnique({ where: { id } });
+    const fixture = await prisma.sportsFixture.findFirst({ where: { id, tenantId } });
     res.status(200).json({ success: true, data: fixture });
   } catch (error: any) {
     console.error('Error updating sports fixture:', error);

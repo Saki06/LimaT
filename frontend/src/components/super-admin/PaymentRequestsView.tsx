@@ -519,10 +519,9 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
               </div>
 
               {r.slipImage && (
-                <a href={r.slipImage} target="_blank" rel="noreferrer">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={r.slipImage} alt="Bank slip" className="max-h-56 rounded-lg border border-slate-200" />
-                </a>
+                <Button size="sm" variant="outline" onClick={() => void api.privateFiles.open(r.slipImage!, `tenant-${r.tenantId}-payment-slip`)}>
+                  View private payment evidence
+                </Button>
               )}
 
               {rejectingId === r.tenantId ? (

@@ -1,17 +1,21 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { safeLegacyFileReference } from '../utils/legacyFileReference';
+import { resolveTenantMutationScope } from '../utils/tenantAccess';
+
+const isRecordId = (value: string): boolean =>
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
 /**
  * Helper to ensure a TeacherProfile exists for a user
  */
-const getOrCreateTeacherProfile = async (userId: string) => {
-  let profile = await prisma.teacherProfile.findUnique({
-    where: { userId },
-  });
+const getOrCreateTeacherProfile = async (userId: string, tenantId: string) => {
+  let profile = await prisma.teacherProfile.findFirst({ where: { userId, user: { tenantId } } });
 
   if (!profile) {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const user = await prisma.user.findFirst({ where: { id: userId, tenantId } });
+    if (!user) return null;
     const employeeNo = `TUTOR-${userId.substring(0, 8).toUpperCase()}`;
     profile = await prisma.teacherProfile.create({
       data: {
@@ -42,6 +46,7 @@ export const createPackage = async (req: AuthenticatedRequest, res: Response): P
       features,
       isPublished = true,
       courseIds = [],
+      teacherId: requestedTeacherId,
     } = req.body;
 
     const user = req.user;
@@ -67,17 +72,26 @@ export const createPackage = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
-    const tenantId = user.tenantId;
-
-if (!tenantId) {
-  res.status(403).json({
-    success: false,
-    message: 'A tenant is required to create packages.',
-  });
-  return;
-}
-
-const teacherProfile = await getOrCreateTeacherProfile(user.userId);
+    const scope = await resolveTenantMutationScope(req, res);
+    if (!scope) return;
+    const tenantId = scope.tenantId;
+    let teacherProfile;
+    if (user.role === 'SUPER_ADMIN') {
+      teacherProfile = typeof requestedTeacherId === 'string'
+        ? await prisma.teacherProfile.findFirst({ where: { id: requestedTeacherId, user: { tenantId } } })
+        : null;
+    } else if (user.role === 'ADMIN' && typeof requestedTeacherId === 'string' && requestedTeacherId.trim()) {
+      teacherProfile = await prisma.teacherProfile.findFirst({ where: { id: requestedTeacherId.trim(), user: { tenantId } } });
+    } else {
+      teacherProfile = await getOrCreateTeacherProfile(user.userId, tenantId);
+    }
+    if (!teacherProfile) {
+      res.status(user.role === 'SUPER_ADMIN' ? 400 : 403).json({
+        success: false,
+        message: 'A teacher in the selected organization is required.',
+      });
+      return;
+    }
 
 const packageSlug = slug
       ? slug.trim().toLowerCase()
@@ -121,6 +135,25 @@ const packageSlug = slug
         },
       });
       finalCourseIds.push(autoCourse.id);
+    }
+
+    const distinctCourseIds = Array.from(new Set(finalCourseIds));
+    if (distinctCourseIds.length !== finalCourseIds.length ||
+        distinctCourseIds.some((courseId) => typeof courseId !== 'string' || courseId.length > 128)) {
+      res.status(400).json({ success: false, message: 'Course selection is invalid.' });
+      return;
+    }
+    const linkedCourses = await prisma.course.findMany({
+      where: {
+        id: { in: distinctCourseIds },
+        tenantId,
+        ...(user.role === 'TEACHER' ? { teacherId: teacherProfile.id } : {}),
+      },
+      select: { id: true },
+    });
+    if (linkedCourses.length !== distinctCourseIds.length) {
+      res.status(404).json({ success: false, message: 'One or more selected courses are not available in this organization.' });
+      return;
     }
 
     const newPackage = await prisma.package.create({
@@ -271,13 +304,31 @@ export const getMyPackages = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-      where: { userId: user.userId },
-    });
+    let tenantId = user.tenantId;
+    if (user.role === 'SUPER_ADMIN') {
+      const selectedTenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId : '';
+      const tenant = selectedTenantId
+        ? await prisma.tenant.findFirst({ where: { id: selectedTenantId, deletedAt: null }, select: { id: true } })
+        : null;
+      if (!tenant) {
+        res.status(400).json({ success: false, message: 'Select an organization to list its packages.' });
+        return;
+      }
+      tenantId = tenant.id;
+    }
+    if (!tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+
+    const teacherProfile = user.role === 'TEACHER'
+      ? await prisma.teacherProfile.findFirst({ where: { userId: user.userId, user: { tenantId } } })
+      : null;
 
     if (!teacherProfile) {
       if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
         const packages = await prisma.package.findMany({
+          where: { tenantId },
           orderBy: { createdAt: 'desc' },
           include: {
             courses: {
@@ -304,7 +355,7 @@ export const getMyPackages = async (req: AuthenticatedRequest, res: Response): P
     }
 
     const packages = await prisma.package.findMany({
-      where: { teacherId: teacherProfile.id },
+      where: { tenantId, teacherId: teacherProfile.id },
       orderBy: { createdAt: 'desc' },
       include: {
         courses: {
@@ -341,12 +392,31 @@ export const getMyPackages = async (req: AuthenticatedRequest, res: Response): P
  * 4. Get Single Package by ID
  * GET /api/packages/:id
  */
-export const getPackageById = async (req: Request, res: Response): Promise<void> => {
+export const getPackageById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
+    const user = req.user;
+    if (user && user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
 
-    const pkg = await prisma.package.findUnique({
-      where: { id },
+    const packageIdentity = await prisma.package.findFirst({
+      where: {
+        id,
+        isPublished: true,
+        ...(user && user.role !== 'SUPER_ADMIN' ? { tenantId: user.tenantId! } : {}),
+      },
+      select: { id: true, tenantId: true },
+    });
+
+    if (!packageIdentity) {
+      res.status(404).json({ success: false, message: 'Package not found' });
+      return;
+    }
+
+    const pkg = await prisma.package.findFirst({
+      where: { id: packageIdentity.id, tenantId: packageIdentity.tenantId, isPublished: true },
       include: {
         tenant: {
           select: {
@@ -368,8 +438,11 @@ export const getPackageById = async (req: Request, res: Response): Promise<void>
           },
         },
         courses: {
+          where: { course: { tenantId: packageIdentity.tenantId } },
           include: {
-            course: true,
+            course: {
+              select: { id: true, tenantId: true, title: true, code: true, description: true },
+            },
           },
         },
         _count: {
@@ -421,8 +494,8 @@ export const updatePackage = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
-    const pkg: any = await prisma.package.findUnique({
-      where: { id },
+    const pkg: any = await prisma.package.findFirst({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId || '' }) },
       include: { teacher: true },
     });
 
@@ -438,6 +511,26 @@ export const updatePackage = async (req: AuthenticatedRequest, res: Response): P
       }
     }
 
+    if (Array.isArray(courseIds)) {
+      const distinctCourseIds = Array.from(new Set(courseIds));
+      if (distinctCourseIds.length !== courseIds.length || distinctCourseIds.some((courseId) => typeof courseId !== 'string')) {
+        res.status(400).json({ success: false, message: 'Course selection is invalid.' });
+        return;
+      }
+      const linkedCourses = await prisma.course.findMany({
+        where: {
+          id: { in: distinctCourseIds },
+          tenantId: pkg.tenantId,
+          ...(user.role === 'TEACHER' ? { teacherId: pkg.teacherId } : {}),
+        },
+        select: { id: true },
+      });
+      if (linkedCourses.length !== distinctCourseIds.length) {
+        res.status(404).json({ success: false, message: 'One or more selected courses are not available in this organization.' });
+        return;
+      }
+    }
+
     const updateData: any = {};
     if (title !== undefined) updateData.title = title.trim();
     if (description !== undefined) updateData.description = description ? description.trim() : null;
@@ -449,10 +542,6 @@ export const updatePackage = async (req: AuthenticatedRequest, res: Response): P
 
     // If courseIds were supplied, re-sync junction table
     if (Array.isArray(courseIds)) {
-      await prisma.packageCourse.deleteMany({
-        where: { packageId: id },
-      });
-
       updateData.courses = {
         create: courseIds.map((courseId: string) => ({
           courseId,
@@ -460,16 +549,24 @@ export const updatePackage = async (req: AuthenticatedRequest, res: Response): P
       };
     }
 
-    const updatedPackage = await prisma.package.update({
-      where: { id },
-      data: updateData,
-      include: {
-        courses: {
-          include: {
-            course: true,
-          },
-        },
-      },
+    const scalarUpdateData = { ...updateData };
+    delete scalarUpdateData.courses;
+    const updatedPackage = await prisma.$transaction(async (tx) => {
+      if (Array.isArray(courseIds)) {
+        await tx.packageCourse.deleteMany({ where: { packageId: id } });
+        if (courseIds.length > 0) {
+          await tx.packageCourse.createMany({ data: courseIds.map((courseId: string) => ({ packageId: id, courseId })) });
+        }
+      }
+      const updated = await tx.package.updateMany({
+        where: { id, tenantId: pkg.tenantId },
+        data: scalarUpdateData,
+      });
+      if (updated.count !== 1) throw new Error('Package not found.');
+      return tx.package.findFirst({
+        where: { id, tenantId: pkg.tenantId },
+        include: { courses: { include: { course: true } } },
+      });
     });
 
     res.status(200).json({
@@ -500,8 +597,8 @@ export const deletePackage = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
-    const pkg: any = await prisma.package.findUnique({
-      where: { id },
+    const pkg: any = await prisma.package.findFirst({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId || '' }) },
       include: { teacher: true },
     });
 
@@ -517,9 +614,13 @@ export const deletePackage = async (req: AuthenticatedRequest, res: Response): P
       }
     }
 
-    await prisma.package.delete({
-      where: { id },
+    const deleted = await prisma.package.deleteMany({
+      where: { id, tenantId: pkg.tenantId },
     });
+    if (deleted.count !== 1) {
+      res.status(404).json({ success: false, message: 'Package not found' });
+      return;
+    }
 
     res.status(200).json({
       success: true,
@@ -550,6 +651,11 @@ export const subscribeToPackage = async (req: AuthenticatedRequest, res: Respons
       return;
     }
 
+    if (user.role !== 'STUDENT' || !user.tenantId) {
+      res.status(403).json({ success: false, message: 'Student organization access is required.' });
+      return;
+    }
+
     let studentProfile = await prisma.studentProfile.findUnique({
       where: { userId: user.userId },
     });
@@ -565,10 +671,10 @@ export const subscribeToPackage = async (req: AuthenticatedRequest, res: Respons
       });
     }
 
-    const pkg = await prisma.package.findUnique({
-      where: { id },
+    const pkg = await prisma.package.findFirst({
+      where: { id, tenantId: user.tenantId, isPublished: true },
       include: {
-        courses: true,
+        courses: { include: { course: { select: { id: true, tenantId: true } } } },
       },
     });
 
@@ -577,37 +683,37 @@ export const subscribeToPackage = async (req: AuthenticatedRequest, res: Respons
       return;
     }
 
+    if (pkg.courses.some((item: any) => item.course?.tenantId !== pkg.tenantId)) {
+      res.status(409).json({ success: false, message: 'Package course configuration is unavailable.' });
+      return;
+    }
+
+    if (studentProfile.userId !== user.userId) {
+      res.status(403).json({ success: false, message: 'Student ownership could not be verified.' });
+      return;
+    }
     const startDate = new Date();
     const endDate = new Date(startDate.getTime() + (pkg.durationDays || 30) * 24 * 60 * 60 * 1000);
-
-    // Create Package Subscription
-    const subscription = await prisma.packageSubscription.create({
-      data: {
-        packageId: id,
-        studentId: studentProfile.id,
-        status: 'ACTIVE',
-        startDate,
-        endDate,
-        paidAmount: pkg.price,
-      },
-    });
-
-    // Auto-enroll student into all courses bundled in this package!
-    for (const item of pkg.courses) {
-      await prisma.enrollment.upsert({
-        where: {
-          courseId_studentId: {
-            courseId: item.courseId,
-            studentId: studentProfile.id,
-          },
-        },
-        create: {
-          courseId: item.courseId,
+    const subscription = await prisma.$transaction(async (tx) => {
+      const created = await tx.packageSubscription.create({
+        data: {
+          packageId: id,
           studentId: studentProfile.id,
+          status: 'ACTIVE',
+          startDate,
+          endDate,
+          paidAmount: pkg.price,
         },
-        update: {},
       });
-    }
+      for (const item of pkg.courses) {
+        await tx.enrollment.upsert({
+          where: { courseId_studentId: { courseId: item.courseId, studentId: studentProfile.id } },
+          create: { courseId: item.courseId, studentId: studentProfile.id },
+          update: {},
+        });
+      }
+      return created;
+    });
 
     res.status(201).json({
       success: true,
@@ -637,9 +743,13 @@ export const getPackageSubscribers = async (req: AuthenticatedRequest, res: Resp
       res.status(401).json({ success: false, message: 'Unauthorized' });
       return;
     }
+    if (!isRecordId(id)) {
+      res.status(400).json({ success: false, message: 'Invalid package ID' });
+      return;
+    }
 
-    const pkg: any = await prisma.package.findUnique({
-      where: { id },
+    const pkg: any = await prisma.package.findFirst({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId || undefined }) },
       include: { teacher: true },
     });
 
@@ -648,15 +758,15 @@ export const getPackageSubscribers = async (req: AuthenticatedRequest, res: Resp
       return;
     }
 
-    if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
-      if (pkg.teacher?.userId !== user.userId) {
+    if (user.role === 'TEACHER') {
+      if (pkg.tenantId !== user.tenantId || pkg.teacher?.userId !== user.userId) {
         res.status(403).json({ success: false, message: 'Forbidden: You can only view subscribers of your own packages' });
         return;
       }
     }
 
     const subscribers = await prisma.packageSubscription.findMany({
-      where: { packageId: id },
+      where: { packageId: id, student: { user: { tenantId: pkg.tenantId } } },
       orderBy: { createdAt: 'desc' },
       include: {
         student: {
@@ -706,16 +816,21 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
     const whereClause: any = {};
 
     if (user.role === 'TEACHER') {
-      const teacher = await getOrCreateTeacherProfile(user.userId);
-      if (teacher) {
-        whereClause.package = {
-          teacherId: teacher.id,
-        };
+      const teacher = user.tenantId ? await getOrCreateTeacherProfile(user.userId, user.tenantId) : null;
+      if (!teacher || !user.tenantId) {
+        res.status(403).json({ success: false, message: 'Teacher package access is not available' });
+        return;
       }
+      whereClause.package = { tenantId: user.tenantId, teacherId: teacher.id };
+      whereClause.student = { user: { tenantId: user.tenantId } };
     } else if (user.tenantId) {
       whereClause.package = {
         tenantId: user.tenantId,
       };
+      whereClause.student = { user: { tenantId: user.tenantId } };
+    } else if (user.role !== 'SUPER_ADMIN') {
+      res.status(403).json({ success: false, message: 'Organization access is required' });
+      return;
     }
 
     if (status && typeof status === 'string' && status !== 'all') {
@@ -743,6 +858,7 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
                 lastName: true,
                 email: true,
                 avatarUrl: true,
+                tenantId: true,
               },
             },
           },
@@ -751,6 +867,7 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
     });
 
     let formatted = subscriptions.map((s: any) => {
+      if (s.student?.user?.tenantId !== s.package?.tenantId) return null;
       const st = s.status === 'PENDING' ? 'pending_slip' : s.status === 'ACTIVE' ? 'active' : 'expired';
       const studentName = s.student?.user
         ? `${s.student.user.firstName} ${s.student.user.lastName || ''}`.trim()
@@ -782,18 +899,21 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
           ? new Date(s.endDate).toISOString().split('T')[0]
           : new Date().toISOString().split('T')[0],
         planName: s.package?.title || 'Tutor Masterclass Pass',
-        amount: s.paidAmount || s.package?.price || 2500,
+        amount: s.paidAmount ?? s.package?.price ?? 0,
         currency: 'LKR',
         status: st as 'active' | 'pending_slip' | 'expired',
-        paymentMethod: s.paymentMethod || 'Bank Deposit (Commercial Bank)',
-        slipReference: s.bankRefNo || s.receiptNo || 'COMB-TXN-771204',
-        slipFileName: s.slipFileName || 'Commercial_Bank_Slip.pdf',
-        slipUrl:
-          s.slipUrl ||
-          'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&auto=format&fit=crop&q=80',
-        attendanceRate: 95,
+        paymentMethod: s.paymentMethod || null,
+        slipReference: s.bankRefNo || null,
+        bankName: s.bankName || null,
+        branchName: s.bankBranch || null,
+        depositedAt: s.depositedAt || null,
+        slipFileName: s.slipFileName || null,
+        slipUrl: safeLegacyFileReference(s.slipUrl),
+        attendanceRate: null,
       };
     });
+
+    formatted = formatted.filter(Boolean);
 
     if (search && typeof search === 'string' && search.trim()) {
       const q = search.trim().toLowerCase();
@@ -828,87 +948,106 @@ export const verifyBankSlip = async (req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    const subscriptionId = req.params.subscriptionId as string;
-    const { action = 'APPROVE', notes } = req.body;
-
-    const subscription = await prisma.packageSubscription.findUnique({
-      where: { id: subscriptionId },
-      include: {
-        package: {
-          include: {
-            courses: true,
-          },
-        },
-        student: {
-          include: {
-            user: true,
-          },
-        },
-      },
-    });
-
-    if (!subscription) {
-      res.status(404).json({ success: false, message: 'Subscription not found' });
+    const subscriptionId = typeof req.params.subscriptionId === 'string' ? req.params.subscriptionId.trim() : '';
+    const action = typeof req.body?.action === 'string' ? req.body.action.toUpperCase() : 'APPROVE';
+    const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 1000) : '';
+    if (!isRecordId(subscriptionId) || !['APPROVE', 'REJECT'].includes(action)) {
+      res.status(400).json({ success: false, message: 'A valid subscription and action are required' });
       return;
     }
 
-    const isApprove = action.toUpperCase() === 'APPROVE';
-    const newStatus = isApprove ? 'ACTIVE' : 'CANCELLED';
-
-    const now = new Date();
-    const durationDays = subscription.package?.durationDays || 30;
-    const newEndDate = isApprove ? new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000) : subscription.endDate;
-
-    const updated = await prisma.packageSubscription.update({
-      where: { id: subscriptionId },
-      data: {
-        status: newStatus,
-        endDate: newEndDate,
-        paymentNotes: notes || (isApprove ? 'Bank deposit slip approved by tutor' : 'Bank deposit slip rejected'),
-      },
-    });
-
-    // If approved, ensure student is enrolled in all bundled courses in the package!
-    if (isApprove && subscription.package?.courses) {
-      for (const item of subscription.package.courses) {
-        await prisma.enrollment.upsert({
-          where: {
-            courseId_studentId: {
-              courseId: item.courseId,
-              studentId: subscription.studentId,
-            },
-          },
-          create: {
-            courseId: item.courseId,
-            studentId: subscription.studentId,
-          },
-          update: {},
-        });
+    let teacherId: string | undefined;
+    let selectedTenantId = user.tenantId || undefined;
+    if (user.role === 'TEACHER') {
+      const teacher = await prisma.teacherProfile.findFirst({ where: { userId: user.userId, user: { tenantId: user.tenantId } }, select: { id: true } });
+      if (!teacher || !user.tenantId) {
+        res.status(403).json({ success: false, message: 'Teacher package access is not available' });
+        return;
       }
-    } else if (!isApprove && subscription.package?.courses) {
-      for (const item of subscription.package.courses) {
-        await prisma.enrollment.deleteMany({
-          where: {
-            courseId: item.courseId,
-            studentId: subscription.studentId,
-          },
-        });
+      teacherId = teacher.id;
+    }
+    if (user.role === 'SUPER_ADMIN') {
+      selectedTenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId : undefined;
+      if (!selectedTenantId) {
+        res.status(400).json({ success: false, message: 'Select an organization for this review.' });
+        return;
       }
     }
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'Organization access is required' });
+      return;
+    }
 
-    const studentName = subscription.student?.user
-      ? `${subscription.student.user.firstName} ${subscription.student.user.lastName || ''}`.trim()
-      : 'Student';
+    const result = await prisma.$transaction(async (tx: any) => {
+      const subscription = await tx.packageSubscription.findFirst({
+        where: {
+          id: subscriptionId,
+          package: {
+            tenantId: selectedTenantId,
+            ...(teacherId ? { teacherId } : {}),
+          },
+          student: { user: { tenantId: selectedTenantId } },
+        },
+        include: {
+          package: { include: { courses: { include: { course: { select: { id: true, tenantId: true } } } } } },
+          student: { include: { user: { select: { firstName: true, lastName: true, tenantId: true } } } },
+        },
+      });
+      if (!subscription) throw Object.assign(new Error('Subscription not found'), { statusCode: 404 });
+      if (subscription.student?.user?.tenantId !== subscription.package?.tenantId) {
+        throw Object.assign(new Error('Subscription not found'), { statusCode: 404 });
+      }
+      if (subscription.status !== 'PENDING') throw Object.assign(new Error('Subscription is no longer awaiting review'), { statusCode: 409 });
+      if (subscription.package?.courses?.some((item: any) => item.course?.tenantId !== subscription.package.tenantId)) {
+        throw Object.assign(new Error('Package data is inconsistent'), { statusCode: 409 });
+      }
+
+      const isApprove = action === 'APPROVE';
+      const now = new Date();
+      const newEndDate = isApprove
+        ? new Date(now.getTime() + Math.max(1, Number(subscription.package.durationDays) || 30) * 24 * 60 * 60 * 1000)
+        : subscription.endDate;
+      const update = await tx.packageSubscription.updateMany({
+        where: { id: subscriptionId, status: 'PENDING' },
+        data: {
+          status: isApprove ? 'ACTIVE' : 'CANCELLED',
+          ...(isApprove ? { startDate: now, endDate: newEndDate } : {}),
+          paymentNotes: notes || (isApprove ? 'Payment evidence approved' : 'Payment evidence rejected'),
+        },
+      });
+      if (update.count !== 1) throw Object.assign(new Error('Subscription is no longer awaiting review'), { statusCode: 409 });
+
+      if (isApprove) {
+        for (const item of subscription.package?.courses || []) {
+          await tx.enrollment.upsert({
+            where: { courseId_studentId: { courseId: item.courseId, studentId: subscription.studentId } },
+            create: { courseId: item.courseId, studentId: subscription.studentId },
+            update: {},
+          });
+        }
+      }
+      return {
+        id: subscription.id,
+        status: isApprove ? 'ACTIVE' : 'CANCELLED',
+        studentId: subscription.studentId,
+        packageId: subscription.packageId,
+        paidAmount: subscription.paidAmount,
+        bankRefNo: subscription.bankRefNo,
+        endDate: newEndDate,
+      };
+    });
 
     res.status(200).json({
       success: true,
-      message: isApprove
-        ? `Bank Deposit Slip Approved! ${studentName}'s subscription is now ACTIVE with full course access.`
-        : `Bank deposit slip for ${studentName} was rejected.`,
-      data: updated,
+      message: action === 'APPROVE' ? 'Payment evidence approved' : 'Payment evidence rejected',
+      data: result,
     });
   } catch (error: any) {
-    console.error('Error verifying bank slip:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    if (error?.statusCode === 404 || error?.statusCode === 409) {
+      res.status(error.statusCode).json({ success: false, message: error.message });
+      return;
+    }
+    console.error('Payment evidence review failed');
+    res.status(500).json({ success: false, message: 'Unable to review payment evidence' });
   }
 };

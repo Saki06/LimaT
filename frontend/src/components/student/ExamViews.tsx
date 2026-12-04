@@ -177,7 +177,6 @@ export function ExamViews() {
     try {
       await api.assignments.submit(selectedExam.id, {
         textContent: answersText || "Candidate examination response submitted through online exam hall.",
-        fileAttachmentName: `Exam_Script_${selectedExam.title.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`
       });
       addToast({
         type: "success",
@@ -437,14 +436,11 @@ export function ExamViews() {
                     <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
                       <span className="font-medium text-slate-700 truncate max-w-[200px]">{selectedExam.attachmentName}</span>
                       {selectedExam.attachmentUrl && (
-                        <a
-                          href={selectedExam.attachmentUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => selectedExam.attachmentUrl && void api.privateFiles.open(selectedExam.attachmentUrl, selectedExam.attachmentName || undefined)}
                           className="text-[#0d5c4d] font-bold hover:underline"
-                        >
-                          View Brief
-                        </a>
+                        >View Brief</button>
                       )}
                     </div>
                   )}

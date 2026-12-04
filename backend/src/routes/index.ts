@@ -17,6 +17,7 @@ import adminRoutes from './admin.routes';
 import parentRoutes from './parent.routes';
 import referralRoutes from './referral.routes';
 import chatRoutes from './chat.routes';
+import academicRoutes from './academic.routes';
 import { responseCache } from '../middlewares/cache.middleware';
 
 const router = Router();
@@ -50,5 +51,6 @@ router.use('/admin', adminRoutes);
 router.use('/parents', parentRoutes);
 router.use('/referrals', referralRoutes);
 router.use('/chat', chatRoutes);
+router.use('/academic', academicRoutes);
 
 export default router;

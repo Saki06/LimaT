@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
+import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
 
 const SRI_LANKAN_BANKS = [
   "Bank of Ceylon (BOC)",
@@ -123,13 +124,10 @@ const EMPTY_CHILD_PROFILE: ParentChildProfile = {
   attendanceLogs: [],
 } as unknown as ParentChildProfile;
 
-const cachedParentChildren: Record<string, ParentChildProfile[]> = {};
-
 export function ParentDashboardView() {
   const { currentView, setCurrentView, addToast, currentUser } = useApp();
 
-  const parentCacheKey = currentUser?.id || "default";
-  const childStorageKey = `lms_parent_selected_child_${parentCacheKey}`;
+  const childStorageKey = `lms_parent_selected_child_${currentUser?.id || "default"}`;
 
   const [selectedChildId, setSelectedChildId] = useState<string>(() => {
     if (typeof window !== "undefined") {
@@ -137,17 +135,9 @@ export function ParentDashboardView() {
     }
     return "";
   });
-  const [childrenList, setChildrenList] = useState<ParentChildProfile[]>(
-    () => cachedParentChildren[parentCacheKey] || []
-  );
-  const [isLoading, setIsLoading] = useState<boolean>(
-    () => !(cachedParentChildren[parentCacheKey]?.length > 0)
-  );
+  const [childrenList, setChildrenList] = useState<ParentChildProfile[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const currentMonthStr = useMemo(
-    () => new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" }),
-    []
-  );
   const todayIsoStr = useMemo(() => new Date().toISOString().split("T")[0], []);
 
   const [isLinkChildModalOpen, setIsLinkChildModalOpen] = useState<boolean>(false);
@@ -186,7 +176,6 @@ export function ParentDashboardView() {
         };
       });
 
-      cachedParentChildren[parentCacheKey] = children;
       setChildrenList(children);
       setSelectedChildId((prev) => {
         const storedId = typeof window !== "undefined" ? localStorage.getItem(childStorageKey) || "" : "";
@@ -208,11 +197,14 @@ export function ParentDashboardView() {
       }
     } catch (err) {
       console.warn("Could not load backend parent children:", err);
+      setChildrenList([]);
+      setSelectedChildId("");
+      if (typeof window !== "undefined") localStorage.removeItem(childStorageKey);
       setLoadError(err instanceof Error ? err.message : "Could not load linked student records.");
     } finally {
       setIsLoading(false);
     }
-  }, [addToast, childStorageKey, parentCacheKey]);
+  }, [addToast, childStorageKey]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -275,7 +267,7 @@ export function ParentDashboardView() {
     if (!childToUnlink) return;
     try {
       setIsUnlinkingChild(true);
-      const targetId = childToUnlink.isPendingApproval
+      const targetId = (childToUnlink.isPendingApproval || childToUnlink.isRejected)
         ? childToUnlink.linkRequestId || childToUnlink.id
         : childToUnlink.id;
       const res = await api.parents.unlinkChild(targetId);
@@ -290,7 +282,7 @@ export function ParentDashboardView() {
 
       addToast({
         type: "success",
-        title: childToUnlink.isPendingApproval ? "Link Request Cancelled" : "Child Removed",
+        title: (childToUnlink.isPendingApproval || childToUnlink.isRejected) ? "Link Request Removed" : "Child Removed",
         message: res.message || `${childToUnlink.name} has been removed from your Parent Portal.`
       });
 
@@ -417,8 +409,7 @@ export function ParentDashboardView() {
   const [leaveNote, setLeaveNote] = useState("");
 
   // Deposit Slip Upload Form State
-  const [depositTutor, setDepositTutor] = useState(activeChild.enrolments[0]?.teacherName || "");
-  const [depositMonth, setDepositMonth] = useState(currentMonthStr);
+  const [depositPackageId, setDepositPackageId] = useState(activeChild.enrolments.find((en) => en.packageId && en.feeStatus !== "pending_slip")?.packageId || "");
   const [depositAmount, setDepositAmount] = useState<number | "">(
     activeChild.enrolments[0]?.monthlyFeeLkr || ""
   );
@@ -426,7 +417,11 @@ export function ParentDashboardView() {
   const [depositBranch, setDepositBranch] = useState("");
   const [depositRefNumber, setDepositRefNumber] = useState("");
   const [depositDate, setDepositDate] = useState(todayIsoStr);
-  const [slipFileName] = useState("Bank_Deposit_Slip_Receipt.jpg");
+  const [depositEvidenceFile, setDepositEvidenceFile] = useState<File | null>(null);
+  const [isSubmittingDeposit, setIsSubmittingDeposit] = useState(false);
+  const depositPackages = Array.from(
+    new Map((activeChild.enrolments || []).filter((en) => en.packageId && en.feeStatus !== "pending_slip").map((en) => [en.packageId!, en])).values()
+  );
 
   // Invoices list state (allow live additions when parent uploads bank slip)
   const [invoices, setInvoices] = useState<TuitionInvoice[]>(activeChild.invoices || []);
@@ -438,11 +433,12 @@ export function ParentDashboardView() {
       if (cancelled) return;
       setInvoices(activeChild.invoices || []);
       if ((activeChild.enrolments || []).length > 0) {
-        setDepositTutor(activeChild.enrolments[0].teacherName);
-        setDepositAmount(activeChild.enrolments[0].monthlyFeeLkr || "");
+        const firstPackage = activeChild.enrolments.find((en) => en.packageId && en.feeStatus !== "pending_slip");
+        setDepositPackageId(firstPackage?.packageId || "");
+        setDepositAmount(firstPackage?.monthlyFeeLkr || "");
         setLeaveTutor(activeChild.enrolments[0].teacherName);
       } else {
-        setDepositTutor("");
+        setDepositPackageId("");
         setDepositAmount("");
         setLeaveTutor("");
       }
@@ -455,57 +451,44 @@ export function ParentDashboardView() {
   // Handle Bank Slip Submission
   const handleDepositSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!depositRefNumber.trim()) {
+    if (activeChild.isPendingApproval || !activeChild.id || !depositPackageId || !depositRefNumber.trim()) {
       addToast({
         type: "warning",
-        title: "Reference Number Required",
-        message: "Please enter the bank slip or transaction reference number."
+        title: "Payment evidence unavailable",
+        message: "An accepted child link, available package, and payment reference are required."
       });
       return;
     }
-
-    const newInvoice: TuitionInvoice = {
-      id: `inv_new_${Date.now()}`,
-      invoiceNumber: `INV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-      childId: activeChild.id,
-      childName: activeChild.name,
-      teacherName: depositTutor,
-      subject: activeChild.enrolments.find((e) => e.teacherName === depositTutor)?.subject || "Tuition Subject",
-      month: depositMonth,
-      amountLkr: Number(depositAmount),
-      status: "under_review",
-      paymentMethod: "bank_slip",
-      slipRefNumber: depositRefNumber.trim().toUpperCase(),
-      bankName: depositBank,
-      branchName: depositBranch,
-      depositedDate: depositDate,
-      slipImageUrl: "/images/mock_slips/sample_slip.jpg",
-      tutorNotes: "Deposit slip submitted via Parent Portal. Awaiting tutor assistant clearance."
-    };
-
-    setInvoices([newInvoice, ...invoices]);
-    setIsDepositModalOpen(false);
-    setDepositRefNumber("");
-
-    addToast({
-      type: "success",
-      title: "Bank Deposit Slip Uploaded!",
-      message: `Deposit slip of LKR ${Number(depositAmount || 0).toLocaleString()} submitted to ${depositTutor}. Temporary class access unlocked!`
-    });
-
+    setIsSubmittingDeposit(true);
     try {
-      await api.parents.submitDepositSlip({
+      const result = await api.parents.submitDepositSlip({
         childId: activeChild.id,
+        packageId: depositPackageId,
         slipRefNumber: depositRefNumber.trim().toUpperCase(),
         bankName: depositBank,
         branchName: depositBranch,
         depositedDate: depositDate,
         amountLkr: Number(depositAmount),
-        slipImageUrl: "/images/mock_slips/sample_slip.jpg",
-        tutorName: depositTutor,
+        file: depositEvidenceFile || undefined,
+      });
+      if (!result?.success) throw new Error(result?.message || "Payment evidence was not accepted.");
+      await fetchParentData(false);
+      setIsDepositModalOpen(false);
+      setDepositRefNumber("");
+      setDepositEvidenceFile(null);
+      addToast({
+        type: "success",
+        title: "Payment reference submitted",
+        message: "Evidence is pending review. Class access will not change until an authorized reviewer approves it."
       });
     } catch (err) {
-      console.warn("Backend deposit slip submission skipped:", err);
+      addToast({
+        type: "error",
+        title: "Payment evidence not submitted",
+        message: err instanceof Error ? err.message : "Please try again."
+      });
+    } finally {
+      setIsSubmittingDeposit(false);
     }
   };
 
@@ -640,9 +623,9 @@ export function ParentDashboardView() {
                         <div className="text-left leading-tight">
                           <div className="flex items-center gap-1.5">
                             <p className="whitespace-nowrap font-bold">{child.name}</p>
-                            {child.isPendingApproval && (
-                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 font-black shrink-0">
-                                Pending
+                            {(child.isPendingApproval || child.isRejected) && (
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-black shrink-0 ${child.isRejected ? "bg-rose-200 text-rose-900" : "bg-amber-400 text-amber-950"}`}>
+                                {child.isRejected ? "Declined" : "Pending"}
                               </span>
                             )}
                           </div>
@@ -658,7 +641,7 @@ export function ParentDashboardView() {
                           e.stopPropagation();
                           setChildToUnlink(child);
                         }}
-                        title={child.isPendingApproval ? "Cancel Link Request" : "Remove Child"}
+                        title={(child.isPendingApproval || child.isRejected) ? "Remove Link Request" : "Remove Child"}
                         aria-label={`Remove ${child.name}`}
                         className={`p-1 rounded-md transition-colors cursor-pointer shrink-0 ${
                           isSelected
@@ -713,6 +696,15 @@ export function ParentDashboardView() {
               A security verification request has been sent to <strong>{activeChild.name}</strong> ({activeChild.admissionNo}). To safeguard student privacy, their tuition courses, fee receipts, and marks will be unlocked as soon as the student approves the request in their portal or via email.
             </p>
           </div>
+        </div>
+      )}
+
+      {activeChild.isRejected && (
+        <div className="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 sm:p-5">
+          <h3 className="text-sm font-black text-rose-950">Link Request Declined</h3>
+          <p className="text-xs text-rose-800 mt-1 leading-relaxed">
+            {activeChild.name} declined this request. No student profile or payment data is available. Contact the organization before submitting a new request.
+          </p>
         </div>
       )}
 
@@ -1040,11 +1032,12 @@ export function ParentDashboardView() {
                       <button
                         type="button"
                         onClick={() => {
-                          setDepositTutor(enrol.teacherName);
+                          setDepositPackageId(enrol.packageId || "");
                           setDepositAmount(enrol.monthlyFeeLkr);
                           setIsDepositModalOpen(true);
                         }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
+                        disabled={!enrol.packageId}
+                        className="flex-1 py-2 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] disabled:opacity-50 text-white text-xs font-bold transition-all text-center cursor-pointer flex items-center justify-center gap-1.5"
                       >
                         <UploadCloud className="h-3.5 w-3.5 text-amber-300" />
                         <span>Upload Next Slip</span>
@@ -1293,16 +1286,18 @@ export function ParentDashboardView() {
                   ) : (
                   invoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3.5 px-4 font-black text-slate-900">{inv.invoiceNumber}</td>
+                      <td className="py-3.5 px-4 font-black text-slate-900">{inv.invoiceNumber || "Pending evidence"}</td>
                       <td className="py-3.5 px-4">
                         <span className="font-bold text-slate-800">{inv.teacherName}</span>
                         <span className="block text-[10px] text-slate-500">{inv.subject}</span>
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-slate-700">{inv.month}</td>
+                      <td className="py-3.5 px-4 font-bold text-slate-700">
+                        {inv.month || (inv.submittedAt ? `Submitted ${new Date(inv.submittedAt).toLocaleDateString()}` : "—")}
+                      </td>
                       <td className="py-3.5 px-4 font-black text-[#0d2b26]">LKR {inv.amountLkr.toLocaleString()}</td>
                       <td className="py-3.5 px-4">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
-                          {inv.paymentMethod.replace("_", " ")}
+                          {inv.paymentMethod?.replace("_", " ") || "Pending evidence"}
                         </span>
                       </td>
                       <td className="py-3.5 px-4">
@@ -1352,6 +1347,7 @@ export function ParentDashboardView() {
       {/* ========================================================= */}
       {activeTab === "progress" && (
         <div className="space-y-6">
+          <AcademicWorkspace role="parent" studentId={activeChild.id || undefined} />
           {/* Header Controls */}
           <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -1812,17 +1808,17 @@ export function ParentDashboardView() {
           onClose={() => {
             if (!isUnlinkingChild) setChildToUnlink(null);
           }}
-          title={childToUnlink.isPendingApproval ? "Cancel Link Request" : "Remove Linked Child"}
+          title={(childToUnlink.isPendingApproval || childToUnlink.isRejected) ? "Remove Link Request" : "Remove Linked Child"}
           description={
-            childToUnlink.isPendingApproval
-              ? `Cancel the pending verification request sent to ${childToUnlink.name}?`
+            (childToUnlink.isPendingApproval || childToUnlink.isRejected)
+              ? `Remove the ${childToUnlink.isRejected ? "declined" : "pending"} link request for ${childToUnlink.name}?`
               : `Disconnect ${childToUnlink.name} (${childToUnlink.admissionNo || childToUnlink.grade}) from your Parent Portal?`
           }
         >
           <div className="space-y-4 text-xs">
             <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 leading-relaxed">
-              {childToUnlink.isPendingApproval
-                ? "This will withdraw your guardian link request. You can send a new request again anytime."
+              {(childToUnlink.isPendingApproval || childToUnlink.isRejected)
+                ? "This removes only your link request. A student must approve any future relationship before their private data is available."
                 : "This will unlink the child from your Parent Portal. Their student account, classes, and marks will NOT be deleted — you can link them again anytime with their approval."}
             </div>
 
@@ -1845,8 +1841,8 @@ export function ParentDashboardView() {
                 <span>
                   {isUnlinkingChild
                     ? "Removing..."
-                    : childToUnlink.isPendingApproval
-                    ? "Cancel Request"
+                    : (childToUnlink.isPendingApproval || childToUnlink.isRejected)
+                    ? "Remove Request"
                     : "Remove Child"}
                 </span>
               </button>
@@ -1861,58 +1857,40 @@ export function ParentDashboardView() {
       <Modal
         isOpen={isDepositModalOpen}
         onClose={() => setIsDepositModalOpen(false)}
-        title="Upload Bank Deposit Slip / Transfer Receipt"
-        description={`Submit proof of monthly tuition fee payment for ${activeChild.name}`}
+        title="Submit Payment Reference"
+        description={`Record payment evidence for ${activeChild.name}; it remains pending until reviewed.`}
       >
         <form onSubmit={handleDepositSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">Enrolled Educator / Masterclass</label>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Available Package</label>
             <select
-              value={depositTutor}
+              value={depositPackageId}
               onChange={(e) => {
-                setDepositTutor(e.target.value);
-                const match = activeChild.enrolments.find((en) => en.teacherName === e.target.value);
+                setDepositPackageId(e.target.value);
+                const match = depositPackages.find((en) => en.packageId === e.target.value);
                 if (match) setDepositAmount(match.monthlyFeeLkr);
               }}
               className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+              required
             >
-              {activeChild.enrolments.map((en) => (
-                <option key={en.id} value={en.teacherName}>
-                  {en.teacherName} — {en.subject} (LKR {en.monthlyFeeLkr.toLocaleString()}/mo)
+              <option value="" disabled>Select a package</option>
+              {depositPackages.map((en) => (
+                <option key={en.packageId} value={en.packageId}>
+                  {en.packageName} — {en.teacherName} (LKR {en.monthlyFeeLkr.toLocaleString()})
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Fee Month</label>
-              <select
-                value={depositMonth}
-                onChange={(e) => setDepositMonth(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
-              >
-                <option value="October 2026">October 2026</option>
-                <option value="November 2026">November 2026</option>
-                <option value="December 2026">December 2026</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Amount (LKR)</label>
-              <input
-                type="number"
-                min="1"
-                value={depositAmount === 0 ? "" : depositAmount}
-                onChange={(e) => setDepositAmount(e.target.value === "" ? "" : Number(e.target.value))}
-                onFocus={() => {
-                  if (depositAmount === 0) setDepositAmount("");
-                }}
-                placeholder="e.g. 5000"
-                required
-                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-black text-[#0d2b26] focus:outline-none focus:border-[#0d5c4d]"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Authoritative Package Amount (LKR)</label>
+            <input
+              type="number"
+              value={depositAmount || ""}
+              readOnly
+              required
+              className="w-full h-10 px-3 rounded-xl bg-slate-100 border border-[#e2e8e4] text-xs font-black text-[#0d2b26]"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -1969,12 +1947,12 @@ export function ParentDashboardView() {
             </div>
           </div>
 
-          {/* Deposit Slip Attachment Simulator */}
-          <div className="p-4 rounded-xl bg-[#f4f7f5] border-2 border-dashed border-[#c4e9e0] text-center space-y-1">
+          <label className="block p-4 rounded-xl bg-[#f4f7f5] border-2 border-dashed border-[#c4e9e0] text-center space-y-1 cursor-pointer">
             <UploadCloud className="h-6 w-6 text-[#0d5c4d] mx-auto" />
-            <p className="font-bold text-slate-800 text-xs">Receipt Image Selected: {slipFileName}</p>
-            <p className="text-[10px] text-slate-500">Supports PNG, JPG, or PDF bank vouchers</p>
-          </div>
+            <span className="font-bold text-slate-800 text-xs block">{depositEvidenceFile?.name || "Attach private payment evidence (optional)"}</span>
+            <span className="text-[10px] text-slate-500 block">PDF, JPEG, PNG or WebP; evidence remains pending until reviewed.</span>
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => setDepositEvidenceFile(event.target.files?.[0] || null)} />
+          </label>
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
             <button
@@ -1986,10 +1964,11 @@ export function ParentDashboardView() {
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-xs font-black shadow-xs cursor-pointer flex items-center gap-1.5"
+              disabled={isSubmittingDeposit || activeChild.isPendingApproval || depositPackages.length === 0}
+              className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a483c] disabled:opacity-50 text-white text-xs font-black shadow-xs cursor-pointer flex items-center gap-1.5"
             >
               <Check className="h-4 w-4" />
-              <span>Submit Slip for Clearance</span>
+              <span>{isSubmittingDeposit ? "Submitting…" : "Submit for Review"}</span>
             </button>
           </div>
         </form>

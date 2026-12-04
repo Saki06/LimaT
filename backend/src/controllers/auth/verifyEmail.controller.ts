@@ -7,10 +7,12 @@ import {
   signUserToken,
   sanitizeUser,
   createEmailVerificationToken,
+  createAccountActivationToken,
   buildEmailVerificationUrl,
+  buildAccountActivationUrl,
   EMAIL_VERIFICATION_COOLDOWN_MS,
 } from './auth.utils';
-import { sendEmailVerificationLink } from '../../services/email.service';
+import { sendAccountActivationLink, sendEmailVerificationLink } from '../../services/email.service';
 
 /**
  * POST /api/auth/verify-email
@@ -72,6 +74,15 @@ export const verifyEmail = async (req: Request, res: Response): Promise<void> =>
       return;
     }
 
+    if (tokenRecord.purpose !== 'EMAIL_VERIFICATION') {
+      res.status(400).json({
+        success: false,
+        code: 'INVALID_TOKEN',
+        message: 'This verification link is invalid or has been replaced by a newer link.',
+      });
+      return;
+    }
+
     if (tokenRecord.usedAt !== null) {
       res.status(400).json({
         success: false,
@@ -98,6 +109,7 @@ export const verifyEmail = async (req: Request, res: Response): Promise<void> =>
       const claimed = await tx.emailVerificationToken.updateMany({
         where: {
           id: tokenRecord.id,
+          purpose: 'EMAIL_VERIFICATION',
           usedAt: null,
           expiresAt: { gt: now },
         },
@@ -151,6 +163,7 @@ if (verifiedUser.studentProfile?.id) {
       await tx.emailVerificationToken.deleteMany({
         where: {
           userId: tokenRecord.userId,
+          purpose: 'EMAIL_VERIFICATION',
           id: { not: tokenRecord.id },
         },
       });
@@ -165,6 +178,17 @@ if (verifiedUser.studentProfile?.id) {
         verified: true,
         autoLogin: false,
         message: 'Your email has been verified. Your account is currently inactive or awaiting administrator approval.',
+      });
+      return;
+    }
+
+    if (updatedUser.mustChangePassword) {
+      res.status(200).json({
+        success: true,
+        verified: true,
+        autoLogin: false,
+        requiresActivation: true,
+        message: 'Your email is verified. Complete account activation to set your password.',
       });
       return;
     }
@@ -193,6 +217,7 @@ if (verifiedUser.studentProfile?.id) {
       email: updatedUser.email,
       role: updatedUser.role,
       tenantId: updatedUser.tenantId,
+      tokenVersion: updatedUser.tokenVersion,
       firstName: updatedUser.firstName,
       lastName: updatedUser.lastName,
     });
@@ -264,18 +289,26 @@ export const resendVerificationEmail = async (req: Request, res: Response): Prom
         role: true,
         isActive: true,
         emailVerified: true,
+        mustChangePassword: true,
+        tenantId: true,
       },
     });
 
-    // Return identical generic response if user does not exist, is inactive, or is already verified
-    if (!user || !user.isActive || user.emailVerified) {
+    // Return identical generic response if user does not exist or is inactive.
+    if (!user || !user.isActive) {
+      res.status(200).json(genericResponse);
+      return;
+    }
+
+    const isAccountActivation = user.mustChangePassword;
+    if (user.emailVerified && !isAccountActivation) {
       res.status(200).json(genericResponse);
       return;
     }
 
     // Enforce 60-second per-account cooldown
     const latestToken = await prisma.emailVerificationToken.findFirst({
-      where: { userId: user.id },
+      where: { userId: user.id, purpose: isAccountActivation ? 'ACCOUNT_ACTIVATION' : 'EMAIL_VERIFICATION' },
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true },
     });
@@ -283,26 +316,29 @@ export const resendVerificationEmail = async (req: Request, res: Response): Prom
     if (latestToken) {
       const elapsedMs = Date.now() - latestToken.createdAt.getTime();
       if (elapsedMs < EMAIL_VERIFICATION_COOLDOWN_MS) {
-        const retryAfterSeconds = Math.max(1, Math.ceil((EMAIL_VERIFICATION_COOLDOWN_MS - elapsedMs) / 1000));
-        res.status(429).json({
-          success: false,
-          code: 'COOLDOWN_ACTIVE',
-          retryAfterSeconds,
-          message: `Please wait ${retryAfterSeconds} seconds before requesting another verification email.`,
-        });
+        res.status(200).json(genericResponse);
         return;
       }
     }
 
-    const { rawToken } = await createEmailVerificationToken(user.id);
-    const verificationUrl = buildEmailVerificationUrl(rawToken);
-
-    await sendEmailVerificationLink({
-      to: user.email,
-      name: user.firstName,
-      verificationUrl,
-      role: user.role,
-    });
+    if (isAccountActivation) {
+      const { rawToken } = await prisma.$transaction((tx) =>
+        createAccountActivationToken(user.id, user.tenantId, tx)
+      );
+      await sendAccountActivationLink({
+        to: user.email,
+        name: user.firstName,
+        activationUrl: buildAccountActivationUrl(rawToken),
+      });
+    } else {
+      const { rawToken } = await prisma.$transaction((tx) => createEmailVerificationToken(user.id, tx));
+      await sendEmailVerificationLink({
+        to: user.email,
+        name: user.firstName,
+        verificationUrl: buildEmailVerificationUrl(rawToken),
+        role: user.role,
+      });
+    }
 
     res.status(200).json(genericResponse);
   } catch (error: any) {

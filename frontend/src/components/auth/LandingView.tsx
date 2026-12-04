@@ -42,6 +42,7 @@ import { GatewayScene } from "./gateway/GatewayScene";
 import { PortalPanel } from "./gateway/PortalPanel";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
+import { getTranslation } from "@/lib/i18n";
 
 type SupportedRole = "student" | "parent" | "teacher" | "admin" | "super_admin";
 type AuthDisplayMode = "closed" | "drawer" | "fullpage";
@@ -107,7 +108,8 @@ export function LandingView({
   onEnterApp: (role: SupportedRole) => void;
   initialPortal?: PortalType;
 }) {
-  const { setCurrentRole, addToast, landingPortal, setLandingPortal, loginUser, loginWithGoogle, registerUser, theme, setTheme } = useApp();
+  const { setCurrentRole, addToast, landingPortal, setLandingPortal, loginUser, loginWithGoogle, registerUser, theme, setTheme, locale } = useApp();
+  const authCopy = getTranslation(locale).auth;
   const isDarkGateway = theme === "dark";
 
   const GOOGLE_CLIENT_ID = "786252089709-nac7u469ercpt25hqjg1jkavga6d70hp.apps.googleusercontent.com";
@@ -150,6 +152,7 @@ export function LandingView({
     setAuthMode,
     onEnterApp,
     addToast,
+    locale,
   });
 
   useEffect(() => {
@@ -159,6 +162,7 @@ export function LandingView({
       setAuthMode,
       onEnterApp,
       addToast,
+      locale,
     };
   });
 
@@ -192,8 +196,8 @@ export function LandingView({
                     currentProps.onEnterApp(targetRole);
                   } else {
                     currentProps.addToast({
-                      type: "error",
-                      title: "Google Sign-In Failed",
+                      type: res.requiresActivation ? "success" : "error",
+                      title: res.requiresActivation ? getTranslation(currentProps.locale).auth.activationRequired : "Google Sign-In Failed",
                       message: res.message || "Unable to sign in with Google",
                     });
                   }
@@ -340,13 +344,6 @@ useEffect(() => {
     setAuthTab(tab);
     handleRoleSelect(role);
     setAuthMode(mode);
-    if (role === "admin") {
-      setLoginEmail("admin@apex.edu");
-      setLoginPassword("password123");
-    } else if (role === "super_admin") {
-      setLoginEmail("superadmin@apex.edu");
-      setLoginPassword("password123");
-    }
   };
 
   const handlePortalSwitch = (type: PortalType) => {
@@ -395,7 +392,7 @@ useEffect(() => {
         }
         addToast({
           type: "error",
-          title: res.requiresEmailVerification ? "Email Verification Required" : "Login Failed",
+          title: res.requiresActivation ? authCopy.activationRequired : res.requiresEmailVerification ? "Email Verification Required" : "Login Failed",
           message: res.message || "Invalid credentials. Please verify your email and password."
         });
         return;
@@ -422,6 +419,11 @@ useEffect(() => {
         title: "Password Mismatch",
         message: "The passwords entered do not match. Please re-enter."
       });
+      return;
+    }
+
+    if (signupPassword.length < 12 || signupPassword.length > 128 || !signupPassword.trim()) {
+      addToast({ type: "error", title: "Weak Password", message: authCopy.passwordPolicy });
       return;
     }
 
@@ -464,7 +466,7 @@ useEffect(() => {
       const firstName = nameParts[0] || "Guardian";
       const lastName = nameParts.slice(1).join(" ") || parentTitle;
       const email = signupEmail.trim();
-      const pwd = signupPassword.trim() || "password123";
+      const pwd = signupPassword;
 
       setIsSubmitting(true);
       try {
@@ -540,20 +542,11 @@ useEffect(() => {
       return;
     }
 
-    if (signupPassword.trim().length < 6) {
-      addToast({
-        type: "error",
-        title: "Weak Password",
-        message: "Password must be at least 6 characters long."
-      });
-      return;
-    }
-
     const nameParts = (signupName.trim() || (selectedRole === "teacher" ? "Master Tutor" : "New Student")).split(" ");
     const firstName = nameParts[0];
     const lastName = nameParts.slice(1).join(" ");
     const email = signupEmail.trim();
-    const pwd = signupPassword.trim() || "password123";
+    const pwd = signupPassword;
 
     if (email && (selectedRole === "student" || selectedRole === "teacher")) {
       setIsSubmitting(true);
@@ -1011,9 +1004,12 @@ useEffect(() => {
                       <input
                         type={showPassword ? "text" : "password"}
                         required
+                        minLength={12}
+                        maxLength={128}
+                        autoComplete="new-password"
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
-                        placeholder="Min 6 chars"
+                        placeholder={authCopy.passwordPolicy}
                         className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                       />
                     </div>
@@ -1028,9 +1024,12 @@ useEffect(() => {
                       <input
                         type={showPassword ? "text" : "password"}
                         required
+                        minLength={12}
+                        maxLength={128}
+                        autoComplete="new-password"
                         value={signupConfirmPassword}
                         onChange={(e) => setSignupConfirmPassword(e.target.value)}
-                        placeholder="Repeat password"
+                        placeholder={authCopy.confirmPassword}
                         className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                       />
                     </div>
@@ -1316,9 +1315,12 @@ useEffect(() => {
                     <input
                       type={showPassword ? "text" : "password"}
                       required
+                        minLength={12}
+                        maxLength={128}
+                        autoComplete="new-password"
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="Min 6 chars"
+                        placeholder={authCopy.passwordPolicy}
                       className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
                     />
                   </div>
@@ -1333,9 +1335,12 @@ useEffect(() => {
                     <input
                       type={showPassword ? "text" : "password"}
                       required
+                        minLength={12}
+                        maxLength={128}
+                        autoComplete="new-password"
                       value={signupConfirmPassword}
                       onChange={(e) => setSignupConfirmPassword(e.target.value)}
-                      placeholder="Repeat password"
+                        placeholder={authCopy.confirmPassword}
                       className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
                     />
                   </div>
@@ -1830,6 +1835,7 @@ useEffect(() => {
                   <TozyAnimatedMascot
                     size="lg"
                     showSpeech={true}
+                    loading="eager"
                     speechText="Shape Your Future! Pick your portal below ✨"
                   />
                 </div>

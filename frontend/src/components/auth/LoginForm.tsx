@@ -6,6 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { SupportedRole } from "./types";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
+import { getTranslation } from "@/lib/i18n";
 
 interface LoginFormProps {
   selectedRole: SupportedRole;
@@ -13,7 +14,8 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
-  const { setCurrentRole, addToast, loginUser } = useApp();
+  const { setCurrentRole, addToast, loginUser, locale } = useApp();
+  const authCopy = getTranslation(locale).auth;
 
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -76,12 +78,12 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
       if (res.success) {
         onSuccess();
       } else {
-        if (res.requiresEmailVerification) {
+        if (res.requiresEmailVerification || res.requiresActivation) {
           setUnverifiedEmail(res.email || loginEmail.trim());
         }
         addToast({
           type: "error",
-          title: res.requiresEmailVerification ? "Email Verification Required" : "Authentication Failed",
+          title: res.requiresActivation ? authCopy.activationRequired : res.requiresEmailVerification ? "Email Verification Required" : "Authentication Failed",
           message: res.message || "Invalid email or password. Please verify your credentials."
         });
       }

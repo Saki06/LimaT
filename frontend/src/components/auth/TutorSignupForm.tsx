@@ -4,13 +4,15 @@ import React, { useState } from "react";
 import { User as UserIcon, Phone, Mail, Lock, Sparkles, BookOpen, Loader2 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
+import { getTranslation } from "@/lib/i18n";
 
 interface TutorSignupFormProps {
   onSuccess: () => void;
 }
 
 export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
-  const { addToast, registerUser } = useApp();
+  const { addToast, registerUser, locale } = useApp();
+  const authCopy = getTranslation(locale).auth;
 
   const [signupName, setSignupName] = useState("");
   const [signupPhone, setSignupPhone] = useState("");
@@ -25,6 +27,11 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (signupPassword.length < 12 || signupPassword.length > 128 || !signupPassword.trim()) {
+      addToast({ type: "error", title: "Weak Password", message: authCopy.passwordPolicy });
+      return;
+    }
 
     if (signupPassword && signupConfirmPassword && signupPassword !== signupConfirmPassword) {
       addToast({
@@ -191,10 +198,13 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="password"
+                      minLength={12}
+                      maxLength={128}
+                      autoComplete="new-password"
               required
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
-              placeholder="At least 6 chars"
+                  placeholder={authCopy.passwordPolicy}
               className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
             />
           </div>
@@ -206,10 +216,13 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="password"
+                      minLength={12}
+                      maxLength={128}
+                      autoComplete="new-password"
               required
               value={signupConfirmPassword}
               onChange={(e) => setSignupConfirmPassword(e.target.value)}
-              placeholder="Repeat password"
+                  placeholder={authCopy.confirmPassword}
               className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
             />
           </div>

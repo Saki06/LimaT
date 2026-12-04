@@ -402,7 +402,7 @@ export function ConnectView() {
   const [cardCvc, setCardCvc] = useState<string>("");
   const [bankRefNo, setBankRefNo] = useState<string>("");
   const [uploadedSlipName, setUploadedSlipName] = useState<string>("");
-  const [uploadedSlipDataUrl, setUploadedSlipDataUrl] = useState<string | null>(null);
+  const [uploadedSlipFile, setUploadedSlipFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -415,7 +415,7 @@ export function ConnectView() {
     setCardCvc("");
     setBankRefNo("");
     setUploadedSlipName("");
-    setUploadedSlipDataUrl(null);
+    setUploadedSlipFile(null);
     setCheckoutError(null);
     setIsProcessing(false);
   };
@@ -473,10 +473,10 @@ export function ConnectView() {
     }
     if (paymentMethod === "bank_slip") {
       if (!isBankSlipEnabled) return false;
-      return Boolean(uploadedSlipName || uploadedSlipDataUrl);
+      return Boolean(uploadedSlipFile);
     }
     return false;
-  }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipName, uploadedSlipDataUrl, isCardPaymentEnabled, isBankSlipEnabled]);
+  }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipFile, isCardPaymentEnabled, isBankSlipEnabled]);
 
   const activeBankDetails = useMemo(() => {
     if (selectedTeacherForSubscribe) {
@@ -645,7 +645,7 @@ export function ConnectView() {
         return;
       }
     } else if (paymentMethod === "bank_slip") {
-      if (!uploadedSlipName && !uploadedSlipDataUrl) {
+      if (!uploadedSlipFile) {
         setCheckoutError("Please upload your bank deposit slip or transfer receipt screenshot.");
         return;
       }
@@ -688,8 +688,7 @@ export function ConnectView() {
         cardExpiry: paymentMethod === 'card' ? cardExpiry : undefined,
         cardCvc: paymentMethod === 'card' ? cardCvc : undefined,
         bankRefNo: paymentMethod === 'bank_slip' ? (bankRefNo || undefined) : `TXN-CARD-${Date.now().toString().slice(-6)}`,
-        slipFileName: paymentMethod === 'bank_slip' ? uploadedSlipName : undefined,
-        slipUrl: paymentMethod === 'bank_slip' ? (uploadedSlipDataUrl || undefined) : undefined,
+        file: paymentMethod === 'bank_slip' ? uploadedSlipFile || undefined : undefined,
       });
 
       if (res?.success && res.data) {
@@ -2007,7 +2006,7 @@ export function ConnectView() {
                             type="button"
                             onClick={() => {
                               setUploadedSlipName("");
-                              setUploadedSlipDataUrl(null);
+                              setUploadedSlipFile(null);
                               if (fileInputRef.current) fileInputRef.current.value = "";
                             }}
                             className="text-[10px] text-rose-600 hover:underline font-bold"
@@ -2025,12 +2024,8 @@ export function ConnectView() {
                           const file = e.target.files?.[0];
                           if (file) {
                             setUploadedSlipName(file.name);
+                            setUploadedSlipFile(file);
                             setCheckoutError(null);
-                            const reader = new FileReader();
-                            reader.onload = () => {
-                              setUploadedSlipDataUrl(reader.result as string);
-                            };
-                            reader.readAsDataURL(file);
                           }
                         }}
                       />

@@ -10,6 +10,7 @@ import {
   unlinkChildStudent,
 } from '../controllers/parent.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
+import { handlePrivateUploadError, uploadPaymentEvidence } from '../middlewares/privateFileUpload.middleware';
 
 const router = Router();
 
@@ -33,6 +34,9 @@ router.get('/dashboard', getParentDashboardOverview);
 router.post('/leave-request', submitLeaveRequest);
 
 // 4. Bank deposit slip upload for tuition fee
-router.post('/deposit-slip', submitDepositSlip);
+router.post('/deposit-slip', (req, res, next) => uploadPaymentEvidence(req, res, (error) => {
+  if (handlePrivateUploadError(error, res)) return;
+  next();
+}), submitDepositSlip);
 
 export default router;

@@ -7,7 +7,6 @@ import {
   HelpCircle,
   Clock,
   CheckCircle2,
-  XCircle,
   ArrowRight,
   RotateCcw,
   Sparkles,
@@ -229,7 +228,7 @@ export function QuizViews() {
                       className="border-[#c4e9e0] text-[#0d5c4d] text-xs font-bold hover:bg-[#def3ee]"
                     >
                       <BookOpen className="h-3.5 w-3.5 mr-1.5" />
-                      View Explanations
+                      View Result
                     </Button>
                     {currentQuiz.allowRetake ? (
                       <Button
@@ -279,7 +278,7 @@ export function QuizViews() {
               <li>Once started, the timer will count down and submit automatically at 00:00.</li>
               <li>Each question is evaluated immediately upon submission.</li>
               <li>Supports Single Choice, Multi-Select Checkboxes, True/False, and Fill-in-Blank questions.</li>
-              <li>Full answers and solution rationale will be revealed immediately after.</li>
+              <li>Your score is released after submission. Answer keys and solution details are not shown here.</li>
             </ul>
           </div>
         </div>
@@ -308,7 +307,7 @@ export function QuizViews() {
                     {(activeQuestion.type || "mcq").replace("_", " ")}
                   </Badge>
               <span className="text-xs font-bold text-slate-500">
-                {activeQuestion.marks} Marks
+                Question {currentQuestionIndex + 1}
               </span>
             </div>
 
@@ -467,7 +466,7 @@ export function QuizViews() {
     </div>
   )}
 
-  {/* Quiz Evaluation & Solution Explanations Modal */}
+  {/* Quiz result modal shows only the server-issued overall result. */}
   {currentQuiz && (
     <Modal
       isOpen={isResultModalOpen}
@@ -490,115 +489,9 @@ export function QuizViews() {
             </p>
           </div>
 
-          {/* Question by Question Detailed Solutions */}
-          <div className="space-y-4">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Question by Question Review & Explanations:
-            </h4>
-
-            {currentQuiz.questions.map((q, idx) => {
-              const studentVal = selectedAnswers[q.id];
-
-              let isQuestionCorrect = false;
-              if (q.type === "short_answer" || q.type === "numerical") {
-                isQuestionCorrect =
-                  String(studentVal || "").trim().toLowerCase() ===
-                  String(q.correctAnswer).trim().toLowerCase();
-              } else if (q.type === "multi_select") {
-                const correctArr = Array.isArray(q.correctAnswer)
-                  ? q.correctAnswer.map(String).sort()
-                  : [String(q.correctAnswer)];
-                const studentArr = Array.isArray(studentVal)
-                  ? studentVal.map(String).sort()
-                  : [String(studentVal)];
-                isQuestionCorrect =
-                  studentArr.length === correctArr.length &&
-                  studentArr.every((v, i) => v === correctArr[i]);
-              } else {
-                isQuestionCorrect = String(studentVal) === String(q.correctAnswer);
-              }
-
-              return (
-                <div
-                  key={q.id}
-                  className="p-5 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500">
-                      Question {idx + 1} ({(q.type || "mcq").toUpperCase()})
-                    </span>
-                    <Badge
-                      variant={isQuestionCorrect ? "success" : "secondary"}
-                      className="text-[10px] gap-1 font-bold"
-                    >
-                      {isQuestionCorrect ? (
-                        <>
-                          <CheckCircle2 className="h-3 w-3" /> Correct (+{q.marks} Marks)
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="h-3 w-3" /> 0 Marks
-                        </>
-                      )}
-                    </Badge>
-                  </div>
-
-                  <p className="text-sm font-bold text-[#0d2b26]">{q.questionText}</p>
-
-                  {/* Render based on Question Type */}
-                  {q.options && q.options.length > 0 ? (
-                    <div className="space-y-1.5 pt-1">
-                      {q.options.map((opt, optIdx) => {
-                        const isOptionCorrect = Array.isArray(q.correctAnswer)
-                          ? q.correctAnswer.map(Number).includes(optIdx)
-                          : optIdx === Number(q.correctAnswer);
-
-                        return (
-                          <div
-                            key={optIdx}
-                            className={`p-2.5 rounded-xl text-xs font-medium flex items-center justify-between ${
-                              isOptionCorrect
-                                ? "bg-[#ecf8f5] border border-[#c4e9e0] text-[#0d5c4d] font-bold"
-                                : "bg-white border border-[#e6ece8] text-slate-600"
-                            }`}
-                          >
-                            <span>{opt}</span>
-                            {isOptionCorrect && (
-                              <span className="text-[10px] font-bold text-[#0d5c4d] flex items-center gap-1">
-                                ✓ Correct Answer
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="p-3 rounded-xl bg-white border border-[#e6ece8] text-xs space-y-1">
-                      <p className="font-bold text-[#0d5c4d]">
-                        Expected Correct Answer:{" "}
-                        <span className="font-mono text-slate-800">{String(q.correctAnswer)}</span>
-                      </p>
-                      {studentVal !== undefined && (
-                        <p className="text-slate-600">
-                          Your Input:{" "}
-                          <span className="font-mono font-bold text-slate-800">{String(studentVal)}</span>
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Theory Explanation */}
-                  {q.explanation && (
-                    <div className="p-3.5 rounded-xl bg-white border border-[#e6ece8] text-xs text-slate-600 space-y-1 shadow-2xs">
-                      <p className="font-bold text-[#0d5c4d]">Conceptual Rationale:</p>
-                      <p className="leading-relaxed">{q.explanation}</p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
+          <p className="text-center text-sm text-slate-600">
+            Your result was calculated securely by the quiz service. Question-level answers and solutions are not included in student results.
+          </p>
           <div className="flex justify-end pt-3 border-t border-slate-100">
             <Button
               onClick={() => setIsResultModalOpen(false)}

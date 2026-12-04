@@ -4,6 +4,22 @@ import { prisma } from '../config/prisma';
 import { resolveCanonicalUserId, verifyEnrollmentBetween } from '../services/chat.service';
 import { emitChatMessage, emitMessagesRead, isUserOnline } from '../config/socket';
 
+const resolveSameTenantChatPartner = async (rawId: string, tenantId: string, role: string, currentUserId: string) => {
+  const canonicalId = await resolveCanonicalUserId(rawId);
+  if (canonicalId === currentUserId) return null;
+  const partner = await prisma.user.findFirst({
+    where: { id: canonicalId, tenantId },
+    select: { id: true, role: true, firstName: true, lastName: true, avatarUrl: true, teacherProfile: { select: { id: true, title: true, specialization: true } } },
+  });
+  if (!partner) return null;
+  const permitted = role === 'STUDENT'
+    ? partner.role === 'TEACHER'
+    : role === 'TEACHER'
+      ? partner.role === 'STUDENT'
+      : (role === 'ADMIN' && ['STUDENT', 'TEACHER'].includes(partner.role));
+  return permitted ? partner : null;
+};
+
 /**
  * Check if the current user is eligible to chat with the partner
  * GET /api/chat/eligibility/:partnerId
@@ -14,46 +30,32 @@ export const getChatEligibility = async (
 ): Promise<void> => {
   try {
     const currentUserId = req.user?.userId;
+    const tenantId = req.user?.tenantId;
     const userRole = req.user?.role;
     const rawPartnerId = Array.isArray(req.params.partnerId)
       ? req.params.partnerId[0]
       : req.params.partnerId;
 
-    if (!currentUserId || !rawPartnerId) {
+    if (!currentUserId || !rawPartnerId || !tenantId || userRole === 'SUPER_ADMIN') {
       res.status(400).json({ success: false, message: 'Invalid partner ID.' });
       return;
     }
 
-    const canonicalPartnerId = await resolveCanonicalUserId(rawPartnerId);
-
-    const enrollmentPromise =
-      userRole === 'ADMIN' || userRole === 'SUPER_ADMIN'
-        ? Promise.resolve({ isEnrolled: true, packageName: 'Staff Access' })
-        : userRole === 'TEACHER'
-          ? verifyEnrollmentBetween(canonicalPartnerId, currentUserId)
-          : verifyEnrollmentBetween(currentUserId, canonicalPartnerId);
-
-    const [partnerUser, enrollment] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: canonicalPartnerId },
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          role: true,
-          avatarUrl: true,
-          teacherProfile: {
-            select: { id: true, title: true, specialization: true },
-          },
-        },
-      }),
-      enrollmentPromise,
-    ]);
-
+    const partnerUser = await resolveSameTenantChatPartner(rawPartnerId, tenantId, userRole || '', currentUserId);
     if (!partnerUser) {
       res.status(404).json({ success: false, message: 'Chat partner not found.' });
       return;
     }
+    const canonicalPartnerId = partnerUser.id;
+
+    const enrollmentPromise =
+      userRole === 'ADMIN'
+        ? Promise.resolve({ isEnrolled: true, packageName: 'Staff Access' })
+        : userRole === 'TEACHER'
+          ? verifyEnrollmentBetween(canonicalPartnerId, currentUserId, false, tenantId)
+          : verifyEnrollmentBetween(currentUserId, canonicalPartnerId, false, tenantId);
+
+    const enrollment = await enrollmentPromise;
 
     res.json({
       success: true,
@@ -80,12 +82,13 @@ export const getChatMessages = async (
 ): Promise<void> => {
   try {
     const currentUserId = req.user?.userId;
+    const tenantId = req.user?.tenantId;
     const userRole = req.user?.role;
     const rawPartnerId = Array.isArray(req.params.partnerId)
       ? req.params.partnerId[0]
       : req.params.partnerId;
 
-    if (!currentUserId || !rawPartnerId) {
+    if (!currentUserId || !rawPartnerId || !tenantId || userRole === 'SUPER_ADMIN') {
       res.status(400).json({ success: false, message: 'Invalid partner ID.' });
       return;
     }
@@ -94,16 +97,19 @@ export const getChatMessages = async (
     const afterDate = afterParam ? new Date(afterParam) : undefined;
     const validAfterDate =
       afterDate && !Number.isNaN(afterDate.getTime()) ? afterDate : undefined;
-    const skipEnrollment = req.query.skipEnrollment === '1' && Boolean(validAfterDate);
-
-    const canonicalPartnerId = await resolveCanonicalUserId(rawPartnerId);
+    const partner = await resolveSameTenantChatPartner(rawPartnerId, tenantId, userRole || '', currentUserId);
+    if (!partner) {
+      res.status(404).json({ success: false, message: 'Chat partner not found.' });
+      return;
+    }
+    const canonicalPartnerId = partner.id;
 
     const enrollmentPromise: Promise<{ isEnrolled: boolean; packageName?: string }> =
-      skipEnrollment || (userRole !== 'STUDENT' && userRole !== 'TEACHER')
+      userRole !== 'STUDENT' && userRole !== 'TEACHER'
         ? Promise.resolve({ isEnrolled: true, packageName: undefined })
         : userRole === 'STUDENT'
-          ? verifyEnrollmentBetween(currentUserId, canonicalPartnerId)
-          : verifyEnrollmentBetween(canonicalPartnerId, currentUserId);
+          ? verifyEnrollmentBetween(currentUserId, canonicalPartnerId, false, tenantId)
+          : verifyEnrollmentBetween(canonicalPartnerId, currentUserId, false, tenantId);
 
     const messagesPromise = prisma.chatMessage.findMany({
       where: {
@@ -125,12 +131,7 @@ export const getChatMessages = async (
       },
     });
 
-    const partnerProfilePromise = skipEnrollment
-      ? Promise.resolve(null)
-      : prisma.user.findUnique({
-          where: { id: canonicalPartnerId },
-          select: { avatarUrl: true },
-        });
+    const partnerProfilePromise = Promise.resolve({ avatarUrl: partner.avatarUrl });
 
     // Run enrollment verification, message query, and partner avatar lookup IN PARALLEL
     const [enrollment, messages, partnerProfile] = await Promise.all([
@@ -138,6 +139,11 @@ export const getChatMessages = async (
       messagesPromise,
       partnerProfilePromise,
     ]);
+
+    if (!enrollment.isEnrolled && (userRole === 'STUDENT' || userRole === 'TEACHER')) {
+      res.status(403).json({ success: false, message: 'Chat is available only for an active same-organization enrollment.' });
+      return;
+    }
 
     // Non-blocking read receipt update — only fires if unread messages from partner exist
     const hasUnreadFromPartner = messages.some(
@@ -166,7 +172,7 @@ export const getChatMessages = async (
       partnerUserId: canonicalPartnerId,
       partnerOnline: isUserOnline(canonicalPartnerId),
       ...(partnerProfile ? { partnerAvatarUrl: partnerProfile.avatarUrl } : {}),
-      ...(skipEnrollment ? {} : { isEnrolled: enrollment.isEnrolled }),
+      isEnrolled: enrollment.isEnrolled,
       ...(enrollment.packageName ? { packageName: enrollment.packageName } : {}),
       data: messages,
     });
@@ -187,9 +193,10 @@ export const sendChatMessage = async (
   try {
     const currentUserId = req.user?.userId;
     const userRole = req.user?.role;
+    const tenantId = req.user?.tenantId;
     const { receiverId, message } = req.body;
 
-    if (!currentUserId) {
+    if (!currentUserId || !tenantId || userRole === 'SUPER_ADMIN') {
       res.status(401).json({ success: false, message: 'Unauthorized.' });
       return;
     }
@@ -213,14 +220,19 @@ export const sendChatMessage = async (
       return;
     }
 
-    const canonicalReceiverId = await resolveCanonicalUserId(receiverId);
+    const receiver = await resolveSameTenantChatPartner(receiverId, tenantId, userRole || '', currentUserId);
+    if (!receiver) {
+      res.status(404).json({ success: false, message: 'Chat partner not found.' });
+      return;
+    }
+    const canonicalReceiverId = receiver.id;
 
     // Gating check: If student sending to tutor, require active enrollment
     if (userRole === 'STUDENT') {
-      let enrollment = await verifyEnrollmentBetween(currentUserId, canonicalReceiverId);
+      let enrollment = await verifyEnrollmentBetween(currentUserId, canonicalReceiverId, false, tenantId);
       // If cached as not enrolled, double-check live DB once so freshly enrolled students aren't blocked
       if (!enrollment.isEnrolled) {
-        enrollment = await verifyEnrollmentBetween(currentUserId, canonicalReceiverId, true);
+        enrollment = await verifyEnrollmentBetween(currentUserId, canonicalReceiverId, true, tenantId);
       }
       if (!enrollment.isEnrolled) {
         res.status(403).json({
@@ -231,6 +243,18 @@ export const sendChatMessage = async (
         });
         return;
       }
+    }
+    if (userRole === 'TEACHER') {
+      let enrollment = await verifyEnrollmentBetween(canonicalReceiverId, currentUserId, false, tenantId);
+      if (!enrollment.isEnrolled) enrollment = await verifyEnrollmentBetween(canonicalReceiverId, currentUserId, true, tenantId);
+      if (!enrollment.isEnrolled) {
+        res.status(403).json({ success: false, message: 'Chat is available only for an active same-organization enrollment.' });
+        return;
+      }
+    }
+    if (!['STUDENT', 'TEACHER', 'ADMIN'].includes(userRole || '')) {
+      res.status(403).json({ success: false, message: 'Chat access is not available.' });
+      return;
     }
 
     const newMessage = await prisma.chatMessage.create({
@@ -292,8 +316,9 @@ export const getChatContacts = async (
   try {
     const currentUserId = req.user?.userId;
     const userRole = req.user?.role;
+    const tenantId = req.user?.tenantId;
 
-    if (!currentUserId) {
+    if (!currentUserId || !tenantId || !['STUDENT', 'TEACHER'].includes(userRole || '')) {
       res.status(401).json({ success: false, message: 'Unauthorized.' });
       return;
     }
@@ -303,7 +328,10 @@ export const getChatContacts = async (
     // Always fetch recent messages involving the current user in parallel with enrollments
     const recentMessagesPromise = prisma.chatMessage.findMany({
       where: {
-        OR: [{ senderId: currentUserId }, { receiverId: currentUserId }],
+          OR: [
+            { senderId: currentUserId, receiver: { tenantId } },
+            { receiverId: currentUserId, sender: { tenantId } },
+          ],
       },
       orderBy: { createdAt: 'desc' },
       take: 300,
@@ -322,7 +350,8 @@ export const getChatContacts = async (
         prisma.packageSubscription.findMany({
           where: {
             status: 'ACTIVE',
-            student: { userId: currentUserId },
+            student: { userId: currentUserId, user: { tenantId } },
+            package: { tenantId },
           },
           select: {
             package: {
@@ -350,7 +379,8 @@ export const getChatContacts = async (
         }),
         prisma.enrollment.findMany({
           where: {
-            student: { userId: currentUserId },
+            student: { userId: currentUserId, user: { tenantId } },
+            course: { tenantId },
           },
           select: {
             course: {
@@ -434,8 +464,10 @@ export const getChatContacts = async (
           where: {
             status: 'ACTIVE',
             package: {
-              teacher: { userId: currentUserId },
+              tenantId,
+              teacher: { userId: currentUserId, user: { tenantId } },
             },
+            student: { user: { tenantId } },
           },
           select: {
             package: { select: { title: true } },
@@ -459,8 +491,10 @@ export const getChatContacts = async (
         prisma.enrollment.findMany({
           where: {
             course: {
-              teacher: { userId: currentUserId },
+              tenantId,
+              teacher: { userId: currentUserId, user: { tenantId } },
             },
+            student: { user: { tenantId } },
           },
           select: {
             course: { select: { title: true } },

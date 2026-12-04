@@ -124,6 +124,7 @@ export const getBracketById = async (
       include: {
         tournament: true,
         matches: {
+          where: { tenantId },
           orderBy: { matchNumber: 'asc' },
           include: { fixture: true },
         },
@@ -134,6 +135,18 @@ export const getBracketById = async (
       res.status(404).json({ success: false, message: 'Bracket not found.' });
       return;
     }
+
+    const tournament = await prisma.sportsTournament.findFirst({
+      where: { id: bracket.tournamentId, tenantId },
+      select: { id: true },
+    });
+    if (!tournament) {
+      res.status(404).json({ success: false, message: 'Bracket not found.' });
+      return;
+    }
+    bracket.matches = bracket.matches.filter((match: any) =>
+      !match.fixture || match.fixture.tenantId === tenantId,
+    );
 
     res.status(200).json({ success: true, data: bracket });
   } catch (error: any) {
@@ -169,6 +182,7 @@ export const getTournamentBrackets = async (
       where: { tournamentId: tournamentId as string, tenantId },
       include: {
         matches: {
+          where: { tenantId },
           orderBy: { matchNumber: 'asc' },
         },
       },
@@ -219,9 +233,40 @@ export const addMatchToBracket = async (
       return;
     }
 
+    const tournament = await prisma.sportsTournament.findFirst({
+      where: { id: bracket.tournamentId, tenantId },
+      select: { id: true },
+    });
+    if (!tournament) {
+      res.status(404).json({ success: false, message: 'Bracket not found.' });
+      return;
+    }
+
+    for (const teamId of [team1IdStr, team2IdStr].filter((value): value is string => Boolean(value))) {
+      const team = await prisma.sportsTeam.findFirst({
+        where: { id: teamId, tenantId },
+        select: { id: true },
+      });
+      if (!team) {
+        res.status(404).json({ success: false, message: 'Team not found.' });
+        return;
+      }
+    }
+
+    if (fixtureIdStr) {
+      const fixture = await prisma.sportsFixture.findFirst({
+        where: { id: fixtureIdStr, tenantId },
+        select: { id: true, tournamentId: true },
+      });
+      if (!fixture || (fixture.tournamentId && fixture.tournamentId !== bracket.tournamentId)) {
+        res.status(404).json({ success: false, message: 'Fixture not found for this bracket.' });
+        return;
+      }
+    }
+
     // Check for duplicate match number in bracket
     const existing = await prisma.bracketMatch.findFirst({
-      where: { bracketId, matchNumber: matchNumVal },
+      where: { bracketId, tenantId, matchNumber: matchNumVal },
     });
 
     if (existing) {
@@ -288,8 +333,39 @@ export const updateBracketMatchResult = async (
       include: { bracket: true },
     });
 
-    if (!match || match.tenantId !== tenantId) {
+    if (!match || match.tenantId !== tenantId || match.bracket?.tenantId !== tenantId) {
       res.status(404).json({ success: false, message: 'Match not found.' });
+      return;
+    }
+
+    const tournamentForMatch = await prisma.sportsTournament.findFirst({
+      where: { id: match.bracket.tournamentId, tenantId },
+      select: { id: true },
+    });
+    if (!tournamentForMatch) {
+      res.status(404).json({ success: false, message: 'Match not found.' });
+      return;
+    }
+
+    if (winnerId) {
+      if (typeof winnerId !== 'string') {
+        res.status(400).json({ success: false, message: 'Invalid winning team ID.' });
+        return;
+      }
+      const winnerTeam = await prisma.sportsTeam.findFirst({
+        where: { id: winnerId, tenantId },
+        select: { id: true },
+      });
+      if (!winnerTeam || ([match.team1Id, match.team2Id].some(Boolean) && ![match.team1Id, match.team2Id].includes(winnerId))) {
+        res.status(404).json({ success: false, message: 'Winning team not found for this match.' });
+        return;
+      }
+    } else if (
+      typeof winnerName === 'string' &&
+      [match.team1Name, match.team2Name].some(Boolean) &&
+      ![match.team1Name, match.team2Name].includes(winnerName)
+    ) {
+      res.status(400).json({ success: false, message: 'Winner must be one of the teams in this match.' });
       return;
     }
 
@@ -301,8 +377,8 @@ export const updateBracketMatchResult = async (
       return;
     }
 
-    const updated = await prisma.bracketMatch.update({
-      where: { id: matchId },
+    const changed = await prisma.bracketMatch.updateMany({
+      where: { id: matchId, tenantId },
       data: {
         team1Score,
         team2Score,
@@ -311,6 +387,13 @@ export const updateBracketMatchResult = async (
         status: 'COMPLETED',
         notes: notes || null,
       },
+    });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Match not found.' });
+      return;
+    }
+    const updated = await prisma.bracketMatch.findFirst({
+      where: { id: matchId, tenantId },
       include: { fixture: true, bracket: true },
     });
 
@@ -345,9 +428,19 @@ export const progressWinnerToNextRound = async (
 
     const match = await prisma.bracketMatch.findUnique({
       where: { id: matchId },
+      include: { bracket: { select: { id: true, tenantId: true, tournamentId: true } } },
     });
 
-    if (!match || match.tenantId !== tenantId) {
+    if (!match || match.tenantId !== tenantId || match.bracket?.tenantId !== tenantId) {
+      res.status(404).json({ success: false, message: 'Match not found.' });
+      return;
+    }
+
+    const sourceTournament = await prisma.sportsTournament.findFirst({
+      where: { id: match.bracket.tournamentId, tenantId },
+      select: { id: true },
+    });
+    if (!sourceTournament) {
       res.status(404).json({ success: false, message: 'Match not found.' });
       return;
     }
@@ -373,59 +466,86 @@ export const progressWinnerToNextRound = async (
       where: { id: nextBracketId },
     });
 
-    if (!nextBracket || nextBracket.tenantId !== tenantId) {
+    if (
+      !nextBracket ||
+      nextBracket.tenantId !== tenantId ||
+      nextBracket.tournamentId !== match.bracket.tournamentId
+    ) {
       res.status(404).json({ success: false, message: 'Next bracket not found.' });
       return;
     }
 
-    let nextMatch = await prisma.bracketMatch.findFirst({
-      where: {
-        bracketId: nextBracketId,
-        matchNumber: parseInt(nextMatchNumber),
-      },
-    });
+    if (match.winnerId) {
+      const winner = await prisma.sportsTeam.findFirst({
+        where: { id: match.winnerId, tenantId },
+        select: { id: true },
+      });
+      if (!winner || ![match.team1Id, match.team2Id].includes(match.winnerId)) {
+        res.status(404).json({ success: false, message: 'Winner not found for this match.' });
+        return;
+      }
+    } else if (
+      match.winnerName &&
+      [match.team1Name, match.team2Name].some(Boolean) &&
+      ![match.team1Name, match.team2Name].includes(match.winnerName)
+    ) {
+      res.status(409).json({ success: false, message: 'Winner does not belong to this match.' });
+      return;
+    }
 
-    if (!nextMatch) {
-      // Create the match in next round
-      nextMatch = await prisma.bracketMatch.create({
-        data: {
-          tenantId,
+    const nextMatch = await prisma.$transaction(async (tx) => {
+      let candidate = await tx.bracketMatch.findFirst({
+        where: {
           bracketId: nextBracketId,
+          tenantId,
           matchNumber: parseInt(nextMatchNumber),
-          team1Id: match.winnerId || null,
-          team1Name: match.winnerName || null,
-          status: 'UPCOMING',
         },
       });
 
-      // Increment next bracket's match count
-      await prisma.tournamentBracket.update({
-        where: { id: nextBracketId },
-        data: { matchCount: nextBracket.matchCount + 1 },
-      });
-    } else {
-      // Update existing match with winner
-      const isTeam1Empty = !nextMatch.team1Id && !nextMatch.team1Name;
-      if (isTeam1Empty) {
-        nextMatch = await prisma.bracketMatch.update({
-          where: { id: nextMatch.id },
+      if (!candidate) {
+        candidate = await tx.bracketMatch.create({
           data: {
+            tenantId,
+            bracketId: nextBracketId,
+            matchNumber: parseInt(nextMatchNumber),
             team1Id: match.winnerId || null,
             team1Name: match.winnerName || null,
+            status: 'UPCOMING',
           },
-          include: { fixture: true },
         });
-      } else {
-        nextMatch = await prisma.bracketMatch.update({
-          where: { id: nextMatch.id },
-          data: {
-            team2Id: match.winnerId || null,
-            team2Name: match.winnerName || null,
-          },
-          include: { fixture: true },
+
+        const bracketUpdate = await tx.tournamentBracket.updateMany({
+          where: { id: nextBracketId, tenantId, tournamentId: match.bracket.tournamentId },
+          data: { matchCount: { increment: 1 } },
         });
+        if (bracketUpdate.count !== 1) {
+          throw Object.assign(new Error('Next bracket not found.'), { statusCode: 404 });
+        }
+        return candidate;
       }
-    }
+
+      const isTeam1Empty = !candidate.team1Id && !candidate.team1Name;
+      const isTeam2Empty = !candidate.team2Id && !candidate.team2Name;
+      if (!isTeam1Empty && !isTeam2Empty) {
+        throw Object.assign(new Error('Next-round match already has both teams.'), { statusCode: 409 });
+      }
+      const slotWhere = isTeam1Empty
+        ? { team1Id: null, team1Name: null }
+        : { team2Id: null, team2Name: null };
+      const changed = await tx.bracketMatch.updateMany({
+        where: { id: candidate.id, tenantId, bracketId: nextBracketId, ...slotWhere },
+        data: isTeam1Empty
+          ? { team1Id: match.winnerId || null, team1Name: match.winnerName || null }
+          : { team2Id: match.winnerId || null, team2Name: match.winnerName || null },
+      });
+      if (changed.count !== 1) {
+        throw Object.assign(new Error('Next-round match changed. Reload and retry.'), { statusCode: 409 });
+      }
+      return tx.bracketMatch.findFirst({
+        where: { id: candidate.id, tenantId, bracketId: nextBracketId },
+        include: { fixture: true },
+      });
+    });
 
     res.status(200).json({
       success: true,
@@ -435,6 +555,10 @@ export const progressWinnerToNextRound = async (
       },
     });
   } catch (error: any) {
+    if (error?.statusCode === 404 || error?.statusCode === 409) {
+      res.status(error.statusCode).json({ success: false, message: error.message });
+      return;
+    }
     console.error('Error progressing winner:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
@@ -457,7 +581,7 @@ export const getBracketResults = async (
       where: { id: bracketId },
       include: {
         matches: {
-          where: { status: 'COMPLETED' },
+          where: { tenantId, status: 'COMPLETED' },
           orderBy: { matchNumber: 'asc' },
           include: { fixture: true },
         },
@@ -468,6 +592,18 @@ export const getBracketResults = async (
       res.status(404).json({ success: false, message: 'Bracket not found.' });
       return;
     }
+
+    const tournament = await prisma.sportsTournament.findFirst({
+      where: { id: bracket.tournamentId, tenantId },
+      select: { id: true },
+    });
+    if (!tournament) {
+      res.status(404).json({ success: false, message: 'Bracket not found.' });
+      return;
+    }
+    bracket.matches = bracket.matches.filter((match: any) =>
+      !match.fixture || match.fixture.tenantId === tenantId,
+    );
 
     res.status(200).json({ success: true, data: bracket });
   } catch (error: any) {
@@ -507,14 +643,26 @@ export const updateBracketStatus = async (
       return;
     }
 
-    const updated = await prisma.tournamentBracket.update({
-      where: { id: bracketId },
+    const tournament = await prisma.sportsTournament.findFirst({
+      where: { id: bracket.tournamentId, tenantId },
+      select: { id: true },
+    });
+    if (!tournament) {
+      res.status(404).json({ success: false, message: 'Bracket not found.' });
+      return;
+    }
+
+    const changed = await prisma.tournamentBracket.updateMany({
+      where: { id: bracketId, tenantId },
       data: { status },
-      include: {
-        matches: {
-          orderBy: { matchNumber: 'asc' },
-        },
-      },
+    });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Bracket not found.' });
+      return;
+    }
+    const updated = await prisma.tournamentBracket.findFirst({
+      where: { id: bracketId, tenantId },
+      include: { matches: { where: { tenantId }, orderBy: { matchNumber: 'asc' } } },
     });
 
     res.status(200).json({ success: true, data: updated });

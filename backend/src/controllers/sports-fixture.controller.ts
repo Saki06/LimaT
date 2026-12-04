@@ -25,6 +25,57 @@ const requireSportsAdmin = (req: AuthenticatedRequest, res: Response): string | 
   return tenantId;
 };
 
+const attachTenantTournaments = async <T extends { tournamentId: string | null }>(
+  fixtures: T[],
+  tenantId: string,
+): Promise<Array<T & { tournament: any | null }>> => {
+  const tournamentIds = [...new Set(fixtures.map((fixture) => fixture.tournamentId).filter(Boolean))] as string[];
+  const tournaments = tournamentIds.length
+    ? await prisma.sportsTournament.findMany({ where: { id: { in: tournamentIds }, tenantId } })
+    : [];
+  const byId = new Map(tournaments.map((tournament) => [tournament.id, tournament]));
+  return fixtures.map((fixture) => ({
+    ...fixture,
+    tournament: fixture.tournamentId ? byId.get(fixture.tournamentId) ?? null : null,
+  }));
+};
+
+const retainTenantTeamReferences = async <T extends Record<string, any>>(
+  records: T[],
+  tenantId: string,
+  fields: Array<keyof T>,
+): Promise<T[]> => {
+  const teamIds = [...new Set(records.flatMap((record) => fields
+    .map((field) => record[field])
+    .filter((id): id is string => typeof id === 'string' && id.length > 0)))];
+  const teams = teamIds.length
+    ? await prisma.sportsTeam.findMany({ where: { id: { in: teamIds }, tenantId }, select: { id: true } })
+    : [];
+  const validIds = new Set(teams.map((team) => team.id));
+  return records.map((record) => Object.fromEntries(Object.entries(record).map(([field, value]) => [
+    field,
+    fields.includes(field as keyof T) && typeof value === 'string' && !validIds.has(value) ? null : value,
+  ])) as T);
+};
+
+const getTenantBracketMatches = async (fixture: { id: string; tournamentId: string | null }, tenantId: string) => {
+  if (!fixture.tournamentId) return [];
+  const matches = await prisma.bracketMatch.findMany({
+    where: { fixtureId: fixture.id, tenantId },
+  });
+  const bracketIds = [...new Set(matches.map((match) => match.bracketId))];
+  if (!bracketIds.length) return [];
+  const brackets = await prisma.tournamentBracket.findMany({
+    where: { id: { in: bracketIds }, tenantId, tournamentId: fixture.tournamentId },
+  });
+  const bracketById = new Map(brackets.map((bracket) => [bracket.id, bracket]));
+  const validMatches = matches.flatMap((match) => {
+    const bracket = bracketById.get(match.bracketId);
+    return bracket ? [{ ...match, bracket }] : [];
+  });
+  return retainTenantTeamReferences(validMatches, tenantId, ['team1Id', 'team2Id', 'winnerId']);
+};
+
 // Helper to ensure value is string (handles arrays from form data)
 const ensureString = (val: any): string | null => {
   if (!val) return null;
@@ -59,7 +110,6 @@ export const listFixtures = async (
     const [fixtures, total] = await Promise.all([
       prisma.sportsFixture.findMany({
         where,
-        include: { tournament: true },
         orderBy: { date: 'asc' },
         skip,
         take: limitNum,
@@ -67,9 +117,10 @@ export const listFixtures = async (
       prisma.sportsFixture.count({ where }),
     ]);
 
+    const safeFixtures = await attachTenantTournaments(fixtures, tenantId);
     res.status(200).json({
       success: true,
-      data: fixtures,
+      data: safeFixtures,
       pagination: {
         page: pageNum,
         limit: limitNum,
@@ -96,26 +147,29 @@ export const getFixtureById = async (
 
     const { fixtureId } = req.params;
 
-    const fixture = await prisma.sportsFixture.findUnique({
-      where: { id: fixtureId },
-      include: {
-        tournament: true,
-        liveUpdates: {
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-        },
-        bracketMatches: {
-          include: { bracket: true },
-        },
-      },
+    const fixture = await prisma.sportsFixture.findFirst({
+      where: { id: fixtureId, tenantId },
     });
 
-    if (!fixture || fixture.tenantId !== tenantId) {
+    if (!fixture) {
       res.status(404).json({ success: false, message: 'Fixture not found.' });
       return;
     }
 
-    res.status(200).json({ success: true, data: fixture });
+    const [safeFixture, rawLiveUpdates, bracketMatches] = await Promise.all([
+      attachTenantTournaments([fixture], tenantId),
+      prisma.liveMatchUpdate.findMany({
+        where: { fixtureId, tenantId },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+      getTenantBracketMatches(fixture, tenantId),
+    ]);
+    const liveUpdates = await retainTenantTeamReferences(rawLiveUpdates, tenantId, ['teamId']);
+    res.status(200).json({
+      success: true,
+      data: { ...safeFixture[0], liveUpdates, bracketMatches },
+    });
   } catch (error: any) {
     console.error('Error fetching fixture:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
@@ -155,6 +209,24 @@ export const createFixture = async (
       return;
     }
 
+    if (tournamentId !== undefined && tournamentId !== null && typeof tournamentId !== 'string') {
+      res.status(400).json({ success: false, message: 'Invalid tournament ID.' });
+      return;
+    }
+    const normalizedTournamentId = typeof tournamentId === 'string' && tournamentId.trim()
+      ? tournamentId.trim()
+      : null;
+    if (normalizedTournamentId) {
+      const tournament = await prisma.sportsTournament.findFirst({
+        where: { id: normalizedTournamentId, tenantId },
+        select: { id: true },
+      });
+      if (!tournament) {
+        res.status(404).json({ success: false, message: 'Tournament not found.' });
+        return;
+      }
+    }
+
     const fixtureDate = new Date(date);
     if (Number.isNaN(fixtureDate.getTime())) {
       res.status(400).json({ success: false, message: 'Invalid date format.' });
@@ -164,7 +236,7 @@ export const createFixture = async (
     const fixture = await prisma.sportsFixture.create({
       data: {
         tenantId,
-        tournamentId,
+        tournamentId: normalizedTournamentId,
         sportName: sportName.trim(),
         homeTeam: homeTeam.trim(),
         awayTeam: awayTeam.trim(),
@@ -212,11 +284,11 @@ export const updateFixture = async (
       status,
     } = req.body;
 
-    const existing = await prisma.sportsFixture.findUnique({
-      where: { id: fixtureId },
+    const existing = await prisma.sportsFixture.findFirst({
+      where: { id: fixtureId, tenantId },
     });
 
-    if (!existing || existing.tenantId !== tenantId) {
+    if (!existing) {
       res.status(404).json({ success: false, message: 'Fixture not found.' });
       return;
     }
@@ -262,11 +334,20 @@ export const updateFixture = async (
       data.status = status;
     }
 
-    const updated = await prisma.sportsFixture.update({
-      where: { id: fixtureId },
+    const { count } = await prisma.sportsFixture.updateMany({
+      where: { id: fixtureId, tenantId },
       data,
-      include: { tournament: true },
     });
+    if (!count) {
+      res.status(404).json({ success: false, message: 'Fixture not found.' });
+      return;
+    }
+    const updatedFixture = await prisma.sportsFixture.findFirst({ where: { id: fixtureId, tenantId } });
+    if (!updatedFixture) {
+      res.status(404).json({ success: false, message: 'Fixture not found.' });
+      return;
+    }
+    const [updated] = await attachTenantTournaments([updatedFixture], tenantId);
 
     res.status(200).json({ success: true, data: updated });
   } catch (error: any) {
@@ -299,47 +380,68 @@ export const updateLiveScore = async (
       return;
     }
 
-    const fixture = await prisma.sportsFixture.findUnique({
-      where: { id: fixtureId },
+    const fixture = await prisma.sportsFixture.findFirst({
+      where: { id: fixtureId, tenantId },
     });
 
-    if (!fixture || fixture.tenantId !== tenantId) {
+    if (!fixture) {
       res.status(404).json({ success: false, message: 'Fixture not found.' });
       return;
     }
 
-    // Update fixture scores and status
-    const updatedFixture = await prisma.sportsFixture.update({
-      where: { id: fixtureId },
-      data: {
-        homeScore: homeScore.toString(),
-        awayScore: awayScore.toString(),
-        status: 'LIVE',
-        recordedAt: new Date(),
-      },
-    });
+    if (teamId !== undefined && teamId !== null) {
+      if (typeof teamId !== 'string' || !teamId.trim()) {
+        res.status(400).json({ success: false, message: 'Invalid team ID.' });
+        return;
+      }
+      const team = await prisma.sportsTeam.findFirst({
+        where: { id: teamId, tenantId },
+        select: { id: true },
+      });
+      if (!team) {
+        res.status(404).json({ success: false, message: 'Team not found.' });
+        return;
+      }
+    }
 
-    // Create live match update record
-    const liveUpdate = await prisma.liveMatchUpdate.create({
-      data: {
-        tenantId,
-        fixtureId,
-        homeScore,
-        awayScore,
-        period: period || 1,
-        periodTime: periodTime || null,
-        event: event || null,
-        playerName: playerName || null,
-        teamId: teamId || null,
-        updatedBy: req.user?.userId || 'SYSTEM',
-      },
+    const result = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.sportsFixture.updateMany({
+        where: { id: fixtureId, tenantId },
+        data: {
+          homeScore: homeScore.toString(),
+          awayScore: awayScore.toString(),
+          status: 'LIVE',
+          recordedAt: new Date(),
+        },
+      });
+      if (!count) return null;
+      const liveUpdate = await tx.liveMatchUpdate.create({
+        data: {
+          tenantId,
+          fixtureId,
+          homeScore,
+          awayScore,
+          period: period || 1,
+          periodTime: periodTime || null,
+          event: event || null,
+          playerName: playerName || null,
+          teamId: teamId || null,
+          updatedBy: req.user?.userId || 'SYSTEM',
+        },
+      });
+      const updatedFixture = await tx.sportsFixture.findFirst({ where: { id: fixtureId, tenantId } });
+      return updatedFixture ? { updatedFixture, liveUpdate } : null;
     });
+    if (!result) {
+      res.status(404).json({ success: false, message: 'Fixture not found.' });
+      return;
+    }
 
     res.status(200).json({
       success: true,
       data: {
-        fixture: updatedFixture,
-        liveUpdate,
+        fixture: (await attachTenantTournaments([result.updatedFixture], tenantId))[0],
+        liveUpdate: (await retainTenantTeamReferences([result.liveUpdate], tenantId, ['teamId']))[0],
       },
     });
   } catch (error: any) {
@@ -363,20 +465,21 @@ export const getLiveUpdates = async (
     const { limit = 50 } = req.query;
     const limitNum = Math.min(200, Math.max(1, parseInt(limit as string) || 50));
 
-    const fixture = await prisma.sportsFixture.findUnique({
-      where: { id: fixtureId },
+    const fixture = await prisma.sportsFixture.findFirst({
+      where: { id: fixtureId, tenantId },
     });
 
-    if (!fixture || fixture.tenantId !== tenantId) {
+    if (!fixture) {
       res.status(404).json({ success: false, message: 'Fixture not found.' });
       return;
     }
 
-    const updates = await prisma.liveMatchUpdate.findMany({
-      where: { fixtureId },
+    const rawUpdates = await prisma.liveMatchUpdate.findMany({
+      where: { fixtureId, tenantId },
       orderBy: { createdAt: 'desc' },
       take: limitNum,
     });
+    const updates = await retainTenantTeamReferences(rawUpdates, tenantId, ['teamId']);
 
     res.status(200).json({
       success: true,
@@ -407,11 +510,11 @@ export const completeFixture = async (
       return;
     }
 
-    const fixture = await prisma.sportsFixture.findUnique({
-      where: { id: fixtureId },
+    const fixture = await prisma.sportsFixture.findFirst({
+      where: { id: fixtureId, tenantId },
     });
 
-    if (!fixture || fixture.tenantId !== tenantId) {
+    if (!fixture) {
       res.status(404).json({ success: false, message: 'Fixture not found.' });
       return;
     }
@@ -423,8 +526,8 @@ export const completeFixture = async (
       outcomeValue = `${fixture.awayTeam} WON`;
     }
 
-    const updated = await prisma.sportsFixture.update({
-      where: { id: fixtureId },
+    const { count } = await prisma.sportsFixture.updateMany({
+      where: { id: fixtureId, tenantId },
       data: {
         homeScore: homeScore.toString(),
         awayScore: awayScore.toString(),
@@ -432,10 +535,22 @@ export const completeFixture = async (
         status: 'COMPLETED',
         recordedAt: new Date(),
       },
-      include: { tournament: true, bracketMatches: true },
     });
+    if (!count) {
+      res.status(404).json({ success: false, message: 'Fixture not found.' });
+      return;
+    }
+    const updatedFixture = await prisma.sportsFixture.findFirst({ where: { id: fixtureId, tenantId } });
+    if (!updatedFixture) {
+      res.status(404).json({ success: false, message: 'Fixture not found.' });
+      return;
+    }
+    const [safeFixture, bracketMatches] = await Promise.all([
+      attachTenantTournaments([updatedFixture], tenantId),
+      getTenantBracketMatches(updatedFixture, tenantId),
+    ]);
 
-    res.status(200).json({ success: true, data: updated });
+    res.status(200).json({ success: true, data: { ...safeFixture[0], bracketMatches } });
   } catch (error: any) {
     console.error('Error completing fixture:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
@@ -480,13 +595,13 @@ export const getFixturesByDateRange = async (
 
     const fixtures = await prisma.sportsFixture.findMany({
       where,
-      include: { tournament: true },
       orderBy: { date: 'asc' },
     });
+    const safeFixtures = await attachTenantTournaments(fixtures, tenantId);
 
     // Group by date for calendar view
     const groupedByDate: Record<string, typeof fixtures> = {};
-    fixtures.forEach((fixture) => {
+    safeFixtures.forEach((fixture) => {
       const dateStr = fixture.date.toISOString().split('T')[0];
       if (!groupedByDate[dateStr]) {
         groupedByDate[dateStr] = [];
@@ -497,7 +612,7 @@ export const getFixturesByDateRange = async (
     res.status(200).json({
       success: true,
       data: {
-        fixtures,
+        fixtures: safeFixtures,
         groupedByDate,
         dateRange: {
           startDate: start.toISOString().split('T')[0],
@@ -533,12 +648,11 @@ export const getUpcomingFixtures = async (
           gte: new Date(),
         },
       },
-      include: { tournament: true },
       orderBy: { date: 'asc' },
       take: limitNum,
     });
 
-    res.status(200).json({ success: true, data: fixtures });
+    res.status(200).json({ success: true, data: await attachTenantTournaments(fixtures, tenantId) });
   } catch (error: any) {
     console.error('Error fetching upcoming fixtures:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
@@ -571,12 +685,11 @@ export const getRecentlyCompletedFixtures = async (
           gte: cutoffDate,
         },
       },
-      include: { tournament: true },
       orderBy: { recordedAt: 'desc' },
       take: limitNum,
     });
 
-    res.status(200).json({ success: true, data: fixtures });
+    res.status(200).json({ success: true, data: await attachTenantTournaments(fixtures, tenantId) });
   } catch (error: any) {
     console.error('Error fetching recently completed fixtures:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });

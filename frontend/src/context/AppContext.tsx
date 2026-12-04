@@ -87,10 +87,11 @@ interface AppContextType {
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
+    requiresActivation?: boolean;
     email?: string;
     code?: string;
   }>;
-  loginWithGoogle: (credential: string, requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin') => Promise<{ success: boolean; message?: string }>;
+  loginWithGoogle: (credential: string, requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin') => Promise<{ success: boolean; message?: string; requiresActivation?: boolean }>;
   registerUser: (input: {
     role: 'student' | 'teacher' | 'parent';
     firstName: string;
@@ -111,6 +112,7 @@ interface AppContextType {
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
+    requiresActivation?: boolean;
     email?: string;
   }>;
   completeVerifiedSession: (token: string, user: NonNullable<AuthResponse['user']>) => UserRole;
@@ -176,7 +178,7 @@ interface AppContextType {
 
   // Actions
   markLessonComplete: (lessonId: string) => void;
-  submitAssignment: (assignmentId: string, text: string, fileName?: string, fileAttachmentUrl?: string) => Promise<void>;
+  submitAssignment: (assignmentId: string, text: string, fileName?: string, file?: File) => Promise<void>;
   gradeSubmission: (submissionId: string, marks: number, feedback: string, release: boolean) => void;
   submitQuizAttempt: (quizId: string, answers: QuizAttemptRecord['answers']) => Promise<number>;
   createQuiz: (quiz: Partial<Quiz>) => void;
@@ -200,8 +202,8 @@ interface AppContextType {
   updateSportsTeam: (id: string, updates: Partial<Omit<SportsTeamRecord, 'id'>>) => Promise<void>;
   deleteSportsTeam: (id: string) => Promise<void>;
   verifySportsRegistration: (registrationNumber: string, mobile: string) => Promise<SportsRegistration[]>;
-  createAssignment: (assignment: Partial<Assignment>) => void;
-  updateAssignment: (id: string, updates: Partial<Assignment>) => void;
+  createAssignment: (assignment: Partial<Assignment>, attachmentFile?: File) => Promise<void>;
+  updateAssignment: (id: string, updates: Partial<Assignment>, attachmentFile?: File) => Promise<void>;
   deleteAssignment: (id: string) => void;
   createCourse: (data: { title: string; code: string; description?: string }) => Promise<{ success: boolean; message?: string }>;
   fetchCourses: () => Promise<void>;
@@ -1535,6 +1537,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
+    requiresActivation?: boolean;
     email?: string;
     code?: string;
   }> => {
@@ -1571,6 +1574,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return {
         success: false,
         requiresEmailVerification: Boolean(res.requiresEmailVerification || res.code === 'EMAIL_NOT_VERIFIED'),
+        requiresActivation: Boolean(res.requiresActivation || res.code === 'ACCOUNT_ACTIVATION_REQUIRED'),
         email: res.email || email,
         code: res.code,
         message: res.message || 'Invalid credentials',
@@ -1583,9 +1587,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const loginWithGoogle = async (
     credential: string,
     requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin'
-  ): Promise<{ success: boolean; message?: string }> => {
+  ): Promise<{ success: boolean; message?: string; requiresActivation?: boolean }> => {
     try {
       const res = await api.auth.googleAuth({ credential, requestedRole });
+      if (res.requiresActivation) {
+        const authCopy = getTranslation(locale).auth;
+        const activationMessage = res.activationStatus === 'pending'
+          ? authCopy.activationEmailPending
+          : res.activationStatus === 'simulated'
+            ? authCopy.activationEmailSimulated
+            : authCopy.activationEmailSent;
+        return { success: false, requiresActivation: true, message: activationMessage };
+      }
       if (res.success && res.token && res.user) {
         api.token.set(res.token);
         api.user.set(res.user);
@@ -2254,17 +2267,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     assignmentId: string,
     text: string,
     fileName?: string,
-    fileAttachmentUrl?: string
+    file?: File
   ) => {
     const asg = validateSubmissionTarget(assignmentId, assignments, 'Assignment');
     const resolvedFileName = fileName || 'Student_Submission.pdf';
+    let fileAttachmentUrl: string | undefined = submissions.find((s) => s.assignmentId === asg.id && s.studentId === currentUser.id)?.fileAttachmentUrl;
 
     try {
-      await api.assignments.submit(asg.id, {
+      const result = await api.assignments.submit(asg.id, {
         textContent: text,
-        fileAttachmentName: resolvedFileName,
-        fileAttachmentUrl: fileAttachmentUrl || undefined,
+        file,
       });
+      fileAttachmentUrl = result?.data?.fileAttachmentUrl || fileAttachmentUrl;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unable to submit assignment.';
       addToast({
@@ -2375,8 +2389,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ): Promise<number> => {
     const quiz = validateSubmissionTarget(quizId, quizzes, 'Quiz');
 
+    let score: number;
+    let completedAt: string;
     try {
-      await api.quizzes.submitAttempt(quiz.id, { answers, timeSpentSeconds: 420 });
+      const response = await api.quizzes.submitAttempt(quiz.id, { answers, timeSpentSeconds: 420 });
+      score = Number(response?.data?.score);
+      if (!response?.success || !Number.isFinite(score)) {
+        throw new Error('The quiz service returned an invalid result.');
+      }
+      completedAt = new Date().toISOString().replace('T', ' ').substring(0, 16);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unable to submit quiz attempt.';
       addToast({
@@ -2387,62 +2408,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       throw err;
     }
 
-    let score = 0;
-    quiz.questions.forEach((q) => {
-      const studentAns = answers[q.id];
-      if (studentAns !== undefined && studentAns !== null && studentAns !== '') {
-        const questionMarks = Number(q.marks) || 10;
-
-        if (q.type === 'short_answer' || q.type === 'numerical') {
-          // Normalize whitespace and case
-          const cleanStudent = String(studentAns).trim().toLowerCase();
-          const cleanCorrect = String(q.correctAnswer).trim().toLowerCase();
-          if (cleanStudent === cleanCorrect) {
-            score += questionMarks;
-          }
-        } else if (q.type === 'multi_select') {
-          const correctArr = Array.isArray(q.correctAnswer)
-            ? q.correctAnswer.map(String).sort()
-            : [String(q.correctAnswer)];
-          const studentArr = Array.isArray(studentAns)
-            ? studentAns.map(String).sort()
-            : [String(studentAns)];
-
-          if (
-            studentArr.length === correctArr.length &&
-            studentArr.every((val, i) => val === correctArr[i])
-          ) {
-            score += questionMarks;
-          }
-        } else {
-          // Standard MCQ or True/False
-          if (String(studentAns) === String(q.correctAnswer)) {
-            score += questionMarks;
-          }
-        }
-      }
-    });
-
-    const percent = quiz.totalMarks > 0 ? Math.round((score / quiz.totalMarks) * 100) : 0;
-    const calculatedGrade: 'A' | 'B' | 'C' | 'S' | 'F' =
-      percent >= 75 ? 'A' : percent >= 65 ? 'B' : percent >= 55 ? 'C' : percent >= 35 ? 'S' : 'F';
-
-    const newAttemptRecord: QuizAttemptRecord = {
-      id: `att_${Date.now()}`,
-      quizId: quiz.id,
-      studentId: currentUser.id,
-      studentName: currentUser.name,
-      indexNo: currentUser.indexNumber || 'ST-2026-042',
-      classBatch: currentUser.class || '12-Physical Science A',
-      score,
-      totalMarks: quiz.totalMarks,
-      percentage: percent,
-      grade: calculatedGrade,
-      timeSpentSeconds: 420,
-      submittedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      answers
-    };
-
     setQuizzes((prev) =>
       prev.map((q) => {
         if (q.id === quiz.id) {
@@ -2451,9 +2416,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             userAttempt: {
               status: 'result_released',
               score,
-              completedAt: new Date().toISOString().replace('T', ' ').substring(0, 16)
+              completedAt,
             },
-            attempts: [newAttemptRecord, ...(q.attempts || [])]
           };
         }
         return q;
@@ -3009,7 +2973,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createAssignment = async (asg: Partial<Assignment>) => {
+  const createAssignment = async (asg: Partial<Assignment>, attachmentFile?: File) => {
     const targetCourse = courses.find((c) => c.id === asg.courseId);
     const resolvedSubjectName = asg.subjectName || targetCourse?.title || 'Coursework';
 
@@ -3047,8 +3011,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         attachmentName: newAsg.attachmentName,
       });
       if (res && res.success && res.data) {
+        let attachmentUrl: string | undefined;
+        let attachmentName = newAsg.attachmentName;
+        if (attachmentFile) {
+          const uploaded = await api.assignments.uploadAttachment(res.data.id, attachmentFile);
+          attachmentUrl = uploaded.data?.attachmentUrl;
+          attachmentName = uploaded.data?.attachmentName || attachmentFile.name;
+        }
         setAssignments((prev) =>
-          prev.map((a) => (a.id === tempId ? { ...a, id: res.data.id } : a))
+          prev.map((a) => (a.id === tempId ? { ...a, id: res.data.id, attachmentUrl, attachmentName } : a))
         );
       }
     } catch (err) {
@@ -3056,7 +3027,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateAssignment = async (id: string, updates: Partial<Assignment>) => {
+  const updateAssignment = async (id: string, updates: Partial<Assignment>, attachmentFile?: File) => {
     setAssignments((prev) =>
       prev.map((a) => {
         if (a.id !== id) return a;
@@ -3075,7 +3046,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     try {
-      await api.assignments.update(id, updates);
+      const { attachmentName: _attachmentName, ...apiUpdates } = updates;
+      await api.assignments.update(id, apiUpdates);
+      if (attachmentFile) {
+        const uploaded = await api.assignments.uploadAttachment(id, attachmentFile);
+        setAssignments((prev) => prev.map((a) => a.id === id ? { ...a, attachmentUrl: uploaded.data?.attachmentUrl, attachmentName: uploaded.data?.attachmentName || attachmentFile.name } : a));
+      }
     } catch (err) {
       console.warn('Backend assignment update skipped:', err);
     }

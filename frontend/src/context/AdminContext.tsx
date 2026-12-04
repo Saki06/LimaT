@@ -95,8 +95,8 @@ interface AdminContextValue {
   isLoading: boolean;
   refreshAdminData: () => Promise<void>;
   updateStaffStatus: (id: string, status: AdminRecordStatus) => void;
-  createStaff: (input: StaffInput) => Promise<{ ok: boolean; error?: string }>;
-  updateStaff: (id: string, input: StaffInput) => Promise<{ ok: boolean; error?: string }>;
+  createStaff: (input: StaffInput) => Promise<{ ok: boolean; error?: string; activationStatus?: string }>;
+  updateStaff: (id: string, input: StaffInput) => Promise<{ ok: boolean; error?: string; activationStatus?: string }>;
   teacherHubs: TeacherHub[];
   subscriptions: Subscription[];
   hubFlags: HubFlag[];
@@ -320,7 +320,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           };
           setTeacherHubs((hubs) => [newHub, ...hubs]);
         }
-        return { ok: true };
+        return { ok: true, activationStatus: saved.activationStatus };
       } catch (error) {
         console.error('Failed to create staff in backend:', error);
         return {

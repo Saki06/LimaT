@@ -14,6 +14,12 @@ export interface SendEmailVerificationParams {
   role?: string;
 }
 
+export interface SendAccountActivationParams {
+  to: string;
+  name?: string;
+  activationUrl: string;
+}
+
 /**
  * Creates and returns a configured nodemailer transporter
  */
@@ -45,17 +51,11 @@ export const sendPasswordResetEmail = async ({
   const recipientName = name ? name.trim() : 'Learner';
   const transporter = getTransporter();
 
-  // If SMTP is not yet configured, log to terminal for local development
+  // Never write reset credentials to application logs.
   if (!transporter) {
-    console.log(`\n======================================================`);
-    console.log(`📨 [SIMULATED EMAIL DISPATCH - SMTP NOT CONFIGURED]`);
-    console.log(`To: ${to} (${recipientName})`);
-    console.log(`Subject: Your Newtoz LMS Password Reset Code`);
-    console.log(`🔑 Verification Code: ${otp}`);
-    console.log(`⏱️ Expiry: 15 Minutes`);
-    console.log(`💡 To send real emails, set SMTP_USER and SMTP_PASS in backend/.env`);
-    console.log(`======================================================\n`);
-    return { success: true, simulated: true };
+    return config.nodeEnv === 'production'
+      ? { success: false, simulated: true, error: 'Email delivery is not configured.' }
+      : { success: true, simulated: true };
   }
 
   const htmlContent = `
@@ -170,7 +170,9 @@ export const sendEmailVerificationLink = async ({
     } else {
       console.warn(`⚠️ [EMAIL DISPATCH SKIPPED] SMTP transporter not configured for verification email to ${to}`);
     }
-    return { success: true, simulated: true };
+    return config.nodeEnv === 'production'
+      ? { success: false, simulated: true, error: 'Email delivery is not configured.' }
+      : { success: true, simulated: true };
   }
 
   const htmlContent = `
@@ -255,6 +257,38 @@ export const sendEmailVerificationLink = async ({
   } catch (err: any) {
     console.error(`❌ [EMAIL DISPATCH FAILED] Error sending verification email to ${to}:`, err.message);
     return { success: false, error: err.message };
+  }
+};
+
+/** Sends an account password-establishment link without writing its token to logs. */
+export const sendAccountActivationLink = async ({
+  to,
+  name,
+  activationUrl,
+}: SendAccountActivationParams): Promise<{ success: boolean; simulated?: boolean; error?: string }> => {
+  const recipientName = name?.trim() || 'User';
+  const transporter = getTransporter();
+  if (!transporter) {
+    return config.nodeEnv === 'production'
+      ? { success: false, simulated: true, error: 'Email delivery is not configured.' }
+      : { success: true, simulated: true };
+  }
+
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[character] || character));
+  try {
+    await transporter.sendMail({
+      from: config.smtp.from,
+      to,
+      subject: 'Set up your Newtoz LMS account',
+      text: `Hello ${recipientName},\n\nAn account has been created for you. Set your password using this single-use link, valid for 24 hours:\n${activationUrl}\n\nIf you were not expecting this message, contact your organization administrator.`,
+      html: `<p>Hello ${escapeHtml(recipientName)},</p><p>An account has been created for you. Use the secure link below to set your password. The link expires in 24 hours and can only be used once.</p><p><a href="${activationUrl}" rel="noreferrer">Set up account</a></p><p>If you were not expecting this message, contact your organization administrator.</p>`,
+    });
+    return { success: true };
+  } catch (error: any) {
+    console.error('Account activation email delivery failed:', error?.message || 'Unknown mail error');
+    return { success: false, error: 'Email delivery failed.' };
   }
 };
 

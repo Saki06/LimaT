@@ -12,21 +12,15 @@ interface CachedAuthUser {
   tenantId: string | null;
   isActive: boolean;
   emailVerified: boolean;
+  mustChangePassword: boolean;
+  tokenVersion: number;
   tenant: {
     status: string;
     deletedAt: Date | null;
   } | null;
 }
 
-const AUTH_USER_CACHE_TTL_MS = 15_000;
-
-async function getCachedAuthUser(userId: string): Promise<CachedAuthUser | null> {
-  const cacheKey = `auth:user:${userId}`;
-  const cached = appCache.get<CachedAuthUser | null>(cacheKey);
-  if (cached !== undefined) {
-    return cached;
-  }
-
+async function getAuthenticatedUser(userId: string): Promise<CachedAuthUser | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -36,6 +30,8 @@ async function getCachedAuthUser(userId: string): Promise<CachedAuthUser | null>
       tenantId: true,
       isActive: true,
       emailVerified: true,
+      mustChangePassword: true,
+      tokenVersion: true,
       tenant: {
         select: {
           status: true,
@@ -45,9 +41,6 @@ async function getCachedAuthUser(userId: string): Promise<CachedAuthUser | null>
     },
   });
 
-  if (user) {
-    appCache.set(cacheKey, user, AUTH_USER_CACHE_TTL_MS);
-  }
   return user as CachedAuthUser | null;
 }
 
@@ -56,7 +49,12 @@ export interface AuthUserPayload {
   email: string;
   role: 'STUDENT' | 'TEACHER' | 'PARENT' | 'ADMIN' | 'SUPER_ADMIN';
   tenantId: string | null;
+  tokenVersion?: number;
 }
+
+export const invalidateCachedAuthUser = (userId: string): void => {
+  appCache.delete(`auth:user:${userId}`);
+};
 
 export interface AuthenticatedRequest extends Request {
   user?: AuthUserPayload;
@@ -96,7 +94,7 @@ export const authenticateToken = async (
 
     const [revoked, user] = await Promise.all([
       isTokenRevoked(token),
-      getCachedAuthUser(decoded.userId),
+      getAuthenticatedUser(decoded.userId),
     ]);
 
     if (revoked) {
@@ -111,6 +109,25 @@ export const authenticateToken = async (
       res.status(403).json({
         success: false,
         message: 'Account is inactive or does not exist.',
+      });
+      return;
+    }
+
+    if ((decoded.tokenVersion ?? 0) !== user.tokenVersion) {
+      res.status(401).json({
+        success: false,
+        code: 'SESSION_INVALIDATED',
+        message: 'Your session is no longer valid. Please sign in again.',
+      });
+      return;
+    }
+
+    if (user.mustChangePassword) {
+      res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_ACTIVATION_REQUIRED',
+        requiresActivation: true,
+        message: 'Complete account activation before signing in.',
       });
       return;
     }
@@ -207,10 +224,17 @@ export const optionalAuthenticateToken = async (
 
     const [revoked, user] = await Promise.all([
       isTokenRevoked(token),
-      getCachedAuthUser(decoded.userId),
+      getAuthenticatedUser(decoded.userId),
     ]);
 
-    if (revoked || !user || !user.isActive || !user.emailVerified) {
+    if (
+      revoked ||
+      !user ||
+      !user.isActive ||
+      !user.emailVerified ||
+      user.mustChangePassword ||
+      (decoded.tokenVersion ?? 0) !== user.tokenVersion
+    ) {
       next();
       return;
     }

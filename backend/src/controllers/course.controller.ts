@@ -1,17 +1,17 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { resolveTenantMutationScope } from '../utils/tenantAccess';
 
 /**
  * Helper to ensure a TeacherProfile exists for a user
  */
-const getOrCreateTeacherProfile = async (userId: string) => {
-  let profile = await prisma.teacherProfile.findUnique({
-    where: { userId },
-  });
+const getOrCreateTeacherProfile = async (userId: string, tenantId: string) => {
+  let profile = await prisma.teacherProfile.findFirst({ where: { userId, user: { tenantId } } });
 
   if (!profile) {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const user = await prisma.user.findFirst({ where: { id: userId, tenantId } });
+    if (!user) return null;
     const employeeNo = `TUTOR-${userId.substring(0, 8).toUpperCase()}`;
     profile = await prisma.teacherProfile.create({
       data: {
@@ -48,15 +48,9 @@ export const createCourse = async (req: AuthenticatedRequest, res: Response): Pr
       return;
     }
 
-    const tenantId = user.tenantId;
-
-if (!tenantId) {
-  res.status(403).json({
-    success: false,
-    message: 'A tenant is required to create courses.',
-  });
-  return;
-}
+    const scope = await resolveTenantMutationScope(req, res);
+    if (!scope) return;
+    const tenantId = scope.tenantId;
 
 // Check if course code already exists in this tenant
     const existing = await prisma.course.findUnique({
@@ -78,18 +72,30 @@ if (!tenantId) {
 
     // Determine target teacherProfileId
     let targetTeacherProfileId: string;
-
-    if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
-      if (teacherId) {
-        targetTeacherProfileId = teacherId;
-      } else {
-        const adminProfile = await getOrCreateTeacherProfile(user.userId);
-        targetTeacherProfileId = adminProfile.id;
+    if (user.role === 'SUPER_ADMIN') {
+      if (typeof teacherId !== 'string' || !teacherId.trim()) {
+        res.status(400).json({ success: false, message: 'A teacher in the selected organization is required.' });
+        return;
       }
+      targetTeacherProfileId = teacherId.trim();
+    } else if (user.role === 'ADMIN' && typeof teacherId === 'string' && teacherId.trim()) {
+      targetTeacherProfileId = teacherId.trim();
     } else {
-      // Role is TEACHER
-      const teacherProfile = await getOrCreateTeacherProfile(user.userId);
+      const teacherProfile = await getOrCreateTeacherProfile(user.userId, tenantId);
+      if (!teacherProfile) {
+        res.status(403).json({ success: false, message: 'A teacher in this organization is required.' });
+        return;
+      }
       targetTeacherProfileId = teacherProfile.id;
+    }
+
+    const targetTeacher = await prisma.teacherProfile.findFirst({
+      where: { id: targetTeacherProfileId, user: { tenantId } },
+      select: { id: true },
+    });
+    if (!targetTeacher) {
+      res.status(404).json({ success: false, message: 'Teacher not found in this organization.' });
+      return;
     }
 
     const course = await prisma.course.create({
@@ -139,7 +145,7 @@ if (!tenantId) {
  * 2. Get All Courses (Public or Filtered by Tenant/Search)
  * GET /api/courses
  */
-export const listCourses = async (req: Request, res: Response): Promise<void> => {
+export const listCourses = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const { search, tenantId, teacherId, page = '1', limit = '20' } = req.query;
 
@@ -149,11 +155,60 @@ export const listCourses = async (req: Request, res: Response): Promise<void> =>
 
     const whereClause: any = {};
 
-    if (tenantId) {
+    const user = req.user;
+    if (user && user.role !== 'SUPER_ADMIN') {
+      if (!user.tenantId) {
+        res.status(403).json({ success: false, message: 'An organization is required.' });
+        return;
+      }
+      if (tenantId && tenantId !== user.tenantId) {
+        res.status(403).json({ success: false, message: 'Not authorized for this organization.' });
+        return;
+      }
+      whereClause.tenantId = user.tenantId;
+      if (user.role === 'TEACHER') {
+        const teacher = await prisma.teacherProfile.findFirst({
+          where: { userId: user.userId, user: { tenantId: user.tenantId } },
+          select: { id: true },
+        });
+        if (!teacher) {
+          res.status(200).json({ success: true, data: [], pagination: { total: 0, page: pageNumber, limit: take, totalPages: 0 } });
+          return;
+        }
+        whereClause.teacherId = teacher.id;
+      } else if (user.role === 'STUDENT') {
+        const student = await prisma.studentProfile.findFirst({
+          where: { userId: user.userId, user: { tenantId: user.tenantId } },
+          select: { id: true },
+        });
+        if (!student) {
+          res.status(200).json({ success: true, data: [], pagination: { total: 0, page: pageNumber, limit: take, totalPages: 0 } });
+          return;
+        }
+        whereClause.OR = [
+          { enrollments: { some: { studentId: student.id } } },
+          {
+            packageCourses: {
+              some: {
+                package: {
+                  isPublished: true,
+                  tenantId: user.tenantId,
+                  subscriptions: {
+                    some: { studentId: student.id, status: 'ACTIVE', endDate: { gte: new Date() } },
+                  },
+                },
+              },
+            },
+          },
+        ];
+      }
+    }
+
+    if (tenantId && (!user || user.role === 'SUPER_ADMIN')) {
       whereClause.tenantId = tenantId as string;
     }
 
-    if (teacherId) {
+    if (teacherId && (!user || user.role === 'SUPER_ADMIN')) {
       whereClause.teacherId = teacherId as string;
     }
 
@@ -225,19 +280,28 @@ export const getMyCourses = async (req: AuthenticatedRequest, res: Response): Pr
       return;
     }
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-      where: { userId: user.userId },
-    });
+    if (user.role === 'SUPER_ADMIN') {
+      res.status(400).json({ success: false, message: 'Select an organization to list its courses.' });
+      return;
+    }
+    if (!user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
 
-    if (!teacherProfile) {
+    const teacherProfile = user.role === 'TEACHER'
+      ? await prisma.teacherProfile.findFirst({ where: { userId: user.userId, user: { tenantId: user.tenantId } } })
+      : null;
+
+    if (user.role === 'TEACHER' && !teacherProfile) {
       res.status(200).json({ success: true, data: [] });
       return;
     }
 
     const courses = await prisma.course.findMany({
-      where: {
-        teacherId: teacherProfile.id,
-      },
+      where: user.role === 'TEACHER'
+        ? { tenantId: user.tenantId, teacherId: teacherProfile!.id }
+        : { tenantId: user.tenantId },
       orderBy: { createdAt: 'desc' },
       include: {
         _count: {
@@ -263,12 +327,20 @@ export const getMyCourses = async (req: AuthenticatedRequest, res: Response): Pr
  * 4. Get Single Course by ID
  * GET /api/courses/:id
  */
-export const getCourseById = async (req: Request, res: Response): Promise<void> => {
+export const getCourseById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
+    const user = req.user;
+    if (user && user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
 
-    const course = await prisma.course.findUnique({
-      where: { id },
+    const course = await prisma.course.findFirst({
+      where: {
+        id,
+        ...(user && user.role !== 'SUPER_ADMIN' ? { tenantId: user.tenantId! } : {}),
+      },
       include: {
         tenant: {
           select: {
@@ -301,6 +373,48 @@ export const getCourseById = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
+    if (user && user.role !== 'SUPER_ADMIN') {
+      if (!user.tenantId || course.tenantId !== user.tenantId) {
+        res.status(404).json({ success: false, message: 'Course not found' });
+        return;
+      }
+      if (user.role === 'TEACHER') {
+        const teacher = await prisma.teacherProfile.findFirst({
+          where: { id: course.teacherId, userId: user.userId, user: { tenantId: user.tenantId } },
+          select: { id: true },
+        });
+        if (!teacher) {
+          res.status(404).json({ success: false, message: 'Course not found' });
+          return;
+        }
+      } else if (user.role === 'STUDENT') {
+        const student = await prisma.studentProfile.findFirst({
+          where: { userId: user.userId, user: { tenantId: user.tenantId } },
+          select: { id: true },
+        });
+        const entitled = student && await prisma.enrollment.findFirst({
+          where: { studentId: student.id, courseId: course.id, course: { tenantId: user.tenantId } },
+          select: { id: true },
+        }) || student && await prisma.packageSubscription.findFirst({
+          where: {
+            studentId: student.id,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+            package: {
+              tenantId: user.tenantId,
+              isPublished: true,
+              courses: { some: { courseId: course.id, course: { tenantId: user.tenantId } } },
+            },
+          },
+          select: { id: true },
+        });
+        if (!entitled) {
+          res.status(404).json({ success: false, message: 'Course not found' });
+          return;
+        }
+      }
+    }
+
     res.status(200).json({
       success: true,
       data: course,
@@ -330,8 +444,12 @@ export const updateCourse = async (req: AuthenticatedRequest, res: Response): Pr
       return;
     }
 
-    const course: any = await prisma.course.findUnique({
-      where: { id },
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+    const course: any = await prisma.course.findFirst({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! }) },
       include: { teacher: true },
     });
 
@@ -357,9 +475,16 @@ export const updateCourse = async (req: AuthenticatedRequest, res: Response): Pr
     if (syllabus !== undefined) updateData.syllabus = syllabus;
     if (code !== undefined) updateData.code = code.trim().toUpperCase();
 
-    const updatedCourse = await prisma.course.update({
-      where: { id },
+    const updated = await prisma.course.updateMany({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! }) },
       data: updateData,
+    });
+    if (updated.count !== 1) {
+      res.status(404).json({ success: false, message: 'Course not found' });
+      return;
+    }
+    const updatedCourse = await prisma.course.findFirst({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! }) },
       include: {
         teacher: {
           include: {
@@ -405,8 +530,12 @@ export const deleteCourse = async (req: AuthenticatedRequest, res: Response): Pr
       return;
     }
 
-    const course: any = await prisma.course.findUnique({
-      where: { id },
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+    const course: any = await prisma.course.findFirst({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! }) },
       include: { teacher: true },
     });
 
@@ -426,9 +555,13 @@ export const deleteCourse = async (req: AuthenticatedRequest, res: Response): Pr
       }
     }
 
-    await prisma.course.delete({
-      where: { id },
+    const deleted = await prisma.course.deleteMany({
+      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! }) },
     });
+    if (deleted.count !== 1) {
+      res.status(404).json({ success: false, message: 'Course not found' });
+      return;
+    }
 
     res.status(200).json({
       success: true,

@@ -1,16 +1,21 @@
 import { Response } from 'express';
+import { randomUUID } from 'crypto';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { resolveTenantMutationScope } from '../utils/tenantAccess';
+import { MAX_ASSIGNMENT_FILE_SIZE } from '../middlewares/privateFileUpload.middleware';
+import { PrivateFileError, storePrivateFile, markPrivateFileForDeletion } from '../services/privateFileAssets.service';
+import { safeLegacyFileReference } from '../utils/legacyFileReference';
 
 /**
  * Helper to ensure a TeacherProfile exists for a user
  */
-const getOrCreateTeacherProfile = async (userId: string) => {
-  let profile = await prisma.teacherProfile.findUnique({
-    where: { userId },
-  });
+const getOrCreateTeacherProfile = async (userId: string, tenantId: string) => {
+  let profile = await prisma.teacherProfile.findFirst({ where: { userId, user: { tenantId } } });
 
   if (!profile) {
+    const user = await prisma.user.findFirst({ where: { id: userId, tenantId } });
+    if (!user) return null;
     const employeeNo = `TUTOR-${userId.substring(0, 8).toUpperCase()}`;
     profile = await prisma.teacherProfile.create({
       data: {
@@ -46,6 +51,18 @@ const getOrCreateStudentProfile = async (userId: string) => {
   return profile;
 };
 
+const tenantRecordFilter = (user: NonNullable<AuthenticatedRequest['user']>) =>
+  user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId || '' };
+
+const teacherProfileForTenant = async (userId: string, tenantId: string) =>
+  prisma.teacherProfile.findFirst({ where: { userId, user: { tenantId } }, select: { id: true } });
+
+const teacherOwnsAssignment = async (user: NonNullable<AuthenticatedRequest['user']>, teacherId: string) => {
+  if (user.role !== 'TEACHER' || !user.tenantId) return false;
+  const teacher = await teacherProfileForTenant(user.userId, user.tenantId);
+  return teacher?.id === teacherId;
+};
+
 /**
  * 1. Create a New Assignment
  * POST /api/assignments
@@ -58,14 +75,10 @@ export const createAssignment = async (req: AuthenticatedRequest, res: Response)
       res.status(401).json({ success: false, message: 'Unauthorized' });
       return;
     }
-
-    if (!user.tenantId) {
-  res.status(403).json({
-    success: false,
-    message: 'A tenant is required to create assignments.',
-  });
-  return;
-}
+    if (!['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+      res.status(403).json({ success: false, message: 'Not authorized to create assignments.' });
+      return;
+    }
 
     const {
       title,
@@ -78,7 +91,17 @@ export const createAssignment = async (req: AuthenticatedRequest, res: Response)
       status = 'PUBLISHED',
       attachmentUrl,
       attachmentName,
+      teacherId: requestedTeacherId,
     } = req.body;
+
+    if (attachmentUrl !== undefined && attachmentUrl !== null && attachmentUrl !== '') {
+      res.status(400).json({ success: false, message: 'Client-supplied attachment URLs are not accepted. Upload the file through the private assignment attachment endpoint.' });
+      return;
+    }
+
+    const scope = await resolveTenantMutationScope(req, res);
+    if (!scope) return;
+    const tenantId = scope.tenantId;
 
     if (!title || !title.trim()) {
       res.status(400).json({ success: false, message: 'Assignment title is required' });
@@ -91,20 +114,34 @@ export const createAssignment = async (req: AuthenticatedRequest, res: Response)
       return;
     }
 
-    const teacher = await getOrCreateTeacherProfile(user.userId);
+    const teacher = user.role === 'SUPER_ADMIN'
+      ? (typeof requestedTeacherId === 'string'
+          ? await prisma.teacherProfile.findFirst({ where: { id: requestedTeacherId, user: { tenantId } } })
+          : null)
+      : user.role === 'ADMIN' && typeof requestedTeacherId === 'string' && requestedTeacherId.trim()
+        ? await prisma.teacherProfile.findFirst({ where: { id: requestedTeacherId.trim(), user: { tenantId } } })
+        : await getOrCreateTeacherProfile(user.userId, tenantId);
+    if (!teacher) {
+      res.status(user.role === 'SUPER_ADMIN' ? 400 : 403).json({ success: false, message: 'A teacher in the selected organization is required.' });
+      return;
+    }
 
     // Validate courseId if provided
     let finalCourseId: string | null = null;
     let resolvedSubjectName = subjectName;
 
     if (courseId) {
-      const course = await prisma.course.findUnique({ where: { id: courseId } });
-      if (course) {
-        finalCourseId = course.id;
-        if (!resolvedSubjectName) {
-          resolvedSubjectName = course.title;
-        }
+      const course = await prisma.course.findFirst({ where: {
+        id: courseId,
+        tenantId,
+        ...(user.role === 'TEACHER' ? { teacherId: teacher.id } : {}),
+      } });
+      if (!course) {
+        res.status(404).json({ success: false, message: 'Course not found in this organization.' });
+        return;
       }
+      finalCourseId = course.id;
+      if (!resolvedSubjectName) resolvedSubjectName = course.title;
     }
 
     let parsedDueDate: Date | null = null;
@@ -119,7 +156,7 @@ export const createAssignment = async (req: AuthenticatedRequest, res: Response)
 
     const assignment = await prisma.assignment.create({
       data: {
-        tenantId: user.tenantId,
+        tenantId,
         teacherId: teacher.id,
         courseId: finalCourseId,
         subjectName: resolvedSubjectName || 'Combined Mathematics',
@@ -129,8 +166,8 @@ export const createAssignment = async (req: AuthenticatedRequest, res: Response)
         dueDate: parsedDueDate,
         maxMarks: Number(maxMarks) || 100,
         status: status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
-        attachmentUrl: attachmentUrl || null,
-        attachmentName: attachmentName || null,
+        attachmentUrl: null,
+        attachmentName: null,
       },
       include: {
         course: {
@@ -173,12 +210,34 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
       return;
     }
 
-    const tenantId = user.tenantId || (await prisma.tenant.findFirst())?.id || '';
-
     const { courseId, status, subjectName, search } = req.query;
+
+    let tenantId = user.tenantId;
+    if (user.role === 'SUPER_ADMIN') {
+      const selectedTenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId : undefined;
+      if (selectedTenantId) {
+        const selectedTenant = await prisma.tenant.findFirst({ where: { id: selectedTenantId, deletedAt: null }, select: { id: true } });
+        if (!selectedTenant) {
+          res.status(404).json({ success: false, message: 'Organization not found.' });
+          return;
+        }
+        tenantId = selectedTenant.id;
+      } else {
+        res.status(400).json({ success: false, message: 'Select an organization.' });
+        return;
+      }
+    } else if (!tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    } else if (req.query.tenantId && req.query.tenantId !== tenantId) {
+      res.status(403).json({ success: false, message: 'Not authorized for this organization.' });
+      return;
+    }
 
     const whereClause: any = {
       ...(tenantId ? { tenantId } : {}),
+      // Quizzes have dedicated, role-aware read projections in quiz.routes.ts.
+      topicName: { not: 'ONLINE_QUIZ' },
     };
 
     if (status && typeof status === 'string') {
@@ -208,19 +267,23 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
 
     // If teacher, optionally filter by teacher's profile
     if (user.role === 'TEACHER') {
-      const teacher = await prisma.teacherProfile.findUnique({
-        where: { userId: user.userId },
-      });
-      if (teacher) {
-        whereClause.teacherId = teacher.id;
+      const teacher = tenantId ? await teacherProfileForTenant(user.userId, tenantId) : null;
+      if (!teacher) {
+        res.status(200).json({ success: true, data: [] });
+        return;
       }
+      whereClause.teacherId = teacher.id;
     }
 
     // For student, identify student profile and filter strictly by enrollments / subscriptions
     let studentProfileId: string | null = null;
     if (user.role === 'STUDENT') {
-      const student = await prisma.studentProfile.findUnique({
-        where: { userId: user.userId },
+      if (!tenantId) {
+        res.status(403).json({ success: false, message: 'An organization is required.' });
+        return;
+      }
+      const student = await prisma.studentProfile.findFirst({
+        where: { userId: user.userId, user: { tenantId } },
       });
       if (!student) {
         res.status(200).json({ success: true, data: [] });
@@ -230,7 +293,7 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
 
       // 1. Direct course enrollments
       const enrollments = await prisma.enrollment.findMany({
-        where: { studentId: student.id },
+        where: { studentId: student.id, course: { tenantId } },
         select: { courseId: true },
       });
       const enrolledCourseIds = enrollments.map((e) => e.courseId);
@@ -241,6 +304,7 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
           studentId: student.id,
           status: 'ACTIVE',
           endDate: { gte: new Date() },
+          package: { tenantId },
         },
         include: {
           package: {
@@ -298,6 +362,7 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
           },
         },
         submissions: {
+          ...(studentProfileId ? { where: { studentId: studentProfileId } } : {}),
           select: {
             id: true,
             studentId: true,
@@ -333,7 +398,7 @@ export const getAssignments = async (req: AuthenticatedRequest, res: Response): 
         dueDate: asg.dueDate ? asg.dueDate.toISOString() : '',
         status: asg.status.toLowerCase(),
         attachmentName: asg.attachmentName || undefined,
-        attachmentUrl: asg.attachmentUrl || undefined,
+        attachmentUrl: safeLegacyFileReference(asg.attachmentUrl) || undefined,
         submissionsCount: totalSubs,
         pendingReviewCount: pendingReview,
         teacherName: asg.teacher?.user ? `${asg.teacher.user.firstName} ${asg.teacher.user.lastName}` : 'Teacher',
@@ -363,8 +428,18 @@ export const getAssignmentById = async (req: AuthenticatedRequest, res: Response
 
     const id = req.params.id as string;
 
-    const assignment = await prisma.assignment.findUnique({
-      where: { id },
+    if (user.role === 'PARENT') {
+      res.status(403).json({ success: false, message: 'Parent access to assignment records is not available here.' });
+      return;
+    }
+
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+
+    const assignment = await prisma.assignment.findFirst({
+      where: { id, ...tenantRecordFilter(user) },
       include: {
         course: true,
         teacher: {
@@ -389,7 +464,12 @@ export const getAssignmentById = async (req: AuthenticatedRequest, res: Response
       },
     });
 
-    if (!assignment || assignment.tenantId !== user.tenantId) {
+    if (!assignment || assignment.topicName === 'ONLINE_QUIZ') {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    if (user.role === 'TEACHER' && !(await teacherOwnsAssignment(user, assignment.teacherId))) {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
     }
@@ -397,8 +477,8 @@ export const getAssignmentById = async (req: AuthenticatedRequest, res: Response
     // If student, verify access and filter out other students' submissions
     let filteredSubmissions = assignment.submissions;
     if (user.role === 'STUDENT') {
-      const student = await prisma.studentProfile.findUnique({
-        where: { userId: user.userId },
+      const student = await prisma.studentProfile.findFirst({
+        where: { userId: user.userId, user: { tenantId: assignment.tenantId } },
       });
       if (!student) {
         res.status(403).json({ success: false, message: 'You do not have access to this assignment' });
@@ -408,7 +488,7 @@ export const getAssignmentById = async (req: AuthenticatedRequest, res: Response
       let hasAccess = false;
       if (assignment.courseId) {
         const enrollment = await prisma.enrollment.findFirst({
-          where: { studentId: student.id, courseId: assignment.courseId },
+          where: { studentId: student.id, courseId: assignment.courseId, course: { tenantId: assignment.tenantId } },
         });
         if (enrollment) {
           hasAccess = true;
@@ -426,6 +506,7 @@ export const getAssignmentById = async (req: AuthenticatedRequest, res: Response
             studentId: student.id,
             status: 'ACTIVE',
             endDate: { gte: new Date() },
+            package: { tenantId: assignment.tenantId },
             OR: orConditions,
           },
         });
@@ -483,12 +564,23 @@ export const updateAssignment = async (req: AuthenticatedRequest, res: Response)
       attachmentName,
     } = req.body;
 
-    const existing = await prisma.assignment.findUnique({
-      where: { id },
+    const existing = await prisma.assignment.findFirst({
+      where: { id, ...tenantRecordFilter(user) },
     });
 
-    if (!existing || existing.tenantId !== user.tenantId) {
+    if (!existing || existing.topicName === 'ONLINE_QUIZ') {
       res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    if (user.role === 'TEACHER' && !(await teacherOwnsAssignment(user, existing.teacherId))) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    if ((attachmentUrl !== undefined && attachmentUrl !== existing.attachmentUrl) ||
+        (attachmentName !== undefined && attachmentName !== existing.attachmentName)) {
+      res.status(400).json({ success: false, message: 'Assignment attachments must be uploaded through the private attachment endpoint.' });
       return;
     }
 
@@ -497,11 +589,15 @@ export const updateAssignment = async (req: AuthenticatedRequest, res: Response)
 
     if (courseId !== undefined) {
       if (courseId) {
-        const course = await prisma.course.findUnique({ where: { id: courseId } });
-        finalCourseId = course ? course.id : null;
-        if (course && !subjectName) {
-          resolvedSubjectName = course.title;
+        const course = await prisma.course.findFirst({
+          where: { id: courseId, tenantId: existing.tenantId, ...(user.role === 'TEACHER' ? { teacherId: existing.teacherId } : {}) },
+        });
+        if (!course) {
+          res.status(404).json({ success: false, message: 'Course not found in this organization.' });
+          return;
         }
+        finalCourseId = course.id;
+        if (!subjectName) resolvedSubjectName = course.title;
       } else {
         finalCourseId = null;
       }
@@ -517,8 +613,8 @@ export const updateAssignment = async (req: AuthenticatedRequest, res: Response)
       }
     }
 
-    const updated = await prisma.assignment.update({
-      where: { id },
+    const updated = await prisma.assignment.updateMany({
+      where: { id, tenantId: existing.tenantId },
       data: {
         title: title !== undefined ? title.trim() : existing.title,
         instructions: instructions !== undefined ? instructions?.trim() : existing.instructions,
@@ -528,20 +624,20 @@ export const updateAssignment = async (req: AuthenticatedRequest, res: Response)
         dueDate: parsedDueDate,
         maxMarks: maxMarks !== undefined ? Number(maxMarks) : existing.maxMarks,
         status: status ? (status.toUpperCase() as any) : existing.status,
-        attachmentUrl: attachmentUrl !== undefined ? attachmentUrl : existing.attachmentUrl,
-        attachmentName: attachmentName !== undefined ? attachmentName : existing.attachmentName,
-      },
-      include: {
-        course: {
-          select: { id: true, title: true, code: true },
-        },
+        attachmentUrl: safeLegacyFileReference(existing.attachmentUrl),
+        attachmentName: existing.attachmentName,
       },
     });
+    if (updated.count !== 1) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+    const updatedRecord = await prisma.assignment.findFirst({ where: { id, tenantId: existing.tenantId }, include: { course: { select: { id: true, title: true, code: true } } } });
 
     res.status(200).json({
       success: true,
       message: 'Assignment updated successfully',
-      data: updated,
+      data: updatedRecord,
     });
   } catch (error: any) {
     console.error('Error updating assignment:', error);
@@ -564,18 +660,40 @@ export const deleteAssignment = async (req: AuthenticatedRequest, res: Response)
 
     const id = req.params.id as string;
 
-    const existing = await prisma.assignment.findUnique({
-      where: { id },
+    const existing = await prisma.assignment.findFirst({
+      where: { id, ...tenantRecordFilter(user) },
     });
 
-    if (!existing || existing.tenantId !== user.tenantId) {
+    if (!existing || existing.topicName === 'ONLINE_QUIZ') {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
     }
 
-    await prisma.assignment.delete({
-      where: { id },
+    if (user.role === 'TEACHER' && !(await teacherOwnsAssignment(user, existing.teacherId))) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    const deleted = await prisma.$transaction(async (tx) => {
+      const submissions = await tx.assignmentSubmission.findMany({ where: { assignmentId: id }, select: { id: true } });
+      const result = await tx.assignment.deleteMany({ where: { id, tenantId: existing.tenantId } });
+      if (result.count !== 1) return false;
+      await tx.fileAsset.updateMany({
+        where: { tenantId: existing.tenantId, entityType: 'ASSIGNMENT', entityId: id, category: 'ASSIGNMENT_ATTACHMENT', status: { in: ['AVAILABLE', 'PENDING'] } },
+        data: { status: 'DELETE_PENDING' },
+      });
+      if (submissions.length) {
+        await tx.fileAsset.updateMany({
+          where: { tenantId: existing.tenantId, entityType: 'ASSIGNMENT_SUBMISSION', entityId: { in: submissions.map((submission) => submission.id) }, category: 'ASSIGNMENT_SUBMISSION', status: { in: ['AVAILABLE', 'PENDING'] } },
+          data: { status: 'DELETE_PENDING' },
+        });
+      }
+      return true;
     });
+    if (!deleted) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
 
     res.status(200).json({
       success: true,
@@ -593,6 +711,8 @@ export const deleteAssignment = async (req: AuthenticatedRequest, res: Response)
  * Restricted to: STUDENT
  */
 export const submitAssignment = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  let uploadedAssetId: string | undefined;
+  let uploadTenantId: string | undefined;
   try {
     const user = req.user;
     if (!user) {
@@ -600,23 +720,26 @@ export const submitAssignment = async (req: AuthenticatedRequest, res: Response)
       return;
     }
 
-    const id = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    const id = typeof (req.params.id || req.params.assignmentId) === 'string' ? String(req.params.id || req.params.assignmentId).trim() : '';
     if (!id) {
       res.status(400).json({ success: false, message: 'Invalid assignment ID' });
       return;
     }
 
     const { textContent, fileAttachmentUrl, fileAttachmentName } = req.body;
+    const file = (req as any).file as Express.Multer.File | undefined;
 
-    const assignment = await prisma.assignment.findUnique({
-      where: { id },
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+    const assignmentTenantId = user.role === 'SUPER_ADMIN' ? undefined : user.tenantId!;
+
+    const assignment = await prisma.assignment.findFirst({
+      where: { id, ...(assignmentTenantId ? { tenantId: assignmentTenantId } : {}) },
     });
 
-    if (
-      !assignment ||
-      assignment.topicName === 'ONLINE_QUIZ' ||
-      (user.tenantId && assignment.tenantId !== user.tenantId)
-    ) {
+    if (!assignment || assignment.topicName === 'ONLINE_QUIZ') {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
     }
@@ -624,49 +747,118 @@ export const submitAssignment = async (req: AuthenticatedRequest, res: Response)
     const actualAssignmentId = assignment.id;
 
     const student = await getOrCreateStudentProfile(user.userId);
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student profile not found' });
+      return;
+    }
 
-    const submission = await (prisma.assignmentSubmission as any).upsert({
-      where: {
-        assignmentId_studentId: {
-          assignmentId: actualAssignmentId,
-          studentId: student.id,
-        },
-      },
-      create: {
-        assignmentId: actualAssignmentId,
-        studentId: student.id,
-        textContent: textContent || null,
-        fileAttachmentUrl: fileAttachmentUrl || null,
-        fileAttachmentName: fileAttachmentName || null,
-        status: 'SUBMITTED',
-        submittedAt: new Date(),
-      },
-      update: {
-        textContent: textContent || null,
-        fileAttachmentUrl: fileAttachmentUrl || null,
-        fileAttachmentName: fileAttachmentName || null,
-        status: 'SUBMITTED',
-        submittedAt: new Date(),
-      },
-      include: {
-        student: {
-          include: {
-            user: {
-              select: { firstName: true, lastName: true, avatarUrl: true },
+    if (assignment.courseId) {
+      const [enrollment, subscription] = await Promise.all([
+        prisma.enrollment.findFirst({
+          where: { studentId: student.id, courseId: assignment.courseId, course: { tenantId: assignment.tenantId } },
+          select: { id: true },
+        }),
+        prisma.packageSubscription.findFirst({
+          where: {
+            studentId: student.id,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+            package: {
+              tenantId: assignment.tenantId,
+              OR: [
+                { teacherId: assignment.teacherId },
+                { courses: { some: { courseId: assignment.courseId, course: { tenantId: assignment.tenantId } } } },
+              ],
             },
           },
+          select: { id: true },
+        }),
+      ]);
+      if (!enrollment && !subscription) {
+        res.status(403).json({ success: false, message: 'You are not enrolled in this assignment.' });
+        return;
+      }
+    } else {
+      const teacherSubscription = await prisma.packageSubscription.findFirst({
+        where: {
+          studentId: student.id, status: 'ACTIVE', endDate: { gte: new Date() },
+          package: { tenantId: assignment.tenantId, teacherId: assignment.teacherId },
+        }, select: { id: true },
+      });
+      if (!teacherSubscription) {
+        res.status(403).json({ success: false, message: 'You are not enrolled in this assignment.' });
+        return;
+      }
+    }
+
+    const existingSubmission = await prisma.assignmentSubmission.findFirst({ where: { assignmentId: actualAssignmentId, studentId: student.id } });
+    if (!file && fileAttachmentUrl !== undefined && fileAttachmentUrl !== existingSubmission?.fileAttachmentUrl) {
+      res.status(400).json({ success: false, message: 'Client-supplied submission file URLs are not accepted. Upload a file through the submission form.' });
+      return;
+    }
+    if (!file && fileAttachmentName !== undefined && fileAttachmentName !== existingSubmission?.fileAttachmentName) {
+      res.status(400).json({ success: false, message: 'Submission filenames are determined by the uploaded file.' });
+      return;
+    }
+    if (file && (fileAttachmentUrl !== undefined || fileAttachmentName !== undefined && fileAttachmentName !== file.originalname)) {
+      res.status(400).json({ success: false, message: 'Do not provide file URLs or filenames with an upload.' });
+      return;
+    }
+
+    const submissionId = existingSubmission?.id || randomUUID();
+    uploadTenantId = assignment.tenantId;
+    const stored = file ? await storePrivateFile({
+      file,
+      tenantId: assignment.tenantId,
+      uploaderId: user.userId,
+      category: 'ASSIGNMENT_SUBMISSION',
+      entityType: 'ASSIGNMENT_SUBMISSION',
+      entityId: submissionId,
+      keyPrefix: `tenants/${assignment.tenantId}/assignment-submissions/${submissionId}`,
+      maxBytes: MAX_ASSIGNMENT_FILE_SIZE,
+      allowedMimeTypes: ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/webp'],
+    }) : null;
+    if (stored) uploadedAssetId = stored.assetId;
+    const fileUrl = stored ? `/api/assignments/submissions/${submissionId}/file` : existingSubmission?.fileAttachmentUrl || null;
+    const fileName = stored ? stored.verified.displayName : existingSubmission?.fileAttachmentName || null;
+    const submission = await prisma.$transaction(async (tx) => {
+      const saved = await (tx.assignmentSubmission as any).upsert({
+        where: { assignmentId_studentId: { assignmentId: actualAssignmentId, studentId: student.id } },
+        create: {
+          id: submissionId,
+          assignmentId: actualAssignmentId,
+          studentId: student.id,
+          textContent: textContent || null,
+          fileAttachmentUrl: fileUrl,
+          fileAttachmentName: fileName,
+          status: 'SUBMITTED',
+          submittedAt: new Date(),
         },
-      },
+        update: {
+          textContent: textContent || null,
+          ...(stored ? { fileAttachmentUrl: fileUrl, fileAttachmentName: fileName } : {}),
+          status: 'SUBMITTED',
+          submittedAt: new Date(),
+        },
+        include: { student: { include: { user: { select: { firstName: true, lastName: true, avatarUrl: true } } } } },
+      });
+      if (stored) {
+        await tx.fileAsset.updateMany({ where: { tenantId: assignment.tenantId, entityType: 'ASSIGNMENT_SUBMISSION', entityId: saved.id, category: 'ASSIGNMENT_SUBMISSION', status: 'AVAILABLE', id: { not: stored.assetId } }, data: { status: 'DELETE_PENDING' } });
+        await tx.fileAsset.update({ where: { id: stored.assetId }, data: { entityId: saved.id, status: 'AVAILABLE' } });
+      }
+      return saved;
     });
 
     res.status(200).json({
       success: true,
       message: 'Assignment submitted successfully',
-      data: submission,
+      data: { ...submission, fileAttachmentUrl: safeLegacyFileReference(submission.fileAttachmentUrl) },
     });
   } catch (error: any) {
+    if (uploadedAssetId && uploadTenantId) await markPrivateFileForDeletion(uploadedAssetId, uploadTenantId).catch(() => undefined);
     console.error('Error submitting assignment:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    const statusCode = error instanceof PrivateFileError ? error.statusCode : 500;
+    res.status(statusCode).json({ success: false, message: error instanceof PrivateFileError ? error.message : 'The assignment submission could not be saved.' });
   }
 };
 
@@ -686,14 +878,23 @@ export const gradeSubmission = async (req: AuthenticatedRequest, res: Response):
     const submissionId = req.params.submissionId as string;
     const { marksObtained, teacherFeedback, status = 'MARKED' } = req.body;
 
-    const submission = await (prisma.assignmentSubmission as any).findUnique({
-      where: { id: submissionId },
+    const submission = await (prisma.assignmentSubmission as any).findFirst({
+      where: { id: submissionId, assignment: tenantRecordFilter(user) },
       include: {
         assignment: true,
       },
     });
 
-    if (!submission || (user.tenantId && submission.assignment?.tenantId && submission.assignment.tenantId !== user.tenantId)) {
+    if (
+      !submission ||
+      submission.assignment?.topicName === 'ONLINE_QUIZ' ||
+      (user.tenantId && submission.assignment?.tenantId && submission.assignment.tenantId !== user.tenantId)
+    ) {
+      res.status(404).json({ success: false, message: 'Submission not found' });
+      return;
+    }
+
+    if (user.role === 'TEACHER' && !(await teacherOwnsAssignment(user, submission.assignment.teacherId))) {
       res.status(404).json({ success: false, message: 'Submission not found' });
       return;
     }
@@ -708,23 +909,22 @@ export const gradeSubmission = async (req: AuthenticatedRequest, res: Response):
       return;
     }
 
-    const updated = await (prisma.assignmentSubmission as any).update({
-      where: { id: submissionId },
+    const updatedCount = await (prisma.assignmentSubmission as any).updateMany({
+      where: { id: submissionId, assignmentId: submission.assignmentId },
       data: {
         marksObtained: numericMarks,
         teacherFeedback: teacherFeedback !== undefined ? teacherFeedback : submission.teacherFeedback,
         status: status === 'RESULT_RELEASED' ? 'RESULT_RELEASED' : 'MARKED',
         markedAt: new Date(),
       },
-      include: {
-        student: {
-          include: {
-            user: {
-              select: { firstName: true, lastName: true, avatarUrl: true, email: true },
-            },
-          },
-        },
-      },
+    });
+    if (updatedCount.count !== 1) {
+      res.status(404).json({ success: false, message: 'Submission not found' });
+      return;
+    }
+    const updated = await (prisma.assignmentSubmission as any).findFirst({
+      where: { id: submissionId, assignmentId: submission.assignmentId },
+      include: { student: { include: { user: { select: { firstName: true, lastName: true, avatarUrl: true, email: true } } } } },
     });
 
     res.status(200).json({
@@ -753,17 +953,22 @@ export const getAssignmentSubmissions = async (req: AuthenticatedRequest, res: R
 
     const id = req.params.id as string;
 
-    const assignment = await prisma.assignment.findUnique({
-      where: { id },
+    const assignment = await prisma.assignment.findFirst({
+      where: { id, ...tenantRecordFilter(user) },
     });
 
-    if (!assignment || (user.tenantId && assignment.tenantId && assignment.tenantId !== user.tenantId)) {
+    if (!assignment || assignment.topicName === 'ONLINE_QUIZ') {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    if (user.role === 'TEACHER' && !(await teacherOwnsAssignment(user, assignment.teacherId))) {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
     }
 
     const submissions = await (prisma.assignmentSubmission as any).findMany({
-      where: { assignmentId: id },
+      where: { assignmentId: id, student: { user: { tenantId: assignment.tenantId } } },
       include: {
         student: {
           include: {
@@ -788,7 +993,7 @@ export const getAssignmentSubmissions = async (req: AuthenticatedRequest, res: R
       status: s.status?.toLowerCase() || 'submitted',
       textContent: s.textContent || undefined,
       fileAttachmentName: s.fileAttachmentName || undefined,
-      fileAttachmentUrl: s.fileAttachmentUrl || undefined,
+      fileAttachmentUrl: safeLegacyFileReference(s.fileAttachmentUrl) || undefined,
       marksObtained: s.marksObtained !== null && s.marksObtained !== undefined ? s.marksObtained : undefined,
       maxMarks: assignment.maxMarks,
       teacherFeedback: s.teacherFeedback || undefined,
@@ -820,23 +1025,27 @@ export const getTeacherSubmissions = async (req: AuthenticatedRequest, res: Resp
     const whereClause: any = {};
 
     // Filter by tenant if user has tenantId
-    if (user.tenantId) {
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+    if (user.tenantId && user.role !== 'SUPER_ADMIN') {
       whereClause.assignment = {
         tenantId: user.tenantId,
+        topicName: { not: 'ONLINE_QUIZ' },
       };
+    } else {
+      whereClause.assignment = { topicName: { not: 'ONLINE_QUIZ' } };
     }
 
     // If teacher, filter by teacherId unless admin/super_admin
     if (user.role === 'TEACHER') {
-      const teacher = await prisma.teacherProfile.findUnique({
-        where: { userId: user.userId },
-      });
-      if (teacher) {
-        whereClause.assignment = {
-          ...(whereClause.assignment || {}),
-          teacherId: teacher.id,
-        };
+      const teacher = await teacherProfileForTenant(user.userId, user.tenantId || '');
+      if (!teacher) {
+        res.status(200).json({ success: true, data: [] });
+        return;
       }
+      whereClause.assignment = { ...(whereClause.assignment || {}), teacherId: teacher.id };
     }
 
     if (assignmentId && typeof assignmentId === 'string' && assignmentId !== 'all') {
@@ -903,7 +1112,7 @@ export const getTeacherSubmissions = async (req: AuthenticatedRequest, res: Resp
           | 'result_released',
         textContent: s.textContent || undefined,
         fileAttachmentName: s.fileAttachmentName || undefined,
-        fileAttachmentUrl: s.fileAttachmentUrl || undefined,
+        fileAttachmentUrl: safeLegacyFileReference(s.fileAttachmentUrl) || undefined,
         marksObtained: s.marksObtained !== null && s.marksObtained !== undefined ? Number(s.marksObtained) : undefined,
         maxMarks: s.assignment?.maxMarks || 100,
         teacherFeedback: s.teacherFeedback || undefined,
@@ -947,11 +1156,21 @@ export const extendAssignmentDeadline = async (req: AuthenticatedRequest, res: R
     const id = req.params.id as string;
     const { extensionHours, newDueDate } = req.body;
 
-    const existing = await prisma.assignment.findUnique({
-      where: { id },
+    const existing = await prisma.assignment.findFirst({
+      where: { id, ...tenantRecordFilter(user) },
     });
 
-    if (!existing || (user.tenantId && existing.tenantId !== user.tenantId)) {
+    if (!existing) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    if (user.role === 'TEACHER' && !(await teacherOwnsAssignment(user, existing.teacherId))) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
+
+    if (existing.topicName === 'ONLINE_QUIZ') {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
     }
@@ -973,12 +1192,14 @@ export const extendAssignmentDeadline = async (req: AuthenticatedRequest, res: R
       return;
     }
 
-    const updated = await prisma.assignment.update({
-      where: { id },
-      data: {
-        dueDate: finalDueDate,
-      },
+    const updated = await prisma.assignment.updateMany({
+      where: { id, tenantId: existing.tenantId },
+      data: { dueDate: finalDueDate },
     });
+    if (updated.count !== 1) {
+      res.status(404).json({ success: false, message: 'Assignment not found' });
+      return;
+    }
 
     res.status(200).json({
       success: true,

@@ -7,12 +7,12 @@ import {
   updateCourse,
   deleteCourse,
 } from '../controllers/course.controller';
-import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
+import { authenticateToken, optionalAuthenticateToken, requireRoles } from '../middlewares/auth.middleware';
 
 const router = Router();
 
 // 1. Public / General Course Browsing
-router.get('/', listCourses);
+router.get('/', optionalAuthenticateToken, listCourses);
 
 // 2. Tutor's Own Courses (Protected - TEACHER only)
 router.get(
@@ -23,7 +23,7 @@ router.get(
 );
 
 // 3. Single Course View (Public)
-router.get('/:id', getCourseById);
+router.get('/:id', optionalAuthenticateToken, getCourseById);
 
 // 4. Create New Course / Subject (Protected - Tutor / Admin)
 router.post(

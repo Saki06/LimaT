@@ -10,6 +10,7 @@ import {
   createEmailVerificationToken,
   buildEmailVerificationUrl,
   generateUniqueReferralCode,
+  validatePassword,
 } from './auth.utils';
 import { sendEmailVerificationLink } from '../../services/email.service';
 
@@ -34,6 +35,11 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
 
     if (!email || !password || !firstName || typeof firstName !== 'string' || !firstName.trim()) {
       res.status(400).json({ success: false, message: 'Missing required student registration fields' });
+      return;
+    }
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      res.status(400).json({ success: false, code: 'INVALID_PASSWORD', message: passwordError });
       return;
     }
 
@@ -103,7 +109,7 @@ if (!selectedTenantId) {
       return;
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     let generatedStudentIdNo = typeof studentIdNo === 'string' && studentIdNo.trim()
       ? studentIdNo.trim()
@@ -193,7 +199,7 @@ if (typeof referralCode === 'string' && referralCode.trim() && newUser.studentPr
 
     const { rawToken } = await createEmailVerificationToken(newUser.id);
     const verificationUrl = buildEmailVerificationUrl(rawToken);
-    await sendEmailVerificationLink({
+    const emailDelivery = await sendEmailVerificationLink({
       to: newUser.email,
       name: newUser.firstName,
       verificationUrl,
@@ -204,7 +210,12 @@ if (typeof referralCode === 'string' && referralCode.trim() && newUser.studentPr
       success: true,
       requiresEmailVerification: true,
       email: newUser.email,
-      message: 'Student registered successfully. Please check your email for a verification link to activate your account.',
+      emailDeliveryStatus: emailDelivery.success ? (emailDelivery.simulated ? 'simulated' : 'sent') : 'pending',
+      message: !emailDelivery.success
+        ? 'Student registration is saved, but verification email delivery is pending. Request a new verification email after mail service is available.'
+        : emailDelivery.simulated
+          ? 'Student registration is saved. Email delivery is simulated in this environment; configure mail to receive the verification link.'
+          : 'Student registered successfully. Please check your email for a verification link to activate your account.',
       user: sanitizeUser(newUser),
     });
   } catch (error: any) {
@@ -219,6 +230,11 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
 
     if (!email || !password || !firstName) {
       res.status(400).json({ success: false, message: 'Missing required tutor fields' });
+      return;
+    }
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      res.status(400).json({ success: false, code: 'INVALID_PASSWORD', message: passwordError });
       return;
     }
 
@@ -242,7 +258,7 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     const fullTutorName = `${firstName} ${lastName || ''}`.trim();
     const baseSlug =
@@ -331,7 +347,7 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
 
     const { rawToken } = await createEmailVerificationToken(newUser.id);
     const verificationUrl = buildEmailVerificationUrl(rawToken);
-    await sendEmailVerificationLink({
+    const emailDelivery = await sendEmailVerificationLink({
       to: newUser.email,
       name: newUser.firstName,
       verificationUrl,
@@ -342,7 +358,12 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
       success: true,
       requiresEmailVerification: true,
       email: newUser.email,
-      message: 'Tutor registered successfully. Please check your email for a verification link to activate your account.',
+      emailDeliveryStatus: emailDelivery.success ? (emailDelivery.simulated ? 'simulated' : 'sent') : 'pending',
+      message: !emailDelivery.success
+        ? 'Tutor registration is saved, but verification email delivery is pending. Request a new verification email after mail service is available.'
+        : emailDelivery.simulated
+          ? 'Tutor registration is saved. Email delivery is simulated in this environment; configure mail to receive the verification link.'
+          : 'Tutor registered successfully. Please check your email for a verification link to activate your account.',
       user: sanitizeUser(newUser),
     });
   } catch (error: any) {
@@ -365,6 +386,11 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
 
     if (!email || !password || !firstName) {
       res.status(400).json({ success: false, message: 'Missing required parent fields' });
+      return;
+    }
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      res.status(400).json({ success: false, code: 'INVALID_PASSWORD', message: passwordError });
       return;
     }
 
@@ -416,7 +442,7 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 12);
 
     // Atomic transaction for parent registration and optional child student link
     const newUser = await prisma.$transaction(async (tx) => {
@@ -447,6 +473,7 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
         const digitsOnly = cleanRef.replace(/\D/g, '');
         const matchedStudent = await tx.studentProfile.findFirst({
           where: {
+            user: { tenantId: selectedTenantId! },
             OR: [
               { studentIdNo: { equals: cleanRef, mode: 'insensitive' } },
               ...(digitsOnly.length >= 7
@@ -458,14 +485,28 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
               { user: { email: { equals: cleanRef, mode: 'insensitive' } } },
             ],
           },
-          select: { id: true },
+          select: { id: true, guardianId: true, user: { select: { tenantId: true } } },
         });
 
-        if (matchedStudent) {
-          await tx.studentProfile.update({
-            where: { id: matchedStudent.id },
-            data: { guardianId: user.parentProfile.id },
+        if (matchedStudent && matchedStudent.user.tenantId === selectedTenantId && !matchedStudent.guardianId) {
+          const existingRequest = await tx.parentStudentLinkRequest.findFirst({
+            where: {
+              parentId: user.parentProfile.id,
+              studentId: matchedStudent.id,
+              tenantId: selectedTenantId!,
+              status: { in: ['PENDING', 'ACCEPTED'] },
+            },
           });
+          if (!existingRequest) {
+            await tx.parentStudentLinkRequest.create({
+              data: {
+                tenantId: selectedTenantId!,
+                parentId: user.parentProfile.id,
+                studentId: matchedStudent.id,
+                status: 'PENDING',
+              },
+            });
+          }
         }
       }
 
@@ -474,7 +515,7 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
 
     const { rawToken } = await createEmailVerificationToken(newUser.id);
     const verificationUrl = buildEmailVerificationUrl(rawToken);
-    await sendEmailVerificationLink({
+    const emailDelivery = await sendEmailVerificationLink({
       to: newUser.email,
       name: newUser.firstName,
       verificationUrl,
@@ -485,7 +526,12 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
       success: true,
       requiresEmailVerification: true,
       email: newUser.email,
-      message: 'Parent registered successfully. Please check your email for a verification link to activate your account.',
+      emailDeliveryStatus: emailDelivery.success ? (emailDelivery.simulated ? 'simulated' : 'sent') : 'pending',
+      message: !emailDelivery.success
+        ? 'Parent registration is saved, but verification email delivery is pending. Request a new verification email after mail service is available.'
+        : emailDelivery.simulated
+          ? 'Parent registration is saved. Email delivery is simulated in this environment; configure mail to receive the verification link.'
+          : 'Parent registered successfully. Please check your email for a verification link to activate your account.',
       user: sanitizeUser(newUser),
     });
   } catch (error: any) {

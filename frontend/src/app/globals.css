@@ -301,16 +301,12 @@ body {
 }
 
 .newtoz-gateway {
-<<<<<<< Updated upstream
   background: linear-gradient(180deg, #d7f3ea 0%, #edf9f5 52%, #dff4ed 100%);
   transition: background 300ms ease, color 300ms ease;
 }
 
 .newtoz-gateway.gateway-dark {
   background: linear-gradient(180deg, #061412 0%, #091d1a 56%, #0c2620 100%);
-=======
-  background: linear-gradient(180deg, var(--color-primary-soft) 0%, var(--color-background) 58%, var(--color-primary-soft) 100%);
->>>>>>> Stashed changes
 }
 
 .gateway-hero {
@@ -379,30 +375,17 @@ body {
   --light-x: 50%;
   --light-y: 0%;
   height: 100%;
-<<<<<<< Updated upstream
   background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(110, 231, 183, 0.42), transparent 58%), rgba(255, 255, 255, 0.9);
   box-shadow: 0 16px 35px rgba(13, 92, 77, 0.12), 0 3px 8px rgba(13, 92, 77, 0.06), inset 0 1px 0 #fff;
   transform: none;
-=======
-  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--color-primary-soft-border) 60%, transparent), transparent 58%), color-mix(in srgb, var(--color-surface) 82%, transparent);
-  box-shadow: 0 16px 35px color-mix(in srgb, var(--color-secondary) 10%, transparent), 0 3px 8px color-mix(in srgb, var(--color-secondary) 5%, transparent), inset 0 1px 0 var(--color-surface);
-  transform-style: preserve-3d;
-  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
->>>>>>> Stashed changes
   transition: transform 280ms ease, box-shadow 280ms ease, border-color 280ms ease;
 }
 
 .portal-panel:hover,
 .portal-panel:focus-within {
-<<<<<<< Updated upstream
   border-color: #78cfc0;
   box-shadow: 0 22px 45px rgba(21, 54, 74, 0.18), 0 0 24px rgba(83, 211, 191, 0.25), inset 0 1px 0 #fff;
   transform: translateY(-4px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-=======
-  border-color: var(--color-primary);
-  box-shadow: 0 22px 45px color-mix(in srgb, var(--color-secondary) 18%, transparent), 0 0 24px color-mix(in srgb, var(--color-primary) 25%, transparent), inset 0 1px 0 var(--color-surface);
-  transform: translateZ(18px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
->>>>>>> Stashed changes
 }
 
 .gateway-dark .portal-panel {

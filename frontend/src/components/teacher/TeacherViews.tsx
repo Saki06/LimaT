@@ -282,10 +282,31 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const [isResourceModalOpen, setIsResourceModalOpen] = useState(false);
   const [resourceToEdit, setResourceToEdit] = useState<LibraryResource | null>(null);
   const [inspectingResource, setInspectingResource] = useState<LibraryResource | null>(null);
+  const [protectedResourcePreviewUrl, setProtectedResourcePreviewUrl] = useState<string | null>(null);
   const [resourceTypeFilter, setResourceTypeFilter] = useState<"all" | "tute" | "past_paper" | "book">("all");
   const [resourceVisibilityFilter, setResourceVisibilityFilter] = useState<"all" | "public" | "subscribers_only">("all");
   const [resourceSearch, setResourceSearch] = useState<string>("");
   const [resourceViewerTab, setResourceViewerTab] = useState<"document" | "marking" | "toc">("document");
+
+  useEffect(() => {
+    const fileUrl = inspectingResource?.fileUrl;
+    const isPrivateApiFile = typeof fileUrl === 'string' && /^\/api\/resources\/files\/[0-9a-f-]{36}$/i.test(fileUrl);
+    setProtectedResourcePreviewUrl(null);
+    if (!isPrivateApiFile || !fileUrl) return;
+    let active = true;
+    let objectUrl: string | null = null;
+    api.resources.getFileBlob(fileUrl).then((blob) => {
+      if (!active) return;
+      objectUrl = URL.createObjectURL(blob);
+      setProtectedResourcePreviewUrl(objectUrl);
+    }).catch(() => {
+      if (active) setProtectedResourcePreviewUrl(null);
+    });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [inspectingResource?.fileUrl]);
   const [resourceViewerPage, setResourceViewerPage] = useState<number>(1);
   const [resourceViewerZoom, setResourceViewerZoom] = useState<number>(100);
   const [isRefreshingResources, setIsRefreshingResources] = useState(false);
@@ -478,6 +499,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const [newInstructions, setNewInstructions] = useState("");
   const [newCourseId, setNewCourseId] = useState(teacherCourses[0]?.id || courses[0]?.id || "");
   const [asgPdfFile, setAsgPdfFile] = useState<{ name: string; size: string } | null>(null);
+  const [asgUploadFile, setAsgUploadFile] = useState<File | null>(null);
 
   // Edit assignment form state
   const [isEditAsgModalOpen, setIsEditAsgModalOpen] = useState(false);
@@ -490,6 +512,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const [editDueDate, setEditDueDate] = useState("");
   const [editInstructions, setEditInstructions] = useState("");
   const [editAsgPdfFile, setEditAsgPdfFile] = useState<{ name: string; size: string } | null>(null);
+  const [editAsgUploadFile, setEditAsgUploadFile] = useState<File | null>(null);
 
   // Dynamically extract syllabus units & topics for the chosen assignment course
   const currentAsgCourse = teacherCourses.find((c) => c.id === newCourseId) || courses.find((c) => c.id === newCourseId) || teacherCourses[0] || courses[0];
@@ -544,16 +567,15 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   }, [myTeacherResources, resourceTypeFilter, resourceVisibilityFilter, resourceSearch]);
 
   const handleDownloadResource = async (resource: LibraryResource) => {
-    recordResourceDownload(resource.id);
-    addToast({
-      type: "success",
-      title: "Download Initiated",
-      message: `Downloading "${resource.title}". Check your downloads folder.`
-    });
     try {
-      await downloadResourceDocument(resource);
-    } catch (err) {
-      console.error("Download error:", err);
+      const downloaded = await downloadResourceDocument(resource);
+      if (!downloaded) {
+        addToast({ type: "error", title: t.common.fileDownloadFailedTitle, message: t.common.fileDownloadFailed });
+        return;
+      }
+      recordResourceDownload(resource.id);
+    } catch {
+      addToast({ type: "error", title: t.common.fileDownloadFailedTitle, message: t.common.fileDownloadFailed });
     }
   };
 
@@ -707,6 +729,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     if (file) {
       const sizeStr = (file.size / (1024 * 1024)).toFixed(1) + " MB";
       setAsgPdfFile({ name: file.name, size: sizeStr });
+      setAsgUploadFile(file);
     }
   };
 
@@ -715,6 +738,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     if (file) {
       const sizeStr = (file.size / (1024 * 1024)).toFixed(1) + " MB";
       setEditAsgPdfFile({ name: file.name, size: sizeStr });
+      setEditAsgUploadFile(file);
     }
   };
 
@@ -728,8 +752,10 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     setEditInstructions(asg.instructions);
     if (asg.attachmentName) {
       setEditAsgPdfFile({ name: asg.attachmentName, size: "PDF Document" });
+      setEditAsgUploadFile(null);
     } else {
       setEditAsgPdfFile(null);
+      setEditAsgUploadFile(null);
     }
     setIsEditAsgModalOpen(true);
   };
@@ -748,12 +774,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
       maxMarks: Number(newMaxMarks),
       instructions: newInstructions,
       attachmentName: asgPdfFile?.name
-    });
+    }, asgUploadFile || undefined);
     setIsCreateAsgModalOpen(false);
     setNewTitle("");
     setNewInstructions("");
     setCustomTopic("");
     setAsgPdfFile(null);
+    setAsgUploadFile(null);
   };
 
   const handleUpdateAssignmentSubmit = (e: React.FormEvent) => {
@@ -770,7 +797,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
       maxMarks: Number(editMaxMarks),
       instructions: editInstructions,
       attachmentName: editAsgPdfFile ? editAsgPdfFile.name : undefined
-    });
+    }, editAsgUploadFile || undefined);
     setIsEditAsgModalOpen(false);
   };
 
@@ -4671,12 +4698,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 <Button
                   size="sm"
                   onClick={() => {
-                    const link = document.createElement("a");
-                    link.href = activeSubmission.fileAttachmentUrl!;
-                    link.download = activeSubmission.fileAttachmentName || "Candidate_Answer_Script.pdf";
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
+                    void api.privateFiles.open(activeSubmission.fileAttachmentUrl!, activeSubmission.fileAttachmentName || "Candidate_Answer_Script.pdf");
                   }}
                   className="h-7 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold ml-1 cursor-pointer"
                 >
@@ -4687,7 +4709,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => window.open(activeSubmission.fileAttachmentUrl, "_blank")}
+                  onClick={() => void api.privateFiles.open(activeSubmission.fileAttachmentUrl!, activeSubmission.fileAttachmentName)}
                   className="h-7 text-xs border-slate-700 bg-slate-800 text-white hover:bg-slate-700 font-bold ml-1 cursor-pointer"
                 >
                   <ExternalLink className="h-3.5 w-3.5 mr-1" /> Open in New Tab
@@ -4699,7 +4721,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
           {/* Actual Student Submitted Answer Sheet Viewer */}
           <div className="overflow-hidden rounded-2xl bg-slate-100 border border-slate-200">
             {activeSubmission?.fileAttachmentUrl ? (
-              activeSubmission.fileAttachmentUrl.startsWith("data:image/") ||
+              activeSubmission.fileAttachmentUrl.startsWith("/api/") ? (
+                <div className="p-12 text-center rounded-2xl bg-white space-y-3">
+                  <FileCheck className="h-12 w-12 text-[#0d5c4d] mx-auto opacity-70" />
+                  <h4 className="text-base font-bold text-slate-800">Private submission file</h4>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto">Open or download the file through the authenticated review action above.</p>
+                </div>
+              ) : activeSubmission.fileAttachmentUrl.startsWith("data:image/") ||
               /\.(png|jpe?g|webp|gif)$/i.test(activeSubmission.fileAttachmentName || "") ? (
                 <div className="overflow-auto max-h-[72vh] flex items-center justify-center p-4 bg-slate-100">
                   <img
@@ -5141,7 +5169,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               <div className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-100">
                 {inspectingResource.fileType === "PDF" ? (
                   <iframe
-                    src={inspectingResource.fileUrl}
+                    src={/^\/api\/resources\/files\/[0-9a-f-]{36}$/i.test(inspectingResource.fileUrl)
+                      ? (protectedResourcePreviewUrl || "about:blank")
+                      : inspectingResource.fileUrl}
                     title={inspectingResource.fileName || inspectingResource.title}
                     className="w-full h-[650px] bg-white border-0"
                   />
@@ -5154,13 +5184,13 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     <p className="text-xs text-slate-600">
                       {inspectingResource.fileType} • {inspectingResource.fileSize} — preview is available for PDF files only.
                     </p>
-                    <a
-                      href={inspectingResource.fileUrl}
-                      download={inspectingResource.fileName || inspectingResource.title}
+                    {inspectingResource.allowDownload && <button
+                      type="button"
+                      onClick={() => handleDownloadResource(inspectingResource)}
                       className="px-4 py-2 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold"
                     >
                       Download File
-                    </a>
+                    </button>}
                   </div>
                 )}
               </div>

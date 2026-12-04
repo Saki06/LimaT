@@ -12,6 +12,8 @@ import {
   resetPassword,
   verifyEmail,
   resendVerificationEmail,
+  activateAccount,
+  changePassword,
 } from '../controllers/auth.controller';
 import { authenticateToken } from '../middlewares/auth.middleware';
 
@@ -95,6 +97,8 @@ router.post('/register/parent', registerLimiter, registerParent);
 // Email Verification Routes
 router.post('/verify-email', verifyEmailLimiter, verifyEmail);
 router.post('/resend-verification', resendVerificationLimiter, resendVerificationEmail);
+router.post('/activate-account', verifyEmailLimiter, activateAccount);
+router.post('/change-password', authenticateToken, changePassword);
 
 // Password Reset Routes
 router.post('/forgot-password', forgotPasswordLimiter, forgotPassword);

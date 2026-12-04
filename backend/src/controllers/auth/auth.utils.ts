@@ -21,6 +21,28 @@ const revokedTokenDigests = new Map<string, number>();
 export const hashToken = (rawToken: string): string =>
   crypto.createHash('sha256').update(rawToken).digest('hex');
 
+export const hashPasswordResetCode = (email: string, code: string): string =>
+  crypto.createHmac('sha256', config.jwtSecret).update(`${email.toLowerCase()}\0${code}`).digest('hex');
+
+export const constantTimeHashEquals = (left: string, right: string): boolean => {
+  if (!/^[a-f0-9]{64}$/i.test(left) || !/^[a-f0-9]{64}$/i.test(right)) return false;
+  return crypto.timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
+};
+
+export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MAX_LENGTH = 128;
+
+export const validatePassword = (password: unknown): string | null => {
+  if (typeof password !== 'string') return 'Password is required.';
+  if (password.length < PASSWORD_MIN_LENGTH) return `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`;
+  if (password.length > PASSWORD_MAX_LENGTH) return `Password must be no more than ${PASSWORD_MAX_LENGTH} characters long.`;
+  if (!password.trim()) return 'Password cannot be blank.';
+  return null;
+};
+
+export const createUnusablePasswordHash = async (bcrypt: { hash: (value: string, rounds: number) => Promise<string> }): Promise<string> =>
+  bcrypt.hash(crypto.randomBytes(48).toString('base64url'), 12);
+
 export const revokeToken = async (rawToken: string): Promise<void> => {
   if (!rawToken) return;
   const decoded = jwt.decode(rawToken) as { exp?: number } | null;
@@ -101,11 +123,12 @@ export const signUserToken = (payload: {
   email: string;
   role: Role | string;
   tenantId: string | null;
+  tokenVersion?: number;
   firstName?: string;
   lastName?: string;
 }): string => {
   return jwt.sign(
-    { ...payload, jti: crypto.randomUUID() },
+    { ...payload, tokenVersion: payload.tokenVersion ?? 0, jti: crypto.randomUUID() },
     config.jwtSecret,
     { expiresIn: '7d' }
   );
@@ -116,7 +139,7 @@ export const signUserToken = (payload: {
  */
 export const sanitizeUser = (user: any) => {
   if (!user) return null;
-  const { passwordHash, ...safeUser } = user;
+  const { passwordHash, tokenVersion, mustChangePassword, ...safeUser } = user;
   return safeUser;
 };
 
@@ -186,6 +209,8 @@ export const generateUniqueEmployeeNo = async (
 
 export const EMAIL_VERIFICATION_TTL_MS = 15 * 60 * 1000; // 15 minutes
 export const EMAIL_VERIFICATION_COOLDOWN_MS = 60 * 1000; // 60 seconds
+export const ACCOUNT_ACTIVATION_TTL_MS = 24 * 60 * 60 * 1000;
+export const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
 
 /**
  * Generates a cryptographically secure 32-byte random token, stores only its SHA-256 hash
@@ -204,6 +229,7 @@ export const createEmailVerificationToken = async (
   await txClient.emailVerificationToken.deleteMany({
     where: {
       userId,
+      purpose: 'EMAIL_VERIFICATION',
       usedAt: null,
     },
   });
@@ -212,11 +238,60 @@ export const createEmailVerificationToken = async (
     data: {
       userId,
       tokenHash,
+      purpose: 'EMAIL_VERIFICATION',
       expiresAt,
     },
   });
 
   return { rawToken, tokenHash, expiresAt };
+};
+
+/** Create a tenant-bound, hashed, single-use token for a provisioned account. */
+export const createAccountActivationToken = async (
+  userId: string,
+  tenantId: string | null,
+  txClient: any = prisma
+): Promise<{ rawToken: string; expiresAt: Date }> => {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + ACCOUNT_ACTIVATION_TTL_MS);
+
+  await txClient.emailVerificationToken.deleteMany({
+    where: { userId, purpose: 'ACCOUNT_ACTIVATION', usedAt: null },
+  });
+  await txClient.emailVerificationToken.create({
+    data: {
+      userId,
+      tenantId,
+      purpose: 'ACCOUNT_ACTIVATION',
+      tokenHash: hashToken(rawToken),
+      expiresAt,
+    },
+  });
+  return { rawToken, expiresAt };
+};
+
+export const createPasswordResetCode = async (
+  userId: string,
+  tenantId: string | null,
+  email: string,
+  txClient: any = prisma
+): Promise<{ code: string; expiresAt: Date }> => {
+  const code = crypto.randomInt(100000, 1000000).toString();
+  const expiresAt = new Date(Date.now() + PASSWORD_RESET_TTL_MS);
+  await txClient.emailVerificationToken.deleteMany({
+    where: { userId, purpose: 'PASSWORD_RESET', usedAt: null },
+  });
+  await txClient.emailVerificationToken.create({
+    data: {
+      userId,
+      tenantId,
+      purpose: 'PASSWORD_RESET',
+      tokenHash: hashPasswordResetCode(email, code),
+      expiresAt,
+      attempts: 0,
+    },
+  });
+  return { code, expiresAt };
 };
 
 /**
@@ -225,6 +300,11 @@ export const createEmailVerificationToken = async (
 export const buildEmailVerificationUrl = (rawToken: string): string => {
   const baseUrl = config.frontendUrl.replace(/\/+$/, '');
   return `${baseUrl}/verify-email?token=${encodeURIComponent(rawToken)}`;
+};
+
+export const buildAccountActivationUrl = (rawToken: string): string => {
+  const baseUrl = config.frontendUrl.replace(/\/+$/, '');
+  return `${baseUrl}/activate-account?token=${encodeURIComponent(rawToken)}`;
 };
 
 /**

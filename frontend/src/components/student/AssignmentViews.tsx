@@ -85,6 +85,7 @@ export function AssignmentViews() {
   const [selectedFileName, setSelectedFileName] = useState<string>("");
   const [selectedFileSize, setSelectedFileSize] = useState<string>("");
   const [selectedFileDataUrl, setSelectedFileDataUrl] = useState<string>("");
+  const [selectedUploadFile, setSelectedUploadFile] = useState<File | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const [declaredHonorCode, setDeclaredHonorCode] = useState(true);
 
@@ -281,7 +282,7 @@ export function AssignmentViews() {
         currentAssignment.id,
         data.textContent?.trim() || `Submitted solution: ${selectedFileName || "Document attached"}`,
         selectedFileName,
-        selectedFileDataUrl || undefined
+        selectedUploadFile || undefined
       );
 
       // Re-fetch fresh live assignments
@@ -323,7 +324,7 @@ export function AssignmentViews() {
 
   const handleDownloadBrief = () => {
     if (currentAssignment?.attachmentUrl) {
-      window.open(currentAssignment.attachmentUrl, "_blank");
+      void api.privateFiles.open(currentAssignment.attachmentUrl, currentAssignment.attachmentName);
     } else {
       addToast({
         type: "info",
@@ -339,14 +340,7 @@ export function AssignmentViews() {
       setSelectedFileName(file.name);
       setSelectedFileSize(`${(file.size / (1024 * 1024)).toFixed(1)} MB`);
 
-      // Read real file content as Data URL so teacher grading desk can inspect it
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setSelectedFileDataUrl(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      setSelectedUploadFile(file);
 
       addToast({
         type: "info",
