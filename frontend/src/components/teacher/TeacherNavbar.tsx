@@ -772,8 +772,19 @@ export function TeacherNavbar() {
             {/* Drawer Header */}
             <div className="p-4 bg-[#064E3B] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center font-bold text-xs shrink-0">
-                  {teacherInitials}
+                <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                  {avatarUrl ? (
+                    <Image
+                      src={avatarUrl}
+                      alt={teacherName}
+                      width={36}
+                      height={36}
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    teacherInitials
+                  )}
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate leading-tight">{teacherName}</p>

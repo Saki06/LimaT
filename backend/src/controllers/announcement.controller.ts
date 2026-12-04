@@ -275,6 +275,33 @@ export const getAnnouncements = async (
       return true;
     });
 
+    const authorTenantIds = Array.from(new Set(eligibleRecords.map((r) => r.tenantId).filter(Boolean)));
+    const potentialAuthors =
+      authorTenantIds.length > 0
+        ? await prisma.user.findMany({
+            where: {
+              tenantId: { in: authorTenantIds },
+              role: { in: ['TEACHER', 'ADMIN', 'SUPER_ADMIN'] },
+              avatarUrl: { not: null },
+            },
+            select: { firstName: true, lastName: true, avatarUrl: true, tenantId: true },
+          })
+        : [];
+
+    const findAuthorAvatar = (tenant: string, authorName: string | null): string | undefined => {
+      const target = (authorName || '').trim().toLowerCase();
+      if (!target) return undefined;
+      for (const u of potentialAuthors) {
+        if (u.tenantId !== tenant || !u.avatarUrl) continue;
+        const full = `${u.firstName || ''} ${u.lastName || ''}`.trim().toLowerCase();
+        const first = (u.firstName || '').trim().toLowerCase();
+        if (full === target || first === target || (full && target.includes(full))) {
+          return u.avatarUrl;
+        }
+      }
+      return undefined;
+    };
+
     const formatted = eligibleRecords.map((a) => {
       let targetAudience = a.targetAudience || 'Platform-Wide (Everyone)';
       if (!a.targetAudience) {
@@ -293,6 +320,7 @@ export const getAnnouncements = async (
         createdAt: a.createdAt.toISOString(),
         authorName: a.authorName || 'Tutor Desk',
         authorRole: a.authorRole || 'Tutor',
+        authorAvatar: findAuthorAvatar(a.tenantId, a.authorName),
         targetAudience,
         targetRole: a.targetRole,
         priority: priorityVal,

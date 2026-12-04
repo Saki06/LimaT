@@ -2701,35 +2701,35 @@ export function ProfileView() {
               /* =================================================================== */
               <div className="space-y-6 animate-in fade-in duration-200">
                 {/* Header with Edit Details Button */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1">
-                  <div>
-                    <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                      <User className="h-4 w-4 text-[#0d5c4d]" />
+                <div className="space-y-1 pb-1">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <h3 className="font-extrabold text-sm sm:text-base text-[#0d2b26] flex items-start sm:items-center gap-2 leading-snug min-w-0">
+                      <User className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
                       <span>Tutor Studio Profile &amp; Faculty Credentials</span>
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Official personal identification, studio profile details, and Ministry of Education service registration.
-                    </p>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsEditing(true)}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] hover:bg-[#d8f2eb] border border-[#c4e9e0] font-bold text-xs shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
-                  >
-                    <Edit3 className="h-4 w-4 text-[#0d5c4d]" />
-                    <span>Edit Details</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditing(true)}
+                      className="flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] hover:bg-[#d8f2eb] border border-[#c4e9e0] font-bold text-[11px] sm:text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <Edit3 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0" />
+                      <span>Edit Details</span>
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    Official personal identification, studio profile details, and Ministry of Education service registration.
+                  </p>
                 </div>
 
                 {/* Subject Specializations & Modules (Attractive Badges/Chips) */}
-                <div className="bg-white rounded-3xl border border-[#e2eae5] p-5 sm:p-6 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-extrabold text-xs text-[#0d2b26] flex items-center gap-2 uppercase tracking-wide">
-                      <Award className="h-4 w-4 text-[#0d5c4d]" />
+                <div className="bg-white rounded-3xl border border-[#e2eae5] p-4 sm:p-6 shadow-xs space-y-3">
+                  <div className="flex items-start sm:items-center justify-between gap-2">
+                    <h4 className="font-extrabold text-xs text-[#0d2b26] flex items-start sm:items-center gap-2 uppercase tracking-wide leading-snug min-w-0">
+                      <Award className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
                       <span>Subject Specializations &amp; Teaching Modules</span>
                     </h4>
-                    <span className="text-[11px] font-bold text-slate-400">
+                    <span className="text-[11px] font-bold text-slate-400 whitespace-nowrap shrink-0">
                       {subjectsList.length} {subjectsList.length === 1 ? "Subject" : "Subjects"}
                     </span>
                   </div>
@@ -5334,43 +5334,43 @@ export function ProfileView() {
                   className="h-full w-full object-cover opacity-85"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <div className="absolute bottom-4 left-6 right-6 flex items-end justify-between">
-                  <div className="flex items-end gap-4">
-                    <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl bg-gradient-to-br from-[#0d5c4d] to-[#147a66] border-4 border-white text-white flex items-center justify-center text-3xl font-black shadow-xl overflow-hidden">
+                <div className="absolute bottom-3.5 left-4 right-4 sm:bottom-4 sm:left-6 sm:right-6 flex items-end justify-between">
+                  <div className="flex items-end gap-3 sm:gap-4 min-w-0">
+                    <div className="h-16 w-16 sm:h-24 sm:w-24 rounded-2xl bg-gradient-to-br from-[#0d5c4d] to-[#147a66] border-4 border-white text-white flex items-center justify-center text-2xl sm:text-3xl font-black shadow-xl overflow-hidden shrink-0">
                       {profileData.avatarUrl ? (
                         <NextImage src={profileData.avatarUrl} alt={profileData.name} width={96} height={96} unoptimized className="h-full w-full object-cover" />
                       ) : (
                         profileData.name.charAt(0)
                       )}
                     </div>
-                    <div className="text-white space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-xl sm:text-2xl font-black">{profileData.fullName}</h2>
-                        <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px]">
+                    <div className="text-white space-y-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <h2 className="text-lg sm:text-2xl font-black leading-tight truncate">{profileData.fullName}</h2>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px] whitespace-nowrap shrink-0">
                           VERIFIED TUTOR ✓
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-200">{profileData.grade}</p>
+                      <p className="text-xs sm:text-sm text-slate-200 truncate">{profileData.grade}</p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="p-6 sm:p-8 space-y-6">
+              <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
                 {/* Teaching Mediums & Experience Badges */}
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-slate-500 mr-1">Mediums:</span>
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <span className="text-xs font-bold text-slate-500 mr-0.5">Mediums:</span>
                   {selectedMediums.map((m) => (
-                    <span key={m} className="px-2.5 py-1 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs border border-[#c4e9e0]">
+                    <span key={m} className="px-2.5 py-1 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs border border-[#c4e9e0] whitespace-nowrap">
                       {m}
                     </span>
                   ))}
-                  <span className="text-slate-300">•</span>
-                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs">
+                  <span className="hidden sm:inline text-slate-300">•</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs whitespace-nowrap">
                     {experienceYears} Years Teaching Experience
                   </span>
-                  <span className="text-slate-300">•</span>
-                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200">
+                  <span className="hidden sm:inline text-slate-300">•</span>
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold text-xs border border-emerald-200 whitespace-nowrap">
                     SLTS Registered
                   </span>
                 </div>
@@ -5403,26 +5403,26 @@ export function ProfileView() {
 
                 {/* Available Study Packages */}
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-extrabold text-sm text-[#0d2b26] flex items-center gap-2">
-                      <BookOpen className="h-4 w-4 text-[#0d5c4d]" />
+                  <div className="flex items-start sm:items-center justify-between gap-2">
+                    <h4 className="font-extrabold text-sm text-[#0d2b26] flex items-start sm:items-center gap-2 min-w-0">
+                      <BookOpen className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
                       <span>Available Tuition Packages &amp; Masterclasses</span>
                     </h4>
-                    <span className="text-[11px] font-semibold text-emerald-700">Admission Open</span>
+                    <span className="text-[11px] font-semibold text-emerald-700 whitespace-nowrap shrink-0">Admission Open</span>
                   </div>
 
                   {tutorPackagesList && tutorPackagesList.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
                       {tutorPackagesList.map((pkg, idx) => (
-                        <div key={pkg.id || idx} className="p-4 rounded-2xl bg-white border border-[#e2eae5] hover:border-[#0d5c4d] shadow-2xs space-y-3 transition-all">
+                        <div key={pkg.id || idx} className="p-3.5 sm:p-4 rounded-2xl bg-white border border-[#e2eae5] hover:border-[#0d5c4d] shadow-2xs space-y-3 transition-all">
                           <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-teal-800">
+                            <div className="min-w-0 flex-1">
+                              <span className="inline-block max-w-full truncate text-[10px] font-bold px-2 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-teal-800">
                                 {pkg.code}
                               </span>
-                              <h5 className="font-bold text-sm text-[#0d2b26] mt-1">{pkg.title}</h5>
+                              <h5 className="font-bold text-sm text-[#0d2b26] mt-1 leading-snug">{pkg.title}</h5>
                             </div>
-                            <span className="font-mono font-black text-xs text-[#0d5c4d] whitespace-nowrap bg-[#ecf8f5] px-2.5 py-1 rounded-lg">
+                            <span className="font-mono font-black text-xs text-[#0d5c4d] whitespace-nowrap shrink-0 bg-[#ecf8f5] px-2.5 py-1 rounded-lg">
                               {pkg.fee}
                             </span>
                           </div>
@@ -5455,26 +5455,26 @@ export function ProfileView() {
                 </div>
 
                 {/* Social Channels & Contact */}
-                <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e2eae5] flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-bold text-slate-700">Official Channels:</span>
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-[#f8faf9] border border-[#e2eae5] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-slate-700 whitespace-nowrap">Official Channels:</span>
                     <a
                       href={youtubeUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <span>YouTube</span>
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="h-3 w-3 shrink-0" />
                     </a>
                     <a
                       href={telegramUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
                     >
                       <span>Telegram</span>
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="h-3 w-3 shrink-0" />
                     </a>
                   </div>
 
@@ -5482,24 +5482,24 @@ export function ProfileView() {
                     href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, "")}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors"
+                    className="w-full sm:w-auto justify-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                   >
                     <span>Chat on WhatsApp</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   </a>
                 </div>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-              <span className="text-xs text-slate-500">
+            <div className="px-4 sm:px-6 py-3 sm:py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+              <span className="text-[11px] sm:text-xs text-slate-500 text-center sm:text-left">
                 This is a live preview simulation of your public studio profile.
               </span>
               <button
                 type="button"
                 onClick={() => setShowPublicPreview(false)}
-                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-colors cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 text-center"
               >
                 Back to Studio Editor
               </button>
