@@ -567,6 +567,7 @@ model SportsRegistration {
   athleteDetails     Json?
   paymentStatus      String                      @default("PENDING")
   totalAmount        Int                         @default(0)
+  eventFee           Int                         @default(0)
   payments           SportsRegistrationPayment[] @relation("PaymentRecords")
   createdAt          DateTime                    @default(now())
   updatedAt          DateTime                    @updatedAt
@@ -592,6 +593,8 @@ model SportsTeam {
   players          Json                   @default("[]")
   members          SportsTeamMember[]     @relation("Members")
   invitations      SportsTeamInvitation[] @relation("Invitations")
+  homeFixtures     SportsFixture[]        @relation("FixtureHomeTeam")
+  awayFixtures     SportsFixture[]        @relation("FixtureAwayTeam")
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
 
@@ -620,6 +623,9 @@ model SportsTournament {
   currentRound       String?
   champion           String?
   runnerUp           String?
+  winPoints          Int                 @default(2)
+  drawPoints         Int                 @default(1)
+  lossPoints         Int                 @default(0)
   fixtures           SportsFixture[]
   brackets           TournamentBracket[] @relation("Brackets")
   createdAt          DateTime            @default(now())
@@ -637,6 +643,10 @@ model SportsFixture {
   sportName       String
   homeTeam        String
   awayTeam        String
+  homeTeamId      String?
+  homeTeamRecord  SportsTeam?       @relation("FixtureHomeTeam", fields: [homeTeamId], references: [id], onDelete: SetNull)
+  awayTeamId      String?
+  awayTeamRecord  SportsTeam?       @relation("FixtureAwayTeam", fields: [awayTeamId], references: [id], onDelete: SetNull)
   homeDistrict    String?
   awayDistrict    String?
   competitionName String
@@ -658,6 +668,8 @@ model SportsFixture {
   @@index([tenantId, competitionName, status])
   @@index([tenantId, status, date])
   @@index([tournamentId])
+  @@index([homeTeamId])
+  @@index([awayTeamId])
 }
 
 model Announcement {

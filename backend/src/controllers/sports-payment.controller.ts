@@ -47,6 +47,33 @@ const canAccessRegistration = (user: AuthenticatedRequest['user'], registration:
   return user.role === 'STUDENT' && registration.userId === user.userId;
 };
 
+const syncRegistrationPaymentStatus = async (
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  registrationId: string,
+): Promise<void> => {
+  const registration = await tx.sportsRegistration.findFirst({
+    where: { id: registrationId, event: { tenantId } },
+    select: { eventFee: true },
+  });
+  if (!registration) throw new Error('Registration not found during payment update.');
+  const [approved, pending, submitted, rejected] = await Promise.all([
+    tx.sportsRegistrationPayment.aggregate({
+      where: { tenantId, registrationId, status: 'APPROVED', currency: 'LKR' },
+      _sum: { amount: true },
+    }),
+    tx.sportsRegistrationPayment.count({ where: { tenantId, registrationId, status: 'PENDING' } }),
+    tx.sportsRegistrationPayment.count({ where: { tenantId, registrationId, status: 'SUBMITTED' } }),
+    tx.sportsRegistrationPayment.count({ where: { tenantId, registrationId, status: 'REJECTED' } }),
+  ]);
+  const paid = registration.eventFee === 0 || (approved._sum.amount?.gte(registration.eventFee) ?? false);
+  const paymentStatus = paid ? 'PAID' : submitted ? 'SUBMITTED' : pending ? 'PENDING' : rejected ? 'FAILED' : 'PENDING';
+  await tx.sportsRegistration.updateMany({
+    where: { id: registrationId, event: { tenantId } },
+    data: { paymentStatus },
+  });
+};
+
 /**
  * Get payment details for a specific registration
  */
@@ -110,45 +137,54 @@ export const createPaymentRecord = async (
       return;
     }
 
-    if (!amount || typeof amount !== 'number' || amount <= 0) {
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
       res.status(400).json({ success: false, message: 'Amount must be a positive number.' });
       return;
     }
-
-    // Verify registration exists and belongs to tenant
-    const registration = await prisma.sportsRegistration.findFirst({
-      where: {
-        id: registrationId,
-        event: { tenantId },
-      },
-      include: { event: { select: { tenantId: true } } },
-    });
-
-    if (!registration) {
-      res.status(404).json({ success: false, message: 'Registration not found.' });
+    if ((currency !== undefined && currency !== 'LKR') ||
+        (paymentMethod !== undefined && paymentMethod !== 'BANK_TRANSFER')) {
+      res.status(400).json({ success: false, message: 'Only LKR bank transfer payments are supported.' });
       return;
     }
 
-    // Check user is either the registrant or an admin
-    if (!canAccessRegistration(user, registration)) {
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SportsRegistration" WHERE "id" = ${registrationId} FOR UPDATE`;
+      const registration = await tx.sportsRegistration.findFirst({
+        where: { id: registrationId, event: { tenantId } },
+        include: { event: { select: { tenantId: true } } },
+      });
+      if (!registration || !canAccessRegistration(user, registration)) return { kind: 'not_found' as const };
+      if (registration.eventFee <= 0 || amount !== registration.eventFee) return { kind: 'invalid_amount' as const };
+      const existing = await tx.sportsRegistrationPayment.findFirst({
+        where: { tenantId, registrationId, status: { in: ['PENDING', 'SUBMITTED', 'APPROVED'] } },
+        select: { id: true },
+      });
+      if (existing) return { kind: 'exists' as const };
+      const payment = await tx.sportsRegistrationPayment.create({
+        data: {
+          tenantId, registrationId, amount: new Prisma.Decimal(amount), currency: 'LKR',
+          paymentMethod: 'BANK_TRANSFER',
+          bankRefNo: typeof bankRefNo === 'string' ? bankRefNo.trim() || null : null,
+          notes: typeof notes === 'string' ? notes.trim() || null : null,
+          status: 'PENDING',
+        },
+      });
+      await syncRegistrationPaymentStatus(tx, tenantId, registrationId);
+      return { kind: 'created' as const, payment };
+    });
+    if (result.kind === 'not_found') {
       res.status(404).json({ success: false, message: 'Registration not found.' });
       return;
     }
-
-    const payment = await prisma.sportsRegistrationPayment.create({
-      data: {
-        tenantId,
-        registrationId,
-        amount: new Prisma.Decimal(amount),
-        currency: typeof currency === 'string' ? currency : 'LKR',
-        paymentMethod: typeof paymentMethod === 'string' ? paymentMethod : 'BANK_TRANSFER',
-        bankRefNo: typeof bankRefNo === 'string' ? bankRefNo.trim() || null : null,
-        notes: typeof notes === 'string' ? notes.trim() || null : null,
-        status: 'PENDING',
-      },
-    });
-
-    res.status(201).json({ success: true, data: payment });
+    if (result.kind === 'invalid_amount') {
+      res.status(400).json({ success: false, message: 'Payment must match the event registration fee.' });
+      return;
+    }
+    if (result.kind === 'exists') {
+      res.status(409).json({ success: false, message: 'A payment already exists for this event registration.' });
+      return;
+    }
+    res.status(201).json({ success: true, data: result.payment });
   } catch (error: any) {
     console.error('Error creating payment record:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
@@ -222,6 +258,7 @@ export const submitPaymentWithSlip = async (
     uploadTenantId = tenantId;
 
     const updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SportsRegistration" WHERE "id" = ${payment.registrationId} FOR UPDATE`;
       const changed = await tx.sportsRegistrationPayment.updateMany({
         where: { id: payment.id, tenantId, status: 'PENDING', registration: { userId: user.userId, event: { tenantId } } },
         data: {
@@ -239,6 +276,7 @@ export const submitPaymentWithSlip = async (
         data: { status: 'DELETE_PENDING' },
       });
       await tx.fileAsset.update({ where: { id: stored.assetId }, data: { status: 'AVAILABLE' } });
+      await syncRegistrationPaymentStatus(tx, tenantId, payment.registrationId);
       return tx.sportsRegistrationPayment.findFirst({
         where: { id: payment.id, tenantId },
         select: { id: true, status: true, paymentSlipUrl: true, paymentSlipFileName: true, submittedAt: true },
@@ -387,22 +425,36 @@ export const approvePayment = async (
       return;
     }
 
-    const updatedResult = await prisma.sportsRegistrationPayment.updateMany({
-      where: { id: paymentId, tenantId, status: 'SUBMITTED' },
-      data: {
-        status: 'APPROVED',
-        receiptNumber:
-          typeof receiptNumber === 'string' && receiptNumber.trim() ? receiptNumber.trim() : null,
-        notes: typeof notes === 'string' ? notes.trim() || null : null,
-        approvedAt: new Date(),
-        approvedBy: admin?.userId || 'system',
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SportsRegistration" WHERE "id" = ${payment.registrationId} FOR UPDATE`;
+      const changed = await tx.sportsRegistrationPayment.updateMany({
+        where: { id: paymentId, tenantId, status: 'SUBMITTED', registration: { event: { tenantId } } },
+        data: {
+          status: 'APPROVED',
+          receiptNumber: typeof receiptNumber === 'string' && receiptNumber.trim() ? receiptNumber.trim() : null,
+          notes: typeof notes === 'string' ? notes.trim() || null : null,
+          approvedAt: new Date(),
+          approvedBy: admin?.userId || 'system',
+        },
+      });
+      if (changed.count !== 1) return null;
+      await syncRegistrationPaymentStatus(tx, tenantId, payment.registrationId);
+      const registration = await tx.sportsRegistration.findFirst({
+        where: { id: payment.registrationId, event: { tenantId }, user: { tenantId } },
+        select: { userId: true, event: { select: { title: true } } },
+      });
+      if (!registration) throw new Error('Registration not found during payment approval.');
+      await tx.notification.create({ data: {
+        tenantId, recipientId: registration.userId, type: 'PAYMENT_STATUS_CHANGE',
+        title: 'Payment approved', message: `Your payment for ${registration.event.title} was approved.`,
+        relatedEntityId: paymentId, relatedEntityType: 'PAYMENT', sentVia: 'IN_APP',
+      } });
+      return tx.sportsRegistrationPayment.findFirst({ where: { id: paymentId, tenantId } });
     });
-    if (updatedResult.count !== 1) {
+    if (!updated) {
       res.status(409).json({ success: false, message: 'Payment state changed. Reload and retry.' });
       return;
     }
-    const updated = await prisma.sportsRegistrationPayment.findFirst({ where: { id: paymentId, tenantId } });
 
     res.status(200).json({ success: true, data: updated });
   } catch (error: any) {
@@ -451,19 +503,30 @@ export const rejectPayment = async (
       return;
     }
 
-    const updatedResult = await prisma.sportsRegistrationPayment.updateMany({
-      where: { id: paymentId, tenantId, status: 'SUBMITTED' },
-      data: {
-        status: 'REJECTED',
-        rejectedReason: rejectedReason.trim(),
-        rejectedAt: new Date(),
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SportsRegistration" WHERE "id" = ${payment.registrationId} FOR UPDATE`;
+      const changed = await tx.sportsRegistrationPayment.updateMany({
+        where: { id: paymentId, tenantId, status: 'SUBMITTED', registration: { event: { tenantId } } },
+        data: { status: 'REJECTED', rejectedReason: rejectedReason.trim(), rejectedAt: new Date() },
+      });
+      if (changed.count !== 1) return null;
+      await syncRegistrationPaymentStatus(tx, tenantId, payment.registrationId);
+      const registration = await tx.sportsRegistration.findFirst({
+        where: { id: payment.registrationId, event: { tenantId }, user: { tenantId } },
+        select: { userId: true, event: { select: { title: true } } },
+      });
+      if (!registration) throw new Error('Registration not found during payment rejection.');
+      await tx.notification.create({ data: {
+        tenantId, recipientId: registration.userId, type: 'PAYMENT_STATUS_CHANGE',
+        title: 'Payment rejected', message: `Your payment for ${registration.event.title} was rejected. Check your registration for details.`,
+        relatedEntityId: paymentId, relatedEntityType: 'PAYMENT', sentVia: 'IN_APP',
+      } });
+      return tx.sportsRegistrationPayment.findFirst({ where: { id: paymentId, tenantId } });
     });
-    if (updatedResult.count !== 1) {
+    if (!updated) {
       res.status(409).json({ success: false, message: 'Payment state changed. Reload and retry.' });
       return;
     }
-    const updated = await prisma.sportsRegistrationPayment.findFirst({ where: { id: paymentId, tenantId } });
 
     res.status(200).json({ success: true, data: updated });
   } catch (error: any) {
@@ -512,11 +575,15 @@ export const getPaymentReceipt = async (
       res.status(404).json({ success: false, message: 'Payment receipt not found.' });
       return;
     }
+    if (payment.status !== 'APPROVED' || !payment.approvedAt) {
+      res.status(409).json({ success: false, message: 'A receipt is available only after payment approval.' });
+      return;
+    }
 
     // Generate receipt data
     const receiptData = {
       receiptNumber: payment.receiptNumber || `RCP-${payment.id.substring(0, 8)}`,
-      receiptDate: payment.approvedAt || new Date(),
+      receiptDate: payment.approvedAt,
       amount: payment.amount,
       currency: payment.currency,
       status: payment.status,

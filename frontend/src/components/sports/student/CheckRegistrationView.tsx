@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SportsRegistration } from "@/lib/api";
 import { StoredAthleteRegistration } from "@/components/sports/sportsRegistrationData";
+import { SportsEventPayment } from "../SportsPayments";
 
 interface CheckRegistrationViewProps {
   registrations: SportsRegistration[];
@@ -24,7 +25,7 @@ export function CheckRegistrationView({
   registrations,
   onOpenRegister
 }: CheckRegistrationViewProps) {
-  const { verifySportsRegistration } = useApp();
+  const { verifySportsRegistration, currentRole, fetchMySportsRegistrations } = useApp();
   const [searchRegId, setSearchRegId] = useState("");
   const [searchMobile, setSearchMobile] = useState("");
   const [searchedRecord, setSearchedRecord] = useState<StoredAthleteRegistration | null>(null);
@@ -94,7 +95,9 @@ export function CheckRegistrationView({
           : {}),
         ...(typeof details.guardianMobile === "string" ? { guardianMobile: details.guardianMobile } : {}),
         consentTimestamp: rec.createdAt,
-        paymentStatus: (rec.paymentStatus as StoredAthleteRegistration["paymentStatus"]) || "PAID",
+        paymentStatus: records.every((record) => record.paymentStatus === "PAID")
+          ? "PAID" : records.some((record) => record.paymentStatus === "SUBMITTED")
+          ? "SUBMITTED" : records.some((record) => record.paymentStatus === "FAILED") ? "FAILED" : "PENDING",
         totalAmount: rec.totalAmount,
         status,
         createdAt: rec.createdAt,
@@ -143,9 +146,12 @@ export function CheckRegistrationView({
                       {registration.status}
                     </Badge>
                     <span className="text-xs font-semibold text-slate-600">
-                      LKR {registration.totalAmount.toLocaleString()}
+                      LKR {registration.eventFee.toLocaleString()}
                     </span>
                   </div>
+                  {currentRole === "student" && (
+                    <SportsEventPayment registration={registration} onChanged={fetchMySportsRegistrations} />
+                  )}
                 </li>
               ))}
             </ul>

@@ -281,12 +281,17 @@ export interface Tournament {
   currentRound?: string;
   champion?: string;
   runnerUp?: string;
+  winPoints: number;
+  drawPoints: number;
+  lossPoints: number;
 }
 
 export interface Fixture {
   id: string;
   teamId: string;
   tournamentId?: string | null;
+  homeTeamId?: string | null;
+  awayTeamId?: string | null;
   sportName: string;
   homeTeam: string;
   awayTeam: string;
@@ -294,7 +299,7 @@ export interface Fixture {
   time: string;
   venue: string;
   competitionName: string;
-  status: 'scheduled' | 'in_progress' | 'completed';
+  status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
   result?: {
     homeScore: string;
     awayScore: string;

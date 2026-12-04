@@ -31,7 +31,7 @@ export function ChampionshipStandingsView({
           !query ||
           standing.teamName.toLowerCase().includes(query) ||
           standing.schoolName.toLowerCase().includes(query) ||
-          standing.groupKey.toLowerCase().includes(query),
+          standing.competitionName.toLowerCase().includes(query),
       )
       .sort((a, b) => a.groupKey.localeCompare(b.groupKey) || a.rank - b.rank);
   }, [defaultStandings, searchQuery, selectedSport]);
@@ -41,7 +41,7 @@ export function ChampionshipStandingsView({
       ["Position", "Team", "School", "Sport", "Competition", "Played", "Won", "Drawn", "Lost", "For", "Against", "Difference", "Points"],
       ...filteredStandings.map((standing) => [
         standing.rank, standing.teamName, standing.schoolName, standing.sport,
-        standing.groupKey, standing.played, standing.won, standing.drawn,
+        standing.competitionName, standing.played, standing.won, standing.drawn,
         standing.lost, standing.scoredFor, standing.scoredAgainst,
         standing.diffOrNrr, standing.points,
       ]),
@@ -70,7 +70,7 @@ export function ChampionshipStandingsView({
             League Standings
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Standings are calculated from completed fixture results. Wins earn 3 points and draws earn 1.
+            Standings are calculated from completed results using each tournament&apos;s points rules.
           </p>
         </div>
         <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
@@ -165,7 +165,7 @@ export function ChampionshipStandingsView({
                   <td className="p-3 text-center font-black">{standing.rank}</td>
                   <td className="p-3">
                     <p className="font-bold text-slate-800">{standing.teamName}</p>
-                    <p className="text-xs text-slate-500">{standing.groupKey}</p>
+                    <p className="text-xs text-slate-500">{standing.competitionName}</p>
                   </td>
                   <td className="p-3 text-center">{standing.played}</td>
                   <td className="p-3 text-center text-emerald-700">{standing.won}</td>

@@ -81,7 +81,7 @@ export interface StoredAthleteRegistration {
   guardianMobile?: string;
   guardianConsent?: boolean;
   consentTimestamp: string;
-  paymentStatus: "PAID" | "PENDING" | "FAILED" | "REFUNDED";
+  paymentStatus: "PAID" | "PENDING" | "SUBMITTED" | "FAILED" | "REFUNDED";
   totalAmount: number;
   status: "Confirmed" | "Pending" | "Approved" | "Rejected";
   createdAt: string;

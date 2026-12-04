@@ -228,6 +228,7 @@ export interface SportsRegistration {
   athleteDetails: unknown;
   paymentStatus: string;
   totalAmount: number;
+  eventFee: number;
   createdAt: string;
   updatedAt: string;
   event?: Omit<SportsEvent, 'registrationCount' | 'isRegistered'>;
@@ -238,6 +239,29 @@ export interface SportsRegistrationInput {
   jerseyNumber?: number;
   roleInTeam?: string;
   notes?: string;
+}
+
+export interface SportsPayment {
+  id: string;
+  registrationId: string;
+  amount: string;
+  currency: string;
+  status: 'PENDING' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'REFUNDED';
+  paymentSlipUrl: string | null;
+  rejectedReason: string | null;
+  registration?: {
+    registrationNumber: string | null;
+    user: { firstName: string; lastName: string };
+    event: { title: string };
+  };
+}
+
+export interface SportsNotification {
+  id: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface SportsDiscipline {
@@ -261,6 +285,19 @@ export interface SportsTeamRecord {
   players: { id: string; name: string; position: string; grade: string }[];
 }
 
+export interface SportsTeamInvitation {
+  id: string;
+  code: string;
+  expiresAt: string;
+  team: { id: string; name: string; sportName: string };
+}
+
+export interface SportsTeamMembership {
+  id: string;
+  role: string;
+  team: { id: string; name: string; sportName: string };
+}
+
 export type SportsTeamStatus = 'draft' | 'active' | 'completed';
 
 export interface SportsTournamentRecord {
@@ -282,11 +319,16 @@ export interface SportsTournamentRecord {
   currentRound: string | null;
   champion: string | null;
   runnerUp: string | null;
+  winPoints: number;
+  drawPoints: number;
+  lossPoints: number;
 }
 
 export interface SportsFixtureRecord {
   id: string;
   tournamentId: string | null;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
   sportName: string;
   homeTeam: string;
   awayTeam: string;
@@ -323,6 +365,7 @@ export interface SportsStandingRecord {
   statusText: string;
   statusType: 'qualified' | 'playoff' | 'neutral' | 'danger';
   groupKey: string;
+  competitionName: string;
 }
 
 async function sportsRequest<T>(
@@ -1682,6 +1725,14 @@ export const api = {
 
   // Sports Events and Registrations
   sports: {
+    async getNotifications(offset = 0): Promise<SportsNotification[]> {
+      return sportsRequest<SportsNotification[]>(`/notifications?limit=100&offset=${offset}`);
+    },
+
+    async markNotificationRead(id: string): Promise<void> {
+      await sportsRequest<undefined>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }, true);
+    },
+
     async getEvents(): Promise<SportsEvent[]> {
       const result = await sportsRequest<Array<{
         id: string;
@@ -1723,6 +1774,50 @@ export const api = {
 
     async getMyRegistrations(): Promise<SportsRegistration[]> {
       return sportsRequest<SportsRegistration[]>('/registrations/me');
+    },
+
+    async getPayments(registrationId: string): Promise<SportsPayment[]> {
+      return sportsRequest<SportsPayment[]>(`/payments/${encodeURIComponent(registrationId)}`);
+    },
+
+    async createPayment(registrationId: string, amount: number): Promise<SportsPayment> {
+      return sportsRequest<SportsPayment>('/payments', {
+        method: 'POST',
+        body: JSON.stringify({ registrationId, amount, paymentMethod: 'BANK_TRANSFER', currency: 'LKR' }),
+      });
+    },
+
+    async submitPayment(paymentId: string, file: File, bankRefNo: string): Promise<void> {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('bankRefNo', bankRefNo);
+      const token = api.token.get();
+      const response = await fetch(`${API_BASE_URL}/sports/payments/${encodeURIComponent(paymentId)}/submit`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body,
+      });
+      const result: { success: boolean; message?: string } = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Unable to submit payment evidence.');
+    },
+
+    async getSubmittedPayments(): Promise<SportsPayment[]> {
+      const payments: SportsPayment[] = [];
+      let page = 1;
+      let batch: SportsPayment[];
+      do {
+        batch = await sportsRequest<SportsPayment[]>(`/payments-admin/all?status=SUBMITTED&limit=100&page=${page}`);
+        payments.push(...batch);
+        page += 1;
+      } while (batch.length === 100);
+      return payments;
+    },
+
+    async decidePayment(id: string, decision: 'approve' | 'reject', rejectedReason?: string): Promise<void> {
+      await sportsRequest<SportsPayment>(`/payments/${encodeURIComponent(id)}/${decision}`, {
+        method: 'POST',
+        body: JSON.stringify(decision === 'reject' ? { rejectedReason } : {}),
+      });
     },
 
     async register(input: SportsRegistrationInput): Promise<SportsRegistration> {
@@ -1795,7 +1890,7 @@ export const api = {
 
     async updateFixture(
       id: string,
-      input: Partial<Pick<SportsFixtureRecord, 'tournamentId' | 'sportName' | 'homeTeam' | 'awayTeam' | 'date' | 'time' | 'venue' | 'competitionName' | 'roundName' | 'status'>>,
+      input: Partial<Pick<SportsFixtureRecord, 'tournamentId' | 'sportName' | 'homeTeam' | 'awayTeam' | 'homeTeamId' | 'awayTeamId' | 'date' | 'time' | 'venue' | 'competitionName' | 'roundName' | 'status'>>,
     ): Promise<SportsFixtureRecord> {
       return sportsRequest<SportsFixtureRecord>(`/fixtures/${encodeURIComponent(id)}`, {
         method: 'PATCH',
@@ -1858,6 +1953,28 @@ export const api = {
       return sportsRequest<SportsTeamRecord[]>('/teams');
     },
 
+    async inviteTeamMember(teamId: string, recipientEmail: string): Promise<{ id: string; code: string }> {
+      return sportsRequest<{ id: string; code: string }>(`/teams/${encodeURIComponent(teamId)}/invite`, {
+        method: 'POST',
+        body: JSON.stringify({ recipientEmail }),
+      });
+    },
+
+    async getMyTeamInvitations(): Promise<SportsTeamInvitation[]> {
+      return sportsRequest<SportsTeamInvitation[]>('/my-team-invitations');
+    },
+
+    async getMyTeams(): Promise<SportsTeamMembership[]> {
+      return sportsRequest<SportsTeamMembership[]>('/my-teams');
+    },
+
+    async respondTeamInvitation(invitationCode: string, decision: 'accept' | 'reject'): Promise<void> {
+      await sportsRequest<unknown>(`/teams/invitations/${decision}`, {
+        method: 'POST',
+        body: JSON.stringify({ invitationCode }),
+      }, true);
+    },
+
     async createTeam(input: Omit<SportsTeamRecord, 'id' | 'playersCount'>): Promise<SportsTeamRecord> {
       return sportsRequest<SportsTeamRecord>('/teams', {
         method: 'POST',
@@ -1911,7 +2028,16 @@ export const api = {
     },
 
     async getFixtures(): Promise<SportsFixtureRecord[]> {
-      return sportsRequest<SportsFixtureRecord[]>('/fixtures');
+      const fixtures: SportsFixtureRecord[] = [];
+      const limit = 100;
+      let page = 1;
+      let batch: SportsFixtureRecord[];
+      do {
+        batch = await sportsRequest<SportsFixtureRecord[]>(`/fixtures?limit=${limit}&page=${page}`);
+        fixtures.push(...batch);
+        page += 1;
+      } while (batch.length === limit);
+      return fixtures;
     },
 
     async createFixture(

@@ -2070,7 +2070,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (sportsEventsInFlightRef.current) {
-      return sportsEventsInFlightRef.current;
+      if (!force) return sportsEventsInFlightRef.current;
+      await sportsEventsInFlightRef.current;
     }
     const run = (async () => {
     try {
@@ -2128,6 +2129,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSports(Array.from(sportsByType.values()));
     } catch (err) {
       console.warn('Failed to load sports events:', err);
+      throw err;
     } finally {
       sportsEventsInFlightRef.current = null;
     }
@@ -2148,6 +2150,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSportsRegistrations(registrations);
     } catch (err) {
       console.warn('Failed to load my sports registrations:', err);
+      throw err;
     }
   }, [setSportsRegistrations]);
 
@@ -2156,7 +2159,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (sportsOpsInFlightRef.current) {
-      return sportsOpsInFlightRef.current;
+      if (!force) return sportsOpsInFlightRef.current;
+      await sportsOpsInFlightRef.current;
     }
     const run = (async () => {
     setStandingsStatus('loading');
@@ -2197,6 +2201,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: fixture.id,
         teamId: '',
         tournamentId: fixture.tournamentId,
+        homeTeamId: fixture.homeTeamId,
+        awayTeamId: fixture.awayTeamId,
         sportName: fixture.sportName,
         homeTeam: fixture.homeTeam,
         awayTeam: fixture.awayTeam,
@@ -2204,7 +2210,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         time: fixture.time,
         venue: fixture.venue,
         competitionName: fixture.competitionName,
-        status: fixture.status === 'completed' ? 'completed' : fixture.status === 'in_progress' ? 'in_progress' : 'scheduled',
+        status: fixture.status === 'COMPLETED' ? 'completed' : fixture.status === 'LIVE' ? 'in_progress' : fixture.status === 'CANCELLED' ? 'cancelled' : 'scheduled',
         ...(fixture.homeScore && fixture.awayScore && fixture.outcome
           ? {
             result: {
@@ -2221,6 +2227,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.warn('Failed to load sports operations:', err);
       setStandingsStatus('error');
+      throw err;
     } finally {
       sportsOpsInFlightRef.current = null;
     }
@@ -2243,7 +2250,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: 'Your registration has been sent for review.',
       });
       await Promise.all([
-        fetchSportsEvents().catch((error) => {
+        fetchSportsEvents(true).catch((error) => {
           console.error('Failed to refresh sports events after registration:', error);
           addToast({
             type: 'error',
@@ -2280,7 +2287,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const registrations = await api.sports.registerChampionship(input);
       const regNum = registrations?.[0]?.registrationNumber || input.registrationNumber;
-      await Promise.all([fetchSportsEvents(), fetchMySportsRegistrations()]);
+      await Promise.all([fetchSportsEvents(true), fetchMySportsRegistrations()]);
       addToast({
         type: 'success',
         title: 'Championship Registration Submitted',
@@ -2317,7 +2324,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ) => {
     try {
       await api.sports.createDiscipline(sport);
-      await fetchSportsEvents();
+      await fetchSportsEvents(true);
       addToast({ type: 'success', title: 'Sport Added', message: `${sport.name} is now available.` });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -2346,7 +2353,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         description: sport.description,
         isTeamSport: sport.isTeamSport,
       });
-      await fetchSportsEvents();
+      await fetchSportsEvents(true);
       addToast({ type: 'success', title: 'Sports Event Added', message: `${event.name} is now available.` });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -3012,7 +3019,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ) => {
     try {
       await api.sports.recordFixtureResult(fixtureId, { homeScore, awayScore, outcome });
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'success',
         title: 'Match Result Recorded & Published',
@@ -3021,6 +3028,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
       addToast({ type: 'error', title: 'Unable to Record Match Result', message });
+      throw error;
     }
   };
 
@@ -3043,6 +3051,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         description: tr.description || '',
         rules: tr.rules || null,
         currentRound: tr.currentRound || null,
+        winPoints: tr.winPoints ?? 2,
+        drawPoints: tr.drawPoints ?? 1,
+        lossPoints: tr.lossPoints ?? 0,
       });
       setTournaments((prev) => [{
         ...created,
@@ -3070,7 +3081,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateTournament = async (id: string, updates: Partial<Tournament>) => {
     try {
       await api.sports.updateTournament(id, updates);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({ type: 'success', title: 'Tournament Updated', message: 'Tournament changes were saved.' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -3093,6 +3104,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const created = await api.sports.createFixture({
         tournamentId: fx.tournamentId || null,
+        homeTeamId: fx.homeTeamId || null,
+        awayTeamId: fx.awayTeamId || null,
         sportName: fx.sportName || '',
         homeTeam: fx.homeTeam || '',
         awayTeam: fx.awayTeam || '',
@@ -3106,6 +3119,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: created.id,
         teamId: '',
         tournamentId: created.tournamentId,
+        homeTeamId: created.homeTeamId,
+        awayTeamId: created.awayTeamId,
         sportName: created.sportName,
         homeTeam: created.homeTeam,
         awayTeam: created.awayTeam,
@@ -3123,6 +3138,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
       addToast({ type: 'error', title: 'Unable to Schedule Fixture', message });
+      throw error;
     }
   };
 
@@ -3133,10 +3149,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           scheduled: 'UPCOMING',
           in_progress: 'LIVE',
           completed: 'COMPLETED',
+          cancelled: 'CANCELLED',
         } as const)[updates.status]
         : undefined;
       await api.sports.updateFixture(id, {
         ...(updates.tournamentId !== undefined ? { tournamentId: updates.tournamentId } : {}),
+        ...(updates.homeTeamId !== undefined ? { homeTeamId: updates.homeTeamId } : {}),
+        ...(updates.awayTeamId !== undefined ? { awayTeamId: updates.awayTeamId } : {}),
         ...(updates.sportName !== undefined ? { sportName: updates.sportName } : {}),
         ...(updates.homeTeam !== undefined ? { homeTeam: updates.homeTeam } : {}),
         ...(updates.awayTeam !== undefined ? { awayTeam: updates.awayTeam } : {}),
@@ -3146,7 +3165,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...(updates.competitionName !== undefined ? { competitionName: updates.competitionName } : {}),
         ...(status ? { status } : {}),
       });
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({ type: 'success', title: 'Fixture Updated', message: 'Fixture changes were saved.' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -3173,7 +3192,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const createSportsTeam = async (team: Omit<SportsTeamRecord, 'id' | 'playersCount'>) => {
     try {
       await api.sports.createTeam(team);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'success',
         title: 'Team Squad Created',
@@ -3188,7 +3207,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateSportsTeam = async (id: string, updates: Partial<Omit<SportsTeamRecord, 'id'>>) => {
     try {
       await api.sports.updateTeam(id, updates);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'success',
         title: 'Team Squad Updated',
@@ -3203,7 +3222,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deleteSportsTeam = async (id: string) => {
     try {
       await api.sports.deleteTeam(id);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'info',
         title: 'Team Squad Removed',

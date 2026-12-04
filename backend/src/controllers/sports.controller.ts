@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { createFixtureNotifications } from '../services/sportsFixtureNotifications.service';
 
 const sportsManagerRoles = new Set(['ADMIN', 'TEACHER', 'SUPER_ADMIN']);
 
@@ -334,10 +335,16 @@ export const registerForSport = async (req: AuthenticatedRequest, res: Response)
           notes: typeof notes === 'string' ? notes.trim() || null : null,
           registrationNumber,
           status: 'PENDING',
-          paymentStatus: 'PENDING',
+          paymentStatus: event.fee === 0 ? 'PAID' : 'PENDING',
           totalAmount: event.fee,
+          eventFee: event.fee,
         },
       });
+      await tx.notification.create({ data: {
+        tenantId, recipientId: user.userId, type: 'REGISTRATION_CONFIRMATION',
+        title: 'Registration submitted', message: `Your registration for ${event.title} was submitted.`,
+        relatedEntityId: registration.id, relatedEntityType: 'REGISTRATION', sentVia: 'IN_APP',
+      } });
       return { kind: 'created' as const, registration };
     });
 
@@ -351,6 +358,15 @@ export const registerForSport = async (req: AuthenticatedRequest, res: Response)
     }
     if (outcome.kind === 'full') {
       res.status(409).json({ success: false, message: 'This sports event has reached its participant limit.' });
+      return;
+    }
+    if (outcome.kind === 'deadline_passed' || outcome.kind === 'not_open') {
+      res.status(409).json({
+        success: false,
+        message: outcome.kind === 'not_open'
+          ? 'Registration for this sports event has not opened.'
+          : 'Registration for this sports event has closed.',
+      });
       return;
     }
 
@@ -727,16 +743,29 @@ export const cancelSportsRegistration = async (
       return;
     }
 
-    const deleted = await prisma.sportsRegistration.deleteMany({
-      where: {
-        ...registrationWhere,
-        userId: user.userId,
-        event: { tenantId },
-      },
+    const result = await prisma.$transaction(async (tx) => {
+      const registration = await tx.sportsRegistration.findFirst({
+        where: { ...registrationWhere, userId: user.userId, event: { tenantId } },
+        select: { id: true },
+      });
+      if (!registration) return 'not_found' as const;
+      await tx.$queryRaw`SELECT "id" FROM "SportsRegistration" WHERE "id" = ${registration.id} FOR UPDATE`;
+      const payments = await tx.sportsRegistrationPayment.count({
+        where: { registrationId: registration.id, tenantId },
+      });
+      if (payments) return 'has_payments' as const;
+      const deleted = await tx.sportsRegistration.deleteMany({
+        where: { id: registration.id, userId: user.userId, event: { tenantId } },
+      });
+      return deleted.count ? 'deleted' as const : 'not_found' as const;
     });
 
-    if (deleted.count === 0) {
+    if (result === 'not_found') {
       res.status(404).json({ success: false, message: 'Registration not found.' });
+      return;
+    }
+    if (result === 'has_payments') {
+      res.status(409).json({ success: false, message: 'Contact the sports office to cancel a registration with payment records.' });
       return;
     }
 
@@ -793,6 +822,13 @@ export const registerChampionshipAthlete = async (
       });
       if (events.length !== uniqueEventIds.length) return { kind: 'not_found' as const };
       if (events.some((event) => event.status === 'CANCELLED' || event.status === 'COMPLETED')) {
+        return { kind: 'closed' as const };
+      }
+      const now = new Date();
+      if (events.some((event) =>
+        (event.registrationOpenDate && now < event.registrationOpenDate) ||
+        (event.registrationCloseDate && now > event.registrationCloseDate)
+      )) {
         return { kind: 'closed' as const };
       }
 
@@ -881,13 +917,19 @@ export const registerChampionshipAthlete = async (
             status: 'PENDING',
             registrationNumber,
             athleteDetails: athleteDetailsData as Prisma.InputJsonValue,
-            paymentStatus: 'PENDING',
+            paymentStatus: event.fee === 0 ? 'PAID' : 'PENDING',
             totalAmount,
+            eventFee: event.fee,
             notes: typeof details.notes === 'string' ? details.notes.trim() || null : null,
           },
           include: { event: true },
         }),
       ));
+      await tx.notification.createMany({ data: registrations.map((registration) => ({
+        tenantId, recipientId: user.userId, type: 'REGISTRATION_CONFIRMATION',
+        title: 'Registration submitted', message: `Your registration for ${registration.event.title} was submitted.`,
+        relatedEntityId: registration.id, relatedEntityType: 'REGISTRATION', sentVia: 'IN_APP',
+      })) });
       return { kind: 'created' as const, registrations, registrationNumber, totalAmount };
     });
 
@@ -1176,6 +1218,12 @@ export const createSportsTournament = async (
     const body = req.body;
     const startDate = parseDate(body.startDate);
     const endDate = parseDate(body.endDate);
+    if (['winPoints', 'drawPoints', 'lossPoints'].some((key) =>
+      body[key] !== undefined && (!Number.isInteger(body[key]) || body[key] < 0 || body[key] > 100)
+    )) {
+      res.status(400).json({ success: false, message: 'Standings points must be integers between 0 and 100.' });
+      return;
+    }
     if (
       typeof body.name !== 'string' || !body.name.trim() ||
       typeof body.sportName !== 'string' || !body.sportName.trim() ||
@@ -1206,6 +1254,9 @@ export const createSportsTournament = async (
         description: typeof body.description === 'string' ? body.description : '',
         rules: typeof body.rules === 'string' ? body.rules : null,
         currentRound: typeof body.currentRound === 'string' ? body.currentRound : null,
+        winPoints: body.winPoints ?? 2,
+        drawPoints: body.drawPoints ?? 1,
+        lossPoints: body.lossPoints ?? 0,
       },
     });
     res.status(201).json({ success: true, data: tournament });
@@ -1224,6 +1275,12 @@ export const updateSportsTournament = async (
     if (!tenantId) return;
     const id = typeof req.params.id === 'string' ? req.params.id : '';
     const body = req.body;
+    if (['winPoints', 'drawPoints', 'lossPoints'].some((key) =>
+      body[key] !== undefined && (!Number.isInteger(body[key]) || body[key] < 0 || body[key] > 100)
+    )) {
+      res.status(400).json({ success: false, message: 'Standings points must be integers between 0 and 100.' });
+      return;
+    }
     const existing = await prisma.sportsTournament.findFirst({ where: { id, tenantId } });
     if (!existing) {
       res.status(404).json({ success: false, message: 'Sports tournament not found.' });
@@ -1258,6 +1315,9 @@ export const updateSportsTournament = async (
         currentRound: typeof body.currentRound === 'string' ? body.currentRound : existing.currentRound,
         champion: typeof body.champion === 'string' ? body.champion : existing.champion,
         runnerUp: typeof body.runnerUp === 'string' ? body.runnerUp : existing.runnerUp,
+        winPoints: body.winPoints ?? existing.winPoints,
+        drawPoints: body.drawPoints ?? existing.drawPoints,
+        lossPoints: body.lossPoints ?? existing.lossPoints,
       },
     });
     if (changed.count !== 1) {
@@ -1390,7 +1450,7 @@ export const recordSportsFixtureResult = async (
     }
     const existing = await prisma.sportsFixture.findFirst({
       where: { id, tenantId },
-      select: { homeTeam: true, awayTeam: true },
+      select: { homeTeam: true, awayTeam: true, homeScore: true, awayScore: true, status: true },
     });
     if (!existing) {
       res.status(404).json({ success: false, message: 'Sports fixture not found.' });
@@ -1401,21 +1461,32 @@ export const recordSportsFixtureResult = async (
       : parsedHomeScore > parsedAwayScore
         ? `${existing.homeTeam} won`
         : `${existing.awayTeam} won`;
-    const result = await prisma.sportsFixture.updateMany({
-      where: { id, tenantId },
-      data: {
-        homeScore: homeScore.trim(),
-        awayScore: awayScore.trim(),
-        outcome: resolvedOutcome,
-        recordedAt: new Date(),
-        status: 'COMPLETED',
-      },
+    const fixture = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "SportsFixture" WHERE "id" = ${id} AND "tenantId" = ${tenantId} FOR UPDATE`;
+      const before = await tx.sportsFixture.findFirst({ where: { id, tenantId } });
+      if (!before) return null;
+      const result = await tx.sportsFixture.updateMany({
+        where: { id, tenantId },
+        data: {
+          homeScore: homeScore.trim(),
+          awayScore: awayScore.trim(),
+          outcome: resolvedOutcome,
+          recordedAt: new Date(),
+          status: 'COMPLETED',
+        },
+      });
+      if (!result.count) return null;
+      const updated = await tx.sportsFixture.findFirst({ where: { id, tenantId } });
+      if (updated && (before.status !== 'COMPLETED' || before.homeScore !== updated.homeScore ||
+          before.awayScore !== updated.awayScore)) {
+        await createFixtureNotifications(tx, tenantId, updated, true);
+      }
+      return updated;
     });
-    if (!result.count) {
+    if (!fixture) {
       res.status(404).json({ success: false, message: 'Sports fixture not found.' });
       return;
     }
-    const fixture = await prisma.sportsFixture.findFirst({ where: { id, tenantId } });
     res.status(200).json({ success: true, data: fixture });
   } catch (error: any) {
     console.error('Error recording sports fixture result:', error);
@@ -1489,6 +1560,8 @@ export const updateSportsFixture = async (
     if (typeof body.sportName === 'string') data.sportName = body.sportName.trim();
     if (typeof body.homeTeam === 'string') data.homeTeam = body.homeTeam.trim();
     if (typeof body.awayTeam === 'string') data.awayTeam = body.awayTeam.trim();
+    if (body.sportName !== undefined || body.homeTeam !== undefined) data.homeTeamId = null;
+    if (body.sportName !== undefined || body.awayTeam !== undefined) data.awayTeamId = null;
     if (typeof body.competitionName === 'string') data.competitionName = body.competitionName.trim();
     if (typeof body.venue === 'string') data.venue = body.venue.trim();
     if (typeof body.time === 'string') data.time = body.time.trim();
@@ -1539,6 +1612,7 @@ export const listSportsStandings = async (
     if (!tenantId) return;
     const fixtures = await prisma.sportsFixture.findMany({
       where: { tenantId, status: 'COMPLETED' },
+      include: { tournament: true },
       orderBy: { date: 'asc' },
     });
     const groups = new Map<string, Map<string, {
@@ -1547,6 +1621,7 @@ export const listSportsStandings = async (
       schoolName: string;
       sport: string;
       division: string;
+      competitionName: string;
       played: number;
       won: number;
       drawn: number;
@@ -1565,7 +1640,10 @@ export const listSportsStandings = async (
       const homeScore = getScore(fixture.homeScore);
       const awayScore = getScore(fixture.awayScore);
       if (homeScore === null || awayScore === null) continue;
-      const groupKey = `${fixture.sportName.toLowerCase()}|${fixture.competitionName.toLowerCase()}`;
+      const tournament = fixture.tournament?.tenantId === tenantId ? fixture.tournament : null;
+      const groupKey = tournament
+        ? `tournament:${fixture.tournamentId}`
+        : `${fixture.sportName.toLowerCase()}|${fixture.competitionName.toLowerCase()}`;
       if (!groups.has(groupKey)) groups.set(groupKey, new Map());
       const group = groups.get(groupKey)!;
       const division = fixture.roundName || 'Open';
@@ -1577,6 +1655,7 @@ export const listSportsStandings = async (
             schoolName: teamName,
             sport: fixture.sportName.toLowerCase(),
             division,
+            competitionName: tournament?.name ?? fixture.competitionName,
             played: 0,
             won: 0,
             drawn: 0,
@@ -1599,21 +1678,23 @@ export const listSportsStandings = async (
       away.scoredAgainst += homeScore;
       if (homeScore > awayScore) {
         home.won++;
-        home.points += 3;
+        home.points += tournament?.winPoints ?? 2;
         home.form.push('W');
         away.lost++;
+        away.points += tournament?.lossPoints ?? 0;
         away.form.push('L');
       } else if (awayScore > homeScore) {
         away.won++;
-        away.points += 3;
+        away.points += tournament?.winPoints ?? 2;
         away.form.push('W');
         home.lost++;
+        home.points += tournament?.lossPoints ?? 0;
         home.form.push('L');
       } else {
         home.drawn++;
         away.drawn++;
-        home.points++;
-        away.points++;
+        home.points += tournament?.drawPoints ?? 1;
+        away.points += tournament?.drawPoints ?? 1;
         home.form.push('D');
         away.form.push('D');
       }

@@ -1,671 +1,240 @@
-// @ts-nocheck
-import { Request, Response, NextFunction } from 'express';
+import { NextFunction, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
-import { Role } from '@prisma/client';
+import { AuthenticatedRequest } from '../middlewares/auth.middleware';
 
-/**
- * Sports Analytics Dashboard Controller
- * Provides real-time statistics and insights for sports administrators
- * All data from actual database records, no mock data
- */
+function authorize(req: AuthenticatedRequest, res: Response): string | null {
+  if (!req.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return null;
+  }
+  if (!req.user.tenantId || !['ADMIN', 'SUPER_ADMIN'].includes(req.user.role)) {
+    res.status(403).json({ message: 'Only tenant administrators can view analytics' });
+    return null;
+  }
+  return req.user.tenantId;
+}
+
+function dateFilter(req: AuthenticatedRequest, res: Response): Prisma.DateTimeFilter | null {
+  const { startDate, endDate } = req.query;
+  if ((startDate !== undefined && typeof startDate !== 'string') ||
+      (endDate !== undefined && typeof endDate !== 'string')) {
+    res.status(400).json({ message: 'Invalid date range' });
+    return null;
+  }
+  const start = startDate ? new Date(startDate) : undefined;
+  const end = endDate ? new Date(endDate) : undefined;
+  if ((start && Number.isNaN(start.getTime())) || (end && Number.isNaN(end.getTime())) ||
+      (start && end && start > end)) {
+    res.status(400).json({ message: 'Invalid date range' });
+    return null;
+  }
+  return { ...(start && { gte: start }), ...(end && { lte: end }) };
+}
+
+function breakdown(rows: { key: string; count: number }[]): Record<string, number> {
+  return Object.fromEntries(rows.map(({ key, count }) => [key, count]));
+}
+
 export class SportsAnalyticsController {
-  /**
-   * Get dashboard summary statistics
-   */
-  async getDashboardSummary(req: Request, res: Response, next: NextFunction) {
+  async getDashboardSummary(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
     try {
-      const { tenantId } = req.params;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
-      });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Only admins can view analytics' });
-      }
-
-      // Get total counts
-      const [
-        totalRegistrations,
-        approvedPayments,
-        pendingPayments,
-        totalTournaments,
-        totalFixtures,
-        completedFixtures,
-        activeTeams,
-        totalAthletes
-      ] = await Promise.all([
-        prisma.sportsRegistration.count({ where: { tenantId } }),
-        prisma.sportsRegistrationPayment.count({
-          where: { tenantId, status: 'APPROVED' }
-        }),
-        prisma.sportsRegistrationPayment.count({
-          where: { tenantId, status: 'PENDING' }
-        }),
+      const [registrations, payments, tournaments, fixtures, activeTeams, athletes] = await Promise.all([
+        prisma.sportsRegistration.count({ where: { event: { tenantId } } }),
+        prisma.sportsRegistrationPayment.groupBy({ by: ['status'], where: { tenantId }, _count: { id: true } }),
         prisma.sportsTournament.count({ where: { tenantId } }),
-        prisma.sportsFixture.count({ where: { tenantId } }),
-        prisma.sportsFixture.count({
-          where: { tenantId, status: 'COMPLETED' }
-        }),
-        prisma.sportsTeam.count({ where: { tenantId } }),
-        prisma.athleteProfile.count({ where: { tenantId } })
+        prisma.sportsFixture.groupBy({ by: ['status'], where: { tenantId }, _count: { id: true } }),
+        prisma.sportsTeam.count({ where: { tenantId, status: 'active' } }),
+        prisma.athleteProfile.count({ where: { tenantId } }),
       ]);
-
-      // Get payment statistics
-      const paymentStats = await prisma.sportsRegistrationPayment.groupBy({
-        by: ['status'],
-        where: { tenantId },
-        _count: {
-          id: true
-        }
+      const paymentBreakdown = breakdown(payments.map(p => ({ key: p.status, count: p._count.id })));
+      const statusBreakdown = breakdown(fixtures.map(f => ({ key: f.status, count: f._count.id })));
+      return res.json({
+        registrations: { total: registrations, paymentsApproved: paymentBreakdown.APPROVED || 0,
+          paymentsPending: (paymentBreakdown.PENDING || 0) + (paymentBreakdown.SUBMITTED || 0), paymentBreakdown },
+        tournaments: { total: tournaments },
+        fixtures: { total: fixtures.reduce((sum, f) => sum + f._count.id, 0), completed: statusBreakdown.COMPLETED || 0, statusBreakdown },
+        teams: { active: activeTeams }, athletes: { total: athletes },
       });
-
-      const paymentBreakdown = paymentStats.reduce((acc: any, stat: any) => {
-        acc[stat.status] = stat._count.id;
-        return acc;
-      }, {});
-
-      // Get fixture status breakdown
-      const fixtureStats = await prisma.sportsFixture.groupBy({
-        by: ['status'],
-        where: { tenantId },
-        _count: {
-          id: true
-        }
-      });
-
-      const fixtureBreakdown = fixtureStats.reduce((acc: any, stat: any) => {
-        acc[stat.status] = stat._count.id;
-        return acc;
-      }, {});
-
-      return res.status(200).json({
-        registrations: {
-          total: totalRegistrations,
-          paymentsApproved: approvedPayments,
-          paymentsPending: pendingPayments,
-          paymentBreakdown
-        },
-        tournaments: {
-          total: totalTournaments
-        },
-        fixtures: {
-          total: totalFixtures,
-          completed: completedFixtures,
-          statusBreakdown: fixtureBreakdown
-        },
-        teams: {
-          active: activeTeams
-        },
-        athletes: {
-          total: totalAthletes
-        }
-      });
-    } catch (error) {
-      next(error);
-    }
+    } catch (error) { next(error); }
   }
 
-  /**
-   * Get registration analytics
-   */
-  async getRegistrationAnalytics(req: Request, res: Response, next: NextFunction) {
-    try {
-      const { tenantId } = req.params;
-      const { startDate, endDate, sportEventId } = req.query;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
-      });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      const where: any = { tenantId };
-
-      if (startDate) {
-        where.createdAt = { gte: new Date(startDate as string) };
-      }
-
-      if (endDate) {
-        if (!where.createdAt) where.createdAt = {};
-        where.createdAt.lte = new Date(endDate as string);
-      }
-
-      if (sportEventId) {
-        where.sportEventId = sportEventId;
-      }
-
-      // Get registrations by sport
-      const registrationsBySport = await prisma.sportsRegistration.groupBy({
-        by: ['sportEventId'],
-        where,
-        _count: { id: true }
-      });
-
-      const sportDetails = await Promise.all(
-        registrationsBySport.map(async (reg: any) => {
-          const event = await prisma.sportsEvent.findUnique({
-            where: { id: reg.sportEventId },
-            select: { id: true, name: true, capacity: true }
-          });
-          return {
-            eventId: event?.id,
-            eventName: event?.name,
-            registrations: reg._count.id,
-            capacity: event?.capacity,
-            capacityPercentage: event?.capacity ? Math.round((reg._count.id / event.capacity) * 100) : 0
-          };
-        })
-      );
-
-      // Get status breakdown
-      const statusBreakdown = await prisma.sportsRegistration.groupBy({
-        by: ['status'],
-        where,
-        _count: { id: true }
-      });
-
-      return res.status(200).json({
-        totalRegistrations: registrationsBySport.reduce((sum, r) => sum + r._count.id, 0),
-        bySport: sportDetails,
-        byStatus: statusBreakdown.reduce((acc: any, s: any) => {
-          acc[s.status] = s._count.id;
-          return acc;
-        }, {})
-      });
-    } catch (error) {
-      next(error);
+  async getRegistrationAnalytics(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
+    const createdAt = dateFilter(req, res);
+    if (!createdAt) return;
+    const { sportEventId } = req.query;
+    if (sportEventId !== undefined && typeof sportEventId !== 'string') {
+      return res.status(400).json({ message: 'Invalid event identifier' });
     }
+    try {
+      const where: Prisma.SportsRegistrationWhereInput = {
+        event: { tenantId }, createdAt, ...(sportEventId && { eventId: sportEventId }),
+      };
+      const [events, statuses] = await Promise.all([
+        prisma.sportsRegistration.groupBy({ by: ['eventId'], where, _count: { id: true } }),
+        prisma.sportsRegistration.groupBy({ by: ['status'], where, _count: { id: true } }),
+      ]);
+      const details = await prisma.sportsEvent.findMany({
+        where: { tenantId, id: { in: events.map(e => e.eventId) } },
+        select: { id: true, title: true, maxParticipants: true },
+      });
+      return res.json({
+        totalRegistrations: events.reduce((sum, e) => sum + e._count.id, 0),
+        bySport: events.map(e => {
+          const event = details.find(item => item.id === e.eventId);
+          const capacity = event?.maxParticipants ?? null;
+          return { eventId: e.eventId, eventName: event?.title, registrations: e._count.id,
+            capacity, capacityPercentage: capacity ? Math.round(e._count.id / capacity * 100) : 0 };
+        }),
+        byStatus: breakdown(statuses.map(s => ({ key: s.status, count: s._count.id }))),
+      });
+    } catch (error) { next(error); }
   }
 
-  /**
-   * Get payment analytics
-   */
-  async getPaymentAnalytics(req: Request, res: Response, next: NextFunction) {
+  async getPaymentAnalytics(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
+    const createdAt = dateFilter(req, res);
+    if (!createdAt) return;
     try {
-      const { tenantId } = req.params;
-      const { startDate, endDate } = req.query;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
+      const where = { tenantId, createdAt, currency: 'LKR' };
+      const [statuses, methods, totals, approved] = await Promise.all([
+        prisma.sportsRegistrationPayment.groupBy({ by: ['status'], where, _count: { id: true } }),
+        prisma.sportsRegistrationPayment.groupBy({ by: ['paymentMethod'], where, _count: { id: true } }),
+        prisma.sportsRegistrationPayment.aggregate({ where, _sum: { amount: true }, _count: { id: true } }),
+        prisma.sportsRegistrationPayment.aggregate({ where: { ...where, status: 'APPROVED' }, _sum: { amount: true } }),
+      ]);
+      return res.json({
+        currency: 'LKR', total: totals._count.id, totalAmount: totals._sum.amount?.toString() ?? '0',
+        approvedAmount: approved._sum.amount?.toString() ?? '0',
+        byStatus: breakdown(statuses.map(s => ({ key: s.status, count: s._count.id }))),
+        byMethod: breakdown(methods.map(m => ({ key: m.paymentMethod, count: m._count.id }))),
       });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      const where: any = { tenantId };
-
-      if (startDate) {
-        where.createdAt = { gte: new Date(startDate as string) };
-      }
-
-      if (endDate) {
-        if (!where.createdAt) where.createdAt = {};
-        where.createdAt.lte = new Date(endDate as string);
-      }
-
-      // Get status breakdown
-      const statusBreakdown = await prisma.sportsRegistrationPayment.groupBy({
-        by: ['status'],
-        where,
-        _count: { id: true }
-      });
-
-      // Get method breakdown
-      const methodBreakdown = await prisma.sportsRegistrationPayment.groupBy({
-        by: ['paymentMethod'],
-        where,
-        _count: { id: true }
-      });
-
-      // Get total by status
-      const payments = await prisma.sportsRegistrationPayment.findMany({
-        where,
-        select: { id: true, amount: true, status: true }
-      });
-
-      const totalAmount = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
-      const approvedAmount = payments
-        .filter(p => p.status === 'APPROVED')
-        .reduce((sum, p) => sum + (p.amount || 0), 0);
-
-      return res.status(200).json({
-        total: payments.length,
-        totalAmount,
-        approvedAmount,
-        byStatus: statusBreakdown.reduce((acc: any, s: any) => {
-          acc[s.status] = s._count.id;
-          return acc;
-        }, {}),
-        byMethod: methodBreakdown.reduce((acc: any, m: any) => {
-          acc[m.paymentMethod] = m._count.id;
-          return acc;
-        }, {})
-      });
-    } catch (error) {
-      next(error);
-    }
+    } catch (error) { next(error); }
   }
 
-  /**
-   * Get fixture/match analytics
-   */
-  async getFixtureAnalytics(req: Request, res: Response, next: NextFunction) {
-    try {
-      const { tenantId } = req.params;
-      const { startDate, endDate, tournamentId } = req.query;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
-      });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      const where: any = { tenantId };
-
-      if (startDate) {
-        where.scheduledDate = { gte: new Date(startDate as string) };
-      }
-
-      if (endDate) {
-        if (!where.scheduledDate) where.scheduledDate = {};
-        where.scheduledDate.lte = new Date(endDate as string);
-      }
-
-      if (tournamentId) {
-        where.tournamentId = tournamentId;
-      }
-
-      // Get status breakdown
-      const statusBreakdown = await prisma.sportsFixture.groupBy({
-        by: ['status'],
-        where,
-        _count: { id: true }
-      });
-
-      // Get fixtures by tournament
-      const fixturesByTournament = await prisma.sportsFixture.groupBy({
-        by: ['tournamentId'],
-        where,
-        _count: { id: true }
-      });
-
-      const tournamentDetails = await Promise.all(
-        fixturesByTournament.map(async (f: any) => {
-          const tournament = await prisma.sportsTournament.findUnique({
-            where: { id: f.tournamentId },
-            select: { id: true, name: true }
-          });
-          return {
-            tournamentId: tournament?.id,
-            tournamentName: tournament?.name,
-            fixtures: f._count.id
-          };
-        })
-      );
-
-      const totalFixtures = statusBreakdown.reduce((sum, s) => sum + s._count.id, 0);
-      const completedFixtures = statusBreakdown.find((s: any) => s.status === 'COMPLETED')?._count.id || 0;
-
-      return res.status(200).json({
-        total: totalFixtures,
-        completed: completedFixtures,
-        completionRate: totalFixtures > 0 ? Math.round((completedFixtures / totalFixtures) * 100) : 0,
-        byStatus: statusBreakdown.reduce((acc: any, s: any) => {
-          acc[s.status] = s._count.id;
-          return acc;
-        }, {}),
-        byTournament: tournamentDetails
-      });
-    } catch (error) {
-      next(error);
+  async getFixtureAnalytics(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
+    const date = dateFilter(req, res);
+    if (!date) return;
+    const { tournamentId } = req.query;
+    if (tournamentId !== undefined && typeof tournamentId !== 'string') {
+      return res.status(400).json({ message: 'Invalid tournament identifier' });
     }
+    try {
+      const where: Prisma.SportsFixtureWhereInput = { tenantId, date, ...(tournamentId && { tournamentId }) };
+      const [statuses, tournaments] = await Promise.all([
+        prisma.sportsFixture.groupBy({ by: ['status'], where, _count: { id: true } }),
+        prisma.sportsFixture.groupBy({ by: ['tournamentId'], where, _count: { id: true } }),
+      ]);
+      const details = await prisma.sportsTournament.findMany({
+        where: { tenantId, id: { in: tournaments.flatMap(t => t.tournamentId ? [t.tournamentId] : []) } },
+        select: { id: true, name: true },
+      });
+      const total = statuses.reduce((sum, s) => sum + s._count.id, 0);
+      const byStatus = breakdown(statuses.map(s => ({ key: s.status, count: s._count.id })));
+      const completed = byStatus.COMPLETED || 0;
+      return res.json({ total, completed, completionRate: total ? Math.round(completed / total * 100) : 0,
+        byStatus, byTournament: tournaments.map(t => ({ tournamentId: t.tournamentId,
+          tournamentName: details.find(d => d.id === t.tournamentId)?.name ?? null, fixtures: t._count.id })) });
+    } catch (error) { next(error); }
   }
 
-  /**
-   * Get team participation analytics
-   */
-  async getTeamAnalytics(req: Request, res: Response, next: NextFunction) {
+  async getTeamAnalytics(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
     try {
-      const { tenantId } = req.params;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
-      });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      // Get team statistics
       const teams = await prisma.sportsTeam.findMany({
-        where: { tenantId },
-        select: {
-          id: true,
-          name: true,
-          _count: {
-            select: { members: true }
-          }
-        }
+        where: { tenantId }, select: { id: true, name: true, _count: { select: { members: { where: { tenantId, isActive: true } } } } },
       });
-
-      const teamStats = await Promise.all(
-        teams.map(async (team: any) => {
-          const members = await prisma.sportsTeamMember.count({
-            where: { teamId: team.id }
-          });
-          const fixtures = await prisma.sportsFixture.count({
-            where: {
-              tenantId,
-              OR: [
-                { homeTeamId: team.id },
-                { awayTeamId: team.id }
-              ]
-            }
-          });
-          const completedFixtures = await prisma.sportsFixture.count({
-            where: {
-              tenantId,
-              status: 'COMPLETED',
-              OR: [
-                { homeTeamId: team.id },
-                { awayTeamId: team.id }
-              ]
-            }
-          });
-          return {
-            teamId: team.id,
-            teamName: team.name,
-            members,
-            totalFixtures: fixtures,
-            completedFixtures
-          };
-        })
-      );
-
-      const totalTeams = teams.length;
-      const avgTeamSize = totalTeams > 0 ? Math.round(teamStats.reduce((sum, t) => sum + t.members, 0) / totalTeams) : 0;
-
-      return res.status(200).json({
-        total: totalTeams,
-        averageTeamSize: avgTeamSize,
-        teams: teamStats.sort((a, b) => b.members - a.members)
-      });
-    } catch (error) {
-      next(error);
-    }
+      const stats = teams.map(t => ({ teamId: t.id, teamName: t.name, members: t._count.members,
+        totalFixtures: null, completedFixtures: null }));
+      return res.json({ total: stats.length,
+        averageTeamSize: stats.length ? Math.round(stats.reduce((sum, t) => sum + t.members, 0) / stats.length) : 0,
+        teams: stats.sort((a, b) => b.members - a.members) });
+    } catch (error) { next(error); }
   }
 
-  /**
-   * Get sport-wise performance analytics
-   */
-  async getSportAnalytics(req: Request, res: Response, next: NextFunction) {
+  async getSportAnalytics(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
     try {
-      const { tenantId } = req.params;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
-      });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      // Get sports events
       const events = await prisma.sportsEvent.findMany({
-        where: { tenantId },
-        select: {
-          id: true,
-          name: true,
-          capacity: true,
-          description: true
-        }
+        where: { tenantId }, select: { id: true, title: true, maxParticipants: true,
+          _count: { select: { registrations: true } } },
       });
-
-      const sportStats = await Promise.all(
-        events.map(async (event: any) => {
-          const registrations = await prisma.sportsRegistration.count({
-            where: { sportEventId: event.id }
-          });
-          const approvedPayments = await prisma.sportsRegistrationPayment.count({
-            where: {
-              tenantId,
-              status: 'APPROVED',
-              registration: { sportEventId: event.id }
-            }
-          });
-          const fixtures = await prisma.sportsFixture.count({
-            where: { tenantId, sportEventId: event.id }
-          });
-          return {
-            eventId: event.id,
-            eventName: event.name,
-            totalRegistrations: registrations,
-            approvedParticipants: approvedPayments,
-            capacity: event.capacity,
-            utilizationPercentage: event.capacity ? Math.round((registrations / event.capacity) * 100) : 0,
-            totalFixtures: fixtures
-          };
-        })
-      );
-
-      const mostPopular = sportStats.sort((a, b) => b.totalRegistrations - a.totalRegistrations)[0];
-      const totalRegistrations = sportStats.reduce((sum, s) => sum + s.totalRegistrations, 0);
-
-      return res.status(200).json({
-        total: sportStats.length,
-        totalRegistrations,
-        mostPopular,
-        sports: sportStats
-      });
-    } catch (error) {
-      next(error);
-    }
+      const sports = (await Promise.all(events.map(async e => ({
+        eventId: e.id, eventName: e.title, totalRegistrations: e._count.registrations,
+        approvedParticipants: await prisma.sportsRegistration.count({
+          where: { eventId: e.id, event: { tenantId }, paymentStatus: 'PAID' },
+        }),
+        totalFixtures: null,
+        capacity: e.maxParticipants, utilizationPercentage: e.maxParticipants
+          ? Math.round(e._count.registrations / e.maxParticipants * 100) : 0,
+      }))))
+        .sort((a, b) => b.totalRegistrations - a.totalRegistrations);
+      return res.json({ total: sports.length, totalRegistrations: sports.reduce((sum, s) => sum + s.totalRegistrations, 0),
+        mostPopular: sports[0] ?? null, sports });
+    } catch (error) { next(error); }
   }
 
-  /**
-   * Get tournament bracket analytics
-   */
-  async getTournamentAnalytics(req: Request, res: Response, next: NextFunction) {
+  async getTournamentAnalytics(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
     try {
-      const { tenantId } = req.params;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
-      });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      // Get tournaments
       const tournaments = await prisma.sportsTournament.findMany({
         where: { tenantId },
-        select: {
-          id: true,
-          name: true,
-          startDate: true,
-          endDate: true,
-          format: true,
-          _count: {
-            select: { teams: true, brackets: true }
-          }
-        }
+        select: { id: true, name: true, format: true, startDate: true, endDate: true, participatingTeams: true,
+          _count: { select: { brackets: true, fixtures: { where: { tenantId } } } } },
       });
-
-      const tournamentStats = await Promise.all(
-        tournaments.map(async (tournament: any) => {
-          const fixtures = await prisma.sportsFixture.count({
-            where: { tournamentId: tournament.id }
-          });
-          const completedFixtures = await prisma.sportsFixture.count({
-            where: {
-              tournamentId: tournament.id,
-              status: 'COMPLETED'
-            }
-          });
-          return {
-            tournamentId: tournament.id,
-            tournamentName: tournament.name,
-            format: tournament.format,
-            startDate: tournament.startDate,
-            endDate: tournament.endDate,
-            participatingTeams: tournament._count.teams,
-            brackets: tournament._count.brackets,
-            fixtures,
-            completedFixtures,
-            progressPercentage: fixtures > 0 ? Math.round((completedFixtures / fixtures) * 100) : 0
-          };
-        })
-      );
-
-      return res.status(200).json({
-        total: tournaments.length,
-        tournaments: tournamentStats
+      const completed = await prisma.sportsFixture.groupBy({
+        by: ['tournamentId'], where: { tenantId, status: 'COMPLETED' }, _count: { id: true },
       });
-    } catch (error) {
-      next(error);
-    }
+      const stats = tournaments.map(t => {
+        const done = completed.find(f => f.tournamentId === t.id)?._count.id ?? 0;
+        return { tournamentId: t.id, tournamentName: t.name, format: t.format, startDate: t.startDate,
+          endDate: t.endDate, participatingTeams: t.participatingTeams.length, brackets: t._count.brackets,
+          fixtures: t._count.fixtures, completedFixtures: done,
+          progressPercentage: t._count.fixtures ? Math.round(done / t._count.fixtures * 100) : 0 };
+      });
+      return res.json({ total: stats.length, tournaments: stats });
+    } catch (error) { next(error); }
   }
 
-  /**
-   * Get date-wise analytics (trends over time)
-   */
-  async getDateWiseAnalytics(req: Request, res: Response, next: NextFunction) {
-    try {
-      const { tenantId } = req.params;
-      const { startDate, endDate, metric = 'registrations' } = req.query;
-      const userId = req.user?.id;
-
-      if (!userId) {
-        return res.status(401).json({ message: 'Unauthorized' });
-      }
-
-      // Verify user is admin
-      const admin = await prisma.user.findUnique({
-        where: { id: userId },
-        select: { tenantId: true, role: true }
-      });
-
-      if (!admin || admin.tenantId !== tenantId || ![Role.ADMIN, Role.SUPER_ADMIN].includes(admin.role)) {
-        return res.status(403).json({ message: 'Forbidden' });
-      }
-
-      let data: any = [];
-
-      if (metric === 'registrations') {
-        // Group registrations by date
-        const registrations = await prisma.sportsRegistration.groupBy({
-          by: ['createdAt'],
-          where: {
-            tenantId,
-            ...(startDate && { createdAt: { gte: new Date(startDate as string) } }),
-            ...(endDate && { createdAt: { lte: new Date(endDate as string) } })
-          },
-          _count: { id: true }
-        });
-
-        data = registrations.map((r: any) => ({
-          date: r.createdAt?.toISOString().split('T')[0],
-          count: r._count.id
-        }));
-      } else if (metric === 'payments') {
-        const payments = await prisma.sportsRegistrationPayment.groupBy({
-          by: ['createdAt'],
-          where: {
-            tenantId,
-            status: 'APPROVED',
-            ...(startDate && { createdAt: { gte: new Date(startDate as string) } }),
-            ...(endDate && { createdAt: { lte: new Date(endDate as string) } })
-          },
-          _count: { id: true }
-        });
-
-        data = payments.map((p: any) => ({
-          date: p.createdAt?.toISOString().split('T')[0],
-          count: p._count.id
-        }));
-      } else if (metric === 'fixtures') {
-        const fixtures = await prisma.sportsFixture.groupBy({
-          by: ['scheduledDate'],
-          where: {
-            tenantId,
-            ...(startDate && { scheduledDate: { gte: new Date(startDate as string) } }),
-            ...(endDate && { scheduledDate: { lte: new Date(endDate as string) } })
-          },
-          _count: { id: true }
-        });
-
-        data = fixtures.map((f: any) => ({
-          date: f.scheduledDate?.toISOString().split('T')[0],
-          count: f._count.id
-        }));
-      }
-
-      // Sort by date
-      data.sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-      return res.status(200).json({
-        metric,
-        data
-      });
-    } catch (error) {
-      next(error);
+  async getDateWiseAnalytics(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    const tenantId = authorize(req, res);
+    if (!tenantId) return;
+    const range = dateFilter(req, res);
+    if (!range) return;
+    const metric = req.query.metric ?? 'registrations';
+    if (typeof metric !== 'string' || !['registrations', 'payments', 'fixtures'].includes(metric)) {
+      return res.status(400).json({ message: 'Invalid metric' });
     }
+    try {
+      let dates: Date[];
+      if (metric === 'registrations') {
+        const rows = await prisma.sportsRegistration.findMany({ where: { event: { tenantId }, createdAt: range }, select: { createdAt: true } });
+        dates = rows.map(r => r.createdAt);
+      } else if (metric === 'payments') {
+        const rows = await prisma.sportsRegistrationPayment.findMany({ where: { tenantId, status: 'APPROVED', createdAt: range }, select: { createdAt: true } });
+        dates = rows.map(r => r.createdAt);
+      } else {
+        const rows = await prisma.sportsFixture.findMany({ where: { tenantId, date: range }, select: { date: true } });
+        dates = rows.map(r => r.date);
+      }
+      const counts = new Map<string, number>();
+      for (const date of dates) {
+        const day = date.toISOString().slice(0, 10);
+        counts.set(day, (counts.get(day) ?? 0) + 1);
+      }
+      return res.json({ metric, data: [...counts].sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, count]) => ({ date, count })) });
+    } catch (error) { next(error); }
   }
 }
 
