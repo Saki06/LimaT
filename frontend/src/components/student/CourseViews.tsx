@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { mergeUniqueById } from "@/lib/pagination";
+import { queryKeys } from "@/lib/queryKeys";
 import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
 import {
   BookOpen,
@@ -102,7 +105,7 @@ const formatDisplayDateTime = (dateStr?: string | null): { date: string; time?: 
       });
       return { date: datePart, time: timePart };
     }
-  } catch {}
+  } catch { }
   return { date: dateStr };
 };
 
@@ -229,6 +232,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     topicTitle?: string;
   } | null>(null);
 
+  const queryClient = useQueryClient();
   // Live Backend Courses & Package Subscriptions State (with instant SWR cache)
   const [backendCourses, setBackendCourses] = useState<BackendStudentCourseItem[]>(
     () => readStudentCache<BackendStudentCourseItem[]>(userId, "courses") ?? []
@@ -239,27 +243,49 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   const [activeViewTab, setActiveViewTab] = useState<"courses" | "packages">("courses");
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState<boolean>(false);
   const [allCatalogCourses, setAllCatalogCourses] = useState<BackendStudentCourseItem[]>([]);
+  const [catalogSearch, setCatalogSearch] = useState<string>("");
+  const [catalogNextCursor, setCatalogNextCursor] = useState<string | null>(null);
+  const [catalogHasMore, setCatalogHasMore] = useState<boolean>(false);
+  const [isLoadingCatalog, setIsLoadingCatalog] = useState<boolean>(false);
+  const [isLoadingMoreCatalog, setIsLoadingMoreCatalog] = useState<boolean>(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const catalogInFlightRef = useRef<boolean>(false);
+  const catalogReqSeqRef = useRef<number>(0);
   const [isEnrollingId, setIsEnrollingId] = useState<string | null>(null);
   const [isChatWithInstructorOpen, setIsChatWithInstructorOpen] = useState<boolean>(false);
 
-  // Fetch student courses, subscribed packages, and completed lessons from backend
+  // Fetch student courses (shared React Query cache), subscribed packages, and completed lessons
   useEffect(() => {
     let isMounted = true;
     const fetchCoursesAndPackages = async () => {
       try {
-        const [coursesRes, packagesRes, completedRes] = await Promise.all([
-          api.students.getMyCourses(),
-          api.students.getMyPackages(),
+        const [coursesData, packagesData, completedRes] = await Promise.all([
+          queryClient.fetchQuery({
+            queryKey: queryKeys.studentMyCourses(userId || "anon"),
+            queryFn: async ({ signal }) => {
+              const res = await api.students.getMyCourses(signal);
+              return res?.success && Array.isArray(res.data) ? res.data : [];
+            },
+            staleTime: 60 * 1000,
+          }),
+          queryClient.fetchQuery({
+            queryKey: queryKeys.studentMyPackages(userId || "anon"),
+            queryFn: async () => {
+              const res = await api.students.getMyPackages();
+              return res?.success && Array.isArray(res.data) ? res.data : [];
+            },
+            staleTime: 60 * 1000,
+          }),
           api.students.getCompletedLessons().catch(() => ({ success: false, data: [] as string[] })),
         ]);
         if (isMounted) {
-          if (coursesRes.success && Array.isArray(coursesRes.data)) {
-            setBackendCourses(coursesRes.data);
-            writeStudentCache(userId, "courses", coursesRes.data);
+          if (Array.isArray(coursesData)) {
+            setBackendCourses(coursesData);
+            writeStudentCache(userId, "courses", coursesData);
           }
-          if (packagesRes.success && Array.isArray(packagesRes.data)) {
-            setStudentPackages(packagesRes.data);
-            writeStudentCache(userId, "packages", packagesRes.data);
+          if (Array.isArray(packagesData)) {
+            setStudentPackages(packagesData);
+            writeStudentCache(userId, "packages", packagesData);
           }
           if (completedRes && completedRes.success && Array.isArray(completedRes.data)) {
             setCompletedLessonIds((prev) => {
@@ -270,7 +296,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     `lms_completed_lessons_${userId}`,
                     JSON.stringify(Array.from(merged))
                   );
-                } catch {}
+                } catch { }
               }
               return merged;
             });
@@ -286,17 +312,74 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     };
   }, [userId]);
 
-  // Fetch catalog when opening enrollment modal
-  const handleOpenEnrollModal = async () => {
-    setIsEnrollModalOpen(true);
-    try {
-      const res = await api.courses.getAll();
-      if (res.success && Array.isArray(res.data)) {
-        setAllCatalogCourses(res.data);
+  const COURSES_PAGE_LIMIT = 20;
+
+  const fetchCatalogPage = useCallback(
+    async (opts: { search?: string; cursor?: string | null; append?: boolean }) => {
+      if (opts.append && catalogInFlightRef.current) return;
+      catalogInFlightRef.current = true;
+      const reqSeq = ++catalogReqSeqRef.current;
+
+      if (opts.append) {
+        setIsLoadingMoreCatalog(true);
+      } else {
+        setIsLoadingCatalog(true);
+        setCatalogError(null);
       }
-    } catch (err) {
-      console.warn("Could not load catalog courses:", err);
-    }
+
+      try {
+        const res = await api.courses.getAll({
+          limit: COURSES_PAGE_LIMIT,
+          search: opts.search?.trim() || undefined,
+          cursor: opts.append ? (opts.cursor ?? undefined) : undefined,
+        });
+        if (reqSeq !== catalogReqSeqRef.current) return;
+
+        if (res?.success && Array.isArray(res.data)) {
+          setAllCatalogCourses((prev) =>
+            opts.append ? mergeUniqueById(prev, res.data) : res.data
+          );
+          setCatalogHasMore(Boolean(res.pagination?.hasMore));
+          setCatalogNextCursor(res.pagination?.nextCursor ?? null);
+        } else {
+          setCatalogError(res?.message || "Could not load available courses.");
+        }
+      } catch (err) {
+        if (reqSeq !== catalogReqSeqRef.current) return;
+        console.warn("Could not load catalog courses:", err);
+        setCatalogError("Could not load available courses. Please try again.");
+      } finally {
+        if (reqSeq === catalogReqSeqRef.current) {
+          setIsLoadingCatalog(false);
+          setIsLoadingMoreCatalog(false);
+          catalogInFlightRef.current = false;
+        }
+      }
+    },
+    []
+  );
+
+  // Reset pagination & refetch when modal opens or catalog search changes
+  useEffect(() => {
+    if (!isEnrollModalOpen) return;
+    const timer = setTimeout(() => {
+      setCatalogNextCursor(null);
+      setCatalogHasMore(false);
+      void fetchCatalogPage({ search: catalogSearch, cursor: null, append: false });
+    }, catalogSearch ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [isEnrollModalOpen, catalogSearch, fetchCatalogPage]);
+
+  // Fetch catalog when opening enrollment modal
+  const handleOpenEnrollModal = () => {
+    setCatalogSearch("");
+    setCatalogError(null);
+    setIsEnrollModalOpen(true);
+  };
+
+  const handleLoadMoreCatalogCourses = () => {
+    if (!catalogHasMore || !catalogNextCursor || isLoadingMoreCatalog || catalogInFlightRef.current) return;
+    void fetchCatalogPage({ search: catalogSearch, cursor: catalogNextCursor, append: true });
   };
 
   const handleEnrollCourse = async (courseId: string) => {
@@ -659,17 +742,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           {/* Top Page Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
             <div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 font-semibold mb-1">
-                <span>{studentGrade}</span>
-                {studentSection && (
-                  <>
-                    <span>•</span>
-                    <span>{studentSection}</span>
-                  </>
-                )}
-              </div>
               <h1 className="text-2xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
-                My Learning &amp; Course Syllabus
+                My Learning
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                 Explore structured syllabus units, topics, and interactive lessons for all your enrolled courses.
@@ -677,35 +751,37 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <Button
+              <button
+                type="button"
                 onClick={() => setCurrentView("connect")}
-                className="bg-[#064E3B] hover:bg-[#047857] text-white font-bold text-xs shadow-xs cursor-pointer rounded-xl h-9 px-4"
+                className="inline-flex items-center gap-1.5 bg-[#064E3B] hover:bg-[#047857] text-white font-bold text-[11px] sm:text-xs shadow-xs cursor-pointer rounded-lg sm:rounded-xl h-8 sm:h-9 px-3 sm:px-4 transition-colors"
               >
-                <Package className="h-3.5 w-3.5 mr-1.5" /> Find Tutors
-              </Button>
+                <Package className="h-3.5 w-3.5 shrink-0" />
+                <span>Find Tutors</span>
+              </button>
             </div>
           </div>
 
           {/* Sub-Tabs: Courses vs Packages */}
-          <div className="flex items-center gap-2 border-b border-[#e2eae5] pb-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 border-b border-[#e2eae5] pb-2 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setActiveViewTab("courses")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeViewTab === "courses"
+              className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeViewTab === "courses"
                 ? "bg-[#0d5c4d] text-white shadow-xs"
                 : "text-slate-600 hover:bg-[#ecf8f5]"
                 }`}
             >
-              <BookOpen className="h-3.5 w-3.5" />
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
               <span>Enrolled Courses ({enrolledCourses.length})</span>
             </button>
             <button
               onClick={() => setActiveViewTab("packages")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeViewTab === "packages"
+              className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeViewTab === "packages"
                 ? "bg-[#0d5c4d] text-white shadow-xs"
                 : "text-slate-600 hover:bg-[#ecf8f5]"
                 }`}
             >
-              <Package className="h-3.5 w-3.5" />
+              <Package className="h-3.5 w-3.5 shrink-0" />
               <span>Tuition Packages ({studentPackages.length})</span>
             </button>
           </div>
@@ -730,10 +806,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     >
                       <div className="h-2 bg-[#0d5c4d]" />
                       <div className="p-6 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <span className="px-2.5 py-1 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] font-mono font-bold text-xs border border-[#c4e9e0]">
-                            {course.code}
-                          </span>
+                        <div className="flex items-center justify-end">
                           <span className="text-xs font-black text-[#0d5c4d]">
                             {pct}% Completed
                           </span>
@@ -752,7 +825,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               textClassName="text-[9px] font-bold text-white"
                             />
                             <p className="text-xs text-slate-500 truncate">
-                              Instructor: <span className="font-semibold text-slate-700">{course.teacherName}</span>
+                              Tutor: <span className="font-semibold text-slate-700">{course.teacherName}</span>
                             </p>
                           </div>
                         </div>
@@ -791,18 +864,18 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         </div>
                       </div>
 
-                      <div className="p-5 pt-0">
+                      <div className="p-4 sm:p-5 pt-0">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleOpenCourse(course.id);
                           }}
-                          className="w-full py-3 px-4 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all group-hover:shadow-md cursor-pointer"
+                          className="w-full py-2 sm:py-3 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-all group-hover:shadow-md cursor-pointer"
                         >
-                          <BookOpen className="h-4 w-4" />
+                          <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                           <span>Open Syllabus Structure</span>
-                          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                          <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 transition-transform group-hover:translate-x-1" />
                         </button>
                       </div>
                     </div>
@@ -915,16 +988,18 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           )}
 
           {/* Academic Stream Overview Footer */}
-          <div className="p-5 rounded-2xl bg-[#f6fbf9] border border-[#c4e9e0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs text-slate-600">
-            <div className="flex items-center gap-3">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>
+          <div className="p-4 sm:p-5 mb-14 sm:mb-0 rounded-2xl bg-[#f6fbf9] border border-[#c4e9e0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 text-xs text-slate-600">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0 mt-1.5 sm:mt-0" />
+              <span className="leading-snug">
                 <strong className="text-[#0d2b26]">Enrolled Curriculum:</strong> {studentGrade}
               </span>
             </div>
-            <span className="text-[11px] text-[#0d5c4d] font-bold">
-              Total Lessons Across Courses: {totalStreamLessons} Lessons ({totalStreamCompleted} Completed ✓)
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#0d5c4d] font-bold pl-4 sm:pl-0">
+              <span className="whitespace-nowrap">Total Lessons: {totalStreamLessons}</span>
+              <span className="text-emerald-300">&bull;</span>
+              <span className="whitespace-nowrap">{totalStreamCompleted} Completed ✓</span>
+            </div>
           </div>
         </div>
       ) : (
@@ -948,20 +1023,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] flex items-center gap-2">
                     <span>{currentCourse?.title || "Course Syllabus"}</span>
                   </h1>
-                  <p className="text-xs text-slate-500">Instructor: {currentCourse?.teacherName || "Assigned Tutor"}</p>
+                  <p className="text-xs text-slate-500">Tutor: {currentCourse?.teacherName || "Assigned Tutor"}</p>
                 </div>
-                {currentCourse?.teacherName && (
-                  <button
-                    type="button"
-                    onClick={() => setIsChatWithInstructorOpen(true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer"
-                    title="Direct 1-on-1 Chat with Course Instructor"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5 text-[#059669]" />
-                    <span>Chat with Instructor</span>
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
-                  </button>
-                )}
               </div>
             </div>
           </div>
@@ -1135,7 +1198,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                         <p className="text-[11px] text-slate-400 italic px-2 py-1">
                                           No lessons in this topic yet.
                                         </p>
-                                    )}
+                                      )}
                                   </div>
                                 </div>
                               ))
@@ -1311,7 +1374,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                 </div>
               ) : (
                 <div className="p-8 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-[#e6ece8]">
-                  No syllabus units published by the instructor yet.
+                  No syllabus units published by the tutor yet.
                 </div>
               )}
             </div>
@@ -1506,11 +1569,10 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             <CheckSquare className="h-3.5 w-3.5 text-black" />
                             <span className="text-[11px] font-black uppercase tracking-wider text-black">Status</span>
                           </div>
-                          <span className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold ${
-                            selectedAssessment.assignment.mySubmission
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-800"
-                          }`}>
+                          <span className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold ${selectedAssessment.assignment.mySubmission
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-amber-100 text-amber-800"
+                            }`}>
                             {selectedAssessment.assignment.mySubmission ? "Submitted ✓" : "Pending Submission"}
                           </span>
                         </div>
@@ -1596,51 +1658,52 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                 ) : null
               ) : activeLesson ? (
                 <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
-                  <CardHeader className="p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
-                    <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
-                      <span className="text-slate-500 font-medium">
-                        {activeUnitTitle} • {activeTopicTitle}
-                      </span>
-                      <div className="flex items-center gap-2">
+                  <CardHeader className="p-4 sm:p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
+                    <span className="text-[11px] sm:text-xs text-slate-500 font-medium leading-snug block">
+                      {activeUnitTitle} &bull; {activeTopicTitle}
+                    </span>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 mt-1.5">
+                      <CardTitle className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-tight min-w-0">
+                        {activeLesson.title}
+                      </CardTitle>
+
+                      <div className="flex items-center gap-2 shrink-0">
                         {isCompleted ? (
-                          <Button
-                            size="sm"
+                          <button
+                            type="button"
                             onClick={() => handleToggleComplete(activeLesson.id)}
-                            className="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 text-xs font-black gap-1.5 shadow-2xs cursor-pointer rounded-xl transition-all"
+                            className="inline-flex items-center h-6 px-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 text-[10px] font-bold gap-1 shadow-2xs cursor-pointer rounded-md transition-all whitespace-nowrap"
                             title="Click to mark as incomplete"
                           >
-                            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                            <span>Completed ✓</span>
-                          </Button>
+                            <CheckCircle2 className="h-3 w-3 text-emerald-700 shrink-0" />
+                            <span>Completed</span>
+                          </button>
                         ) : (
-                          <Button
-                            size="sm"
+                          <button
+                            type="button"
                             onClick={() => handleToggleComplete(activeLesson.id)}
-                            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-1.5 shadow-2xs cursor-pointer rounded-xl transition-all"
+                            className="inline-flex items-center h-6 px-2 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[10px] font-bold gap-1 shadow-2xs cursor-pointer rounded-md transition-all whitespace-nowrap"
                           >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>Mark as Complete</span>
-                          </Button>
+                            <Check className="h-3 w-3 shrink-0" />
+                            <span>Mark Complete</span>
+                          </button>
                         )}
                       </div>
                     </div>
 
-                    <CardTitle className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-2">
-                      {activeLesson.title}
-                    </CardTitle>
-
                     {/* Format Switcher Tabs: ONLY show formats that the tutor actually provided */}
                     {availableTabsCount > 1 ? (
-                      <div className="flex items-center gap-2 pt-4 flex-wrap">
+                      <div className="flex items-center gap-2 pt-3.5 overflow-x-auto scrollbar-none">
                         {hasText && (
                           <button
                             onClick={() => setActiveTab("text")}
-                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "text"
+                            className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "text"
                               ? "bg-[#0d5c4d] text-white shadow-2xs"
                               : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                               }`}
                           >
-                            <FileText className="h-3.5 w-3.5" />
+                            <FileText className="h-3.5 w-3.5 shrink-0" />
                             <span>Interactive Theory</span>
                           </button>
                         )}
@@ -1648,12 +1711,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         {hasPdf && isFeatureEnabled("sub_syllabus_digital_books") && (
                           <button
                             onClick={() => setActiveTab("pdf")}
-                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "pdf"
+                            className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "pdf"
                               ? "bg-[#0d5c4d] text-white shadow-2xs"
                               : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                               }`}
                           >
-                            <FileUp className="h-3.5 w-3.5" />
+                            <FileUp className="h-3.5 w-3.5 shrink-0" />
                             <span>PDF &amp; Worksheets</span>
                           </button>
                         )}
@@ -1661,12 +1724,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         {hasSlides && (
                           <button
                             onClick={() => setActiveTab("slides")}
-                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "slides"
+                            className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "slides"
                               ? "bg-[#0d5c4d] text-white shadow-2xs"
                               : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                               }`}
                           >
-                            <Presentation className="h-3.5 w-3.5" />
+                            <Presentation className="h-3.5 w-3.5 shrink-0" />
                             <span>Classroom Slides</span>
                           </button>
                         )}
@@ -1674,12 +1737,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         {hasVideo && isFeatureEnabled("sub_syllabus_video") && (
                           <button
                             onClick={() => setActiveTab("video")}
-                            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "video"
+                            className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "video"
                               ? "bg-[#0d5c4d] text-white shadow-2xs"
                               : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
                               }`}
                           >
-                            <PlayCircle className="h-3.5 w-3.5" />
+                            <PlayCircle className="h-3.5 w-3.5 shrink-0" />
                             <span>Video Lecture</span>
                           </button>
                         )}
@@ -1696,7 +1759,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     )}
                   </CardHeader>
 
-                  <CardContent className="p-6 space-y-6">
+                  <CardContent className="p-4 sm:p-6 space-y-4 sm:space-y-6">
                     {/* Content View Modes */}
                     {activeTab === "text" && (
                       <div className="prose max-w-none text-slate-700 leading-relaxed text-sm whitespace-pre-line font-sans">
@@ -1705,37 +1768,37 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     )}
 
                     {activeTab === "pdf" && isFeatureEnabled("sub_syllabus_digital_books") && (
-                      <div className="rounded-2xl border border-[#c4e9e0] bg-[#f8fbf9] p-6 space-y-4">
+                      <div className="rounded-2xl border border-[#c4e9e0] bg-[#f8fbf9] p-3 sm:p-5 space-y-3 sm:space-y-4">
                         {activeLesson.attachments && activeLesson.attachments.some((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf")) ? (
                           activeLesson.attachments
                             .filter((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf"))
                             .map((att, idx) => (
                               <div
                                 key={idx}
-                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-white border border-[#e2eae5] shadow-xs"
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl bg-white border border-[#e2eae5] shadow-xs"
                               >
-                                <div className="flex items-center gap-3">
-                                  <div className="h-12 w-12 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] flex items-center justify-center text-[#0d5c4d] shrink-0">
-                                    <FileUp className="h-6 w-6" />
+                                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] flex items-center justify-center text-[#0d5c4d] shrink-0">
+                                    <FileUp className="h-5 w-5 sm:h-6 sm:w-6" />
                                   </div>
-                                  <div>
-                                    <h4 className="text-sm font-bold text-[#0d2b26]">
+                                  <div className="min-w-0 flex-1">
+                                    <h4 className="text-sm font-bold text-[#0d2b26] leading-snug break-words">
                                       {att.name}
                                     </h4>
-                                    <p className="text-xs text-slate-500">
+                                    <p className="text-xs text-slate-500 mt-0.5">
                                       Official Handout &bull; {att.size || "PDF Document"}
                                     </p>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                                   {att.url ? (
                                     <a
                                       href={att.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer"
+                                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
                                     >
-                                      <Download className="h-3.5 w-3.5" />
+                                      <Download className="h-3.5 w-3.5 shrink-0" />
                                       <span>Download PDF</span>
                                     </a>
                                   ) : (
@@ -1745,13 +1808,13 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               </div>
                             ))
                         ) : (
-                          <div className="p-6 text-center text-xs text-slate-500 bg-white rounded-xl border border-[#e2eae5]">
+                          <div className="p-5 text-center text-xs text-slate-500 bg-white rounded-xl border border-[#e2eae5]">
                             No PDF handout uploaded for this lesson yet.
                           </div>
                         )}
 
                         {/* Interactive Reader / Excerpt Container */}
-                        <div className="p-6 rounded-xl bg-white border border-[#e2eae5] space-y-3">
+                        <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#e2eae5] space-y-2.5 sm:space-y-3">
                           <div className="flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 pb-2">
                             <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0d5c4d]">
                               Lesson Content / Summary
@@ -1864,7 +1927,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                 <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0d5c4d]">
                                   Slide Topics &amp; Lecture Highlights
                                 </span>
-                                <span className="text-slate-400">Instructor: {currentCourse?.teacherName || "Assigned Tutor"}</span>
+                                <span className="text-slate-400">Tutor: {currentCourse?.teacherName || "Tutor"}</span>
                               </div>
                               <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
                                 {activeLesson.description || activeLesson.contentBody || "Download the attached slide deck above to follow along with the classroom presentation."}
@@ -1962,13 +2025,13 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <div className="h-48 rounded-xl bg-[#f0f4f1] border border-dashed border-[#c4e9e0] flex flex-col items-center justify-center text-slate-400 p-6 space-y-2">
                             <PlayCircle className="h-10 w-10 text-slate-300" />
                             <p className="text-xs font-semibold text-slate-600">No Video Recording Available</p>
-                            <p className="text-[11px] text-slate-400">The instructor has not uploaded a video recording for this lesson yet.</p>
+                            <p className="text-[11px] text-slate-400">The tutor has not uploaded a video recording for this lesson yet.</p>
                           </div>
                         )}
 
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white p-3.5 rounded-xl border border-[#e2eae5]">
                           <span className="font-medium">
-                            Instructor: {currentCourse?.teacherName || "Assigned Tutor"}
+                            Tutor: {currentCourse?.teacherName || "Tutor"}
                           </span>
                           {videoSourceUrl && (
                             <a
@@ -2038,24 +2101,42 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     )}
 
                     {/* Bottom Syllabus Progression Bar */}
-                    <div className="flex items-center justify-between pt-6 border-t border-[#e6ece8]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 sm:pt-6 border-t border-[#e6ece8]">
                       {prevItem ? (
                         <button
+                          type="button"
                           onClick={() => setSelectedLessonId(prevItem.lesson.id)}
-                          className="text-xs font-bold text-slate-600 hover:text-[#0d5c4d] flex items-center gap-1.5 cursor-pointer"
+                          className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-[#e2eae5] bg-[#f8fbf9] hover:bg-[#ecf8f5] text-left text-xs font-bold text-slate-700 hover:text-[#0d5c4d] transition-colors cursor-pointer min-w-0"
                         >
-                          <ArrowLeft className="h-3.5 w-3.5" />
-                          <span>Previous: {prevItem.lesson.title}</span>
+                          <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
+                              Previous
+                            </span>
+                            <span className="block truncate mt-0.5 leading-snug">
+                              {prevItem.lesson.title}
+                            </span>
+                          </div>
                         </button>
-                      ) : <div />}
+                      ) : (
+                        <div className="hidden sm:block" />
+                      )}
 
                       {nextItem && (
                         <button
+                          type="button"
                           onClick={() => setSelectedLessonId(nextItem.lesson.id)}
-                          className="text-xs font-bold text-[#0d5c4d] hover:text-[#083e34] flex items-center gap-1.5 cursor-pointer"
+                          className="w-full flex items-center justify-end gap-2 px-3 py-2.5 rounded-xl border border-[#c4e9e0] bg-[#ecf8f5]/70 hover:bg-[#ecf8f5] text-right text-xs font-bold text-[#0d5c4d] hover:text-[#083e34] transition-colors cursor-pointer min-w-0"
                         >
-                          <span>Next: {nextItem.lesson.title}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#0d5c4d]/70 leading-none">
+                              Next Lesson
+                            </span>
+                            <span className="block truncate mt-0.5 leading-snug">
+                              {nextItem.lesson.title}
+                            </span>
+                          </div>
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                         </button>
                       )}
                     </div>
@@ -2082,54 +2163,97 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             Browse through courses offered across your institution and self-enroll to access curriculum lessons, syllabus units, and handouts.
           </p>
 
+          <input
+            type="text"
+            placeholder="Search courses by title or code..."
+            aria-label="Search courses by title or code"
+            value={catalogSearch}
+            onChange={(e) => setCatalogSearch(e.target.value)}
+            className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs focus:border-[#0d5c4d] focus:outline-none focus:ring-1 focus:ring-[#0d5c4d]"
+          />
+
           <div className="space-y-3">
-            {allCatalogCourses.length > 0 ? (
-              allCatalogCourses.map((catalogCourse) => {
-                const isAlreadyEnrolled = enrolledCourses.some(
-                  (c) => c.id === catalogCourse.id || c.code === catalogCourse.code
-                );
-
-                return (
-                  <div
-                    key={catalogCourse.id}
-                    className="p-4 rounded-2xl border border-[#e2eae5] bg-[#fbfdfc] hover:bg-white flex items-center justify-between gap-4 transition-all"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-mono font-bold text-[11px] border border-[#c4e9e0]">
-                          {catalogCourse.code}
-                        </span>
-                        <h4 className="text-sm font-black text-[#0d2b26]">{catalogCourse.title}</h4>
-                      </div>
-                      <p className="text-xs text-slate-500 line-clamp-1">
-                        Instructor:{" "}
-                        {catalogCourse.teacher?.user
-                          ? `${catalogCourse.teacher.user.firstName} ${catalogCourse.teacher.user.lastName}`
-                          : "Faculty Member"}
-                      </p>
-                    </div>
-
-                    <Button
-                      size="sm"
-                      disabled={isAlreadyEnrolled || isEnrollingId === catalogCourse.id}
-                      onClick={() => handleEnrollCourse(catalogCourse.id)}
-                      className={`text-xs font-bold rounded-xl h-8.5 px-3.5 shrink-0 ${isAlreadyEnrolled
-                        ? "bg-slate-100 text-slate-400 border border-slate-200"
-                        : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white cursor-pointer"
-                        }`}
-                    >
-                      {isEnrollingId === catalogCourse.id
-                        ? "Enrolling..."
-                        : isAlreadyEnrolled
-                          ? "Enrolled ✓"
-                          : "Enroll Now"}
-                    </Button>
-                  </div>
-                );
-              })
-            ) : (
+            {isLoadingCatalog ? (
               <div className="p-8 text-center text-xs text-slate-400">
                 Loading available course catalog...
+              </div>
+            ) : catalogError ? (
+              <div className="p-6 text-center text-xs text-rose-600 bg-rose-50/60 border border-rose-200 rounded-xl space-y-2">
+                <p>{catalogError}</p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void fetchCatalogPage({ search: catalogSearch, cursor: null, append: false })}
+                  className="text-xs font-bold cursor-pointer"
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : allCatalogCourses.length > 0 ? (
+              <>
+                {allCatalogCourses.map((catalogCourse) => {
+                  const isAlreadyEnrolled = enrolledCourses.some(
+                    (c) => c.id === catalogCourse.id || c.code === catalogCourse.code
+                  );
+
+                  return (
+                    <div
+                      key={catalogCourse.id}
+                      className="p-4 rounded-2xl border border-[#e2eae5] bg-[#fbfdfc] hover:bg-white flex items-center justify-between gap-4 transition-all"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-mono font-bold text-[11px] border border-[#c4e9e0]">
+                            {catalogCourse.code}
+                          </span>
+                          <h4 className="text-sm font-black text-[#0d2b26]">{catalogCourse.title}</h4>
+                        </div>
+                        <p className="text-xs text-slate-500 line-clamp-1">
+                          Tutor:{" "}
+                          {catalogCourse.teacher?.user
+                            ? `${catalogCourse.teacher.user.firstName} ${catalogCourse.teacher.user.lastName}`
+                            : "Faculty Member"}
+                        </p>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        disabled={isAlreadyEnrolled || isEnrollingId === catalogCourse.id}
+                        onClick={() => handleEnrollCourse(catalogCourse.id)}
+                        className={`text-xs font-bold rounded-xl h-8.5 px-3.5 shrink-0 ${isAlreadyEnrolled
+                          ? "bg-slate-100 text-slate-400 border border-slate-200"
+                          : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white cursor-pointer"
+                          }`}
+                      >
+                        {isEnrollingId === catalogCourse.id
+                          ? "Enrolling..."
+                          : isAlreadyEnrolled
+                            ? "Enrolled ✓"
+                            : "Enroll Now"}
+                      </Button>
+                    </div>
+                  );
+                })}
+                {catalogHasMore && (
+                  <div className="pt-2 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isLoadingMoreCatalog}
+                      onClick={handleLoadMoreCatalogCourses}
+                      className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+                    >
+                      {isLoadingMoreCatalog ? "Loading more courses..." : "Load More Courses"}
+                    </Button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="p-8 text-center text-xs text-slate-400">
+                {catalogSearch
+                  ? `No courses matched "${catalogSearch}".`
+                  : "No available courses found."}
               </div>
             )}
           </div>
@@ -2144,7 +2268,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           teacher={{
             id: currentCourse.teacherId || "assigned_instructor",
             name: currentCourse.teacherName || "Assigned Tutor",
-            title: "Course Instructor",
+            title: "Course Tutor",
             subject: currentCourse.title,
             avatarColor: "bg-[#064E3B]",
             initials: (currentCourse.teacherName || "TU").substring(0, 2).toUpperCase(),

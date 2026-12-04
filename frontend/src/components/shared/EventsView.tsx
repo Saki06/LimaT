@@ -19,6 +19,7 @@ import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Modal } from "@/components/ui/modal";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 export function EventsView() {
   const { events, registerEvent, createEvent, updateEvent, deleteEvent, currentRole } = useApp();
@@ -159,7 +160,7 @@ export function EventsView() {
 
         <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
           <span className="text-xs text-slate-400 font-semibold">Audience:</span>
-          <select
+          <CustomSelect
             value={selectedAudience}
             onChange={(e) => setSelectedAudience(e.target.value)}
             className="py-2 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold"
@@ -168,7 +169,7 @@ export function EventsView() {
             <option value="students">Students Only</option>
             <option value="grade_12">Grade 12 Only</option>
             <option value="teachers">Faculty / Teachers</option>
-          </select>
+          </CustomSelect>
         </div>
       </div>
 
@@ -327,13 +328,13 @@ export function EventsView() {
             </label>
             <label className="block text-sm font-semibold text-slate-700">
               Audience
-              <select value={eventDraft.audience} onChange={(event) => setEventDraft({ ...eventDraft, audience: event.target.value as SchoolEvent["audience"] })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2">
+              <CustomSelect value={eventDraft.audience} onChange={(event) => setEventDraft({ ...eventDraft, audience: event.target.value as SchoolEvent["audience"] })} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2">
                 <option value="all">Everyone</option>
                 <option value="students">Students</option>
                 <option value="teachers">Teachers</option>
                 <option value="grade_11">Grade 11</option>
                 <option value="grade_12">Grade 12</option>
-              </select>
+              </CustomSelect>
             </label>
           </div>
           <div className="flex justify-end gap-3 pt-2">

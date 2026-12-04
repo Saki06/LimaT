@@ -1,7 +1,10 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
+import { mergeUniqueById } from "@/lib/pagination";
+import { queryKeys } from "@/lib/queryKeys";
 import { Tenant, FeatureCategory } from "@/types/tenant";
 import { HIERARCHICAL_MODULES, buildFullFeatures } from "@/data/tenantMockData";
 import {
@@ -24,6 +27,7 @@ import { CreateTenantModal, EditTenantModal, DeleteTenantModal } from "./CreateT
 import { api } from "@/lib/api";
 import { mapBackendTenant } from "@/lib/tenantMapper";
 import { TENANT_PRESETS } from "@/data/tenantMockData";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type SuperAdminTab = "tenants" | "feature_matrix" | "pricing_plans" | "payments";
 
@@ -42,8 +46,11 @@ export function SuperAdminPortalView({ initialTab }: SuperAdminPortalViewProps =
     deleteTenant,
     currentView,
     setCurrentView,
-    updatePaymentSettings
+    updatePaymentSettings,
+    authUser
   } = useApp();
+  const queryClient = useQueryClient();
+  const saUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || "sa";
 
   const getTabFromView = (view: string): SuperAdminTab => {
     if (view === "super_admin_matrix" || view === "feature_matrix") return "feature_matrix";
@@ -96,28 +103,115 @@ const [isLoadingArchived, setIsLoadingArchived] = useState(false);
 
 const [isRestoring, setIsRestoring] = useState(false);
 const [isReloadingTenants, setIsReloadingTenants] = useState(false);
+const [tenantSearchQuery, setTenantSearchQuery] = useState("");
+const [paginatedTenants, setPaginatedTenants] = useState<Tenant[] | null>(null);
+const [tenantsNextCursor, setTenantsNextCursor] = useState<string | null>(null);
+const [tenantsHasMore, setTenantsHasMore] = useState(false);
+const [isLoadingMoreTenants, setIsLoadingMoreTenants] = useState(false);
+const tenantsInFlightRef = useRef(false);
+const tenantsReqSeqRef = useRef(0);
+const TENANTS_PAGE_LIMIT = 50;
+
+const mapTenantsResponse = useCallback((rows: Parameters<typeof mapBackendTenant>[0][]): Tenant[] => {
+  return rows.map((t) => {
+    const item = mapBackendTenant(t);
+    if (Object.keys(item.enabledFeatures || {}).length > 0) {
+      item.enabledFeatures = buildFullFeatures(item.enabledFeatures);
+    }
+    return item;
+  });
+}, []);
+
+const fetchTenantsPage = useCallback(
+  async (opts?: { search?: string; cursor?: string | null; append?: boolean; showReloadToast?: boolean; forceRefresh?: boolean }) => {
+    const append = Boolean(opts?.append);
+    if (append && tenantsInFlightRef.current) return;
+    tenantsInFlightRef.current = true;
+    const reqSeq = ++tenantsReqSeqRef.current;
+
+    if (append) {
+      setIsLoadingMoreTenants(true);
+    } else {
+      setIsReloadingTenants(true);
+    }
+
+    try {
+      const searchTrimmed = opts?.search?.trim() || "";
+      let res;
+      if (append) {
+        res = await api.tenants.getAll({
+          limit: TENANTS_PAGE_LIMIT,
+          search: searchTrimmed || undefined,
+          cursor: opts?.cursor ?? undefined,
+        });
+      } else {
+        const dirKey = queryKeys.tenantsDirectory(saUserId, searchTrimmed);
+        if (opts?.forceRefresh) {
+          await queryClient.invalidateQueries({ queryKey: dirKey });
+        }
+        // Share initial page cache with AppContext so Super Admin cold login fires only ONE GET /api/tenants?limit=50
+        res = await queryClient.fetchQuery({
+          queryKey: dirKey,
+          queryFn: () =>
+            api.tenants.getAll({
+              limit: TENANTS_PAGE_LIMIT,
+              search: searchTrimmed || undefined,
+            }),
+          staleTime: 60 * 1000,
+        });
+      }
+      if (reqSeq !== tenantsReqSeqRef.current) return;
+
+      if (res?.data && Array.isArray(res.data)) {
+        const mapped = mapTenantsResponse(res.data);
+        setPaginatedTenants((prev) =>
+          append ? mergeUniqueById(prev ?? tenants, mapped) : mapped
+        );
+        setTenantsHasMore(Boolean(res.pagination?.hasMore));
+        setTenantsNextCursor(res.pagination?.nextCursor ?? null);
+        mapped.forEach((t: Tenant) => addTenant(t));
+        if (opts?.showReloadToast) {
+          showToast("Live tenants reloaded from database.");
+        }
+      }
+    } catch (e: unknown) {
+      if (reqSeq !== tenantsReqSeqRef.current) return;
+      if (opts?.showReloadToast) {
+        showToast(e instanceof Error ? e.message : "Failed to reload tenants");
+      }
+    } finally {
+      if (reqSeq === tenantsReqSeqRef.current) {
+        setIsReloadingTenants(false);
+        setIsLoadingMoreTenants(false);
+        tenantsInFlightRef.current = false;
+      }
+    }
+  },
+  [mapTenantsResponse, addTenant, tenants, queryClient, saUserId]
+);
+
+// Reset cursor & fetch page 1 when search query changes (debounced) or on mount
+useEffect(() => {
+  const timer = setTimeout(() => {
+    setTenantsNextCursor(null);
+    setTenantsHasMore(false);
+    void fetchTenantsPage({ search: tenantSearchQuery, cursor: null, append: false });
+  }, tenantSearchQuery ? 300 : 0);
+  return () => clearTimeout(timer);
+}, [tenantSearchQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
 const handleReloadTenants = async () => {
-  setIsReloadingTenants(true);
-  try {
-    const res = await api.tenants.getAll();
-    if (res?.data && Array.isArray(res.data)) {
-      const mapped = res.data.map((t: Parameters<typeof mapBackendTenant>[0]) => {
-        const item = mapBackendTenant(t);
-        if (Object.keys(item.enabledFeatures || {}).length > 0) {
-          item.enabledFeatures = buildFullFeatures(item.enabledFeatures);
-        }
-        return item;
-      });
-      mapped.forEach((t: Tenant) => addTenant(t));
-      showToast("Live tenants reloaded from database.");
-    }
-  } catch (e: unknown) {
-    showToast(e instanceof Error ? e.message : "Failed to reload tenants");
-  } finally {
-    setIsReloadingTenants(false);
-  }
+  setTenantsNextCursor(null);
+  setTenantsHasMore(false);
+  await fetchTenantsPage({ search: tenantSearchQuery, cursor: null, append: false, showReloadToast: true, forceRefresh: true });
 };
+
+const handleLoadMoreTenants = () => {
+  if (!tenantsHasMore || !tenantsNextCursor || isLoadingMoreTenants || tenantsInFlightRef.current) return;
+  void fetchTenantsPage({ search: tenantSearchQuery, cursor: tenantsNextCursor, append: true });
+};
+
+const displayedTenants = paginatedTenants !== null ? paginatedTenants : tenants;
 
 
 const loadArchivedTenants = async () => {
@@ -404,7 +498,7 @@ const saveTenantFeatures = (
 
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-slate-600 hidden sm:inline">Switch Workspace:</span>
-          <select
+          <CustomSelect
             aria-label="Switch Workspace"
             value={activeTenantId}
             onChange={(e) => {
@@ -418,7 +512,7 @@ const saveTenantFeatures = (
                 {t.name} (Tutor)
               </option>
             ))}
-          </select>
+          </CustomSelect>
           <button
             type="button"
             onClick={handleReloadTenants}
@@ -566,7 +660,7 @@ const saveTenantFeatures = (
 
     {tenantListView === "active" ? (
       <TenantSchools
-        tenants={tenants}
+        tenants={displayedTenants}
         activeTenantId={activeTenantId}
         onSimulateTenant={handleSimulateTenant}
         onEditTenant={(tenant) => setEditingTenant(tenant)}
@@ -575,6 +669,11 @@ const saveTenantFeatures = (
           setSelectedTenantForMatrix(tenantId);
           handleTabChange("feature_matrix");
         }}
+        searchQuery={tenantSearchQuery}
+        onSearchChange={setTenantSearchQuery}
+        hasMore={tenantsHasMore}
+        isLoadingMore={isLoadingMoreTenants}
+        onLoadMore={handleLoadMoreTenants}
       />
     ) : (
       <div className="rounded-2xl border border-[#e6ece8] bg-white p-5 space-y-4">

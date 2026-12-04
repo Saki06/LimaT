@@ -103,16 +103,16 @@ export function EmeraldKpiCard({
         <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] block truncate">
           {title}
         </span>
-        <div className="flex items-baseline gap-2.5">
+        <div className="flex items-center gap-2">
           {isLoading ? (
             <div className="h-8 w-12 rounded-lg bg-slate-200/80 animate-pulse my-0.5" />
           ) : (
-            <span className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight">
+            <span className="text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight leading-none">
               {value}
             </span>
           )}
           {badgeLabel && !isLoading && (
-            <Badge variant={badgeVariant} className="text-[10px] font-black uppercase shrink-0">
+            <Badge variant={badgeVariant} className="text-[10px] font-black uppercase px-2 py-0.5 leading-tight whitespace-nowrap shrink-0">
               {badgeLabel}
             </Badge>
           )}

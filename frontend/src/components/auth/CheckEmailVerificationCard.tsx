@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Mail, RefreshCw, ArrowLeft, CheckCircle2, Clock, ShieldCheck, AlertCircle } from "lucide-react";
 import { api } from "@/lib/api";
-import { useApp } from "@/context/AppContext";
+import { useAppUI } from "@/context/AppContext";
 
 interface CheckEmailVerificationCardProps {
   email: string;
@@ -20,7 +20,7 @@ export function CheckEmailVerificationCard({
   initialCooldownSeconds = 60,
   onBackToLogin,
 }: CheckEmailVerificationCardProps) {
-  const { addToast } = useApp();
+  const { addToast } = useAppUI();
   const [cooldown, setCooldown] = useState<number>(initialCooldownSeconds);
   const [isResending, setIsResending] = useState(false);
   const [resendSuccessMsg, setResendSuccessMsg] = useState<string | null>(null);

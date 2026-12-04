@@ -44,6 +44,7 @@ import {
   StoredAthleteRegistration,
 } from "@/components/sports/sportsRegistrationData";
 import { api, SportsRegistration } from "@/lib/api";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type SportsTab =
   | "tournaments"
@@ -654,51 +655,51 @@ export function SportsView({
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Top Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0a2e26] via-[#0d5c4d] to-[#08241e] text-white p-6 sm:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0a2e26] via-[#0d5c4d] to-[#08241e] text-white p-4 sm:p-8 shadow-md">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-4 opacity-10 pointer-events-none">
           <Trophy className="h-72 w-72 text-white" />
         </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-[#a5f3df]">
-              <Trophy className="h-3.5 w-3.5 text-[#f3b738]" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
+          <div className="space-y-1.5 sm:space-y-2 max-w-xl">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10px] sm:text-xs font-semibold text-[#a5f3df] whitespace-nowrap">
+              <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#f3b738] shrink-0" />
               <span>Athletics, Tournaments &amp; Sports Hub</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="text-lg sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
               {t.sports.title || "Sports Operations & Tournaments"}
             </h1>
 
-            <p className="text-sm text-emerald-100/80 leading-relaxed">
+            <p className="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
               Organize sports tournaments, manage team rosters, track live
               scorecards, and monitor league standings.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-xs shrink-0">
-              <div className="text-center px-3 border-r border-white/20">
-                <p className="text-xl font-extrabold text-[#f3b738]">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-3 divide-x divide-white/20 bg-white/10 backdrop-blur-md rounded-xl sm:rounded-2xl py-2.5 px-2 sm:p-4 border border-white/20 text-xs shrink-0 w-full sm:w-auto">
+              <div className="text-center px-2 sm:px-3">
+                <p className="text-lg sm:text-xl font-extrabold text-[#f3b738] leading-tight">
                   {tournaments.length}
                 </p>
-                <p className="text-[10px] text-emerald-200">
+                <p className="text-[10px] text-emerald-200 mt-0.5">
                   Tournaments
                 </p>
               </div>
 
-              <div className="text-center px-3 border-r border-white/20">
-                <p className="text-xl font-extrabold text-white">
+              <div className="text-center px-2 sm:px-3">
+                <p className="text-lg sm:text-xl font-extrabold text-white leading-tight">
                   {teams.length}
                 </p>
-                <p className="text-[10px] text-emerald-200">Squads</p>
+                <p className="text-[10px] text-emerald-200 mt-0.5">Squads</p>
               </div>
 
-              <div className="text-center px-3">
-                <p className="text-xl font-extrabold text-[#86efac]">
+              <div className="text-center px-2 sm:px-3">
+                <p className="text-lg sm:text-xl font-extrabold text-[#86efac] leading-tight">
                   {fixtures.length}
                 </p>
-                <p className="text-[10px] text-emerald-200">Fixtures</p>
+                <p className="text-[10px] text-emerald-200 mt-0.5">Fixtures</p>
               </div>
             </div>
 
@@ -708,7 +709,7 @@ export function SportsView({
                   <Button
                     onClick={() => setActiveTab("admin_registrations")}
                     variant="outline"
-                    className="bg-white/10 hover:bg-white/20 border-white/30 text-white font-bold text-xs h-10 px-3.5 rounded-xl cursor-pointer"
+                    className="bg-white/10 hover:bg-white/20 border-white/30 text-white font-bold text-xs h-9 sm:h-10 px-3.5 rounded-xl cursor-pointer"
                   >
                     <ClipboardCheck className="h-4 w-4 mr-1 text-[#a5f3df]" />
                     <span>Approvals Desk</span>
@@ -720,7 +721,7 @@ export function SportsView({
                       setIsScheduleFixtureModalOpen(true);
                     }}
                     variant="outline"
-                    className="bg-white/10 hover:bg-white/20 border-white/30 text-white font-bold text-xs h-10 px-3.5 rounded-xl cursor-pointer"
+                    className="bg-white/10 hover:bg-white/20 border-white/30 text-white font-bold text-xs h-9 sm:h-10 px-3.5 rounded-xl cursor-pointer"
                   >
                     <Calendar className="h-4 w-4 mr-1 text-[#a5f3df]" />
                     <span>Schedule Match</span>
@@ -728,7 +729,7 @@ export function SportsView({
 
                   <Button
                     onClick={() => setIsCreateTournamentModalOpen(true)}
-                    className="bg-[#f3b738] hover:bg-[#dfa224] text-[#0d2b26] font-black text-xs shadow-md flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl cursor-pointer"
+                    className="bg-[#f3b738] hover:bg-[#dfa224] text-[#0d2b26] font-black text-xs shadow-md flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 rounded-xl cursor-pointer"
                   >
                     <Plus className="h-4 w-4 text-[#0d2b26]" />
                     <span>
@@ -737,12 +738,13 @@ export function SportsView({
                   </Button>
                 </>
               ) : (
-                <Button
+                <button
+                  type="button"
                   onClick={() => setActiveTab("registration")}
-                  className="bg-[#f3b738] hover:bg-[#dfa224] text-[#0d2b26] font-black text-xs shadow-md flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl cursor-pointer"
+                  className="w-full sm:w-auto bg-[#f3b738] hover:bg-[#dfa224] text-[#0d2b26] font-black text-xs shadow-md inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 rounded-xl cursor-pointer transition-colors whitespace-nowrap"
                 >
                   <span>+ Register for Championship</span>
-                </Button>
+                </button>
               )}
             </div>
           </div>
@@ -911,8 +913,8 @@ export function SportsView({
       {/* TAB 1: TOURNAMENTS */}
       {activeTab === "tournaments" && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-[#e6ece8] shadow-xs">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-[#e6ece8] shadow-xs">
+            <div className="relative flex-1 w-full sm:max-w-md">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
                 type="text"
@@ -923,14 +925,16 @@ export function SportsView({
               />
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-                <Filter className="h-3.5 w-3.5 text-slate-400" />
-                <span>Sport:</span>
-                <select
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs font-bold text-slate-600 min-w-0">
+                <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs text-slate-500 sm:text-slate-600">
+                  <Filter className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-slate-400 shrink-0" />
+                  <span>Sport:</span>
+                </span>
+                <CustomSelect
                   value={selectedSport}
                   onChange={(e) => setSelectedSport(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
+                  className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
                 >
                   <option value="All">All Disciplines</option>
                   {sports.map((sp) => (
@@ -938,22 +942,22 @@ export function SportsView({
                       {sp.name}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-                <span>Status:</span>
-                <select
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 text-xs font-bold text-slate-600 min-w-0">
+                <span className="text-[10px] sm:text-xs text-slate-500 sm:text-slate-600">Status:</span>
+                <CustomSelect
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
+                  className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
                 >
                   <option value="All">All Statuses</option>
                   <option value="ongoing">Ongoing</option>
                   <option value="upcoming">Upcoming</option>
                   <option value="registration_open">Registration Open</option>
                   <option value="completed">Completed</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
           </div>
@@ -1480,7 +1484,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Sport Discipline *
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={tournamentForm.sportName}
                   onChange={(e) =>
@@ -1497,7 +1501,7 @@ export function SportsView({
                       {sp.name}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -1524,7 +1528,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Tournament Format
                 </label>
-                <select
+                <CustomSelect
                   value={tournamentForm.format}
                   onChange={(e) =>
                     setTournamentForm({
@@ -1540,7 +1544,7 @@ export function SportsView({
                   <option value="knockout">Pure Knockout Cup</option>
                   <option value="round_robin">Round Robin League</option>
                   <option value="league">Points League</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -1646,7 +1650,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Initial Status
                 </label>
-                <select
+                <CustomSelect
                   value={tournamentForm.status}
                   onChange={(e) =>
                     setTournamentForm({
@@ -1662,7 +1666,7 @@ export function SportsView({
                     Registration Open
                   </option>
                   <option value="completed">Completed</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -1748,7 +1752,7 @@ export function SportsView({
               <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                 Tournament (Optional)
               </label>
-              <select
+              <CustomSelect
                 value={fixtureForm.tournamentId}
                 onChange={(event) => {
                   const tournament = tournaments.find(
@@ -1777,7 +1781,7 @@ export function SportsView({
                     {tournament.name}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
@@ -1843,7 +1847,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Sport
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={fixtureForm.sportName}
                   onChange={(e) =>
@@ -1860,7 +1864,7 @@ export function SportsView({
                       {sp.name}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -2069,7 +2073,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Tournament Status
                 </label>
-                <select
+                <CustomSelect
                   value={editTournamentForm.status}
                   onChange={(e) =>
                     setEditTournamentForm({
@@ -2084,7 +2088,7 @@ export function SportsView({
                   <option value="ongoing">Ongoing (Active)</option>
                   <option value="completed">Completed</option>
                   <option value="cancelled">Cancelled</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -2217,7 +2221,7 @@ export function SportsView({
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Sport *
                 </label>
-                <select
+                <CustomSelect
                   required
                   value={teamForm.sportName}
                   onChange={(e) =>
@@ -2234,7 +2238,7 @@ export function SportsView({
                   <option value="Athletics">Athletics</option>
                   <option value="Volleyball">Volleyball</option>
                   <option value="Badminton">Badminton</option>
-                </select>
+                </CustomSelect>
               </div>
             </div>
 
@@ -2244,7 +2248,7 @@ export function SportsView({
                   Head Coach
                 </label>
                 {currentRole === "admin" ? (
-                  <select
+                  <CustomSelect
                     value={teamForm.coachId}
                     onChange={(e) =>
                       setTeamForm({
@@ -2260,7 +2264,7 @@ export function SportsView({
                         {coach.name}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 ) : (
                   <input
                     type="text"

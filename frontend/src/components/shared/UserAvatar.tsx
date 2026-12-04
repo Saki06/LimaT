@@ -76,6 +76,7 @@ export function UserAvatar({
         <img
           src={resolvedSrc}
           alt={name}
+          referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
           className="h-full w-full object-cover"
         />

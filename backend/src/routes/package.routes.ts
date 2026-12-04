@@ -9,6 +9,7 @@ import {
   subscribeToPackage,
   getPackageSubscribers,
   getAllTeacherSubscribers,
+  getSubscriptionSlip,
   verifyBankSlip,
 } from '../controllers/package.controller';
 import { authenticateToken, optionalAuthenticateToken, requireRoles } from '../middlewares/auth.middleware';
@@ -38,7 +39,14 @@ router.get(
 
 router.get('/subscriptions/:subscriptionId/slip', authenticateToken, downloadPackagePaymentEvidence);
 
-// 2c. Verify / Approve or Reject Bank Deposit Slip
+// 2c. On-demand authenticated payment slip metadata
+router.get(
+  '/subscriptions/:subscriptionId/slip/details',
+  authenticateToken,
+  getSubscriptionSlip
+);
+
+// 2d. Verify / Approve or Reject Bank Deposit Slip
 router.patch(
   '/subscriptions/:subscriptionId/verify',
   authenticateToken,

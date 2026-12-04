@@ -590,7 +590,7 @@ export function TutorStudentChatModal({
               <p className="text-xs text-slate-500 font-medium flex items-center gap-2 mt-0.5 flex-wrap">
                 <span>
                   {currentUserRole === "student"
-                    ? teacher.subject || teacher.title || "Tuition Instructor"
+                    ? teacher.subject || teacher.title || "Tutor"
                     : student.grade || "Enrolled Student"}
                 </span>
                 <span className="h-1 w-1 rounded-full bg-slate-300" />

@@ -45,7 +45,6 @@ export function TeacherNavbar() {
     assignments,
     submissions,
     timetable,
-    courses,
     isFeatureEnabled,
     setIsLanding,
     setLandingPortal,
@@ -74,7 +73,7 @@ export function TeacherNavbar() {
       ? authUser.name.trim()
       : typeof currentUser?.name === "string" && currentUser.name.trim()
       ? currentUser.name.trim()
-      : "Instructor";
+      : "Tutor";
 
   const teacherEmail: string =
     typeof authUser?.email === "string"
@@ -323,7 +322,7 @@ export function TeacherNavbar() {
 
             {/* Notification Popover Panel */}
             {isNotificationsOpen && (
-              <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95">
+              <div className="fixed inset-x-3 top-[68px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 sm:max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <p className="font-extrabold text-sm text-[#064E3B]">Announcements</p>
@@ -443,7 +442,7 @@ export function TeacherNavbar() {
                   {teacherName}
                 </p>
                 <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
-                  Instructor / Tutor
+                  Tutor
                 </p>
               </div>
 
@@ -476,7 +475,7 @@ export function TeacherNavbar() {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900 truncate">{teacherName}</p>
-                      <p className="text-[10px] text-slate-500 truncate">{teacherEmail || "Instructor"}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{teacherEmail || "Tutor"}</p>
                     </div>
                   </div>
                 </div>
@@ -778,7 +777,7 @@ export function TeacherNavbar() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold truncate leading-tight">{teacherName}</p>
-                  <p className="text-[10px] text-emerald-200 truncate mt-0.5">Instructor / Tutor</p>
+                  <p className="text-[10px] text-emerald-200 truncate mt-0.5">Tutor</p>
                 </div>
               </div>
 

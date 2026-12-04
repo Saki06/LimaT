@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { useHubSettings } from "@/context/AdminContext";
 import { api } from "@/lib/api";
+import { mergeUniqueById } from "@/lib/pagination";
+import { preparePaymentSlipFile } from "@/lib/slipUpload";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   ConnectTeacher,
   ConnectStudent,
@@ -40,6 +44,7 @@ import {
 import { TeacherConnectView } from "@/components/teacher/TeacherConnectView";
 import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
 import { UserAvatar } from "@/components/shared/UserAvatar";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 type ConnectTab = "teachers" | "purchases" | "groups" | "students";
 
@@ -150,6 +155,8 @@ export function ConnectView() {
   } = useApp();
   const hubSettings = useHubSettings();
 
+  const queryClient = useQueryClient();
+
   // Feature Flags for Find Teachers & its 3 Sub-Options
   const isConnectModuleEnabled = isFeatureEnabled("find_teachers") && isFeatureEnabled("tuition_subscriptions");
   const isFindTeachersTabEnabled = isFeatureEnabled("sub_connect_find_teachers");
@@ -188,6 +195,13 @@ export function ConnectView() {
   // State management (strictly live data from DB - no mock)
   const [teachers, setTeachers] = useState<MarketplaceTeacher[]>([]);
   const [packages, setPackages] = useState<MarketplacePackage[]>([]);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [packagesNextCursor, setPackagesNextCursor] = useState<string | null>(null);
+  const [packagesHasMore, setPackagesHasMore] = useState<boolean>(false);
+  const [isLoadingMorePackages, setIsLoadingMorePackages] = useState<boolean>(false);
+  const packagesInFlightRef = useRef<boolean>(false);
+  const packagesReqSeqRef = useRef<number>(0);
+  const hasMountedPackagesSearchRef = useRef<boolean>(false);
   const [students, setStudents] = useState<ConnectStudent[]>([]);
   const [studyGroups, setStudyGroups] = useState<ConnectStudyGroup[]>([]);
   const [purchases, setPurchases] = useState<ConnectPurchase[]>([]);
@@ -196,9 +210,48 @@ export function ConnectView() {
   const [selectedParentChildId, setSelectedParentChildId] = useState<string>("");
   const [isLoadingMarketplace, setIsLoadingMarketplace] = useState<boolean>(true);
 
-  // Load live tutors and packages from backend Marketplace API
+  const PACKAGES_PAGE_LIMIT = 20;
+
+  const mapMarketplacePackages = useCallback((rawPackages: BackendMarketplacePackage[]): MarketplacePackage[] => {
+    return rawPackages.map((pkg) => {
+      const fee = Number(pkg.price) || 0;
+      const normalizedBillingCycle: TutorPackage["billingCycle"] =
+        pkg.billingCycle === "Term (3 Months)" || pkg.billingCycle === "Full Syllabus Pass"
+          ? pkg.billingCycle
+          : "Monthly";
+      const courseIds = (pkg.courses || []).map((c) => c.courseId || c.course?.id).filter(Boolean) as string[];
+      const courseTitles = (pkg.courses || []).map((c) => c.course?.title).filter(Boolean) as string[];
+      return {
+        id: pkg.id,
+        teacherId: pkg.teacherId,
+        title: pkg.title,
+        subject: pkg.teacher?.specialization || "General",
+        grade: pkg.courses?.[0]?.course?.title || "All Grades",
+        monthlyFeeLkr: fee,
+        monthlyFee: fee,
+        currency: "LKR",
+        description: pkg.description || "Comprehensive tuition program.",
+        features: Array.isArray(pkg.features)
+          ? pkg.features
+          : typeof pkg.features === "string"
+            ? pkg.features.split("\n").filter(Boolean)
+            : [],
+        billingCycle: normalizedBillingCycle,
+        liveClassesPerWeek: 2,
+        status: "active",
+        enrolledCount: pkg._count?.subscriptions || 0,
+        createdAt: pkg.createdAt || new Date().toISOString(),
+        teacher: pkg.teacher,
+        courseIds,
+        courseTitles
+      };
+    });
+  }, []);
+
+  // Load live tutors and initial page of packages from backend Marketplace API
   useEffect(() => {
     let isMounted = true;
+    const reqSeq = ++packagesReqSeqRef.current;
 
     async function loadData() {
       await Promise.resolve();
@@ -207,7 +260,7 @@ export function ConnectView() {
       try {
         const [teachersRes, packagesRes] = await Promise.all([
           api.teachers.getMarketplace(),
-          api.packages.getAll().catch(() => ({ success: false, data: [] }))
+          api.packages.getAll({ limit: PACKAGES_PAGE_LIMIT }).catch(() => ({ success: false, data: [] }))
         ]);
 
         if (!isMounted) return;
@@ -263,49 +316,25 @@ export function ConnectView() {
           setTeachers([]);
         }
 
-        if (packagesRes?.success && Array.isArray(packagesRes.data)) {
-          const mappedPackages: MarketplacePackage[] = (packagesRes.data as BackendMarketplacePackage[]).map((pkg) => {
-            const fee = Number(pkg.price) || 0;
-            const normalizedBillingCycle: TutorPackage["billingCycle"] =
-              pkg.billingCycle === "Term (3 Months)" || pkg.billingCycle === "Full Syllabus Pass"
-                ? pkg.billingCycle
-                : "Monthly";
-            const courseIds = (pkg.courses || []).map((c) => c.courseId || c.course?.id).filter(Boolean) as string[];
-            const courseTitles = (pkg.courses || []).map((c) => c.course?.title).filter(Boolean) as string[];
-            return {
-              id: pkg.id,
-              teacherId: pkg.teacherId,
-              title: pkg.title,
-              subject: pkg.teacher?.specialization || "General",
-              grade: pkg.courses?.[0]?.course?.title || "All Grades",
-              monthlyFeeLkr: fee,
-              monthlyFee: fee,
-              currency: "LKR",
-              description: pkg.description || "Comprehensive tuition program.",
-              features: Array.isArray(pkg.features)
-                ? pkg.features
-                : typeof pkg.features === "string"
-                  ? pkg.features.split("\n").filter(Boolean)
-                  : [],
-              billingCycle: normalizedBillingCycle,
-              liveClassesPerWeek: 2,
-              status: "active",
-              enrolledCount: pkg._count?.subscriptions || 0,
-              createdAt: pkg.createdAt || new Date().toISOString(),
-              teacher: pkg.teacher,
-              courseIds,
-              courseTitles
-            };
-          });
-          setPackages(mappedPackages);
-        } else {
-          setPackages([]);
+        if (reqSeq === packagesReqSeqRef.current) {
+          if (packagesRes?.success && Array.isArray(packagesRes.data)) {
+            setPackages(mapMarketplacePackages(packagesRes.data as BackendMarketplacePackage[]));
+            const pag = (packagesRes as { pagination?: { hasMore?: boolean; nextCursor?: string | null } }).pagination;
+            setPackagesHasMore(Boolean(pag?.hasMore));
+            setPackagesNextCursor(pag?.nextCursor ?? null);
+          } else {
+            setPackages([]);
+            setPackagesHasMore(false);
+            setPackagesNextCursor(null);
+          }
         }
       } catch (err) {
         console.warn("Could not load backend marketplace data:", err);
         if (isMounted) {
           setTeachers([]);
           setPackages([]);
+          setPackagesHasMore(false);
+          setPackagesNextCursor(null);
         }
       } finally {
         if (isMounted) {
@@ -318,7 +347,71 @@ export function ConnectView() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [mapMarketplacePackages]);
+
+  // Reset packages cursor & refetch page 1 when searchQuery changes
+  useEffect(() => {
+    if (!hasMountedPackagesSearchRef.current) {
+      hasMountedPackagesSearchRef.current = true;
+      return;
+    }
+    const timer = setTimeout(async () => {
+      const reqSeq = ++packagesReqSeqRef.current;
+      packagesInFlightRef.current = true;
+      setPackagesNextCursor(null);
+      setPackagesHasMore(false);
+      try {
+        const res = await api.packages.getAll({
+          limit: PACKAGES_PAGE_LIMIT,
+          search: searchQuery.trim() || undefined,
+        });
+        if (reqSeq !== packagesReqSeqRef.current) return;
+        if (res?.success && Array.isArray(res.data)) {
+          setPackages(mapMarketplacePackages(res.data as BackendMarketplacePackage[]));
+          setPackagesHasMore(Boolean(res.pagination?.hasMore));
+          setPackagesNextCursor(res.pagination?.nextCursor ?? null);
+        }
+      } catch (err) {
+        console.warn("Could not search marketplace packages:", err);
+      } finally {
+        if (reqSeq === packagesReqSeqRef.current) {
+          packagesInFlightRef.current = false;
+        }
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, mapMarketplacePackages]);
+
+  const handleLoadMorePackages = useCallback(async () => {
+    if (!packagesHasMore || !packagesNextCursor || isLoadingMorePackages || packagesInFlightRef.current) {
+      return;
+    }
+    packagesInFlightRef.current = true;
+    const reqSeq = ++packagesReqSeqRef.current;
+    setIsLoadingMorePackages(true);
+    try {
+      const res = await api.packages.getAll({
+        limit: PACKAGES_PAGE_LIMIT,
+        search: searchQuery.trim() || undefined,
+        cursor: packagesNextCursor,
+      });
+      if (reqSeq !== packagesReqSeqRef.current) return;
+      if (res?.success && Array.isArray(res.data)) {
+        const mapped = mapMarketplacePackages(res.data as BackendMarketplacePackage[]);
+        setPackages((prev) => mergeUniqueById(prev, mapped));
+        setPackagesHasMore(Boolean(res.pagination?.hasMore));
+        setPackagesNextCursor(res.pagination?.nextCursor ?? null);
+      }
+    } catch (err) {
+      console.warn("Could not load more marketplace packages:", err);
+    } finally {
+      if (reqSeq === packagesReqSeqRef.current) {
+        setIsLoadingMorePackages(false);
+        packagesInFlightRef.current = false;
+      }
+    }
+  }, [packagesHasMore, packagesNextCursor, isLoadingMorePackages, searchQuery, mapMarketplacePackages]);
 
   // Load student's or parent's real purchases and active subscriptions from backend
   useEffect(() => {
@@ -338,9 +431,19 @@ export function ConnectView() {
         }
 
         if (currentRole === "student") {
-          const [purchasesRes, coursesRes] = await Promise.all([
+          const studentKey = currentUser?.id || "anon";
+          const [purchasesRes, cachedCourses] = await Promise.all([
             api.students.getMyPurchases().catch(() => ({ success: false, data: [] })),
-            api.students.getMyCourses().catch(() => ({ success: false, data: [] }))
+            queryClient
+              .fetchQuery({
+                queryKey: queryKeys.studentMyCourses(studentKey),
+                queryFn: async ({ signal }) => {
+                  const res = await api.students.getMyCourses(signal);
+                  return res?.success && Array.isArray(res.data) ? res.data : [];
+                },
+                staleTime: 60 * 1000,
+              })
+              .catch(() => []),
           ]);
           if (!isMounted) return;
           if (purchasesRes?.success && Array.isArray(purchasesRes.data)) {
@@ -348,8 +451,8 @@ export function ConnectView() {
           } else {
             setPurchases([]);
           }
-          if (coursesRes?.success && Array.isArray(coursesRes.data)) {
-            setMyCourses(coursesRes.data);
+          if (Array.isArray(cachedCourses)) {
+            setMyCourses(cachedCourses);
           } else {
             setMyCourses([]);
           }
@@ -381,7 +484,7 @@ export function ConnectView() {
 
   // Filters for Teachers tab
   const [selectedSubject, setSelectedSubject] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  // Marketplace filters (searchQuery declared above for cursor-paginated package search)
   const [groupFilter, setGroupFilter] = useState<"all" | "enrolled">("all");
 
   // Modals
@@ -402,7 +505,12 @@ export function ConnectView() {
   const [cardCvc, setCardCvc] = useState<string>("");
   const [bankRefNo, setBankRefNo] = useState<string>("");
   const [uploadedSlipName, setUploadedSlipName] = useState<string>("");
+<<<<<<< HEAD
   const [uploadedSlipFile, setUploadedSlipFile] = useState<File | null>(null);
+=======
+  const [uploadedSlipDataUrl, setUploadedSlipDataUrl] = useState<string | null>(null);
+  const [isCompressingSlip, setIsCompressingSlip] = useState<boolean>(false);
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
@@ -415,7 +523,12 @@ export function ConnectView() {
     setCardCvc("");
     setBankRefNo("");
     setUploadedSlipName("");
+<<<<<<< HEAD
     setUploadedSlipFile(null);
+=======
+    setUploadedSlipDataUrl(null);
+    setIsCompressingSlip(false);
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     setCheckoutError(null);
     setIsProcessing(false);
   };
@@ -442,25 +555,17 @@ export function ConnectView() {
     if (checkoutError) setCheckoutError(null);
   };
 
-  // Automatically sync initial paymentMethod to available enabled method & fetch authoritative database settings
-  useEffect(() => {
-    if (selectedTeacherForSubscribe || selectedPackageForSubscribe) {
-      void api.subscription
-        .getPaymentMethods()
-        .then((res) => {
-          if (res?.data) {
-            updatePaymentSettings(res.data);
-          }
-        })
-        .catch(() => {});
+  const hasCheckoutOpen = Boolean(selectedTeacherForSubscribe || selectedPackageForSubscribe);
 
-      if (isCardPaymentEnabled && !isBankSlipEnabled) {
-        setPaymentMethod("card");
-      } else if (!isCardPaymentEnabled && isBankSlipEnabled) {
-        setPaymentMethod("bank_slip");
-      }
+  // Sync payment method selection when checkout opens (without re-fetching on flag changes)
+  useEffect(() => {
+    if (!hasCheckoutOpen) return;
+    if (isCardPaymentEnabled && !isBankSlipEnabled) {
+      setPaymentMethod("card");
+    } else if (!isCardPaymentEnabled && isBankSlipEnabled) {
+      setPaymentMethod("bank_slip");
     }
-  }, [selectedTeacherForSubscribe, selectedPackageForSubscribe, isCardPaymentEnabled, isBankSlipEnabled, updatePaymentSettings]);
+  }, [hasCheckoutOpen, isCardPaymentEnabled, isBankSlipEnabled]);
 
   const isFormValid = useMemo(() => {
     if (paymentMethod === "card") {
@@ -473,10 +578,17 @@ export function ConnectView() {
     }
     if (paymentMethod === "bank_slip") {
       if (!isBankSlipEnabled) return false;
+<<<<<<< HEAD
       return Boolean(uploadedSlipFile);
     }
     return false;
   }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipFile, isCardPaymentEnabled, isBankSlipEnabled]);
+=======
+      return Boolean(uploadedSlipDataUrl) && !isCompressingSlip;
+    }
+    return false;
+  }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipDataUrl, isCompressingSlip, isCardPaymentEnabled, isBankSlipEnabled]);
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
   const activeBankDetails = useMemo(() => {
     if (selectedTeacherForSubscribe) {
@@ -850,11 +962,10 @@ export function ConnectView() {
       {/* Toast Notification */}
       {paymentSuccessToast && (
         <div
-          className={`fixed top-20 right-6 z-50 max-w-sm px-3.5 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5 border transition-all animate-in slide-in-from-top-3 duration-200 ${
-            paymentSuccessToast.type === "pending"
+          className={`fixed top-20 right-6 z-50 max-w-sm px-3.5 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5 border transition-all animate-in slide-in-from-top-3 duration-200 ${paymentSuccessToast.type === "pending"
               ? "bg-[#0d2b26] border-amber-400/40 text-white"
               : "bg-[#0d453a] border-emerald-400/30 text-white"
-          }`}
+            }`}
         >
           {paymentSuccessToast.type === "pending" ? (
             <Clock className="h-4 w-4 text-amber-300 shrink-0" />
@@ -906,7 +1017,7 @@ export function ConnectView() {
                   </span>
                 )}
                 {parentChildren.length > 1 && (
-                  <select
+                  <CustomSelect
                     value={parentActiveChild?.id || ""}
                     onChange={(e) => setSelectedParentChildId(e.target.value)}
                     className="px-2.5 py-1 rounded-xl bg-white/15 border border-white/25 text-white text-xs font-bold focus:outline-none cursor-pointer"
@@ -916,7 +1027,7 @@ export function ConnectView() {
                         {ch.name} ({ch.admissionNo || ch.grade})
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                 )}
               </div>
               <p className="text-xs text-emerald-100/90 mt-0.5">
@@ -931,16 +1042,16 @@ export function ConnectView() {
       <div className="space-y-4">
         {/* Navigation Tabs Bar + Feature Controls Toggle */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white/80 backdrop-blur-md border border-[#c4e9e0] shadow-xs">
+          <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 rounded-2xl bg-white/80 backdrop-blur-md border border-[#c4e9e0] shadow-xs overflow-x-auto scrollbar-none w-full sm:w-auto">
             {isFindTeachersTabEnabled && (
               <button
                 onClick={() => setActiveTab("teachers")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "teachers"
+                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "teachers"
                   ? "bg-[#0d5c4d] text-white shadow-sm ring-1 ring-[#0d5c4d]/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
               >
-                <GraduationCap className="h-4 w-4" />
+                <GraduationCap className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                 <span>Find Teachers</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === "teachers" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                   }`}>
@@ -952,12 +1063,12 @@ export function ConnectView() {
             {isSubscriptionsTabEnabled && (
               <button
                 onClick={() => setActiveTab("purchases")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "purchases"
+                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "purchases"
                   ? "bg-[#0d5c4d] text-white shadow-sm ring-1 ring-[#0d5c4d]/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
               >
-                <Receipt className="h-4 w-4" />
+                <Receipt className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                 <span>Subscriptions &amp; Invoices</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === "purchases" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                   }`}>
@@ -969,12 +1080,12 @@ export function ConnectView() {
             {isStudyGroupsTabEnabled && (
               <button
                 onClick={() => setActiveTab("groups")}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeTab === "groups"
+                className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "groups"
                   ? "bg-[#0d5c4d] text-white shadow-sm ring-1 ring-[#0d5c4d]/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
               >
-                <Users2 className="h-4 w-4" />
+                <Users2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                 <span>Study Groups</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === "groups" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                   }`}>
@@ -1028,17 +1139,17 @@ export function ConnectView() {
 
         {/* Tab 1 Header: Find Teachers & Search Bar */}
         {activeTab === "teachers" && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 pt-1">
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] tracking-tight">
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2">
+                <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] tracking-tight whitespace-nowrap">
                   Find Teachers
                 </h1>
-                <span className="text-xs font-medium text-slate-500">
+                <span className="text-[11px] sm:text-xs font-medium text-slate-500">
                   {currentRole === "parent" ? "Browse tutors & enroll your child" : "Pay to unlock full access & live classes"}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                 {currentRole === "parent"
                   ? "Explore top verified teachers, check monthly fees, review syllabus masterclasses, and enroll your child with direct bank slip verification."
                   : "Join live Google Meet classes, access premium tutes, and receive personal exam mentoring."}
@@ -1046,13 +1157,13 @@ export function ConnectView() {
             </div>
 
             {/* Filter controls */}
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 sm:flex-wrap w-full lg:w-auto">
               {/* Enrollment filter pills */}
-              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200">
+              <div className="grid grid-cols-3 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setEnrollmentStatusFilter("all")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${enrollmentStatusFilter === "all"
+                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "all"
                     ? "bg-white text-[#0d2b26] shadow-xs"
                     : "text-slate-500 hover:text-slate-800"
                     }`}
@@ -1062,18 +1173,18 @@ export function ConnectView() {
                 <button
                   type="button"
                   onClick={() => setEnrollmentStatusFilter("enrolled")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${enrollmentStatusFilter === "enrolled"
+                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "enrolled"
                     ? "bg-emerald-600 text-white shadow-xs"
                     : "text-emerald-800 hover:bg-emerald-50"
                     }`}
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
                   <span>Enrolled ({enrolledTeachersCount})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setEnrollmentStatusFilter("unenrolled")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${enrollmentStatusFilter === "unenrolled"
+                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "unenrolled"
                     ? "bg-white text-[#0d2b26] shadow-xs"
                     : "text-slate-500 hover:text-slate-800"
                     }`}
@@ -1082,28 +1193,30 @@ export function ConnectView() {
                 </button>
               </div>
 
-              <select
-                value={selectedSubject}
-                onChange={(e) => setSelectedSubject(e.target.value)}
-                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20"
-              >
-                <option value="all">All Subjects ({tutorsWithPlans.length})</option>
-                {availableSubjects.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {sub}
-                  </option>
-                ))}
-              </select>
+              <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                <CustomSelect
+                  value={selectedSubject}
+                  onChange={(e) => setSelectedSubject(e.target.value)}
+                  className="w-full sm:w-auto min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20"
+                >
+                  <option value="all">All Subjects ({tutorsWithPlans.length})</option>
+                  {availableSubjects.map((sub) => (
+                    <option key={sub} value={sub}>
+                      {sub}
+                    </option>
+                  ))}
+                </CustomSelect>
 
-              <div className="relative">
-                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Search teachers or topics..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 pr-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 placeholder-slate-400 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20 w-44 sm:w-56"
-                />
+                <div className="relative min-w-0">
+                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Search teachers..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 placeholder-slate-400 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20 w-full sm:w-56"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -1143,65 +1256,36 @@ export function ConnectView() {
                           name={teacher.name}
                           initials={teacher.initials}
                           fallbackClassName={teacher.avatarColor}
-                          className="h-14 w-14 rounded-2xl shadow-sm"
-                          textClassName="font-black text-white text-xl"
+                          className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl shadow-sm shrink-0"
+                          textClassName="font-black text-white text-lg sm:text-xl"
                         />
 
-                        {/* Name & Title */}
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-lg font-black text-[#0d2b26] tracking-tight">
+                        {/* Name & Status */}
+                        <div className="min-w-0 flex-1 self-center">
+                          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                            <h3 className="text-base sm:text-lg font-black text-[#0d2b26] tracking-tight leading-snug">
                               {teacher.name}
                             </h3>
-                            {teacher.verified && (
-                              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold tracking-wider uppercase flex items-center gap-1">
-                                <CheckCircle2 className="h-3 w-3 text-[#0d5c4d]" />
-                                VERIFIED
-                              </span>
-                            )}
                             {isSubscribed && (
-                              <span className="px-2.5 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#a5f3df] text-[10px] font-bold tracking-wider uppercase flex items-center gap-1">
-                                <CheckCircle2 className="h-3 w-3 text-[#0d5c4d]" />
+                              <span className="px-2 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#a5f3df] text-[10px] font-bold tracking-wider uppercase inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                                <CheckCircle2 className="h-3 w-3 text-[#0d5c4d] shrink-0" />
                                 ENROLLED
                               </span>
                             )}
                           </div>
-
-                          <p className="text-xs font-semibold text-slate-500">
-                            {teacher.title}
-                          </p>
-
-                          {/* Metrics Row */}
-                          <div className="flex items-center gap-3 text-xs text-slate-600 flex-wrap pt-1">
-                            <span className="font-bold text-slate-800">
-                              {teacher.studentsCount} <span className="font-normal text-slate-500">students</span>
-                            </span>
-                            <span className="text-slate-300">•</span>
-                            <span className="font-bold text-slate-800">
-                              {teacher.lessonsCount} <span className="font-normal text-slate-500">lessons</span>
-                            </span>
-                            <span className="text-slate-300">•</span>
-                            <span className="font-bold text-slate-800">
-                              {teacher.liveClassesCount} <span className="font-normal text-slate-500">live classes</span>
-                            </span>
-                            <span className="text-slate-300">•</span>
-                            <span className="font-black text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md">
-                              From LKR {(teacher.monthlyFee ?? 0).toLocaleString()}/month
-                            </span>
-                          </div>
                         </div>
                       </div>
 
-                      {/* Right: Actions & Rating Pill */}
-                      <div className="flex items-center gap-2 shrink-0 self-start flex-wrap">
+                      {/* Right (Desktop): Actions & Rating Pill */}
+                      <div className="hidden sm:flex items-center gap-2 shrink-0 self-start flex-wrap">
                         {isSubscribed ? (
                           <button
                             type="button"
                             onClick={() => setActiveChatTeacher(teacher)}
-                            className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer whitespace-nowrap"
                             title="Direct 1-on-1 Chat with Enrolled Tutor"
                           >
-                            <MessageSquare className="h-3.5 w-3.5 text-[#059669]" />
+                            <MessageSquare className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                             <span>Chat with Tutor</span>
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
                           </button>
@@ -1209,10 +1293,10 @@ export function ConnectView() {
                           <button
                             type="button"
                             onClick={() => setActiveChatTeacher(teacher)}
-                            className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                            className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
                             title="Chat locked: Enroll in a plan to message tutor"
                           >
-                            <Lock className="h-3 w-3 text-slate-400" />
+                            <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                             <span>Chat with Tutor</span>
                           </button>
                         )}
@@ -1223,6 +1307,66 @@ export function ConnectView() {
                             <span>{teacher.rating.toFixed(1)}</span>
                           </div>
                         ) : null}
+                      </div>
+                    </div>
+
+                    {/* Full-Width Metrics + Price & Mobile Chat Row */}
+                    <div className="mt-3 space-y-2">
+                      <div className="flex items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 flex-wrap">
+                        <span className="font-bold text-slate-800 whitespace-nowrap">
+                          {teacher.studentsCount} <span className="font-normal text-slate-500">students</span>
+                        </span>
+                        <span className="text-slate-300">&bull;</span>
+                        <span className="font-bold text-slate-800 whitespace-nowrap">
+                          {teacher.lessonsCount} <span className="font-normal text-slate-500">lessons</span>
+                        </span>
+                        <span className="text-slate-300">&bull;</span>
+                        <span className="font-bold text-slate-800 whitespace-nowrap">
+                          {teacher.liveClassesCount} <span className="font-normal text-slate-500">live classes</span>
+                        </span>
+                        <span className="hidden sm:inline text-slate-300">&bull;</span>
+                        <span className="hidden sm:inline font-black text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md whitespace-nowrap">
+                          From LKR {(teacher.monthlyFee ?? 0).toLocaleString()}/month
+                        </span>
+                      </div>
+
+                      {/* Mobile Price + Chat Row */}
+                      <div className="flex sm:hidden items-center justify-between gap-2 pt-0.5">
+                        <span className="font-black text-[11px] text-[#0d5c4d] bg-[#ecf8f5] px-2.5 py-1 rounded-lg whitespace-nowrap">
+                          From LKR {(teacher.monthlyFee ?? 0).toLocaleString()}/mo
+                        </span>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isSubscribed ? (
+                            <button
+                              type="button"
+                              onClick={() => setActiveChatTeacher(teacher)}
+                              className="h-7 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-[11px] font-black inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                              title="Direct 1-on-1 Chat with Enrolled Tutor"
+                            >
+                              <MessageSquare className="h-3 w-3 text-[#059669] shrink-0" />
+                              <span>Chat</span>
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setActiveChatTeacher(teacher)}
+                              className="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              title="Chat locked: Enroll in a plan to message tutor"
+                            >
+                              <Lock className="h-3 w-3 text-slate-400 shrink-0" />
+                              <span>Chat with Tutor</span>
+                            </button>
+                          )}
+
+                          {typeof teacher.rating === "number" && teacher.rating > 0 ? (
+                            <div className="h-7 inline-flex items-center gap-1 px-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-black">
+                              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                              <span>{teacher.rating.toFixed(1)}</span>
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
 
@@ -1246,14 +1390,14 @@ export function ConnectView() {
                     {/* Teacher's Available Subscription Plans / Packages */}
                     {teacherPlans.length > 0 && (
                       <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
-                        <div className="flex items-center justify-between flex-wrap gap-2">
-                          <div className="flex items-center gap-2">
-                            <Package className="h-4 w-4 text-[#0d5c4d]" />
-                            <h4 className="font-extrabold text-xs text-[#0d2b26] uppercase tracking-wider">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
+                          <div className="flex items-start sm:items-center gap-2 min-w-0">
+                            <Package className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
+                            <h4 className="font-extrabold text-xs text-[#0d2b26] uppercase tracking-wider leading-snug">
                               Teacher&apos;s Subscription Packages &amp; Plans ({teacherPlans.length})
                             </h4>
                           </div>
-                          <span className="text-[11px] font-semibold text-slate-500">
+                          <span className="text-[11px] font-semibold text-slate-500 pl-6 sm:pl-0">
                             {currentRole === "parent" ? "Choose a plan to enroll your child" : "Select a plan to subscribe"}
                           </span>
                         </div>
@@ -1268,8 +1412,8 @@ export function ConnectView() {
                                 className={`rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all ${isPlanActive
                                   ? "border-2 border-emerald-500/40 bg-emerald-50/20 shadow-xs"
                                   : isPending
-                                  ? "border-2 border-amber-400/50 bg-amber-50/20 shadow-xs"
-                                  : "border border-slate-200 bg-[#f8faf9] hover:border-slate-300 hover:bg-white hover:shadow-xs"
+                                    ? "border-2 border-amber-400/50 bg-amber-50/20 shadow-xs"
+                                    : "border border-slate-200 bg-[#f8faf9] hover:border-slate-300 hover:bg-white hover:shadow-xs"
                                   }`}
                               >
                                 <div className="space-y-2">
@@ -1382,6 +1526,19 @@ export function ConnectView() {
                   ? "Try adjusting your search query or subject filter to find available educators."
                   : "No registered teachers are currently available in the marketplace."}
               </p>
+            </div>
+          )}
+
+          {packagesHasMore && (
+            <div className="pt-2 flex justify-center">
+              <button
+                type="button"
+                disabled={isLoadingMorePackages}
+                onClick={() => void handleLoadMorePackages()}
+                className="px-4 py-2 rounded-xl border border-[#c4e9e0] bg-white hover:bg-[#ecf8f5] text-[#0d5c4d] text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+              >
+                {isLoadingMorePackages ? "Loading more packages..." : "Load More Packages"}
+              </button>
             </div>
           )}
         </div>
@@ -1837,26 +1994,26 @@ export function ConnectView() {
                 )}
 
                 {/* Plan Summary Card */}
-                <div className="p-4 rounded-2xl bg-[#ecf8f5] border border-[#a5f3df] flex items-center justify-between">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-[#ecf8f5] border border-[#a5f3df] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
                   <div>
-                    <p className="text-[11px] font-bold text-[#0d5c4d] uppercase tracking-wider">
+                    <p className="text-[10px] sm:text-[11px] font-bold text-[#0d5c4d] uppercase tracking-wider">
                       Total Due Today
                     </p>
-                    <p className="text-2xl font-black text-[#0d2b26]">
+                    <p className="text-xl sm:text-2xl font-black text-[#0d2b26] whitespace-nowrap mt-0.5">
                       LKR {(activeSubTarget.fee ?? 0).toLocaleString()}
                       <span className="text-xs font-normal text-slate-500"> / month</span>
                     </p>
                   </div>
-                  <div className="text-right text-[11px] text-slate-600 font-semibold space-y-0.5">
-                    <p>✓ Live Meets Included</p>
-                    <p>✓ Complete Tute Pack</p>
-                    <p>✓ 1-on-1 Q&amp;A Doubt Support</p>
+                  <div className="flex flex-wrap sm:block gap-x-3 gap-y-0.5 sm:text-right text-[10px] sm:text-[11px] text-slate-600 font-semibold sm:space-y-0.5 pt-2 sm:pt-0 border-t border-[#a5f3df]/60 sm:border-t-0">
+                    <p className="whitespace-nowrap">✓ Live Meets Included</p>
+                    <p className="whitespace-nowrap">✓ Complete Tute Pack</p>
+                    <p className="whitespace-nowrap">✓ 1-on-1 Q&amp;A Doubt Support</p>
                   </div>
                 </div>
 
                 {/* Payment Method Selector */}
                 <div className="space-y-2">
-                  <label className="font-extrabold text-slate-700">Select Payment Method</label>
+                  <label className="font-extrabold text-slate-700 text-xs sm:text-sm">Select Payment Method</label>
                   {!isCardPaymentEnabled && !isBankSlipEnabled ? (
                     <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-3">
                       <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
@@ -1866,7 +2023,7 @@ export function ConnectView() {
                       </div>
                     </div>
                   ) : (
-                    <div className={`grid gap-3 ${isCardPaymentEnabled && isBankSlipEnabled ? "grid-cols-2" : "grid-cols-1"}`}>
+                    <div className={`grid gap-2 sm:gap-3 ${isCardPaymentEnabled && isBankSlipEnabled ? "grid-cols-2" : "grid-cols-1"}`}>
                       {isCardPaymentEnabled && (
                         <button
                           type="button"
@@ -1874,16 +2031,16 @@ export function ConnectView() {
                             setPaymentMethod("card");
                             setCheckoutError(null);
                           }}
-                          className={`p-3 rounded-xl border flex flex-col items-start gap-1.5 transition-all text-left ${paymentMethod === "card"
+                          className={`p-2.5 sm:p-3 rounded-xl border flex flex-col items-start justify-between gap-1 transition-all text-left cursor-pointer ${paymentMethod === "card"
                             ? "bg-white border-[#0d5c4d] shadow-sm ring-2 ring-[#0d5c4d]/20 text-[#0d2b26]"
                             : "border-slate-200 text-slate-600 hover:bg-slate-50"
                             }`}
                         >
-                          <div className="flex items-center gap-1.5 font-bold text-xs">
-                            <CreditCard className="h-4 w-4 text-[#0d5c4d]" />
+                          <div className="flex items-start gap-1.5 font-bold text-xs leading-snug">
+                            <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
                             <span>Card / Online</span>
                           </div>
-                          <span className="text-[10px] text-slate-400">Visa, Mastercard, FriMi</span>
+                          <span className="text-[10px] text-slate-400 leading-tight">Visa, Mastercard, FriMi</span>
                         </button>
                       )}
 
@@ -1894,16 +2051,16 @@ export function ConnectView() {
                             setPaymentMethod("bank_slip");
                             setCheckoutError(null);
                           }}
-                          className={`p-3 rounded-xl border flex flex-col items-start gap-1.5 transition-all text-left ${paymentMethod === "bank_slip"
+                          className={`p-2.5 sm:p-3 rounded-xl border flex flex-col items-start justify-between gap-1 transition-all text-left cursor-pointer ${paymentMethod === "bank_slip"
                             ? "bg-white border-[#0d5c4d] shadow-sm ring-2 ring-[#0d5c4d]/20 text-[#0d2b26]"
                             : "border-slate-200 text-slate-600 hover:bg-slate-50"
                             }`}
                         >
-                          <div className="flex items-center gap-1.5 font-bold text-xs">
-                            <Building className="h-4 w-4 text-emerald-700" />
+                          <div className="flex items-start gap-1.5 font-bold text-xs leading-snug">
+                            <Building className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-700 shrink-0 mt-0.5" />
                             <span>Bank Slip Upload</span>
                           </div>
-                          <span className="text-[10px] text-slate-400">BOC, Commercial Bank</span>
+                          <span className="text-[10px] text-slate-400 leading-tight">BOC, Commercial Bank</span>
                         </button>
                       )}
                     </div>
@@ -1954,11 +2111,11 @@ export function ConnectView() {
                     </div>
                   </div>
                 ) : isBankSlipEnabled && paymentMethod === "bank_slip" ? (
-                  <div className="space-y-3 p-4 rounded-2xl bg-amber-50/50 border border-amber-200 text-xs">
-                    <div className="p-3.5 rounded-xl bg-white border border-amber-200 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <p className="font-extrabold text-[#0d2b26]">Direct Bank Deposit Details</p>
-                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Tutor Account</span>
+                  <div className="space-y-3 p-3 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200 text-xs">
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-amber-200 space-y-1.5">
+                      <div className="flex items-start sm:items-center justify-between gap-2">
+                        <p className="font-extrabold text-[#0d2b26] leading-snug">Direct Bank Deposit Details</p>
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded whitespace-nowrap shrink-0">Tutor Account</span>
                       </div>
                       {activeBankDetails?.accountNumber ? (
                         <>
@@ -2018,19 +2175,40 @@ export function ConnectView() {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept="image/*,.pdf"
+                        accept="image/jpeg,image/png,image/webp,.pdf"
                         className="hidden"
-                        onChange={(e) => {
+                        onChange={async (e) => {
                           const file = e.target.files?.[0];
+<<<<<<< HEAD
                           if (file) {
                             setUploadedSlipName(file.name);
                             setUploadedSlipFile(file);
                             setCheckoutError(null);
+=======
+                          if (!file) return;
+                          setCheckoutError(null);
+                          setIsCompressingSlip(true);
+                          try {
+                            const prepared = await preparePaymentSlipFile(file);
+                            setUploadedSlipName(prepared.fileName);
+                            setUploadedSlipDataUrl(prepared.dataUrl);
+                          } catch (err: unknown) {
+                            setUploadedSlipName("");
+                            setUploadedSlipDataUrl(null);
+                            if (fileInputRef.current) fileInputRef.current.value = "";
+                            setCheckoutError(
+                              err instanceof Error
+                                ? err.message
+                                : "Could not process the selected payment slip."
+                            );
+                          } finally {
+                            setIsCompressingSlip(false);
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
                           }
                         }}
                       />
                       <div
-                        onClick={() => fileInputRef.current?.click()}
+                        onClick={() => !isCompressingSlip && fileInputRef.current?.click()}
                         className={`border-2 border-dashed rounded-xl p-3.5 text-center flex items-center justify-center gap-2.5 font-bold cursor-pointer transition-all shadow-2xs ${uploadedSlipName
                           ? "border-emerald-500 bg-emerald-50/70 text-emerald-900"
                           : "border-slate-300 hover:border-emerald-600 bg-white hover:bg-emerald-50/40 text-slate-700"
@@ -2038,9 +2216,17 @@ export function ConnectView() {
                       >
                         <FileCheck className={`h-5 w-5 shrink-0 ${uploadedSlipName ? "text-emerald-600" : "text-slate-400"}`} />
                         <div className="text-left flex-1 min-w-0">
-                          <p className="text-xs font-black truncate">{uploadedSlipName || "Attach Bank Slip (Required)"}</p>
+                          <p className="text-xs font-black truncate">
+                            {isCompressingSlip
+                              ? "Optimizing payment slip..."
+                              : uploadedSlipName || "Attach Bank Slip (Required)"}
+                          </p>
                           <p className="text-[10px] text-slate-400 font-normal">
-                            {uploadedSlipName ? "Click to change attached file" : "Upload JPEG, PNG receipt or PDF"}
+                            {isCompressingSlip
+                              ? "Compressing image for fast upload"
+                              : uploadedSlipName
+                                ? "Click to change attached file"
+                                : "Upload JPEG, PNG receipt or PDF (max 2.5 MB PDF)"}
                           </p>
                         </div>
                       </div>
@@ -2059,11 +2245,11 @@ export function ConnectView() {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-6 border-t border-slate-100 bg-[#fbfcfb] flex items-center justify-between gap-3">
+              <div className="p-4 sm:p-6 border-t border-slate-100 bg-[#fbfcfb] flex items-center justify-between gap-2 sm:gap-3">
                 <button
                   type="button"
                   onClick={resetCheckoutModal}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-100 transition-colors"
+                  className="px-3.5 sm:px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -2072,17 +2258,17 @@ export function ConnectView() {
                   type="button"
                   disabled={!isFormValid || isProcessing}
                   onClick={handleConfirmSubscribe}
-                  className={`px-5 py-2.5 rounded-xl font-black text-xs shadow-md transition-all flex items-center gap-2 ${!isFormValid || isProcessing
+                  className={`flex-1 sm:flex-initial justify-center px-3.5 sm:px-5 py-2.5 rounded-xl font-black text-xs shadow-md transition-all inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${!isFormValid || isProcessing
                     ? "bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
-                    : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white hover:scale-[1.02]"
+                    : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white hover:scale-[1.02] cursor-pointer"
                     }`}
                 >
                   {isProcessing ? (
-                    <span>Activating Subscription...</span>
+                    <span>Activating...</span>
                   ) : (
                     <>
                       <span>Confirm &amp; Pay LKR {(activeSubTarget.fee ?? 0).toLocaleString()}</span>
-                      <ArrowRight className="h-4 w-4" />
+                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                     </>
                   )}
                 </button>

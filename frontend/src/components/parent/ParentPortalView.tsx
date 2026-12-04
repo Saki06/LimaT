@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 import type {
   TuitionInvoice,
   TutorPaperMarkRecord,
@@ -31,7 +31,11 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
+<<<<<<< HEAD
 import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
+=======
+import { CustomSelect } from "@/components/ui/custom-select";
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
 const SRI_LANKAN_BANKS = [
   "Bank of Ceylon (BOC)",
@@ -125,7 +129,8 @@ const EMPTY_CHILD_PROFILE: ParentChildProfile = {
 } as unknown as ParentChildProfile;
 
 export function ParentDashboardView() {
-  const { currentView, setCurrentView, addToast, currentUser } = useApp();
+  const { currentUser } = useAppAuth();
+  const { currentView, setCurrentView, addToast } = useAppUI();
 
   const childStorageKey = `lms_parent_selected_child_${currentUser?.id || "default"}`;
 
@@ -1736,7 +1741,7 @@ export function ParentDashboardView() {
                   <h3 className="text-base font-extrabold text-[#0d2b26] mt-3 group-hover:text-[#0d5c4d] transition-colors">
                     {ann.title}
                   </h3>
-                  <p className="text-xs text-slate-500 font-bold mt-1">Instructor: {ann.tutorName} ({ann.subject})</p>
+                  <p className="text-xs text-slate-500 font-bold mt-1">Tutor: {ann.tutorName} ({ann.subject})</p>
                   <p className="text-xs text-slate-600 mt-3 leading-relaxed">{ann.content}</p>
                 </div>
 
@@ -1862,9 +1867,15 @@ export function ParentDashboardView() {
       >
         <form onSubmit={handleDepositSubmit} className="space-y-4 text-xs">
           <div>
+<<<<<<< HEAD
             <label className="block text-xs font-bold text-slate-700 mb-1">Available Package</label>
             <select
               value={depositPackageId}
+=======
+            <label className="block text-xs font-bold text-slate-700 mb-1">Enrolled Educator / Masterclass</label>
+            <CustomSelect
+              value={depositTutor}
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
               onChange={(e) => {
                 setDepositPackageId(e.target.value);
                 const match = depositPackages.find((en) => en.packageId === e.target.value);
@@ -1879,9 +1890,10 @@ export function ParentDashboardView() {
                   {en.packageName} — {en.teacherName} (LKR {en.monthlyFeeLkr.toLocaleString()})
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
+<<<<<<< HEAD
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Authoritative Package Amount (LKR)</label>
             <input
@@ -1891,12 +1903,43 @@ export function ParentDashboardView() {
               required
               className="w-full h-10 px-3 rounded-xl bg-slate-100 border border-[#e2e8e4] text-xs font-black text-[#0d2b26]"
             />
+=======
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Fee Month</label>
+              <CustomSelect
+                value={depositMonth}
+                onChange={(e) => setDepositMonth(e.target.value)}
+                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+              >
+                <option value="October 2026">October 2026</option>
+                <option value="November 2026">November 2026</option>
+                <option value="December 2026">December 2026</option>
+              </CustomSelect>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Amount (LKR)</label>
+              <input
+                type="number"
+                min="1"
+                value={depositAmount === 0 ? "" : depositAmount}
+                onChange={(e) => setDepositAmount(e.target.value === "" ? "" : Number(e.target.value))}
+                onFocus={() => {
+                  if (depositAmount === 0) setDepositAmount("");
+                }}
+                placeholder="e.g. 5000"
+                required
+                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-black text-[#0d2b26] focus:outline-none focus:border-[#0d5c4d]"
+              />
+            </div>
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Deposited Bank</label>
-              <select
+              <CustomSelect
                 value={depositBank}
                 onChange={(e) => setDepositBank(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -1906,7 +1949,7 @@ export function ParentDashboardView() {
                     {b}
                   </option>
                 ))}
-              </select>
+              </CustomSelect>
             </div>
 
             <div>
@@ -1986,7 +2029,7 @@ export function ParentDashboardView() {
         <form onSubmit={handleLeaveSubmit} className="space-y-4 text-xs">
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">Select Educator</label>
-            <select
+            <CustomSelect
               value={leaveTutor}
               onChange={(e) => setLeaveTutor(e.target.value)}
               className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -1996,7 +2039,7 @@ export function ParentDashboardView() {
                   {en.teacherName} ({en.subject})
                 </option>
               ))}
-            </select>
+            </CustomSelect>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -2013,7 +2056,7 @@ export function ParentDashboardView() {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Reason</label>
-              <select
+              <CustomSelect
                 value={leaveReason}
                 onChange={(e) => setLeaveReason(e.target.value as ParentLeaveRequest["reason"])}
                 className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -2023,7 +2066,7 @@ export function ParentDashboardView() {
                 <option value="Family Emergency">Family Emergency</option>
                 <option value="Religious Observation">Religious Observance</option>
                 <option value="Other">Other Personal Reasons</option>
-              </select>
+              </CustomSelect>
             </div>
           </div>
 

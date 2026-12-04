@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -251,6 +252,8 @@ model Tenant {
   deletedAt DateTime?
 
   @@index([slug])
+  @@index([deletedAt, createdAt])
+  @@index([status])
 }
 
 model TenantSubscription {
@@ -267,6 +270,7 @@ model TenantSubscription {
   updatedAt    DateTime           @updatedAt
 
   @@index([tenantId, status])
+  @@index([tenantId, createdAt])
   @@index([status, startDate, endDate])
 }
 
@@ -315,6 +319,7 @@ model User {
   updatedAt             DateTime              @updatedAt
 
   @@index([tenantId, role])
+  @@index([tenantId, role, createdAt])
   @@index([email])
 }
 
@@ -370,6 +375,9 @@ model StudentProfile {
 
   createdAt                DateTime                  @default(now())
   updatedAt                DateTime                  @updatedAt
+
+  @@index([guardianId])
+  @@index([phoneNumber])
 }
 
 model StudentLessonCompletion {
@@ -484,6 +492,8 @@ model Course {
   updatedAt      DateTime           @updatedAt
 
   @@unique([tenantId, code])
+  @@index([teacherId, createdAt])
+  @@index([tenantId, createdAt])
 }
 
 model Enrollment {
@@ -496,6 +506,7 @@ model Enrollment {
   enrolledAt DateTime       @default(now())
 
   @@unique([courseId, studentId])
+  @@index([studentId, enrolledAt])
 }
 
 model SportsEvent {
@@ -562,6 +573,8 @@ model SportsRegistration {
 
   @@unique([eventId, userId])
   @@index([registrationNumber])
+  @@index([userId, createdAt])
+  @@index([eventId, status])
 }
 
 model SportsTeam {
@@ -643,6 +656,8 @@ model SportsFixture {
 
   @@index([tenantId, sportName, date])
   @@index([tenantId, competitionName, status])
+  @@index([tenantId, status, date])
+  @@index([tournamentId])
 }
 
 model Announcement {
@@ -664,6 +679,8 @@ model Announcement {
 
   @@index([tenantId, targetRole])
   @@index([tenantId, isPinned])
+  @@index([tenantId, isPinned, createdAt])
+  @@index([tenantId, createdAt])
 }
 
 model AnnouncementRead {
@@ -700,6 +717,9 @@ model Package {
   updatedAt        DateTime              @updatedAt
 
   @@index([tenantId, isPublished])
+  @@index([tenantId, isPublished, createdAt])
+  @@index([teacherId, isPublished])
+  @@index([teacherId, createdAt])
 }
 
 model PackageCourse {
@@ -710,6 +730,7 @@ model PackageCourse {
   course    Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([packageId, courseId])
+  @@index([courseId])
 }
 
 model PackageSubscription {
@@ -735,7 +756,11 @@ model PackageSubscription {
   updatedAt     DateTime           @updatedAt
 
   @@index([packageId, status])
+  @@index([packageId, createdAt])
+  @@index([packageId, studentId])
   @@index([studentId, status])
+  @@index([studentId, status, endDate])
+  @@index([studentId, createdAt])
   @@index([receiptNo])
 }
 
@@ -766,7 +791,9 @@ model LiveClassSession {
   updatedAt       DateTime              @updatedAt
 
   @@index([tenantId, status])
+  @@index([tenantId, status, startTime])
   @@index([teacherId, status])
+  @@index([teacherId, startTime])
   @@index([courseId])
   @@index([packageId])
 }
@@ -783,6 +810,7 @@ model LiveClassAttendance {
 
   @@unique([sessionId, studentId])
   @@index([studentId])
+  @@index([studentId, joinedAt])
 }
 
 model Assignment {
@@ -807,8 +835,11 @@ model Assignment {
   updatedAt      DateTime               @updatedAt
 
   @@index([tenantId, status])
+  @@index([tenantId, status, dueDate])
+  @@index([tenantId, topicName, createdAt])
   @@index([teacherId])
   @@index([courseId])
+  @@index([courseId, status, dueDate])
 }
 
 model AssignmentSubmission {
@@ -829,7 +860,11 @@ model AssignmentSubmission {
 
   @@unique([assignmentId, studentId])
   @@index([assignmentId, status])
+  @@index([assignmentId, submittedAt])
   @@index([studentId])
+  @@index([studentId, submittedAt])
+  @@index([studentId, markedAt])
+  @@index([status, submittedAt])
 }
 
 model LibraryResource {
@@ -869,6 +904,8 @@ model LibraryResource {
   updatedAt          DateTime           @updatedAt
 
   @@index([tenantId, visibility])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, resourceType, status])
   @@index([teacherId])
   @@index([subject])
   @@index([packageId])
@@ -1317,6 +1354,7 @@ model StudentReferral {
 
   @@index([tenantId, status])
   @@index([referrerStudentId, status])
+  @@index([tenantId, referrerStudentId, createdAt])
   @@index([tenantId, createdAt])
 }
 
@@ -1360,6 +1398,7 @@ model ReferralOfferAssignment {
   @@unique([studentProfileId, offerId])
   @@index([tenantId, status])
   @@index([studentProfileId, status])
+  @@index([tenantId, studentProfileId, assignedAt])
   @@index([offerId])
 }
 
@@ -1377,6 +1416,7 @@ model ChatMessage {
 
   @@index([senderId, receiverId, createdAt])
   @@index([receiverId, senderId, createdAt])
+  @@index([receiverId, senderId, readAt])
   @@index([createdAt])
 }
 

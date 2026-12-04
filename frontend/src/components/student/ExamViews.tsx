@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 import { api } from "@/lib/api";
 import {
   GraduationCap,
@@ -49,7 +49,8 @@ interface BackendExamSummary {
 }
 
 export function ExamViews() {
-  const { currentUser, authUser, addToast } = useApp();
+  const { currentUser, authUser } = useAppAuth();
+  const { addToast } = useAppUI();
 
   const [activeTab, setActiveTab] = useState<"timetable" | "hall" | "results">("timetable");
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
@@ -382,7 +383,7 @@ export function ExamViews() {
               </div>
               <h3 className="text-base font-extrabold text-[#0d2b26]">No Formal Examinations Scheduled</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                There are no upcoming examination sessions scheduled for your cohort at this time. Check back when your course instructors publish upcoming assessments.
+                There are no upcoming examination sessions scheduled for your cohort at this time. Check back when your course tutors publish upcoming assessments.
               </p>
             </div>
           )}
@@ -514,7 +515,7 @@ export function ExamViews() {
                 Certified Academic Transcript · {studentGrade}
               </h2>
               <p className="text-xs text-slate-500">
-                Official statement of marks, term grades, and certified instructor feedback.
+                Official statement of marks, term grades, and certified tutor feedback.
               </p>
             </div>
             {evaluatedCount > 0 && (
@@ -635,7 +636,7 @@ export function ExamViews() {
               </div>
               <h3 className="text-base font-extrabold text-[#0d2b26]">No Certified Results Released Yet</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                You do not have any certified examination or coursework results published yet. Once your instructors mark your submitted papers, your official statement of marks will be released here.
+                You do not have any certified examination or coursework results published yet. Once your tutors mark your submitted papers, your official statement of marks will be released here.
               </p>
             </div>
           )}

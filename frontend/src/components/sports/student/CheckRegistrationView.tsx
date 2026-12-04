@@ -155,11 +155,10 @@ export function CheckRegistrationView({
 
       {/* Search Header Form */}
       <Card className="border-[#e6ece8] bg-white shadow-xs">
-        <CardContent className="p-6 space-y-4">
+        <CardContent className="p-4 sm:p-6 space-y-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-black text-[#0d2b26] flex items-center gap-2">
-              <Search className="h-5 w-5 text-[#0d5c4d]" />
-              <span>Check My Championship Registration Status</span>
+            <h3 className="text-base sm:text-lg font-black text-[#0d2b26] leading-snug">
+              Check My Championship Registration Status
             </h3>
             <p className="text-xs text-slate-500">
               Enter your registration ID and registered mobile number to verify your participant status.

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 import {
   Sparkles,
   X,
@@ -41,7 +41,8 @@ const STUDY_TIPS = [
 ];
 
 export function TozyCompanion() {
-  const { setCurrentView, setIsLanding, setLandingPortal } = useApp();
+  const { setIsLanding, setLandingPortal } = useAppAuth();
+  const { setCurrentView } = useAppUI();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"tips" | "timer" | "shortcuts">("tips");
   const [quoteIndex, setQuoteIndex] = useState(0);

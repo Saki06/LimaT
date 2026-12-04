@@ -34,9 +34,142 @@ export const getAnnouncements = async (
       return;
     }
 
+    const userRole = authReq.user?.role;
+    const userId = authReq.user?.userId;
+
+    const studentEnrollmentSelect = {
+      gradeLevel: true,
+      enrollments: {
+        select: {
+          course: {
+            select: {
+              tenantId: true,
+              title: true,
+              teacher: {
+                select: {
+                  user: { select: { firstName: true, lastName: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+      packageSubscriptions: {
+        where: { status: 'ACTIVE' as const },
+        select: {
+          package: {
+            select: {
+              tenantId: true,
+              title: true,
+              teacher: {
+                select: {
+                  user: { select: { firstName: true, lastName: true } },
+                },
+              },
+              courses: {
+                select: {
+                  course: { select: { title: true } },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const enrollmentContext =
+      userRole === 'STUDENT' && userId
+        ? await prisma.studentProfile
+            .findUnique({
+              relationLoadStrategy: 'join',
+              where: { userId },
+              select: studentEnrollmentSelect,
+            })
+            .catch((err) => {
+              console.warn('Error fetching student enrollment context for announcements:', err);
+              return null;
+            })
+        : (userRole === 'PARENT' || role === 'PARENT') && userId
+          ? await prisma.parentProfile
+              .findUnique({
+                relationLoadStrategy: 'join',
+                where: { userId },
+                select: {
+                  students: {
+                    select: studentEnrollmentSelect,
+                  },
+                },
+              })
+              .catch((err) => {
+                console.warn('Error fetching parent child enrollment context for announcements:', err);
+                return null;
+              })
+          : null;
+
+    const studentEnrolledTeacherNames: string[] = [];
+    const studentEnrolledBatchTitles: string[] = [];
+    const studentGradeNumbers: string[] = [];
+    const enrolledTenantIds = new Set<string>();
+
+    const collectStudentEnrollments = (studentProfile: any) => {
+      if (!studentProfile) return;
+      const gradeMatch = (studentProfile.gradeLevel || '').match(/\d+/);
+      if (gradeMatch && gradeMatch[0]) {
+        studentGradeNumbers.push(gradeMatch[0]);
+      }
+
+      studentProfile.enrollments?.forEach((e: any) => {
+        if (e.course?.tenantId) enrolledTenantIds.add(e.course.tenantId);
+        if (e.course?.teacher?.user) {
+          const u = e.course.teacher.user;
+          if (u.firstName) studentEnrolledTeacherNames.push(u.firstName.toLowerCase());
+          if (u.lastName) studentEnrolledTeacherNames.push(u.lastName.toLowerCase());
+          studentEnrolledTeacherNames.push(`${u.firstName || ''} ${u.lastName || ''}`.trim().toLowerCase());
+        }
+        if (e.course?.title) {
+          studentEnrolledBatchTitles.push(e.course.title.toLowerCase());
+        }
+      });
+
+      studentProfile.packageSubscriptions?.forEach((sub: any) => {
+        if (sub.package?.tenantId) enrolledTenantIds.add(sub.package.tenantId);
+        if (sub.package?.teacher?.user) {
+          const u = sub.package.teacher.user;
+          if (u.firstName) studentEnrolledTeacherNames.push(u.firstName.toLowerCase());
+          if (u.lastName) studentEnrolledTeacherNames.push(u.lastName.toLowerCase());
+          studentEnrolledTeacherNames.push(`${u.firstName || ''} ${u.lastName || ''}`.trim().toLowerCase());
+        }
+        if (sub.package?.title) {
+          studentEnrolledBatchTitles.push(sub.package.title.toLowerCase());
+        }
+        sub.package?.courses?.forEach((pc: any) => {
+          if (pc.course?.title) {
+            studentEnrolledBatchTitles.push(pc.course.title.toLowerCase());
+          }
+        });
+      });
+    };
+
+    if (userRole === 'STUDENT' && enrollmentContext) {
+      collectStudentEnrollments(enrollmentContext);
+    } else if ((userRole === 'PARENT' || role === 'PARENT') && enrollmentContext && 'students' in enrollmentContext) {
+      (enrollmentContext as any).students?.forEach((child: any) => collectStudentEnrollments(child));
+    }
+
     const andConditions: any[] = [];
+<<<<<<< HEAD
     if (tenantId) andConditions.push({ tenantId });
     else if (role !== 'SUPER_ADMIN') andConditions.push({ tenantId: null });
+=======
+    if (tenantId) {
+      if (enrolledTenantIds.size > 0) {
+        const allowedTenants = Array.from(new Set([tenantId, ...enrolledTenantIds]));
+        andConditions.push({ tenantId: { in: allowedTenants } });
+      } else {
+        andConditions.push({ tenantId });
+      }
+    }
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
     // Role filtering: Students see STUDENT or null (platform-wide)
     if (!role) {
@@ -71,9 +204,6 @@ export const getAnnouncements = async (
 
     const whereClause: any = andConditions.length > 0 ? { AND: andConditions } : {};
 
-    const userRole = authReq.user?.role;
-    const userId = authReq.user?.userId;
-
     const [records, readRecords] = await Promise.all([
       prisma.announcement.findMany({
         where: whereClause,
@@ -92,46 +222,30 @@ export const getAnnouncements = async (
 
     const readAnnouncementIdSet = new Set(readRecords.map((r) => r.announcementId));
 
-    let studentEnrolledTeacherNames: string[] = [];
-    let studentEnrolledBatchTitles: string[] = [];
-    let studentGradeNumbers: string[] = [];
-
-    const collectStudentEnrollments = (studentProfile: any) => {
-      if (!studentProfile) return;
-      const gradeMatch = (studentProfile.gradeLevel || '').match(/\d+/);
-      if (gradeMatch && gradeMatch[0]) {
-        studentGradeNumbers.push(gradeMatch[0]);
-      }
-
-      studentProfile.enrollments?.forEach((e: any) => {
-        if (e.course?.teacher?.user) {
-          const u = e.course.teacher.user;
-          if (u.firstName) studentEnrolledTeacherNames.push(u.firstName.toLowerCase());
-          if (u.lastName) studentEnrolledTeacherNames.push(u.lastName.toLowerCase());
-          studentEnrolledTeacherNames.push(`${u.firstName || ''} ${u.lastName || ''}`.trim().toLowerCase());
-        }
-        if (e.course?.title) {
-          studentEnrolledBatchTitles.push(e.course.title.toLowerCase());
-        }
-      });
-
-      studentProfile.packageSubscriptions?.forEach((sub: any) => {
-        if (sub.package?.teacher?.user) {
-          const u = sub.package.teacher.user;
-          if (u.firstName) studentEnrolledTeacherNames.push(u.firstName.toLowerCase());
-          if (u.lastName) studentEnrolledTeacherNames.push(u.lastName.toLowerCase());
-          studentEnrolledTeacherNames.push(`${u.firstName || ''} ${u.lastName || ''}`.trim().toLowerCase());
-        }
-        if (sub.package?.title) {
-          studentEnrolledBatchTitles.push(sub.package.title.toLowerCase());
-        }
-        sub.package?.courses?.forEach((pc: any) => {
-          if (pc.course?.title) {
-            studentEnrolledBatchTitles.push(pc.course.title.toLowerCase());
-          }
-        });
-      });
+    const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const isBroadcastToAllTeacherStudents = (audienceLower: string): boolean => {
+      const trimmed = audienceLower.trim();
+      return (
+        !trimmed ||
+        trimmed === 'all enrolled students' ||
+        trimmed === 'all students' ||
+        trimmed === 'students & subscribers' ||
+        trimmed === 'platform-wide (everyone)' ||
+        trimmed === 'everyone' ||
+        trimmed === 'all batches'
+      );
     };
+    const matchesBatchTitle = (audienceLower: string, batchTitle: string): boolean => {
+      const a = audienceLower.trim();
+      const b = batchTitle.trim();
+      if (!a || !b) return false;
+      if (a === b) return true;
+      const shorter = a.length <= b.length ? a : b;
+      const longer = a.length <= b.length ? b : a;
+      const boundaryRegex = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(shorter)}(?:$|[^a-z0-9])`, 'i');
+      return boundaryRegex.test(longer);
+    };
+<<<<<<< HEAD
 
     if (userRole === 'STUDENT' && userId) {
       try {
@@ -235,6 +349,8 @@ export const getAnnouncements = async (
         console.warn('Error fetching parent child enrollment context for announcements:', err);
       }
     }
+=======
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
     const eligibleRecords = records.filter((a) => {
       if (userRole === 'STUDENT' || userRole === 'PARENT' || role === 'STUDENT' || role === 'PARENT') {
@@ -263,13 +379,16 @@ export const getAnnouncements = async (
           const isStudentOfTeacher = studentEnrolledTeacherNames.some(
             (name) => name && (author.includes(name) || name.includes(author))
           );
-          const isEnrolledInBatch = studentEnrolledBatchTitles.some(
-            (title) => title && (audienceLower.includes(title) || title.includes(audienceLower))
+          const isEnrolledInBatch = studentEnrolledBatchTitles.some((title) =>
+            matchesBatchTitle(audienceLower, title)
           );
 
-          // The student/child MUST be enrolled with this teacher or enrolled in this batch!
-          if (!isStudentOfTeacher && !isEnrolledInBatch) {
-            return false;
+          // Broadcast notices ("All Enrolled Students") go to all students of this teacher;
+          // batch-targeted notices go ONLY to students enrolled in that specific batch/course/package.
+          if (isBroadcastToAllTeacherStudents(audienceLower)) {
+            if (!isStudentOfTeacher) return false;
+          } else {
+            if (!isEnrolledInBatch) return false;
           }
         }
       }

@@ -5,6 +5,7 @@ import { User as UserIcon, Phone, Mail, Lock, Sparkles, BookOpen, Loader2 } from
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { getTranslation } from "@/lib/i18n";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface TutorSignupFormProps {
   onSuccess: () => void;
@@ -160,7 +161,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
           <label className="text-xs font-bold text-slate-700 block mb-1">Primary Subject Specialization</label>
           <div className="relative">
             <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <select
+            <CustomSelect
               value={subjectSpecialization}
               onChange={(e) => setSubjectSpecialization(e.target.value)}
               className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#b47a16] transition-all font-medium appearance-none cursor-pointer"
@@ -172,13 +173,13 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
               <option value="Information Technology">Information &amp; Tech (ICT)</option>
               <option value="Commerce & Accounting">Commerce &amp; Accounting</option>
               <option value="English Literature">English &amp; General Literature</option>
-            </select>
+            </CustomSelect>
           </div>
         </div>
 
         <div>
           <label className="text-xs font-bold text-slate-700 block mb-1">Teaching Medium</label>
-          <select
+          <CustomSelect
             value={teachingMedium}
             onChange={(e) => setTeachingMedium(e.target.value)}
             className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#b47a16] transition-all font-medium appearance-none cursor-pointer"
@@ -187,7 +188,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             <option value="English Medium">English Medium</option>
             <option value="Tamil & English">Bilingual (Tamil &amp; English)</option>
             <option value="Sinhala Medium">Sinhala Medium</option>
-          </select>
+          </CustomSelect>
         </div>
       </div>
 

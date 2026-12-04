@@ -26,34 +26,28 @@ export const getAdminOverview = async (
     }
 
     const [
-      totalStudents,
-      totalTeachers,
-      totalAdmins,
+      userRoleCounts,
       totalCourses,
       totalAssignments,
       totalAnnouncements,
       tenantRecord,
+      recentStudents,
+      recentStaff,
     ] = await Promise.all([
-      prisma.user.count({ where: { tenantId, role: 'STUDENT' } }),
-      prisma.user.count({ where: { tenantId, role: 'TEACHER' } }),
-      prisma.user.count({ where: { tenantId, role: 'ADMIN' } }),
+      prisma.user.groupBy({
+        by: ['role'],
+        where: { tenantId, role: { in: ['STUDENT', 'TEACHER', 'ADMIN'] } },
+        _count: { _all: true },
+      }),
       prisma.course.count({ where: { tenantId } }),
-      prisma.assignment.count({ where: { course: { tenantId } } }),
+      prisma.assignment.count({ where: { tenantId } }),
       prisma.announcement.count({ where: { tenantId } }),
       prisma.tenant.findUnique({
         where: { id: tenantId },
         select: { id: true, name: true, domain: true, status: true, plan: true, settings: true },
       }),
-    ]);
-
-    // Parse classes and subjects from tenant settings
-    const settings = (tenantRecord?.settings as Record<string, any>) || {};
-    const classes = Array.isArray(settings.classes) ? settings.classes : [];
-    const subjects = Array.isArray(settings.subjects) ? settings.subjects : [];
-
-    // Fetch recent 5 students and recent 5 staff members
-    const [recentStudents, recentStaff] = await Promise.all([
       prisma.user.findMany({
+        relationLoadStrategy: 'join',
         where: { tenantId, role: 'STUDENT' },
         orderBy: { createdAt: 'desc' },
         take: 5,
@@ -70,6 +64,7 @@ export const getAdminOverview = async (
         },
       }),
       prisma.user.findMany({
+        relationLoadStrategy: 'join',
         where: { tenantId, role: { in: ['TEACHER', 'ADMIN'] } },
         orderBy: { createdAt: 'desc' },
         take: 5,
@@ -87,6 +82,19 @@ export const getAdminOverview = async (
         },
       }),
     ]);
+
+    const roleCountMap = new Map<string, number>();
+    for (const row of userRoleCounts) {
+      roleCountMap.set(row.role, row._count._all);
+    }
+    const totalStudents = roleCountMap.get('STUDENT') || 0;
+    const totalTeachers = roleCountMap.get('TEACHER') || 0;
+    const totalAdmins = roleCountMap.get('ADMIN') || 0;
+
+    // Parse classes and subjects from tenant settings
+    const settings = (tenantRecord?.settings as Record<string, any>) || {};
+    const classes = Array.isArray(settings.classes) ? settings.classes : [];
+    const subjects = Array.isArray(settings.subjects) ? settings.subjects : [];
 
     res.status(200).json({
       success: true,
@@ -131,8 +139,9 @@ export const getStaff = async (
   try {
     const tenantId = await resolveTenantId(req);
 
-    const [users, packages, subscriptions] = await Promise.all([
+    const [users, packages, subCountsByPkg] = await Promise.all([
       prisma.user.findMany({
+        relationLoadStrategy: 'join',
         where: {
           tenantId,
           role: { in: ['TEACHER', 'ADMIN'] },
@@ -150,19 +159,21 @@ export const getStaff = async (
         where: { tenantId },
         select: { id: true, teacherId: true, price: true, title: true },
       }),
-      prisma.packageSubscription.findMany({
+      prisma.packageSubscription.groupBy({
+        by: ['packageId'],
         where: { package: { tenantId }, status: 'ACTIVE' },
-        select: { id: true, packageId: true },
+        _count: { id: true },
       }),
     ]);
+
+    const subCountMap = new Map(subCountsByPkg.map((row) => [row.packageId, row._count.id]));
 
     const staffList = users.map((user) => {
       const isTeacher = user.role === 'TEACHER';
       const tp = user.teacherProfile;
       const sports = tp?.sports || [];
       const teacherPkgs = isTeacher && tp?.id ? packages.filter((p) => p.teacherId === tp.id) : [];
-      const teacherPkgIds = new Set(teacherPkgs.map((p) => p.id));
-      const subscriberCount = subscriptions.filter((s) => teacherPkgIds.has(s.packageId)).length;
+      const subscriberCount = teacherPkgs.reduce((acc, p) => acc + (subCountMap.get(p.id) || 0), 0);
       const primaryFee = teacherPkgs.length > 0 ? teacherPkgs[0].price : 0;
       return {
         id: user.id,
@@ -559,11 +570,25 @@ export const getStudents = async (
     }
 
     const students = await prisma.user.findMany({
+      relationLoadStrategy: 'join',
       where,
-      include: {
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
         studentProfile: {
-          include: {
-            enrollments: true,
+          select: {
+            studentIdNo: true,
+            gradeLevel: true,
+            section: true,
+            district: true,
+            _count: {
+              select: { enrollments: true },
+            },
           },
         },
       },
@@ -598,7 +623,7 @@ export const getStudents = async (
         district: userDistrict,
         status: s.isActive ? 'active' : 'inactive',
         phone: '+94 77 000 0000',
-        enrolledCoursesCount: s.studentProfile?.enrollments?.length || 0,
+        enrolledCoursesCount: s.studentProfile?._count?.enrollments || 0,
         studentIdNo: s.studentProfile?.studentIdNo || `STU-${s.id.substring(0, 5).toUpperCase()}`,
         createdAt: s.createdAt,
         updatedAt: s.updatedAt,

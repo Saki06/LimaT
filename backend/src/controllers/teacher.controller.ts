@@ -7,6 +7,7 @@ import { isSafePublicImageReference } from '../utils/publicImageReference';
  * Helper to ensure a TeacherProfile exists for a user
  */
 const getOrCreateTeacherProfile = async (userId: string) => {
+<<<<<<< HEAD
   const owner = await prisma.user.findFirst({
     where: { id: userId, role: 'TEACHER', tenantId: { not: null } },
     select: { id: true },
@@ -26,21 +27,53 @@ const getOrCreateTeacherProfile = async (userId: string) => {
           role: true,
           tenantId: true,
         },
+=======
+  const teacherInclude = {
+    user: {
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        avatarUrl: true,
+        role: true,
+        tenantId: true,
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       },
-      packages: {
-        include: {
-          subscriptions: {
-            where: { status: 'ACTIVE' },
-          },
+    },
+    packages: {
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        price: true,
+        billingCycle: true,
+        isPublished: true,
+        subscriptions: {
+          where: { status: 'ACTIVE' as const },
+          select: { id: true },
         },
       },
-      courses: true,
-      libraryResources: true,
     },
+    _count: {
+      select: {
+        courses: true,
+        libraryResources: true,
+      },
+    },
+  };
+
+  let profile = await prisma.teacherProfile.findUnique({
+    relationLoadStrategy: 'join',
+    where: { userId },
+    include: teacherInclude,
   });
 
   if (!profile) {
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { firstName: true, lastName: true },
+    });
     const employeeNo = `TUTOR-${userId.substring(0, 8).toUpperCase()}`;
     await prisma.teacherProfile.create({
       data: {
@@ -63,29 +96,9 @@ const getOrCreateTeacherProfile = async (userId: string) => {
     });
 
     profile = await prisma.teacherProfile.findUnique({
+      relationLoadStrategy: 'join',
       where: { userId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
-            avatarUrl: true,
-            role: true,
-            tenantId: true,
-          },
-        },
-        packages: {
-          include: {
-            subscriptions: {
-              where: { status: 'ACTIVE' },
-            },
-          },
-        },
-        courses: true,
-        libraryResources: true,
-      },
+      include: teacherInclude,
     });
   }
 
@@ -177,8 +190,8 @@ export const getMyTeacherProfile = async (req: AuthenticatedRequest, res: Respon
           totalSubscribers,
           monthlyGrossRevenue,
           totalPackages: profile.packages.length,
-          totalCourses: profile.courses.length,
-          totalResources: profile.libraryResources.length,
+          totalCourses: profile._count.courses,
+          totalResources: profile._count.libraryResources,
         },
       },
     });
@@ -236,6 +249,7 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
       gender,
     } = req.body;
 
+<<<<<<< HEAD
     if ((avatarUrl !== undefined && !isSafePublicImageReference(avatarUrl)) ||
         (coverImageUrl !== undefined && !isSafePublicImageReference(coverImageUrl))) {
       res.status(400).json({ success: false, message: 'Profile images must use an approved HTTPS image provider.' });
@@ -244,6 +258,25 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
 
     // Ensure teacher profile exists
     const existing = await getOrCreateTeacherProfile(userId);
+=======
+    // Lightweight existence check (avoids loading packages/subscriptions/_count just to read qualifications)
+    let existing = await prisma.teacherProfile.findUnique({
+      where: { userId },
+      select: { id: true, qualifications: true },
+    });
+    if (!existing) {
+      const employeeNo = `TUTOR-${userId.substring(0, 8).toUpperCase()}`;
+      existing = await prisma.teacherProfile.create({
+        data: {
+          userId,
+          employeeNo,
+          specialization: 'General',
+          title: 'Educator & Instructor',
+        },
+        select: { id: true, qualifications: true },
+      });
+    }
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     const existingQ = parseQualificationsField(existing?.qualifications);
 
     // Update User record if names or avatar provided
@@ -363,9 +396,6 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
             tenantId: true,
           },
         },
-        packages: true,
-        courses: true,
-        libraryResources: true,
       },
     });
 
@@ -536,6 +566,7 @@ export const getTutorsMarketplace = async (req: Request, res: Response): Promise
     }
 
     const tutors = await prisma.teacherProfile.findMany({
+      relationLoadStrategy: 'join',
       where: whereClause,
       include: {
         user: {
@@ -557,19 +588,10 @@ export const getTutorsMarketplace = async (req: Request, res: Response): Promise
             features: true,
           },
         },
-        courses: {
-          select: {
-            id: true,
-            title: true,
-            code: true,
-          },
-        },
         _count: {
           select: {
             packages: true,
             courses: true,
-            liveClasses: true,
-            libraryResources: true,
           },
         },
       },
@@ -685,6 +707,7 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
           endDate: { gte: new Date() },
         },
       }),
+<<<<<<< HEAD
       prisma.studentProfile.count({
         where: {
           user: { tenantId },
@@ -693,20 +716,37 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
             { packageSubscriptions: { some: { status: 'ACTIVE', endDate: { gte: new Date() }, package: { tenantId, teacherId } } } },
           ],
         },
+=======
+      tenantId
+        ? prisma.studentProfile.count({
+            where: { user: { tenantId } },
+          })
+        : Promise.resolve(0),
+      prisma.course.count({
+        where: { teacherId },
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       }),
       prisma.course.count({
         where: { teacherId, tenantId },
       }),
       (prisma.assignmentSubmission as any).count({
         where: {
+<<<<<<< HEAD
           assignment: { teacherId, tenantId },
+=======
+          assignment: { teacherId },
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
           status: 'SUBMITTED',
         },
       }),
       prisma.liveClassSession.findMany({
+        relationLoadStrategy: 'join',
         where: {
           teacherId,
+<<<<<<< HEAD
           tenantId,
+=======
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
           startTime: {
             gte: startOfToday,
             lte: endOfToday,
@@ -719,14 +759,23 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
         orderBy: { startTime: 'asc' },
       }),
       (prisma.assignmentSubmission as any).findMany({
+        relationLoadStrategy: 'join',
         where: {
+<<<<<<< HEAD
           assignment: { teacherId, tenantId },
+=======
+          assignment: { teacherId },
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
         },
-        include: {
+        select: {
+          id: true,
+          submittedAt: true,
+          status: true,
+          marksObtained: true,
           assignment: { select: { id: true, title: true, maxMarks: true, subjectName: true } },
           student: {
-            include: {
-              user: { select: { firstName: true, lastName: true, email: true, avatarUrl: true } },
+            select: {
+              user: { select: { firstName: true, lastName: true } },
             },
           },
         },

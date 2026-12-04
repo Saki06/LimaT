@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   MessageSquare,
   X,
@@ -11,8 +12,9 @@ import {
   Sparkles,
   CheckCircle2,
 } from "lucide-react";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { queryKeys } from "@/lib/queryKeys";
 import { getChatSocket } from "@/lib/socket";
 import { TutorStudentChatModal } from "./TutorStudentChatModal";
 import { UserAvatar } from "@/components/shared/UserAvatar";
@@ -58,57 +60,64 @@ function getInitials(name: string): string {
 }
 
 export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
-  const { currentUser, authUser, authToken, setCurrentView } = useApp();
+  const { currentUser, authUser, authToken } = useAppAuth();
+  const { setCurrentView } = useAppUI();
+  const queryClient = useQueryClient();
   const [isInboxOpen, setIsInboxOpen] = useState(false);
   const [contacts, setContacts] = useState<ChatContact[]>([]);
   const [totalUnread, setTotalUnread] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeContact, setActiveContact] = useState<ChatContact | null>(null);
 
-  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isFetchingRef = useRef(false);
   const activeContactIdRef = useRef<string | null>(null);
-  const isSocketConnectedRef = useRef(false);
+  const isInboxOpenRef = useRef(false);
+  const selfId = currentUser?.id || authUser?.id || (role === "student" ? "student_user" : "teacher_user");
 
   useEffect(() => {
     activeContactIdRef.current = activeContact?.id || null;
   }, [activeContact]);
 
+  useEffect(() => {
+    isInboxOpenRef.current = isInboxOpen;
+  }, [isInboxOpen]);
+
+  // Lazy-load chat contacts ONLY when the chat inbox is opened (deduplicated via React Query)
+  const contactsQuery = useQuery({
+    queryKey: queryKeys.chatContacts(selfId),
+    queryFn: ({ signal }) => api.chat.getContacts(signal),
+    enabled: Boolean(authToken) && isInboxOpen,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    const res = contactsQuery.data;
+    if (res && res.success && Array.isArray(res.data)) {
+      setContacts(res.data);
+      setTotalUnread(typeof res.totalUnread === "number" ? res.totalUnread : 0);
+    } else if (res && !res.success) {
+      setContacts([]);
+      setTotalUnread(0);
+    }
+  }, [contactsQuery.data]);
+
+  // Only show loading spinner when actively fetching while open; idle/disabled/error queries must never spin indefinitely
+  const isLoading = isInboxOpen && contactsQuery.fetchStatus === "fetching" && contacts.length === 0;
+
   const fetchContacts = useCallback(
-    async (showLoader = false) => {
-      if (!authToken || isFetchingRef.current) return;
-      isFetchingRef.current = true;
-      if (showLoader) setIsLoading(true);
-      try {
-        const res = await api.chat.getContacts();
-        if (res && res.success && Array.isArray(res.data)) {
-          setContacts(res.data);
-          setTotalUnread(typeof res.totalUnread === "number" ? res.totalUnread : 0);
-        }
-      } catch {
-        // Silently ignore transient offline failures
-      } finally {
-        isFetchingRef.current = false;
-        if (showLoader) setIsLoading(false);
-      }
+    async () => {
+      if (!authToken) return;
+      await queryClient.invalidateQueries({ queryKey: queryKeys.chatContacts(selfId) });
     },
-    [authToken]
+    [authToken, queryClient, selfId]
   );
 
-  // Real-time Socket.IO listener for instant unread badge & live online presence
+  // Real-time Socket.IO listener for instant unread badge & live online presence (no eager REST call on login)
   useEffect(() => {
     if (!authToken) return;
 
     const socket = getChatSocket(authToken);
     if (!socket) return;
-
-    const handleConnect = () => {
-      isSocketConnectedRef.current = true;
-    };
-    const handleDisconnect = () => {
-      isSocketConnectedRef.current = false;
-    };
 
     const handleNewMessage = (payload: {
       senderId?: string;
@@ -150,8 +159,11 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
         return prev;
       });
 
-      if (!matched) {
-        fetchContacts(false);
+      if (!matched && isFromPartner && activeContactIdRef.current !== partnerUid) {
+        setTotalUnread((u) => u + 1);
+        if (isInboxOpenRef.current) {
+          void fetchContacts();
+        }
       }
     };
 
@@ -164,53 +176,14 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
       );
     };
 
-    socket.on("connect", handleConnect);
-    socket.on("disconnect", handleDisconnect);
     socket.on("chat:message", handleNewMessage);
     socket.on("chat:presence", handlePresence);
-    if (socket.connected) handleConnect();
 
     return () => {
-      socket.off("connect", handleConnect);
-      socket.off("disconnect", handleDisconnect);
       socket.off("chat:message", handleNewMessage);
       socket.off("chat:presence", handlePresence);
     };
   }, [authToken, currentUser?.id, authUser?.id, fetchContacts]);
-
-  // Initial load + gentle fallback poll ONLY when Socket.IO is disconnected
-  useEffect(() => {
-    if (!authToken) return;
-
-    let cancelled = false;
-
-    const scheduleNext = () => {
-      if (cancelled) return;
-      pollTimerRef.current = setTimeout(async () => {
-        if (cancelled) return;
-        if (!isSocketConnectedRef.current && (typeof document === "undefined" || !document.hidden)) {
-          await fetchContacts(false);
-        }
-        scheduleNext();
-      }, 25_000);
-    };
-
-    fetchContacts(false).then(() => {
-      scheduleNext();
-    });
-
-    return () => {
-      cancelled = true;
-      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
-    };
-  }, [authToken, fetchContacts]);
-
-  // Refresh contacts whenever inbox opens
-  useEffect(() => {
-    if (isInboxOpen) {
-      fetchContacts(contacts.length === 0);
-    }
-  }, [isInboxOpen, fetchContacts, contacts.length]);
 
   const filteredContacts = contacts.filter((c) => {
     if (!searchQuery.trim()) return true;
@@ -222,7 +195,6 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
     );
   });
 
-  const selfId = currentUser?.id || authUser?.id || (role === "student" ? "student_user" : "teacher_user");
   const selfName = currentUser?.name || authUser?.name || (role === "student" ? "Student" : "Teacher");
 
   const handleOpenChat = (contact: ChatContact) => {
@@ -232,8 +204,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
 
   const handleCloseChat = () => {
     setActiveContact(null);
-    // Refresh unread count right after closing chat
-    fetchContacts(false);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.chatContacts(selfId) });
   };
 
   return (
@@ -273,7 +244,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => fetchContacts(true)}
+                onClick={() => void fetchContacts()}
                 disabled={isLoading}
                 className="p-1.5 rounded-xl hover:bg-white/15 text-emerald-100 hover:text-white transition-colors cursor-pointer"
                 title="Refresh conversations"
@@ -313,6 +284,17 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
               <div className="py-12 px-6 flex flex-col items-center justify-center text-center gap-2.5">
                 <div className="h-7 w-7 rounded-full border-3 border-emerald-600 border-t-transparent animate-spin" />
                 <p className="text-xs font-semibold text-slate-500">Loading your conversations...</p>
+              </div>
+            ) : contactsQuery.isError && contacts.length === 0 ? (
+              <div className="py-10 px-6 flex flex-col items-center justify-center text-center gap-2.5">
+                <p className="text-xs font-bold text-rose-600">Could not load conversations.</p>
+                <button
+                  type="button"
+                  onClick={() => void fetchContacts()}
+                  className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer"
+                >
+                  Retry
+                </button>
               </div>
             ) : filteredContacts.length > 0 ? (
               filteredContacts.map((contact) => (

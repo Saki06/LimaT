@@ -31,6 +31,7 @@ import {
   SquadPlayer,
   TeamSquadDetails
 } from "@/components/sports/sportsRegistrationData";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface SportsRegistrationWizardProps {
   championshipSports: ChampionshipSportItem[];
@@ -364,24 +365,23 @@ export function SportsRegistrationWizard({
     <div className="space-y-6">
       {/* Top Wizard Steps Header */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#e6ece8] shadow-xs">
-        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#0d5c4d] bg-[#ecf8f5] px-2.5 py-0.5 rounded-full">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div className="min-w-0 flex-1">
+            <span className="inline-block text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider text-[#0d5c4d] bg-[#ecf8f5] px-2 sm:px-2.5 py-0.5 rounded-full whitespace-nowrap">
               Championship Registration Portal
             </span>
-            <h2 className="text-lg font-black text-[#0d2b26] mt-0.5">
+            <h2 className="text-base sm:text-lg font-black text-[#0d2b26] mt-1 leading-snug">
               Step {currentStep} of 10: {stepsList[currentStep - 1]}
             </h2>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
+          <button
+            type="button"
             onClick={onCancel}
-            className="text-xs text-slate-500 hover:text-slate-800"
+            className="inline-flex items-center gap-1 h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors shrink-0 whitespace-nowrap cursor-pointer"
           >
-            <X className="h-4 w-4 mr-1" />
-            Cancel
-          </Button>
+            <X className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+            <span>Cancel</span>
+          </button>
         </div>
 
         {/* Horizontal Progress Bar */}
@@ -567,7 +567,7 @@ export function SportsRegistrationWizard({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">Gender *</label>
-                    <select
+                    <CustomSelect
                       value={gender}
                       onChange={(e) => {
                         const value = e.target.value;
@@ -578,7 +578,7 @@ export function SportsRegistrationWizard({
                       <option value="Boys">Boys (Male)</option>
                       <option value="Girls">Girls (Female)</option>
                       <option value="Mixed">Mixed</option>
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   <div>
@@ -667,7 +667,7 @@ export function SportsRegistrationWizard({
 
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">School Type</label>
-                    <select
+                    <CustomSelect
                       value={schoolType}
                       onChange={(e) => setSchoolType(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -676,7 +676,7 @@ export function SportsRegistrationWizard({
                       <option value="Provincial School (1C)">Provincial School (1C)</option>
                       <option value="Private / International School">Private / International School</option>
                       <option value="Independent Academy">Independent Academy</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
               </div>
@@ -1219,7 +1219,7 @@ export function SportsRegistrationWizard({
                     <label className="text-xs font-bold text-slate-700 block mb-1">
                       Relationship to Athlete *
                     </label>
-                    <select
+                    <CustomSelect
                       value={guardianRelationship}
                       onChange={(e) => setGuardianRelationship(e.target.value)}
                       className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
@@ -1228,7 +1228,7 @@ export function SportsRegistrationWizard({
                       <option value="Father">Father</option>
                       <option value="Legal Guardian">Legal Guardian</option>
                       <option value="School Coach">School Coach / Teacher-in-Charge</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
 

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { mergeUniqueById } from "@/lib/pagination";
 import type { Assignment } from "@/types/lms";
 import {
   FileText,
@@ -78,6 +79,12 @@ export function AssignmentViews() {
 
   const [backendAssignments, setBackendAssignments] = useState<AssignmentWithMySubmission[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [assignmentsHasMore, setAssignmentsHasMore] = useState(false);
+  const [assignmentsNextCursor, setAssignmentsNextCursor] = useState<string | null>(null);
+  const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
+  const assignmentsInFlightRef = useRef(false);
+  const assignmentsReqSeqRef = useRef(0);
   const [activeFilter, setActiveFilter] = useState<"all" | "pending" | "submitted" | "graded">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -90,34 +97,84 @@ export function AssignmentViews() {
   const [declaredHonorCode, setDeclaredHonorCode] = useState(true);
 
   const [isLoaded, setIsLoaded] = useState(false);
+  const ASSIGNMENTS_PAGE_LIMIT = 20;
 
-  // Load assignments from live backend API
+  // Load assignments from live backend API with cursor pagination
+  const fetchAssignmentsPage = useCallback(
+    async (opts?: { search?: string; cursor?: string | null; append?: boolean }) => {
+      const append = Boolean(opts?.append);
+      if (append && assignmentsInFlightRef.current) return;
+      assignmentsInFlightRef.current = true;
+      const reqSeq = ++assignmentsReqSeqRef.current;
+
+      if (append) {
+        setIsLoadingMore(true);
+      } else {
+        setIsLoading(true);
+        setAssignmentsError(null);
+      }
+
+      try {
+        const res = await api.assignments.getAll({
+          limit: ASSIGNMENTS_PAGE_LIMIT,
+          search: opts?.search?.trim() || undefined,
+          cursor: append ? (opts?.cursor ?? undefined) : undefined,
+        });
+        if (reqSeq !== assignmentsReqSeqRef.current) return;
+
+        if (res?.success && Array.isArray(res.data)) {
+          setBackendAssignments((prev) =>
+            append ? mergeUniqueById(prev, res.data) : res.data
+          );
+          setAssignmentsHasMore(Boolean(res.pagination?.hasMore));
+          setAssignmentsNextCursor(res.pagination?.nextCursor ?? null);
+          setIsLoaded(true);
+        } else if (!append) {
+          setAssignmentsError(res?.message || "Could not load assignments.");
+        }
+      } catch (err) {
+        if (reqSeq !== assignmentsReqSeqRef.current) return;
+        console.warn("Could not load backend assignments:", err);
+        if (!append) {
+          setAssignmentsError("Could not load assignments. Please try refreshing.");
+        }
+      } finally {
+        if (reqSeq === assignmentsReqSeqRef.current) {
+          setIsLoading(false);
+          setIsLoadingMore(false);
+          assignmentsInFlightRef.current = false;
+        }
+      }
+    },
+    []
+  );
+
   const fetchAssignments = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const res = await api.assignments.getAll();
-      if (res?.success && Array.isArray(res.data)) {
-        setBackendAssignments(res.data);
-        setIsLoaded(true);
-      }
-    } catch (err) {
-      console.warn("Could not load backend assignments:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    setAssignmentsNextCursor(null);
+    setAssignmentsHasMore(false);
+    await fetchAssignmentsPage({ search: searchQuery, cursor: null, append: false });
+  }, [fetchAssignmentsPage, searchQuery]);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) {
-        void fetchAssignments();
-      }
+  const handleLoadMoreAssignments = useCallback(() => {
+    if (!assignmentsHasMore || !assignmentsNextCursor || isLoadingMore || assignmentsInFlightRef.current) {
+      return;
+    }
+    void fetchAssignmentsPage({
+      search: searchQuery,
+      cursor: assignmentsNextCursor,
+      append: true,
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchAssignments]);
+  }, [assignmentsHasMore, assignmentsNextCursor, isLoadingMore, fetchAssignmentsPage, searchQuery]);
+
+  // Reset pagination & refetch when search query changes (debounced) or on initial mount
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setAssignmentsNextCursor(null);
+      setAssignmentsHasMore(false);
+      void fetchAssignmentsPage({ search: searchQuery, cursor: null, append: false });
+    }, searchQuery ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [searchQuery, fetchAssignmentsPage]);
 
   // Use live backend data (excluding online quizzes & auto-removing expired coursework whose due date has passed)
   const combinedAssignments = useMemo<AssignmentWithMySubmission[]>(() => {
@@ -293,7 +350,7 @@ export function AssignmentViews() {
         title: isEditingExisting ? "Submission Updated" : "Coursework Submitted",
         message: isEditingExisting
           ? "Your coursework submission has been updated successfully."
-          : "Your coursework has been submitted to your instructor for grading."
+          : "Your coursework has been submitted to your tutor for grading."
       });
 
       setIsSubmitModalOpen(false);
@@ -377,56 +434,79 @@ export function AssignmentViews() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Hero Header Cockpit */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#082a24] via-[#0d4a3e] to-[#0a3830] p-6 lg:p-8 text-white shadow-xl shadow-emerald-950/20">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#082a24] via-[#0d4a3e] to-[#0a3830] p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-emerald-950/20">
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />
 
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-emerald-200 backdrop-blur-md border border-white/15">
-              <FileText className="h-3.5 w-3.5 text-emerald-300" />
-              <span>Coursework &amp; Assessments</span>
-              <span className="h-1 w-1 rounded-full bg-emerald-400" />
-              <span className="text-emerald-300 font-bold">
-                {authUser?.studentProfile?.gradeLevel || currentUser?.grade || "Academic Portal"}
-              </span>
+        <div className="relative flex flex-col gap-3 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl w-full">
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-lg sm:text-3xl font-black tracking-tight text-white leading-snug">
+                Assignment Submissions &amp; Feedback
+              </h1>
+              <button
+                type="button"
+                aria-label="Refresh assignments"
+                onClick={fetchAssignments}
+                disabled={isLoading}
+                className="lg:hidden h-8 w-8 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-300 border border-white/20 flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-60"
+                title="Refresh"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
+              </button>
             </div>
-
-            <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl text-white">
-              Assignment Submissions &amp; Feedback
-            </h1>
-            <p className="mt-1 text-sm text-emerald-100/90 leading-relaxed">
+            <p className="mt-1 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
               View all course assignments, submit your responses, and review teacher grading and personalized feedback.
             </p>
 
             {/* Metrics Bar */}
-            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/10">
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-emerald-300/80 font-medium">Total Coursework</p>
-                <p className="text-xl font-black text-white mt-0.5">{totalCount} <span className="text-xs font-normal text-emerald-200">Tasks</span></p>
+            <div className="mt-3 sm:mt-5 grid grid-cols-4 gap-1.5 sm:gap-3 pt-3 sm:pt-4 border-t border-white/10">
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Total</span>
+                  <span className="hidden sm:inline">Total Coursework</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-white mt-0.5 leading-tight">
+                  {totalCount} <span className="hidden sm:inline text-xs font-normal text-emerald-200">Tasks</span>
+                </p>
               </div>
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-amber-300/80 font-medium">Pending Due</p>
-                <p className="text-xl font-black text-amber-300 mt-0.5">{pendingCount} <span className="text-xs font-normal text-white">Pending</span></p>
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-amber-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Pending</span>
+                  <span className="hidden sm:inline">Pending Due</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-amber-300 mt-0.5 leading-tight">
+                  {pendingCount} <span className="hidden sm:inline text-xs font-normal text-white">Pending</span>
+                </p>
               </div>
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-sky-300/80 font-medium">Under Review</p>
-                <p className="text-xl font-black text-sky-200 mt-0.5">{submittedCount} <span className="text-xs font-normal text-white">Submitted</span></p>
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-sky-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Review</span>
+                  <span className="hidden sm:inline">Under Review</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-sky-200 mt-0.5 leading-tight">
+                  {submittedCount} <span className="hidden sm:inline text-xs font-normal text-white">Submitted</span>
+                </p>
               </div>
-              <div className="bg-white/5 rounded-2xl p-3 border border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-emerald-300/80 font-medium">Certified Graded</p>
-                <p className="text-xl font-black text-emerald-400 mt-0.5">{gradedCount} <span className="text-xs font-normal text-white">Released</span></p>
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+                <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
+                  <span className="sm:hidden">Graded</span>
+                  <span className="hidden sm:inline">Certified Graded</span>
+                </p>
+                <p className="text-base sm:text-xl font-black text-emerald-400 mt-0.5 leading-tight">
+                  {gradedCount} <span className="hidden sm:inline text-xs font-normal text-white">Released</span>
+                </p>
               </div>
             </div>
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+          <div className={`${currentAssignment && !currentSubmission ? "flex" : "hidden lg:flex"} flex-wrap items-center gap-2.5 self-start lg:self-auto w-full lg:w-auto`}>
             <Button
               onClick={fetchAssignments}
               disabled={isLoading}
               variant="outline"
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md gap-2 rounded-xl text-xs font-bold"
+              className="hidden lg:inline-flex bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md gap-2 rounded-xl text-xs font-bold"
             >
               <RefreshCw className={`h-4 w-4 text-emerald-300 ${isLoading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -442,7 +522,7 @@ export function AssignmentViews() {
                   setDeclaredHonorCode(false);
                   setIsSubmitModalOpen(true);
                 }}
-                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs cursor-pointer"
+                className="w-full lg:w-auto justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs cursor-pointer"
               >
                 <UploadCloud className="h-4 w-4" />
                 <span>Submit Coursework</span>
@@ -601,6 +681,27 @@ export function AssignmentViews() {
                   </div>
                 );
               })}
+
+              {assignmentsError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-center text-xs text-rose-700">
+                  {assignmentsError}
+                </div>
+              )}
+
+              {assignmentsHasMore && (
+                <div className="pt-2 flex justify-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isLoadingMore}
+                    onClick={handleLoadMoreAssignments}
+                    className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+                  >
+                    {isLoadingMore ? "Loading more assignments..." : "Load More Assignments"}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -734,7 +835,7 @@ export function AssignmentViews() {
                               <div className="rounded-xl bg-white p-4 border border-emerald-200/80 shadow-2xs space-y-2">
                                 <div className="flex items-center gap-2 text-xs font-bold text-[#0d5c4d]">
                                   <MessageSquare className="h-4 w-4 text-emerald-600" />
-                                  <span>Instructor&apos;s Feedback:</span>
+                                  <span>Tutor&apos;s Feedback:</span>
                                 </div>
                                 <blockquote className="text-xs text-slate-700 italic leading-relaxed pl-3 border-l-2 border-emerald-500">
                                   &ldquo;{currentSubmission.teacherFeedback}&rdquo;
@@ -937,10 +1038,10 @@ export function AssignmentViews() {
               </CardContent>
             </Card>
           ) : (
-            <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-12 text-center">
-              <FileText className="mx-auto h-10 w-10 text-slate-300" />
-              <h3 className="mt-3 text-sm font-bold text-slate-700">No assignment selected</h3>
-              <p className="mt-1 text-xs text-slate-400">Choose a coursework item from the list to view instructions and submit.</p>
+            <div className="rounded-2xl sm:rounded-3xl border border-dashed border-slate-200 bg-white p-7 sm:p-12 mb-16 lg:mb-0 text-center">
+              <FileText className="mx-auto h-9 w-9 sm:h-10 sm:w-10 text-slate-300" />
+              <h3 className="mt-2.5 sm:mt-3 text-sm font-bold text-slate-700">No assignment selected</h3>
+              <p className="mt-1 text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">Choose a coursework item from the list to view instructions and submit.</p>
             </div>
           )}
         </div>
@@ -1047,7 +1148,7 @@ export function AssignmentViews() {
                   ? "Saving Work..."
                   : currentSubmission
                   ? "Save Updated Submission"
-                  : "Submit to Instructor"}
+                  : "Submit to Tutor"}
               </span>
             </Button>
           </div>

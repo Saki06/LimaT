@@ -176,16 +176,23 @@ const getOrCreateTeacherProfile = async (userId: string) => {
  */
 const getStudentProfile = async (userId: string) => {
   return prisma.studentProfile.findUnique({
+    relationLoadStrategy: 'join',
     where: { userId },
-    include: {
+    select: {
+      id: true,
       packageSubscriptions: {
         where: { status: 'ACTIVE' },
-        include: {
-          package: true,
+        select: {
+          packageId: true,
+          endDate: true,
+          package: {
+            select: { id: true, teacherId: true },
+          },
         },
       },
       enrollments: {
-        include: {
+        select: {
+          courseId: true,
           course: { select: { id: true, teacherId: true } },
         },
       },
@@ -420,13 +427,6 @@ export const getResources = async (req: AuthenticatedRequest, res: Response): Pr
       whereClause.status = 'published';
     }
 
-    if (mine === 'true' && user && user.role === 'TEACHER') {
-      const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.userId } });
-      if (teacher) {
-        whereClause.teacherId = teacher.id;
-      }
-    }
-
     if (resourceType && typeof resourceType === 'string') {
       const typeUpper = resourceType.toUpperCase();
       if (['PAST_PAPER', 'TUTE', 'BOOK'].includes(typeUpper)) {
@@ -470,25 +470,25 @@ export const getResources = async (req: AuthenticatedRequest, res: Response): Pr
       if (user.role === 'TEACHER') {
         teacherProfile = await prisma.teacherProfile.findUnique({
           where: { userId: user.userId },
+          select: { id: true },
         });
 
         if (mine === 'true' && teacherProfile) {
           // Tutor specifically viewing ONLY their own uploaded items in their workspace desk
           whereClause.teacherId = teacherProfile.id;
         } else {
-  // Teachers can see public resources and their own uploads
-  whereClause.OR = teacherProfile
-    ? [
-        { visibility: 'PUBLIC', status: 'published' },
-        { teacherId: teacherProfile.id },
-      ]
-    : [
-        { visibility: 'PUBLIC', status: 'published' },
-      ];
-}
+          // Teachers can see public resources and their own uploads
+          whereClause.OR = teacherProfile
+            ? [
+                { visibility: 'PUBLIC', status: 'published' },
+                { teacherId: teacherProfile.id },
+              ]
+            : [
+                { visibility: 'PUBLIC', status: 'published' },
+              ];
+        }
       } else if (user.role === 'STUDENT') {
-        studentProfile = await getStudentProfile(user.userId);
-        // Only show published resources to students
+        // Only show published resources to students (studentProfile fetched in parallel below)
         whereClause.status = 'published';
       } else if (user.role === 'PARENT') {
         // Parent metadata is limited to the parent's tenant and published catalog.
@@ -500,22 +500,28 @@ export const getResources = async (req: AuthenticatedRequest, res: Response): Pr
       whereClause.status = 'published';
     }
 
-    const resources = await prisma.libraryResource.findMany({
-      where: whereClause,
-      include: {
-        teacher: {
-          include: {
-            user: {
-              select: { firstName: true, lastName: true, avatarUrl: true },
+    const [resources, resolvedStudentProfile] = await Promise.all([
+      prisma.libraryResource.findMany({
+        relationLoadStrategy: 'join',
+        where: whereClause,
+        include: {
+          teacher: {
+            select: {
+              id: true,
+              user: {
+                select: { firstName: true, lastName: true, avatarUrl: true },
+              },
             },
           },
+          package: {
+            select: { id: true, title: true, price: true },
+          },
         },
-        package: {
-          select: { id: true, title: true, price: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+        orderBy: { createdAt: 'desc' },
+      }),
+      user && user.role === 'STUDENT' ? getStudentProfile(user.userId) : Promise.resolve(null),
+    ]);
+    studentProfile = resolvedStudentProfile;
 
     // Determine lock status for each resource for the current viewer
     const formatted = await Promise.all(resources.map(async (r) => {

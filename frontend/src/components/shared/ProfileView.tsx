@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import NextImage from "next/image";
 import { useApp } from "@/context/AppContext";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   User,
   MapPin,
@@ -57,6 +59,7 @@ import {
   TeacherSocialChannel
 } from "@/types/lms";
 import { api } from "@/lib/api";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface EnrolledCourseRecord {
   id?: string;
@@ -189,7 +192,7 @@ const EDUCATOR_AVATARS = [
     url: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&auto=format&fit=crop&q=80"
   },
   {
-    title: "Academic Instructor",
+    title: "Tutor",
     url: "https://images.unsplash.com/photo-1580894732444-8ecded7900cd?w=400&auto=format&fit=crop&q=80"
   },
   {
@@ -216,15 +219,10 @@ export function ProfileView() {
     submissions
   } = useApp();
 
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<ProfileTab>("personal");
   const [isEditing, setIsEditing] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
-
-  useEffect(() => {
-    if (currentRole === "teacher") {
-      void refreshTeacherProfile();
-    }
-  }, [currentRole, refreshTeacherProfile]);
 
   const [tenantStatistics, setTenantStatistics] = useState<{
     totalTenants: number;
@@ -1100,7 +1098,12 @@ export function ProfileView() {
 
     const loadSuperAdminProfile = async () => {
       try {
-        const response = await api.superAdminProfile.get();
+        // Reuse the shared React Query cache populated by AppContext (eliminates duplicate GET /super-admin/profile)
+        const response = await queryClient.fetchQuery({
+          queryKey: queryKeys.superAdminProfile(currentUser.id || "none"),
+          queryFn: ({ signal }) => api.superAdminProfile.get(signal),
+          staleTime: 60 * 1000,
+        });
 
         if (!response.success || cancelled) return;
 
@@ -1251,17 +1254,25 @@ export function ProfileView() {
     };
   }, [currentRole, currentUser.id, updateAuthUser]);
 
-  // Load actual enrolled courses for student
+  // Lazy-load enrolled courses only when Academic or Progress tab is selected (reusing shared React Query cache)
   useEffect(() => {
     if (currentRole !== "student") return;
+    if (activeTab !== "academic" && activeTab !== "progress") return;
 
     let cancelled = false;
     const fetchEnrolledCourses = async () => {
       setIsLoadingEnrolledCourses(true);
       try {
-        const response = await api.students.getMyCourses();
-        if (!cancelled && response.success && Array.isArray(response.data)) {
-          setEnrolledCourses(response.data);
+        const data = await queryClient.fetchQuery({
+          queryKey: queryKeys.studentMyCourses(currentUser.id || "anon"),
+          queryFn: async ({ signal }) => {
+            const response = await api.students.getMyCourses(signal);
+            return response?.success && Array.isArray(response.data) ? response.data : [];
+          },
+          staleTime: 60 * 1000,
+        });
+        if (!cancelled && Array.isArray(data)) {
+          setEnrolledCourses(data);
         }
       } catch (err) {
         if (!cancelled) {
@@ -1274,22 +1285,28 @@ export function ProfileView() {
       }
     };
 
-    fetchEnrolledCourses();
+    void fetchEnrolledCourses();
     return () => {
       cancelled = true;
     };
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, activeTab, queryClient]);
 
-  // Load real sports registrations for student
+  // Lazy-load sports registrations only when Sports profile tab is selected
   useEffect(() => {
-    if (currentRole !== "student") return;
+    if (currentRole !== "student" || activeTab !== "sports") return;
 
     let cancelled = false;
     const fetchSports = async () => {
       setIsLoadingSports(true);
       try {
-        const response = await api.sports.getMyRegistrations() as SportsRegistrationRecord[] | { data?: SportsRegistrationRecord[] };
-        const list = Array.isArray(response) ? response : (response?.data && Array.isArray(response.data) ? response.data : []);
+        const list = await queryClient.fetchQuery({
+          queryKey: queryKeys.studentSportsRegistrations(currentUser.id || "anon"),
+          queryFn: async () => {
+            const response = await api.sports.getMyRegistrations() as SportsRegistrationRecord[] | { data?: SportsRegistrationRecord[] };
+            return Array.isArray(response) ? response : (response?.data && Array.isArray(response.data) ? response.data : []);
+          },
+          staleTime: 60 * 1000,
+        });
         if (!cancelled) {
           setSportsRegistrations(list);
         }
@@ -1304,11 +1321,11 @@ export function ProfileView() {
       }
     };
 
-    fetchSports();
+    void fetchSports();
     return () => {
       cancelled = true;
     };
-  }, [currentRole, currentUser.id]);
+  }, [currentRole, currentUser.id, activeTab, queryClient]);
 
   // Load Parent Profile from database if parent
   useEffect(() => {
@@ -2130,8 +2147,8 @@ export function ProfileView() {
   return (
     <div className="space-y-6 pb-16 animate-in fade-in duration-300">
       {/* Top Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
+      <div className="flex items-start sm:items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
             <button
               onClick={() => setCurrentView("dashboard")}
@@ -2145,24 +2162,24 @@ export function ProfileView() {
               {currentRole} Profile
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
+          <h1 className="text-xl sm:text-3xl font-black text-[#0d2b26] tracking-tight leading-snug">
             User Profile &amp; Records
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5 leading-relaxed">
             Manage your personal identity, academic records, and institutional credentials.
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0 pt-5 sm:pt-0">
           {currentRole === "teacher" && (
             <button
               type="button"
               onClick={() => setShowPublicPreview(true)}
-              className="px-3.5 py-2 rounded-xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-xs font-bold text-purple-700 transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              className="h-9 px-2.5 sm:px-3.5 rounded-xl bg-purple-50 border border-purple-200 hover:bg-purple-100 text-xs font-bold text-purple-700 transition-all inline-flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer shrink-0"
               title="Preview how students and visitors view your tutor studio profile"
             >
-              <Eye className="h-3.5 w-3.5 text-purple-600" />
+              <Eye className="h-3.5 w-3.5 text-purple-600 shrink-0" />
               <span className="hidden sm:inline">Preview Public Page</span>
             </button>
           )}
@@ -2172,19 +2189,20 @@ export function ProfileView() {
               type="button"
               onClick={handleSave}
               disabled={isSavingProfile}
-              className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer disabled:opacity-50"
+              className="h-9 px-3 sm:px-4 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all inline-flex items-center justify-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
             >
-              <Save className="h-3.5 w-3.5" />
-              <span>{isSavingProfile ? "Saving..." : "Save Changes"}</span>
+              <Save className="h-3.5 w-3.5 shrink-0" />
+              <span>{isSavingProfile ? "Saving..." : "Save"}</span>
             </button>
           ) : (
             <button
               type="button"
+              aria-label="Edit Profile"
+              title="Edit Profile"
               onClick={() => setIsEditing(true)}
-              className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-xs font-bold text-white transition-all flex items-center gap-1.5 shadow-sm shadow-[#0d5c4d]/20 cursor-pointer"
+              className="h-9 w-9 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white transition-all inline-flex items-center justify-center shadow-sm shadow-[#0d5c4d]/20 cursor-pointer shrink-0"
             >
-              <Edit3 className="h-3.5 w-3.5" />
-              <span>Edit Profile</span>
+              <Edit3 className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -2205,252 +2223,258 @@ export function ProfileView() {
           </div>
         )}
 
-        <div className="relative flex flex-col lg:flex-row items-start lg:items-center gap-5 sm:gap-6">
-          {/* Avatar with photo preview & 6 System Presets */}
-          <div className="flex flex-col items-start shrink-0">
-            <div className="relative group">
-              <div className="h-24 w-24 sm:h-28 sm:w-28 rounded-3xl bg-gradient-to-br from-[#0d5c4d] to-[#16423b] flex items-center justify-center overflow-hidden text-white text-3xl sm:text-4xl font-black shadow-lg shadow-[#0d5c4d]/25 border-4 border-white ring-2 ring-[#0d5c4d]/10">
-                {currentRole === "super_admin" &&
-                  (avatarPreviewUrl || savedAvatarImageUrl) ? (
-                  <NextImage
-                    src={avatarPreviewUrl || savedAvatarImageUrl || ""}
-                    alt="Super Admin profile picture"
-                    width={112}
-                    height={112}
-                    unoptimized
-                    className="h-full w-full object-cover"
+        <div className="relative flex flex-col lg:flex-row items-start lg:items-center gap-4 sm:gap-6">
+          {/* Avatar + User Details side-by-side on mobile & desktop */}
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-5 w-full lg:flex-1 min-w-0">
+            {/* Avatar with photo preview & 6 System Presets */}
+            <div className="flex flex-col items-start shrink-0">
+              <div className="relative group">
+                <div className="h-16 w-16 sm:h-28 sm:w-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0d5c4d] to-[#16423b] flex items-center justify-center overflow-hidden text-white text-2xl sm:text-4xl font-black shadow-lg shadow-[#0d5c4d]/25 border-2 sm:border-4 border-white ring-2 ring-[#0d5c4d]/10">
+                  {currentRole === "super_admin" &&
+                    (avatarPreviewUrl || savedAvatarImageUrl) ? (
+                    <NextImage
+                      src={avatarPreviewUrl || savedAvatarImageUrl || ""}
+                      alt="Super Admin profile picture"
+                      width={112}
+                      height={112}
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
+                  ) : profileData.avatarUrl ? (
+                    <NextImage
+                      src={profileData.avatarUrl}
+                      alt={profileData.name}
+                      width={112}
+                      height={112}
+                      unoptimized
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    profileData.name ? profileData.name.charAt(0).toUpperCase() : "T"
+                  )}
+                </div>
+
+                {currentRole === "super_admin" && (
+                  <input
+                    id="super-admin-avatar-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarFileChange}
+                    className="hidden"
+                    aria-label="Select profile picture"
                   />
-                ) : profileData.avatarUrl ? (
-                  <NextImage
-                    src={profileData.avatarUrl}
-                    alt={profileData.name}
-                    width={112}
-                    height={112}
-                    unoptimized
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  profileData.name ? profileData.name.charAt(0).toUpperCase() : "T"
                 )}
-              </div>
 
-              {currentRole === "super_admin" && (
-                <input
-                  id="super-admin-avatar-input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleAvatarFileChange}
-                  className="hidden"
-                  aria-label="Select profile picture"
-                />
-              )}
+                {currentRole !== "super_admin" && (
+                  <input
+                    id="teacher-avatar-file-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleTeacherAvatarFileChange}
+                    className="hidden"
+                    aria-label="Select profile picture"
+                  />
+                )}
 
-              {currentRole !== "super_admin" && (
-                <input
-                  id="teacher-avatar-file-input"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleTeacherAvatarFileChange}
-                  className="hidden"
-                  aria-label="Select profile picture"
-                />
-              )}
+                {currentRole === "super_admin" ? (
+                  isEditing && (
+                    <label
+                      htmlFor="super-admin-avatar-input"
+                      className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#f3b738] text-slate-900 flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
+                      title="Change Avatar Photo"
+                    >
+                      <Camera className="h-4 w-4" />
+                    </label>
+                  )
+                ) : (
+                  isEditing && (
+                    <label
+                      htmlFor="teacher-avatar-file-input"
+                      className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
+                      title="Change Profile Photo"
+                    >
+                      <Camera className="h-4 w-4" />
+                    </label>
+                  )
+                )}
 
-              {currentRole === "super_admin" ? (
-                isEditing && (
-                  <label
-                    htmlFor="super-admin-avatar-input"
-                    className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#f3b738] text-slate-900 flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
-                    title="Change Avatar Photo"
-                  >
-                    <Camera className="h-4 w-4" />
-                  </label>
-                )
-              ) : (
-                isEditing && (
-                  <label
-                    htmlFor="teacher-avatar-file-input"
-                    className="absolute -bottom-1.5 -right-1.5 h-8 w-8 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center shadow-md border-2 border-white hover:scale-105 transition-transform cursor-pointer"
-                    title="Change Profile Photo"
-                  >
-                    <Camera className="h-4 w-4" />
-                  </label>
-                )
-              )}
-
-              {currentRole !== "super_admin" && isEditing && profileData.avatarUrl && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileData((prev) => ({ ...prev, avatarUrl: "" }));
-                    if (typeof window !== "undefined") {
-                      localStorage.removeItem(`lms_avatar_${currentUser.id || currentRole}`);
-                    }
-                    updateAuthUser({ avatarUrl: "" });
-                    if (currentRole === "student") {
-                      api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
-                    } else if (currentRole === "parent") {
-                      api.parents.updateMyProfile({ avatarUrl: "" }).catch(() => { });
-                    } else if (currentRole === "teacher") {
-                      api.teachers.updateMyProfile({ avatarUrl: "" }).catch(() => { });
-                    }
-                    addToast({ type: "info", title: "Photo Removed", message: (currentRole === "student" || currentRole === "parent" || currentRole === "teacher") ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
-                  }}
-                  title="Remove profile picture"
-                  className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
-
-              {currentRole === "super_admin" &&
-                isEditing &&
-                savedAvatarUrl && (
+                {currentRole !== "super_admin" && isEditing && profileData.avatarUrl && (
                   <button
                     type="button"
-                    onClick={handleDeleteAvatar}
-                    disabled={isSavingProfile}
+                    onClick={() => {
+                      setProfileData((prev) => ({ ...prev, avatarUrl: "" }));
+                      if (typeof window !== "undefined") {
+                        localStorage.removeItem(`lms_avatar_${currentUser.id || currentRole}`);
+                      }
+                      updateAuthUser({ avatarUrl: "" });
+                      if (currentRole === "student") {
+                        api.students.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                      } else if (currentRole === "parent") {
+                        api.parents.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                      } else if (currentRole === "teacher") {
+                        api.teachers.updateMyProfile({ avatarUrl: "" }).catch(() => { });
+                      }
+                      addToast({ type: "info", title: "Photo Removed", message: (currentRole === "student" || currentRole === "parent" || currentRole === "teacher") ? "Profile photo removed." : "Click 'Save Details' to persist this change." });
+                    }}
                     title="Remove profile picture"
-                    aria-label="Remove profile picture"
-                    className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 cursor-pointer"
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4h8v2" />
-                      <path d="M19 6l-1 14H6L5 6" />
-                      <path d="M10 11v5" />
-                      <path d="M14 11v5" />
-                    </svg>
+                    <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
-            </div>
 
-            {/* 6 System Presets Selector when Editing */}
-            {isEditing && (
-              <div className="mt-3.5 space-y-1.5 max-w-[280px]">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                  <Sparkles className="h-3 w-3 text-amber-500" />
-                  <span>Choose Preset Avatar (6 Styles):</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {EDUCATOR_AVATARS.map((preset, idx) => {
-                    const isSelected = profileData.avatarUrl === preset.url;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleSelectSystemAvatar(preset.url, preset.title)}
-                        title={preset.title}
-                        className={`group relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer hover:scale-110 shadow-2xs ${
-                          isSelected
+                {currentRole === "super_admin" &&
+                  isEditing &&
+                  savedAvatarUrl && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteAvatar}
+                      disabled={isSavingProfile}
+                      title="Remove profile picture"
+                      aria-label="Remove profile picture"
+                      className="absolute -bottom-1.5 -left-1.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-red-50 text-red-600 shadow-md transition-transform hover:scale-105 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4h8v2" />
+                        <path d="M19 6l-1 14H6L5 6" />
+                        <path d="M10 11v5" />
+                        <path d="M14 11v5" />
+                      </svg>
+                    </button>
+                  )}
+              </div>
+
+              {/* 6 System Presets Selector when Editing */}
+              {isEditing && (
+                <div className="mt-3.5 space-y-1.5 max-w-[280px]">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                    <Sparkles className="h-3 w-3 text-amber-500" />
+                    <span>Choose Preset Avatar (6 Styles):</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {EDUCATOR_AVATARS.map((preset, idx) => {
+                      const isSelected = profileData.avatarUrl === preset.url;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => handleSelectSystemAvatar(preset.url, preset.title)}
+                          title={preset.title}
+                          className={`group relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl overflow-hidden border-2 transition-all cursor-pointer hover:scale-110 shadow-2xs ${isSelected
                             ? "border-[#0d5c4d] ring-2 ring-[#0d5c4d]/30 scale-105"
                             : "border-slate-200 hover:border-[#0d5c4d]/60 opacity-80 hover:opacity-100"
-                        }`}
-                      >
-                        <NextImage
-                          src={preset.url}
-                          alt={preset.title}
-                          width={40}
-                          height={40}
-                          unoptimized
-                          className="h-full w-full object-cover"
-                        />
-                        {isSelected && (
-                          <div className="absolute inset-0 bg-[#0d5c4d]/40 flex items-center justify-center">
-                            <Check className="h-3.5 w-3.5 text-white drop-shadow stroke-[3]" />
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
+                            }`}
+                        >
+                          <NextImage
+                            src={preset.url}
+                            alt={preset.title}
+                            width={40}
+                            height={40}
+                            unoptimized
+                            className="h-full w-full object-cover"
+                          />
+                          {isSelected && (
+                            <div className="absolute inset-0 bg-[#0d5c4d]/40 flex items-center justify-center">
+                              <Check className="h-3.5 w-3.5 text-white drop-shadow stroke-[3]" />
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-          {/* User Details */}
-
-          <div className="flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
-                {profileData.fullName}
-              </h2>
-              {currentRole !== "teacher" && currentRole !== "parent" && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[11px] font-bold capitalize">
-                  {currentRole === "super_admin"
-                    ? "Master Super Admin • Platform Owner"
-                    : currentRole}
-                </span>
-              )}
-              {currentRole !== "parent" && (currentRole === "student" || profileData.stream) && (
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
-                  {currentRole === "student"
-                    ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
-                    : profileData.stream}
-                </span>
               )}
             </div>
+            {/* User Details */}
 
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
-              {profileData.bio}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-y-2 gap-x-4 pt-1 text-xs text-slate-500">
-              <div className="flex items-center gap-1.5">
-                <School className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                <span className="font-semibold text-slate-700">
-                  {currentRole === "teacher"
-                    ? "Online Tutor Studio & LMS"
-                    : currentRole === "super_admin"
-                      ? "Global Multi-Tenant SaaS Platform"
-                      : profileData.schoolName}
-                </span>
-              </div>
-              {currentRole !== "student" && profileData.classRoom && (
-                <div className="flex items-center gap-1.5">
-                  <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                  <span>{profileData.classRoom}</span>
-                </div>
-              )}
-              <div className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                <span>{profileData.city ? `${profileData.city}, Sri Lanka` : "Sri Lanka"}</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyId}
-                className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors font-mono font-bold text-[11px] text-slate-700 cursor-pointer"
-                title={
-                  currentRole === "teacher"
-                    ? "Click to copy Tutor ID"
-                    : currentRole === "super_admin"
-                      ? "Click to copy Master Root ID"
-                      : "Click to copy Student ID"
-                }
-              >
-                <span>
-                  {currentRole === "teacher"
-                    ? `Tutor ID: ${profileData.studentId}`
-                    : currentRole === "super_admin"
-                      ? `Root ID: ${profileData.studentId}`
-                      : `ID: ${profileData.studentId}`}
-                </span>
-                {copiedId ? (
-                  <Check className="h-3 w-3 text-emerald-600" />
-                ) : (
-                  <Copy className="h-3 w-3 text-slate-400" />
+            <div className="flex-1 min-w-0 space-y-1.5 sm:space-y-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                <h2 className="text-base sm:text-2xl font-black text-[#0d2b26] leading-snug">
+                  {profileData.fullName}
+                </h2>
+                {currentRole !== "teacher" && currentRole !== "parent" && (
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[10px] sm:text-[11px] font-bold capitalize whitespace-nowrap">
+                    {currentRole === "super_admin"
+                      ? "Master Super Admin • Platform Owner"
+                      : currentRole}
+                  </span>
                 )}
-              </button>
+                {currentRole !== "parent" && (currentRole === "student" || profileData.stream) && (
+                  <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] sm:text-[11px] font-bold whitespace-nowrap">
+                    {currentRole === "student"
+                      ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
+                      : profileData.stream}
+                  </span>
+                )}
+              </div>
+
+              <p className="text-[11px] sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
+                {profileData.bio}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-y-1.5 gap-x-3 sm:gap-x-4 pt-0.5 sm:pt-1 text-[11px] sm:text-xs text-slate-500">
+                {(currentRole === "teacher" ||
+                  currentRole === "super_admin" ||
+                  Boolean(profileData.schoolName?.trim())) && (
+                    <div className="flex items-center gap-1.5">
+                      <School className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                      <span className="font-semibold text-slate-700">
+                        {currentRole === "teacher"
+                          ? "Online Tutor Studio & LMS"
+                          : currentRole === "super_admin"
+                            ? "Global Multi-Tenant SaaS Platform"
+                            : profileData.schoolName}
+                      </span>
+                    </div>
+                  )}
+                {currentRole !== "student" && profileData.classRoom && (
+                  <div className="flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                    <span>{profileData.classRoom}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                  <span>{profileData.city ? `${profileData.city}, Sri Lanka` : "Sri Lanka"}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyId}
+                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors font-mono font-bold text-[11px] text-slate-700 cursor-pointer"
+                  title={
+                    currentRole === "teacher"
+                      ? "Click to copy Tutor ID"
+                      : currentRole === "super_admin"
+                        ? "Click to copy Master Root ID"
+                        : "Click to copy Student ID"
+                  }
+                >
+                  <span>
+                    {currentRole === "teacher"
+                      ? `Tutor ID: ${profileData.studentId}`
+                      : currentRole === "super_admin"
+                        ? `Root ID: ${profileData.studentId}`
+                        : `ID: ${profileData.studentId}`}
+                  </span>
+                  {copiedId ? (
+                    <Check className="h-3 w-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-slate-400" />
+                  )}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -2464,9 +2488,9 @@ export function ProfileView() {
 
               {(isLoadingReferral || referralData?.referralProgramEnabled !== false) && (
                 <div className="w-full rounded-2xl bg-[#f4faf7] border border-[#c4e9e0] p-3.5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-2">
                     <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#0d5c4d]/80">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#0d5c4d]/80 whitespace-nowrap">
                         Your Referral Code
                       </p>
                       {isLoadingReferral && !referralData ? (
@@ -2477,7 +2501,7 @@ export function ProfileView() {
                           onClick={handleCopyReferralCode}
                           disabled={!referralData?.referralCode}
                           title="Click to copy referral code"
-                          className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-black tracking-wider text-[#0d2b26] hover:text-[#0d5c4d] transition-colors cursor-pointer disabled:cursor-default disabled:opacity-60"
+                          className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-sm font-black tracking-wider text-[#0d2b26] hover:text-[#0d5c4d] transition-colors cursor-pointer disabled:cursor-default disabled:opacity-60 max-w-full"
                         >
                           <span className="truncate">{referralData?.referralCode || "—"}</span>
                           {referralData?.referralCode && (
@@ -2487,48 +2511,27 @@ export function ProfileView() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-1.5 w-full sm:w-auto shrink-0">
                       <button
                         type="button"
                         onClick={handleCopyReferralLink}
                         disabled={!referralData?.referralCode}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#ecf8f5] border border-[#c4e9e0] text-[#0d5c4d] text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-white hover:bg-[#ecf8f5] border border-[#c4e9e0] text-[#0d5c4d] text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         title="Copy Referral Link"
                       >
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3 w-3 shrink-0" />
                         <span>Copy Link</span>
                       </button>
                       <button
                         type="button"
                         onClick={handleShareReferral}
                         disabled={!referralData?.referralCode}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                         title="Share Referral"
                       >
-                        <Share2 className="h-3 w-3" />
+                        <Share2 className="h-3 w-3 shrink-0" />
                         <span>Share</span>
                       </button>
-                    </div>
-                  </div>
-
-                  {/* Compact Reward Progress */}
-                  <div className="space-y-1.5 pt-2 border-t border-[#d8efe8]">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-slate-700">Reward Progress</span>
-                      <span className="font-extrabold text-[#0d5c4d] font-mono">
-                        {referralData?.verifiedCount ?? 0} / {referralData?.rewardThreshold ?? 10}
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-white border border-[#d8efe8] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#0d5c4d] to-emerald-500 transition-all duration-300"
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.max(0, referralData?.progressPercentage ?? 0)
-                          )}%`,
-                        }}
-                      />
                     </div>
                   </div>
                 </div>
@@ -2658,15 +2661,15 @@ export function ProfileView() {
             ]
             : currentRole === "parent"
               ? [
-                  { id: "personal", label: "Personal Details", icon: User }
-                ]
+                { id: "personal", label: "Personal Details", icon: User }
+              ]
               : [
-                  { id: "personal", label: "Personal Details", icon: User },
-                  { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
-                  { id: "progress", label: "Learning Progress", icon: TrendingUp },
-                  { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
-                  { id: "sports", label: "Sports & Achievements", icon: Trophy }
-                ]
+                { id: "personal", label: "Personal Details", icon: User },
+                { id: "academic", label: "Enrolled Tutors & Subjects", icon: GraduationCap },
+                { id: "progress", label: "Learning Progress", icon: TrendingUp },
+                { id: "timetable", label: "Online Assessment Schedule", icon: Calendar },
+                { id: "sports", label: "Sports & Achievements", icon: Trophy }
+              ]
         ).map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -3084,7 +3087,7 @@ export function ProfileView() {
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Gender</label>
-                        <select
+                        <CustomSelect
                           value={profileData.gender}
                           onChange={(e) => setProfileData({ ...profileData, gender: e.target.value })}
                           className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0d5c4d] bg-white cursor-pointer"
@@ -3092,7 +3095,7 @@ export function ProfileView() {
                           <option value="">Select Gender</option>
                           <option value="Male">Male</option>
                           <option value="Female">Female</option>
-                        </select>
+                        </CustomSelect>
                       </div>
                     </div>
                   </div>
@@ -3240,7 +3243,7 @@ export function ProfileView() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">Primary Medium of Study</label>
-                        <select
+                        <CustomSelect
                           value={profileData.medium || "English"}
                           onChange={(e) => setProfileData({ ...profileData, medium: e.target.value })}
                           className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs bg-white font-medium cursor-pointer focus:outline-none focus:border-[#0d5c4d]"
@@ -3251,7 +3254,7 @@ export function ProfileView() {
                           <option value="Bilingual (English / Sinhala)">Bilingual (English / Sinhala)</option>
                           <option value="Bilingual (English / Tamil)">Bilingual (English / Tamil)</option>
                           <option value="Trilingual (English / Sinhala / Tamil)">Trilingual (English / Sinhala / Tamil)</option>
-                        </select>
+                        </CustomSelect>
                       </div>
 
                       <div className="space-y-1.5">
@@ -3576,7 +3579,7 @@ export function ProfileView() {
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-slate-700">Gender</label>
                       {isEditing ? (
-                        <select
+                        <CustomSelect
                           value={profileData.gender}
                           onChange={(e) => setProfileData({ ...profileData, gender: e.target.value })}
                           className="w-full h-10 px-3 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-[#0d5c4d]"
@@ -3584,7 +3587,7 @@ export function ProfileView() {
                           <option value="">Select Gender</option>
                           <option value="Male">Male</option>
                           <option value="Female">Female</option>
-                        </select>
+                        </CustomSelect>
                       ) : (
                         <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
                           {profileData.gender || "—"}
@@ -3599,7 +3602,7 @@ export function ProfileView() {
                       {currentRole === "super_admin" ? "Languages" : "Medium of Study"}
                     </label>
                     {isEditing ? (
-                      <select
+                      <CustomSelect
                         value={normalizeStudentMedium(profileData.medium)}
                         onChange={(e) => setProfileData({ ...profileData, medium: e.target.value })}
                         className="w-full h-10 px-3.5 rounded-xl border border-slate-300 text-xs bg-white font-medium cursor-pointer"
@@ -3613,7 +3616,7 @@ export function ProfileView() {
                             {normalizeStudentMedium(profileData.medium)}
                           </option>
                         )}
-                      </select>
+                      </CustomSelect>
                     ) : (
                       <p className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
                         {normalizeStudentMedium(profileData.medium) || "—"}
@@ -3680,18 +3683,18 @@ export function ProfileView() {
           {/* PARENT & GUARDIAN CARD (Student only) */}
           {currentRole === "student" && (
             <div className="bg-white rounded-3xl border border-[#e2eae5] p-5 sm:p-7 shadow-xs space-y-6">
-              <div className="pb-4 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                    <Users className="h-4 w-4 text-[#0d5c4d]" />
+              <div className="pb-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-base text-[#0d2b26] flex items-start sm:items-center gap-2 leading-snug">
+                    <Users className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-1 sm:mt-0" />
                     <span>Parent &amp; Guardian Information</span>
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                     Contact information for emergencies, parent-teacher conferences, and academic communications.
                   </p>
                 </div>
                 {isEditing && (
-                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                  <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200 whitespace-nowrap shrink-0 self-start sm:self-auto">
                     Editing Mode Active
                   </span>
                 )}
@@ -4688,9 +4691,9 @@ export function ProfileView() {
 
                 {/* Enrolled Subjects & Tutors List */}
                 <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-bold text-sm text-[#0d2b26]">Active Tuition Classes &amp; Tutors</h4>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-sm text-[#0d2b26] leading-snug">Active Tuition Classes &amp; Tutors</h4>
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
                       {enrolledCourses.length} Active {enrolledCourses.length === 1 ? "Batch" : "Batches"}
                     </span>
                   </div>
@@ -4707,37 +4710,43 @@ export function ProfileView() {
                           ? `${course.teacher.user.firstName || ''} ${course.teacher.user.lastName || ''}`.trim()
                           : course.teacherName || "Assigned Educator";
                         const nextLive = Array.isArray(course.liveClasses) && course.liveClasses.length > 0 ? course.liveClasses[0] : null;
+                        const gradeLabel = (course.gradeLevel || course.gradeName || profileData.grade || "").trim();
+                        const subjectLabel = (course.subject || profileData.stream || "Tuition Batch").trim();
+                        const batchMetaText =
+                          gradeLabel && subjectLabel && gradeLabel.toLowerCase() !== subjectLabel.toLowerCase()
+                            ? `${gradeLabel} • ${subjectLabel}`
+                            : gradeLabel || subjectLabel;
 
                         return (
                           <div
                             key={course.id || idx}
-                            className="p-5 rounded-2xl border border-emerald-200 bg-white flex flex-col justify-between gap-4 transition-all hover:shadow-md"
+                            className="p-4 sm:p-5 rounded-2xl border border-emerald-200 bg-white flex flex-col justify-between gap-4 transition-all hover:shadow-md"
                           >
                             <div className="space-y-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-extrabold text-sm text-slate-900">{course.title}</span>
-                                <span className="text-[10px] font-mono font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md border border-[#c4e9e0]">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="font-extrabold text-sm text-slate-900 leading-snug min-w-0">{course.title}</span>
+                                <span className="text-[10px] font-mono font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md border border-[#c4e9e0] whitespace-nowrap shrink-0">
                                   {course.code || "BATCH"}
                                 </span>
                               </div>
                               <div>
                                 <p className="text-xs font-bold text-slate-800">{teacherName}</p>
-                                <p className="text-[11px] text-slate-500">
-                                  {course.gradeLevel || course.gradeName || profileData.grade} &bull; {course.subject || profileData.stream || "Tuition Batch"}
+                                <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                                  {batchMetaText}
                                 </p>
                               </div>
 
                               {nextLive ? (
                                 <div className="p-2.5 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] flex items-center gap-2 text-xs">
                                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                                  <span className="font-extrabold text-[#0d5c4d]">Next Live:</span>
+                                  <span className="font-extrabold text-[#0d5c4d] whitespace-nowrap shrink-0">Next Live:</span>
                                   <span className="font-bold text-slate-800 truncate">{nextLive.title || "Scheduled Class"}</span>
                                 </div>
                               ) : (
                                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2 text-xs text-slate-600">
                                   <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                                  <span className="font-semibold text-slate-700">Tuition Status:</span>
-                                  <span className="font-medium text-slate-500">Live Access Active</span>
+                                  <span className="font-semibold text-slate-700 whitespace-nowrap shrink-0">Tuition Status:</span>
+                                  <span className="font-medium text-slate-500 truncate">Live Access Active</span>
                                 </div>
                               )}
 
@@ -4798,20 +4807,20 @@ export function ProfileView() {
           {/* =================================================================== */}
           {activeTab === "timetable" && (
             <div className="space-y-6 animate-in fade-in duration-200">
-              <div className="bg-white rounded-3xl border border-[#e2eae5] p-5 sm:p-7 shadow-xs space-y-6">
+              <div className="bg-white rounded-3xl border border-[#e2eae5] p-4 sm:p-7 shadow-xs space-y-5 sm:space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                  <div>
-                    <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-[#0d5c4d]" />
+                  <div className="min-w-0">
+                    <h3 className="font-extrabold text-base text-[#0d2b26] flex items-start sm:items-center gap-2 leading-snug">
+                      <Calendar className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-1 sm:mt-0" />
                       <span>Online Masterclass Assessments &amp; Model Paper Schedule</span>
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                       Scheduled online model paper dates, timed portal submission windows, proctoring details, and live mentor discussion slots.
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs border border-[#b2e5d9] self-start sm:self-auto">
-                    <Video className="h-3.5 w-3.5" />
+                  <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] font-bold text-[11px] sm:text-xs border border-[#b2e5d9] self-start sm:self-auto whitespace-nowrap shrink-0">
+                    <Video className="h-3.5 w-3.5 shrink-0" />
                     <span>Live Online Proctored</span>
                   </div>
                 </div>
@@ -4822,62 +4831,62 @@ export function ProfileView() {
                     {assignments.slice(0, 4).map((asg: Assignment & { teacherName?: string }) => (
                       <div
                         key={asg.id}
-                        className="bg-[#fcfdfc] rounded-2xl border border-[#e6ece8] p-5 shadow-2xs hover:shadow-md hover:border-[#b2e5d9] transition-all space-y-4"
+                        className="bg-[#fcfdfc] rounded-2xl border border-[#e6ece8] p-4 sm:p-5 shadow-2xs hover:shadow-md hover:border-[#b2e5d9] transition-all space-y-3.5 sm:space-y-4 overflow-hidden"
                       >
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <span className="px-2.5 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-bold uppercase tracking-wider">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0 flex-1">
+                            <span className="inline-block max-w-full truncate px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-bold uppercase tracking-wider">
                               {asg.subjectName || "Coursework"}
                             </span>
-                            <h4 className="font-extrabold text-sm text-[#0d2b26] mt-1.5 leading-snug">
+                            <h4 className="font-extrabold text-sm text-[#0d2b26] mt-1.5 leading-snug break-words">
                               {asg.title}
                             </h4>
                           </div>
 
-                          <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-[11px] border border-amber-200 shrink-0">
+                          <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-amber-50 text-amber-700 font-extrabold text-[10px] sm:text-[11px] border border-amber-200 whitespace-nowrap shrink-0">
                             {asg.maxMarks} Marks
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 text-xs bg-white p-3 rounded-xl border border-[#eef3f0]">
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <Calendar className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Due Date</p>
-                              <p className="font-bold">{asg.dueDate ? new Date(asg.dueDate).toLocaleDateString() : "Open Submission"}</p>
+                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 text-xs bg-white p-3 rounded-xl border border-[#eef3f0]">
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Due Date</p>
+                              <p className="font-bold text-[11px] sm:text-xs leading-snug mt-0.5">{asg.dueDate ? new Date(asg.dueDate).toLocaleDateString() : "Open Submission"}</p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <Clock className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Session Window</p>
-                              <p className="font-bold">Active Window</p>
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Session Window</p>
+                              <p className="font-bold text-[11px] sm:text-xs leading-snug mt-0.5">Active Window</p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <Video className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Exam Platform</p>
-                              <p className="font-bold line-clamp-1">Apex Portal</p>
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <Video className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Exam Platform</p>
+                              <p className="font-bold text-[11px] sm:text-xs leading-snug mt-0.5 truncate">Apex Portal</p>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 text-slate-700">
-                            <ShieldCheck className="h-4 w-4 text-[#0d5c4d] shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-slate-400 font-medium">Mode</p>
-                              <p className="font-bold text-[#0d5c4d]">Web Proctored</p>
+                          <div className="flex items-start gap-2 text-slate-700 min-w-0">
+                            <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <div className="min-w-0">
+                              <p className="text-[10px] text-slate-400 font-medium leading-tight">Mode</p>
+                              <p className="font-bold text-[11px] sm:text-xs text-[#0d5c4d] leading-snug mt-0.5">Web Proctored</p>
                             </div>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between pt-2 border-t border-[#f0f4f1] text-xs">
-                          <span className="text-slate-500 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#f0f4f1] text-xs">
+                          <span className="text-slate-500 text-[11px] truncate">
                             Mentor: <span className="text-slate-800 font-bold">{asg.teacherName || "Assigned Faculty"}</span>
                           </span>
-                          <span className="text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                          <span className="text-[10px] sm:text-[11px] text-emerald-700 font-bold bg-emerald-50 px-2 sm:px-2.5 py-0.5 rounded-full border border-emerald-200 whitespace-nowrap shrink-0">
                             Active Assessment ✓
                           </span>
                         </div>
@@ -5257,18 +5266,18 @@ export function ProfileView() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-3">
-                    <Trophy className="h-10 w-10 text-slate-400 mx-auto" />
+                  <div className="p-6 sm:p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 space-y-3">
+                    <Trophy className="h-9 w-9 sm:h-10 sm:w-10 text-slate-400 mx-auto" />
                     <p className="text-sm font-bold text-slate-700">No Sports Registrations Found</p>
-                    <p className="text-xs text-slate-500 max-w-md mx-auto">
+                    <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
                       This student is not currently registered for any athletic tournaments, sports teams, or inter-house competitions.
                     </p>
                     <button
                       type="button"
                       onClick={() => setCurrentView("sports")}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 sm:px-4 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-[11px] sm:text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                     >
-                      <Trophy className="h-3.5 w-3.5" />
+                      <Trophy className="h-3.5 w-3.5 shrink-0" />
                       <span>Explore Sports &amp; Tournaments</span>
                     </button>
                   </div>
@@ -5712,7 +5721,7 @@ export function ProfileView() {
 
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Badge Classification</label>
-                  <select
+                  <CustomSelect
                     value={accreditationModalState.data.badge}
                     onChange={(e) => {
                       const badge = e.target.value;
@@ -5732,7 +5741,7 @@ export function ProfileView() {
                     <option value="Master Trainer">Master Trainer</option>
                     <option value="Provincial Award">Provincial Award</option>
                     <option value="Accredited Educator">Accredited Educator</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               </div>
 
@@ -5807,7 +5816,7 @@ export function ProfileView() {
             >
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Commercial Bank Name *</label>
-                <select
+                <CustomSelect
                   value={bankModalState.data.bankName}
                   onChange={(e) => setBankModalState({
                     ...bankModalState,
@@ -5827,7 +5836,7 @@ export function ProfileView() {
                   <option value="Pan Asia Bank">Pan Asia Bank</option>
                   <option value="Union Bank of Colombo">Union Bank of Colombo</option>
                   <option value="Standard Chartered Sri Lanka">Standard Chartered Sri Lanka</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1">
@@ -5963,7 +5972,7 @@ export function ProfileView() {
             >
               <div className="space-y-1">
                 <label className="text-xs font-bold text-slate-700">Platform *</label>
-                <select
+                <CustomSelect
                   value={socialModalState.data.platform}
                   onChange={(e) => {
                     const platform = e.target.value;
@@ -5992,7 +6001,7 @@ export function ProfileView() {
                   <option value="linkedin">LinkedIn</option>
                   <option value="discord">Discord</option>
                   <option value="website">Custom Website</option>
-                </select>
+                </CustomSelect>
               </div>
 
               <div className="space-y-1">

@@ -254,6 +254,7 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
   try {
     const user = req.user;
     const { courseId, search } = req.query;
+<<<<<<< HEAD
     const requestedCourseId = courseId === undefined ? undefined : parseQuizId(courseId);
     if (courseId !== undefined && !requestedCourseId) {
       res.status(400).json({ success: false, message: 'Invalid course ID' });
@@ -268,6 +269,37 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
           { title: { contains: search.trim(), mode: 'insensitive' } },
           { subjectName: { contains: search.trim(), mode: 'insensitive' } },
         ],
+=======
+
+    const whereClause: any = {
+      topicName: 'ONLINE_QUIZ',
+    };
+
+    if (user?.tenantId && user.role !== 'STUDENT') {
+      whereClause.tenantId = user.tenantId;
+    }
+
+    if (user?.role === 'STUDENT') {
+      whereClause.status = 'PUBLISHED';
+    }
+
+    if (courseId && typeof courseId === 'string') {
+      whereClause.courseId = courseId;
+    }
+
+    if (search && typeof search === 'string') {
+      whereClause.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { subjectName: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    let studentProfileId: string | undefined;
+    if (user && user.role === 'STUDENT') {
+      const student = await prisma.studentProfile.findUnique({
+        where: { userId: user.userId },
+        select: { id: true },
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       });
     }
 
@@ -283,21 +315,53 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
         return;
       }
 
+<<<<<<< HEAD
       const [enrollments, activeSubscriptions] = await Promise.all([
         prisma.enrollment.findMany({
           where: { studentId: student.id, course: { tenantId: studentTenantId } },
           select: { courseId: true },
         }),
         prisma.packageSubscription.findMany({
+=======
+      // Parallelize direct course enrollments & active package subscriptions (omitting slipUrl)
+      const [enrollments, activeSubs] = await Promise.all([
+        prisma.enrollment.findMany({
+          where: { studentId: student.id },
+          select: {
+            courseId: true,
+            course: { select: { teacherId: true } },
+          },
+        }),
+        prisma.packageSubscription.findMany({
+          relationLoadStrategy: 'join',
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
           where: {
             studentId: student.id,
             status: 'ACTIVE',
             endDate: { gte: new Date() },
+<<<<<<< HEAD
             package: { tenantId: studentTenantId },
           },
           include: { package: { include: { courses: { select: { courseId: true } } } } },
         }),
       ]);
+=======
+          },
+          select: {
+            package: {
+              select: {
+                teacherId: true,
+                courses: { select: { courseId: true } },
+              },
+            },
+          },
+        }),
+      ]);
+      const enrolledCourseIds = enrollments.map((e) => e.courseId);
+      const enrolledTeacherIds = enrollments
+        .map((e) => e.course?.teacherId)
+        .filter((id): id is string => Boolean(id));
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
       const allowedCourseIds = new Set<string>(enrollments.map((row: any) => row.courseId));
       const allowedTeacherIds = new Set<string>();
@@ -306,12 +370,25 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
         for (const packageCourse of subscription.package?.courses || []) {
           allowedCourseIds.add(packageCourse.courseId);
         }
+<<<<<<< HEAD
       }
       if (allowedCourseIds.size === 0 && allowedTeacherIds.size === 0) {
+=======
+        sub.package?.courses?.forEach((pc) => {
+          subscribedCourseIds.push(pc.courseId);
+        });
+      });
+
+      const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
+      const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
+
+      if (allowedCourseIds.length === 0 && allowedTeacherIds.length === 0) {
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
         res.status(200).json({ success: true, data: [] });
         return;
       }
 
+<<<<<<< HEAD
       filters.push({ tenantId: studentTenantId, status: 'PUBLISHED' });
       filters.push({
         OR: [
@@ -335,6 +412,22 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
         data: quizzes.map((quiz: any) => formatStudentQuiz(quiz, quiz.submissions?.[0])),
       });
       return;
+=======
+      const accessConditions: any[] = [];
+      if (allowedCourseIds.length > 0) {
+        accessConditions.push({ courseId: { in: allowedCourseIds } });
+      }
+      if (allowedTeacherIds.length > 0) {
+        accessConditions.push({
+          AND: [{ courseId: null }, { teacherId: { in: allowedTeacherIds } }],
+        });
+      }
+
+      whereClause.AND = [
+        ...(whereClause.AND || []),
+        { OR: accessConditions },
+      ];
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     }
 
     if (user && ['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
@@ -364,7 +457,33 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
     filters.push({ status: 'PUBLISHED' });
     if (user?.tenantId) filters.push({ tenantId: user.tenantId });
     const quizzes = await prisma.assignment.findMany({
+<<<<<<< HEAD
       where: { AND: filters },
+=======
+      relationLoadStrategy: 'join',
+      where: whereClause,
+      include: {
+        course: { select: { id: true, title: true, code: true } },
+        submissions: {
+          ...(studentProfileId ? { where: { studentId: studentProfileId } } : {}),
+          select: {
+            id: true,
+            studentId: true,
+            status: true,
+            marksObtained: true,
+            submittedAt: true,
+            textContent: true,
+            student: {
+              select: {
+                studentIdNo: true,
+                user: { select: { firstName: true, lastName: true, avatarUrl: true } },
+              },
+            },
+          },
+          orderBy: { submittedAt: 'desc' },
+        },
+      },
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       orderBy: { createdAt: 'desc' },
     });
     res.status(200).json({ success: true, data: quizzes.map((quiz: any) => formatPublicQuiz(quiz)) });
@@ -395,10 +514,44 @@ export const getQuizById = async (req: AuthenticatedRequest, res: Response): Pro
       return;
     }
 
+<<<<<<< HEAD
     if (user?.role === 'STUDENT') {
       const student = await getStudentProfile(user);
       if (!student) {
         res.status(404).json({ success: false, message: 'Quiz not found' });
+=======
+    if (user && user.role === 'STUDENT' && studentProfileId) {
+      if (quiz.status !== 'PUBLISHED') {
+        res.status(404).json({ success: false, message: 'Quiz not found' });
+        return;
+      }
+
+      const enrollmentOr: any[] = quiz.courseId
+        ? [{ courseId: quiz.courseId }]
+        : [{ course: { teacherId: quiz.teacherId } }];
+      const subOr: any[] = quiz.courseId
+        ? [{ package: { courses: { some: { courseId: quiz.courseId } } } }]
+        : [{ package: { teacherId: quiz.teacherId } }];
+
+      const [enrollment, activeSub] = await Promise.all([
+        prisma.enrollment.findFirst({
+          where: { studentId: studentProfileId, OR: enrollmentOr },
+          select: { id: true },
+        }),
+        prisma.packageSubscription.findFirst({
+          where: {
+            studentId: studentProfileId,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+            OR: subOr,
+          },
+          select: { id: true },
+        }),
+      ]);
+
+      if (!enrollment && !activeSub) {
+        res.status(403).json({ success: false, message: 'You do not have access to this quiz' });
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
         return;
       }
       if (
@@ -815,15 +968,63 @@ export const submitQuizAttempt = async (
     });
 
     if (
+<<<<<<< HEAD
       !isQuizRecord(quiz) ||
       quiz.tenantId !== user.tenantId
+=======
+      !quiz ||
+      quiz.topicName !== 'ONLINE_QUIZ' ||
+      (user.role !== 'STUDENT' && user.tenantId && quiz.tenantId !== user.tenantId)
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     ) {
       res.status(404).json({ success: false, message: 'Quiz not found' });
       return;
     }
+<<<<<<< HEAD
     if (quiz.status !== 'PUBLISHED') {
       res.status(404).json({ success: false, message: 'Quiz not found' });
       return;
+=======
+
+    if (user.role === 'STUDENT') {
+      const studentCheck = await getOrCreateStudentProfile(user.userId);
+      const enrollmentOr: any[] = quiz.courseId
+        ? [{ courseId: quiz.courseId }]
+        : [{ course: { teacherId: quiz.teacherId } }];
+      const subOr: any[] = quiz.courseId
+        ? [{ package: { courses: { some: { courseId: quiz.courseId } } } }]
+        : [{ package: { teacherId: quiz.teacherId } }];
+      const [enrollment, activeSub] = await Promise.all([
+        prisma.enrollment.findFirst({
+          where: { studentId: studentCheck.id, OR: enrollmentOr },
+          select: { id: true },
+        }),
+        prisma.packageSubscription.findFirst({
+          where: {
+            studentId: studentCheck.id,
+            status: 'ACTIVE',
+            endDate: { gte: new Date() },
+            OR: subOr,
+          },
+          select: { id: true },
+        }),
+      ]);
+      if (!enrollment && !activeSub) {
+        res.status(403).json({ success: false, message: 'You do not have access to this quiz' });
+        return;
+      }
+    }
+
+    const actualQuizId = quiz.id;
+
+    let parsedMeta: any = {};
+    try {
+      if (quiz.attachmentUrl) {
+        parsedMeta = JSON.parse(quiz.attachmentUrl);
+      }
+    } catch (e) {
+      parsedMeta = {};
+>>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     }
 
     if (!(await studentHasQuizAccess(student.id, user.tenantId!, quiz))) {

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useApp } from "@/context/AppContext";
+import { useAppAuth, useAppUI } from "@/context/AppContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ToastContainer } from "@/components/ui/toast";
@@ -40,7 +40,8 @@ import {
 } from "@/components/shared";
 
 export default function HomePage() {
-  const { currentRole, currentView, theme, isLanding, setIsLanding, isSessionLoaded } = useApp();
+  const { currentRole, isLanding, setIsLanding, isSessionLoaded } = useAppAuth();
+  const { currentView, theme } = useAppUI();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   // While restoring session from localStorage/URL, show seamless loader to avoid flash
@@ -292,7 +293,7 @@ export default function HomePage() {
 
         {/* Full-width Learning Workspace without redundant sidebar */}
         <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
-          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
           </main>
         </div>
@@ -315,7 +316,7 @@ export default function HomePage() {
 
         {/* Full-width Teaching Workspace without redundant sidebar */}
         <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
-          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-[#F8FAFC]">
             <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
           </main>
         </div>

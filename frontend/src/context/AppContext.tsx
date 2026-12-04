@@ -1,6 +1,8 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryKeys } from '@/lib/queryKeys';
 import {
   UserRole,
   LocaleCode,
@@ -207,6 +209,7 @@ interface AppContextType {
   deleteAssignment: (id: string) => void;
   createCourse: (data: { title: string; code: string; description?: string }) => Promise<{ success: boolean; message?: string }>;
   fetchCourses: () => Promise<void>;
+  loadCourseSyllabus: (courseId: string) => Promise<Course | null>;
   fetchAssignments: () => Promise<void>;
   fetchSubmissions: () => Promise<void>;
   syncCourseSyllabus: (courseId: string, updatedCourses?: Course[]) => Promise<void>;
@@ -281,6 +284,74 @@ interface AppContextType {
   removeToast: (id: string) => void;
 }
 
+const SPORTS_VIEWS = new Set([
+  'school_life',
+  'sports',
+  'sports_tournaments',
+  'sports_teams',
+  'sports_registration',
+  'sports_check',
+  'sports_fixtures',
+  'sports_standings',
+  'sports_admin',
+  'sports_registrations',
+  'events',
+]);
+
+const LIBRARY_VIEWS = new Set([
+  'library',
+  'past_papers',
+  'pastPapers',
+  'resources',
+  'materials',
+  'tutes',
+]);
+
+const TIMETABLE_VIEWS = new Set([
+  'timetable',
+  'student_timetable',
+  'live_schedule',
+  'liveSchedule',
+  'profile',
+]);
+
+const ADMIN_SPORTS_VIEWS = new Set([
+  'staff_coaches',
+]);
+
+interface AppAuthContextType {
+  currentRole: UserRole;
+  setCurrentRole: (role: UserRole) => void;
+  currentUser: User;
+  authUser: AppAuthUser | null;
+  authToken: string | null;
+  isSessionLoaded: boolean;
+  isLanding: boolean;
+  setIsLanding: (isLanding: boolean) => void;
+  landingPortal: 'gateway' | 'student' | 'parent' | 'staff';
+  setLandingPortal: (portal: 'gateway' | 'student' | 'parent' | 'staff') => void;
+  updateAuthUser: (updates: Partial<AppAuthUser>) => void;
+  logoutUser: () => void;
+}
+
+interface AppUIContextType {
+  locale: LocaleCode;
+  setLocale: (locale: LocaleCode) => void;
+  theme: 'dark' | 'light';
+  setTheme: (theme: 'dark' | 'light') => void;
+  deviceMode: DeviceViewMode;
+  setDeviceMode: (mode: DeviceViewMode) => void;
+  currentView: string;
+  setCurrentView: (view: string) => void;
+  t: ReturnType<typeof getTranslation>;
+  toasts: ToastMessage[];
+  addToast: (toast: Omit<ToastMessage, 'id'>) => void;
+  removeToast: (id: string) => void;
+  isFeatureEnabled: (feature: string) => boolean;
+}
+
+const AppAuthContext = createContext<AppAuthContextType | undefined>(undefined);
+const AppUIContext = createContext<AppUIContextType | undefined>(undefined);
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const sportsEventOrganizer = 'School Sports Office';
@@ -487,7 +558,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('lms_theme', nextTheme);
-      } catch {}
+      } catch { }
     }
   }, []);
 
@@ -498,7 +569,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedTheme === 'dark' || savedTheme === 'light') {
         setThemeState(savedTheme);
       }
-    } catch {}
+    } catch { }
   }, []);
   const [deviceMode, setDeviceMode] = useState<DeviceViewMode>('responsive');
   const [currentView, setCurrentView] = useState<string>('dashboard');
@@ -535,10 +606,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedQuizId, setSelectedQuizId] = useState<string | null>(null);
 
   // Multi-Tenant SaaS State
+  const queryClient = useQueryClient();
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [activeTenantId, setActiveTenantId] = useState<string>('');
 
-  const activeTenant = tenants.find((t) => t.id === activeTenantId) || tenants[0];
+  const activeTenant = useMemo(
+    () => tenants.find((t) => t.id === activeTenantId) || tenants[0],
+    [tenants, activeTenantId]
+  );
 
   const updateTenantFeature = (tenantId: string, feature: string, enabled: boolean) => {
     let nextFeaturesToPersist: Record<string, boolean> | null = null;
@@ -654,29 +729,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [currentRole]);
 
-  // Sync payment settings from backend database on mount and on window focus
+  // Deduplicated payment methods query (eliminates StrictMode double-fetch and window.focus refetches)
+  const paymentMethodsQuery = useQuery({
+    queryKey: queryKeys.paymentMethods(),
+    queryFn: ({ signal }) => api.subscription.getPaymentMethods(signal),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   useEffect(() => {
-    let cancelled = false;
-    const syncPaymentSettings = async () => {
-      try {
-        const res = await api.subscription.getPaymentMethods();
-        if (!cancelled && res?.data) {
-          setPaymentSettings(res.data);
-          try {
-            localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(res.data));
-          } catch { }
-        }
-      } catch {
-        // Fall back gracefully to cached/default settings
-      }
-    };
+    const data = paymentMethodsQuery.data?.data;
+    if (!data) return;
+    setPaymentSettings((prev) =>
+      prev.enableCardPayment === data.enableCardPayment && prev.enableBankSlip === data.enableBankSlip
+        ? prev
+        : data
+    );
+    try {
+      localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(data));
+    } catch { }
+  }, [paymentMethodsQuery.data]);
 
-    syncPaymentSettings();
-
-    const handleFocus = () => {
-      void syncPaymentSettings();
-    };
-
+  // Cross-tab localStorage sync only (no network refetch on window.focus)
+  useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
       if (e.key === 'newtoz_payment_methods_settings' && e.newValue) {
         try {
@@ -685,17 +760,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         } catch { }
       }
     };
-
-    window.addEventListener('focus', handleFocus);
     window.addEventListener('storage', handleStorage);
     return () => {
-      cancelled = true;
-      window.removeEventListener('focus', handleFocus);
       window.removeEventListener('storage', handleStorage);
     };
   }, []);
 
-  const isFeatureEnabled = (feature: string): boolean => {
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
+  const authUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || '';
+  const authUserRole = authUser?.role || '';
+
+  // Student / Parent: load the feature flags that Super Admin set for their tenant
+  const [memberFeatures, setMemberFeatures] = useState<Record<string, boolean> | null>(null);
+
+  const isFeatureEnabled = useCallback((feature: string): boolean => {
     if (feature === 'sub_tuition_online_pay' && !paymentSettings.enableCardPayment) {
       return false;
     }
@@ -703,14 +783,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
 
-    if (memberFeatures && (authUser?.role === 'STUDENT' || authUser?.role === 'PARENT')) {
+    if (memberFeatures && (authUserRole === 'STUDENT' || authUserRole === 'PARENT')) {
       if (feature === 'past_papers_library' || feature === 'sub_syllabus_past_papers') {
         return memberFeatures['past_papers_library'] ?? memberFeatures['sub_syllabus_past_papers'] ?? true;
       }
       return memberFeatures[feature] ?? true;
     }
 
-    if (authUser?.role === 'SUPER_ADMIN' && !activeTenant) {
+    if (authUserRole === 'SUPER_ADMIN' && !activeTenant) {
       return false;
     }
 
@@ -727,14 +807,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     return activeTenant.enabledFeatures[feature] ?? true;
-  };
-
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [authToken, setAuthToken] = useState<string | null>(null);
-  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
-
-  // Student / Parent: load the feature flags that Super Admin set for their tenant
-  const [memberFeatures, setMemberFeatures] = useState<Record<string, boolean> | null>(null);
+  }, [paymentSettings.enableCardPayment, paymentSettings.enableBankSlip, memberFeatures, authUserRole, activeTenant]);
 
   useEffect(() => {
     const role = authUser?.role;
@@ -765,7 +838,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshSuperAdminAvatar = useCallback(() => {
     setSuperAdminAvatarUrl(null);
     setSuperAdminAvatarVersion((previous) => previous + 1);
-  }, []);
+    if (authUserId) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.superAdminProfile(authUserId) });
+    }
+  }, [authUserId, queryClient]);
 
   // Load the tutor's own tenant (plan + enabled features) for Teacher / Admin portals
   const [myTenantVersion, setMyTenantVersion] = useState(0);
@@ -782,7 +858,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const loadMyTenant = async () => {
       try {
-        const result = await api.subscription.getMine();
+        const subKey = queryKeys.mySubscription(authUserId || 'me');
+        const result = await queryClient.fetchQuery({
+          queryKey: subKey,
+          queryFn: () => api.subscription.getMine(),
+          staleTime: 60 * 1000,
+        });
         if (cancelled || !result?.data?.tenant) return;
 
         const mapped: Tenant = mapBackendTenant(result.data.tenant);
@@ -815,7 +896,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const loadTenants = async () => {
       try {
-        const result = await api.tenants.getAll();
+        // Share ['tenants', 'directory', userId, ''] React Query cache with SuperAdminPortalView
+        // so Super Admin cold login fires exactly ONE GET /api/tenants?limit=50 request.
+        const result = await queryClient.fetchQuery({
+          queryKey: queryKeys.tenantsDirectory(authUserId || 'sa', ''),
+          queryFn: () => api.tenants.getAll({ limit: 50 }),
+          staleTime: 60 * 1000,
+        });
 
         if (cancelled) return;
 
@@ -847,133 +934,84 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [currentRole, authUser?.role, authToken]);
 
-  // Load Super Admin display name after authentication
+  // Single deduplicated React Query for Super Admin profile (merges display name + protected avatar loading)
+  const isSuperAdminActive =
+    Boolean(authToken) && currentRole === 'super_admin' && authUserRole === 'SUPER_ADMIN' && Boolean(authUserId);
+
+  const superAdminProfileQuery = useQuery({
+    queryKey: queryKeys.superAdminProfile(authUserId || 'none'),
+    queryFn: ({ signal }) => api.superAdminProfile.get(signal),
+    enabled: isSuperAdminActive,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   useEffect(() => {
-    if (
-      currentRole !== 'super_admin' ||
-      authUser?.role !== 'SUPER_ADMIN' ||
-      !authToken
-    ) {
-      return;
-    }
+    if (!isSuperAdminActive || !superAdminProfileQuery.data?.success) return;
 
-    let cancelled = false;
+    const preferredName =
+      superAdminProfileQuery.data.data?.superAdminProfile?.preferredName?.trim();
 
-    const loadSuperAdminDisplayName = async () => {
-      try {
-        const response = await api.superAdminProfile.get();
-
-        if (cancelled || !response.success) return;
-
-        const preferredName =
-          response.data?.superAdminProfile?.preferredName?.trim();
-
-        if (!preferredName) return;
-
-        setAuthUser((previous: AppAuthUser | null) => {
-          if (!previous || previous.id !== authUser.id) {
-            return previous;
-          }
-
-          if (previous.preferredName === preferredName) {
-            return previous;
-          }
-
-          const updated = {
-            ...previous,
-            preferredName,
-          };
-
-          api.user.set(updated);
-
-          return updated;
-        });
-      } catch (error) {
-        if (!cancelled) {
-          console.warn(
-            'Could not load Super Admin display name:',
-            error
-          );
+    if (preferredName) {
+      setAuthUser((previous: AppAuthUser | null) => {
+        if (!previous || previous.id !== authUserId || previous.preferredName === preferredName) {
+          return previous;
         }
-      }
-    };
-
-    loadSuperAdminDisplayName();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [currentRole, authUser?.id, authUser?.role, authToken]);
-
-  // Load protected Super Admin avatar
-  useEffect(() => {
-    let cancelled = false;
-
-    if (
-      currentRole !== 'super_admin' ||
-      authUser?.role !== 'SUPER_ADMIN' ||
-      !authToken
-    ) {
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          setSuperAdminAvatarUrl(null);
-        }
+        const updated = { ...previous, preferredName };
+        api.user.set(updated);
+        return updated;
       });
+    }
+  }, [isSuperAdminActive, authUserId, superAdminProfileQuery.data]);
+
+  // Load protected Super Admin avatar from the single cached profile response
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    if (!isSuperAdminActive) {
+      setSuperAdminAvatarUrl(null);
       return () => {
         cancelled = true;
       };
     }
 
-    let objectUrl: string | null = null;
+    const avatarUrl = superAdminProfileQuery.data?.data?.avatarUrl;
+    if (!avatarUrl) {
+      setSuperAdminAvatarUrl(null);
+      return () => {
+        cancelled = true;
+      };
+    }
 
-    const loadSuperAdminAvatar = async () => {
-      try {
-        const response = await api.superAdminProfile.get();
+    if (!avatarUrl.startsWith('/api/super-admin/avatars/')) {
+      setSuperAdminAvatarUrl(avatarUrl);
+      return () => {
+        cancelled = true;
+      };
+    }
 
-        if (cancelled || !response.success) return;
-
-        const avatarUrl = response.data?.avatarUrl;
-
-        if (!avatarUrl) {
-          setSuperAdminAvatarUrl(null);
-          return;
-        }
-
-        if (!avatarUrl.startsWith('/api/super-admin/avatars/')) {
-          setSuperAdminAvatarUrl(avatarUrl);
-          return;
-        }
-
-        const blob = await api.superAdminProfile.getAvatarBlob(avatarUrl);
-
+    void api.superAdminProfile
+      .getAvatarBlob(avatarUrl)
+      .then((blob) => {
         if (cancelled) return;
-
         objectUrl = URL.createObjectURL(blob);
         setSuperAdminAvatarUrl(objectUrl);
-      } catch (error) {
+      })
+      .catch((error) => {
         if (!cancelled) {
           console.warn('Could not load Super Admin avatar:', error);
           setSuperAdminAvatarUrl(null);
         }
-      }
-    };
-
-    void loadSuperAdminAvatar();
+      });
 
     return () => {
       cancelled = true;
-
       if (objectUrl) {
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [
-    currentRole,
-    authUser?.id,
-    authUser?.role,
-    authToken,
-    superAdminAvatarVersion
-  ]);
+  }, [isSuperAdminActive, superAdminProfileQuery.data, superAdminAvatarVersion]);
 
   // Restore session & navigation state from URL query or localStorage on initial load
   useEffect(() => {
@@ -1015,6 +1053,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (token && user) {
         setAuthToken(token);
         setAuthUser(user);
+        const restoredTenantId =
+          typeof user.tenantId === 'string'
+            ? user.tenantId
+            : (user.tenant as { id?: string } | undefined)?.id;
+        if (restoredTenantId) {
+          setActiveTenantId(restoredTenantId);
+        }
         const roleMap: Record<string, UserRole> = {
           STUDENT: 'student',
           TEACHER: 'teacher',
@@ -1190,7 +1235,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (typeof window !== 'undefined') {
           try {
             localStorage.setItem(announcementReadStorageKey, JSON.stringify(merged));
-          } catch {}
+          } catch { }
         }
         return merged;
       });
@@ -1209,11 +1254,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [announcementReadStorageKey, authToken]
   );
 
+  const activeTenantIdRef = useRef<string>(activeTenantId);
+  useEffect(() => {
+    activeTenantIdRef.current = activeTenantId;
+  }, [activeTenantId]);
+
   const fetchAnnouncements = useCallback(async () => {
     try {
       const res = await api.announcements.getAll({
         role: currentRole.toUpperCase(),
-        tenantId: activeTenantId || undefined,
+        tenantId: activeTenantIdRef.current || undefined,
       });
       if (res.success && Array.isArray(res.data)) {
         const list = res.data as Announcement[];
@@ -1233,7 +1283,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             if (typeof window !== 'undefined') {
               try {
                 localStorage.setItem(announcementReadStorageKey, JSON.stringify(merged));
-              } catch {}
+              } catch { }
             }
             return merged;
           });
@@ -1242,7 +1292,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.warn('Could not load announcements from backend:', err);
     }
-  }, [currentRole, activeTenantId, announcementReadStorageKey]);
+  }, [currentRole, announcementReadStorageKey]);
 
   const mapBackendCourseToFrontend = useCallback((c: BackendCourseRecord): Course => {
     const teacherName = c.teacher?.user
@@ -1264,7 +1314,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ? syllabusObj.units
       : [];
 
-    const studentKey = String(authUser?.id || (authUser as any)?.userId || 'student');
+    const studentKey = String(authUserId || 'student');
     let storedCompleted: string[] = [];
     if (typeof window !== 'undefined') {
       try {
@@ -1285,7 +1335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             currentCompleted.push(studentKey);
           }
           l.completedByStudentIds = currentCompleted;
-          if (currentCompleted.includes(studentKey) || (authUser?.id && currentCompleted.includes(authUser.id))) {
+          if (currentCompleted.includes(studentKey) || (authUserId && currentCompleted.includes(authUserId))) {
             completedLessons += 1;
           }
         });
@@ -1304,20 +1354,73 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       bannerColor: '#0d5c4d',
       units,
       totalLessons,
-      completedLessons
+      completedLessons,
+      syllabusLoaded: c.syllabus !== undefined
     };
-  }, [authUser]);
+  }, [authUserId]);
+
+  const syllabusInFlightRef = useRef<Map<string, Promise<Course | null>>>(new Map());
 
   const fetchCourses = useCallback(async () => {
     try {
       const res = await api.courses.getAll();
       if (res.success && Array.isArray(res.data)) {
         const backendCourses = res.data.map(mapBackendCourseToFrontend);
-        setCourses(backendCourses);
+        // Preserve already-hydrated syllabus data for courses previously loaded via GET /api/courses/:id
+        setCourses((prev) => {
+          const prevById = new Map(prev.map((c) => [c.id, c]));
+          return backendCourses.map((nextCourse: Course) => {
+            const existing = prevById.get(nextCourse.id);
+            if (!nextCourse.syllabusLoaded && existing?.syllabusLoaded) {
+              return {
+                ...nextCourse,
+                units: existing.units,
+                totalLessons: existing.totalLessons,
+                completedLessons: existing.completedLessons,
+                syllabusLoaded: true,
+              };
+            }
+            return nextCourse;
+          });
+        });
       }
     } catch (err) {
       console.warn('Backend courses API not reachable yet:', err);
     }
+  }, [mapBackendCourseToFrontend]);
+
+  const loadCourseSyllabus = useCallback(async (courseId: string): Promise<Course | null> => {
+    if (!courseId || courseId.startsWith('crs_')) return null;
+
+    const inFlight = syllabusInFlightRef.current.get(courseId);
+    if (inFlight) return inFlight;
+
+    const promise = (async () => {
+      try {
+        const res = await api.courses.getById(courseId);
+        if (res?.success && res.data) {
+          const hydrated = {
+            ...mapBackendCourseToFrontend(res.data),
+            syllabusLoaded: true,
+          };
+          setCourses((prev) => {
+            const exists = prev.some((c) => c.id === hydrated.id);
+            if (!exists) return [...prev, hydrated];
+            return prev.map((c) => (c.id === hydrated.id ? { ...c, ...hydrated } : c));
+          });
+          return hydrated;
+        }
+        return null;
+      } catch (err) {
+        console.warn(`Could not hydrate syllabus for course ${courseId}:`, err);
+        return null;
+      } finally {
+        syllabusInFlightRef.current.delete(courseId);
+      }
+    })();
+
+    syllabusInFlightRef.current.set(courseId, promise);
+    return promise;
   }, [mapBackendCourseToFrontend]);
 
   const fetchLibraryResources = useCallback(async () => {
@@ -1352,14 +1455,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const token = api.token.get();
       if (!token) return;
+      if (currentRole === 'super_admin') return;
 
       if (currentRole === 'student') {
-        const studentRes = await api.students.getMyTimetable();
-        if (studentRes?.success && Array.isArray(studentRes.data)) {
-          setTimetable(studentRes.data);
-          return;
-        }
-        setTimetable([]);
+        const keyUserId = authUserId || 'anon';
+        // Share the exact ['students', 'timetable', userId] React Query cache with TimetableView
+        const entries = await queryClient.fetchQuery<TimetableEntry[]>({
+          queryKey: queryKeys.studentTimetable(keyUserId),
+          queryFn: async ({ signal }) => {
+            const studentRes = await api.students.getMyTimetable(signal);
+            return studentRes?.success && Array.isArray(studentRes.data)
+              ? (studentRes.data as TimetableEntry[])
+              : [];
+          },
+          staleTime: 60 * 1000,
+        });
+        setTimetable(Array.isArray(entries) ? entries : []);
         return;
       }
 
@@ -1374,7 +1485,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       console.warn('Could not load timetable from backend:', err);
       setTimetable([]);
     }
-  }, [currentRole]);
+  }, [currentRole, authUserId, queryClient]);
 
   const fetchClasses = useCallback(async () => {
     if (!authToken) {
@@ -1406,22 +1517,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [authToken]);
 
+  // Session-scoped lazy-loading trackers (reset on logout / account switch)
+  const coreLoadedKeyRef = useRef<string>('');
+  const adminMetaLoadedKeyRef = useRef<string>('');
+  const libraryLoadedKeyRef = useRef<string>('');
+  const timetableLoadedKeyRef = useRef<string>('');
+  const sportsLoadedKeyRef = useRef<string>('');
+
+  // Role-aware core data hydration on login (eliminates activeTenantId & authUser cascades and skips unused role endpoints)
   useEffect(() => {
-    // Skip firing 7 backend queries on the unauthenticated landing page before login
     if (!isSessionLoaded || (isLanding && !authToken)) {
+      return;
+    }
+
+    const sessionKey = `${authToken || 'guest'}:${authUserId}:${currentRole}`;
+    if (coreLoadedKeyRef.current === sessionKey) {
       return;
     }
 
     let cancelled = false;
     Promise.resolve().then(() => {
       if (cancelled) return;
+      coreLoadedKeyRef.current = sessionKey;
+
+      // Announcements power the navbar notification bell across all portals
       void fetchAnnouncements();
-      void fetchAssignments();
-      void fetchSubmissions();
-      void fetchCourses();
-      void fetchLibraryResources();
-      void fetchQuizzes();
-      void fetchTimetable();
+
+      // Courses, assignments, and quizzes are only needed for Student, Teacher, and Admin portals
+      // (Parent portal uses /parents/children; Super Admin portal uses /tenants & /super-admin/profile)
+      if (currentRole === 'student' || currentRole === 'teacher' || currentRole === 'admin') {
+        void fetchCourses();
+        void fetchAssignments();
+        void fetchQuizzes();
+      }
+
+      // Teacher/Admin grading badges use submissions; Student/Parent/Super Admin do not need them on login
+      if (currentRole === 'teacher' || currentRole === 'admin') {
+        void fetchSubmissions();
+      }
     });
     return () => {
       cancelled = true;
@@ -1430,40 +1563,88 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     isSessionLoaded,
     isLanding,
     currentRole,
-    activeTenantId,
     authToken,
+    authUserId,
     fetchAnnouncements,
     fetchAssignments,
     fetchSubmissions,
     fetchCourses,
-    fetchLibraryResources,
     fetchQuizzes,
-    fetchTimetable,
   ]);
 
+  // Admin-only classes & subjects (never fetched for Student, Parent, Teacher, or Super Admin)
   useEffect(() => {
     let cancelled = false;
-    if (!authToken) {
-      Promise.resolve().then(() => {
-        if (!cancelled) {
-          setClasses([]);
-          setSubjects([]);
-        }
-      });
+    if (!authToken || currentRole !== 'admin') {
+      if (!authToken) {
+        Promise.resolve().then(() => {
+          if (!cancelled) {
+            setClasses([]);
+            setSubjects([]);
+          }
+        });
+      }
       return () => {
         cancelled = true;
       };
     }
+
+    const adminKey = `${authToken}:${authUserId}:admin`;
+    if (adminMetaLoadedKeyRef.current === adminKey) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
     Promise.resolve().then(() => {
       if (cancelled) return;
-      void syncSportsCalendarEvents(setEvents);
+      adminMetaLoadedKeyRef.current = adminKey;
       void fetchClasses();
       void fetchSubjects();
     });
     return () => {
       cancelled = true;
     };
-  }, [authToken, activeTenantId, fetchClasses, fetchSubjects]);
+  }, [authToken, authUserId, currentRole, fetchClasses, fetchSubjects]);
+
+  // View-based lazy loading: Library resources only load when a Library / Resources view opens
+  useEffect(() => {
+    if (!isSessionLoaded || !authToken || isLanding) return;
+    if (!LIBRARY_VIEWS.has(currentView)) return;
+
+    const libKey = `${authToken}:${authUserId}:${currentRole}`;
+    if (libraryLoadedKeyRef.current === libKey) return;
+
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      libraryLoadedKeyRef.current = libKey;
+      void fetchLibraryResources();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSessionLoaded, authToken, authUserId, currentRole, isLanding, currentView, fetchLibraryResources]);
+
+  // View-based lazy loading: Timetable / Live Schedule only loads when Timetable, Live Schedule, or Profile opens
+  useEffect(() => {
+    if (!isSessionLoaded || !authToken || isLanding) return;
+    if (currentRole === 'super_admin') return;
+    if (!TIMETABLE_VIEWS.has(currentView)) return;
+
+    const ttKey = `${authToken}:${authUserId}:${currentRole}`;
+    if (timetableLoadedKeyRef.current === ttKey) return;
+
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      timetableLoadedKeyRef.current = ttKey;
+      void fetchTimetable();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSessionLoaded, authToken, authUserId, currentRole, isLanding, currentView, fetchTimetable]);
 
   const createCourse = async (data: {
     title: string;
@@ -1516,10 +1697,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       SUPER_ADMIN: 'super_admin',
     };
     const mappedRole: UserRole = (user.role && roleMap[user.role]) || 'student';
-    setCurrentRole(mappedRole);
-    if (mappedRole === 'teacher') {
-      void refreshTeacherProfile();
+    const userTenantId =
+      typeof (user as { tenantId?: unknown }).tenantId === 'string'
+        ? ((user as { tenantId?: string }).tenantId as string)
+        : (user.tenant as { id?: string } | undefined)?.id;
+    if (userTenantId) {
+      setActiveTenantId(userTenantId);
     }
+    setCurrentRole(mappedRole);
     setIsLanding(false);
     if (typeof window !== 'undefined') {
       localStorage.setItem('lms_is_landing', 'false');
@@ -1556,12 +1741,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ADMIN: 'admin',
           SUPER_ADMIN: 'super_admin'
         };
+        const loginTenantId =
+          typeof (res.user as { tenantId?: unknown }).tenantId === 'string'
+            ? ((res.user as { tenantId?: string }).tenantId as string)
+            : (res.user.tenant as { id?: string } | undefined)?.id;
+        if (loginTenantId) {
+          setActiveTenantId(loginTenantId);
+        }
         if (res.user.role && roleMap[res.user.role]) {
           const mappedRole = roleMap[res.user.role];
           setCurrentRole(mappedRole);
-          if (mappedRole === 'teacher') {
-            void refreshTeacherProfile();
-          }
         }
         setIsLanding(false);
         addToast({
@@ -1612,12 +1801,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ADMIN: 'admin',
           SUPER_ADMIN: 'super_admin'
         };
+        const loginTenantId =
+          typeof (res.user as { tenantId?: unknown }).tenantId === 'string'
+            ? ((res.user as { tenantId?: string }).tenantId as string)
+            : (res.user.tenant as { id?: string } | undefined)?.id;
+        if (loginTenantId) {
+          setActiveTenantId(loginTenantId);
+        }
         if (res.user.role && roleMap[res.user.role]) {
           const mappedRole = roleMap[res.user.role];
           setCurrentRole(mappedRole);
-          if (mappedRole === 'teacher') {
-            void refreshTeacherProfile();
-          }
         }
         setIsLanding(false);
         addToast({
@@ -1735,6 +1928,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const logoutUser = () => {
     clearStudentCaches();
+    queryClient.clear();
+    coreLoadedKeyRef.current = '';
+    adminMetaLoadedKeyRef.current = '';
+    libraryLoadedKeyRef.current = '';
+    timetableLoadedKeyRef.current = '';
+    sportsLoadedKeyRef.current = '';
+    sportsEventsLastAtRef.current = 0;
+    sportsOpsLastAtRef.current = 0;
     const activeToken = api.token.get();
     if (activeToken) {
       void api.auth.logout(activeToken).catch(() => { });
@@ -1779,6 +1980,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateAuthUser = useCallback((updates: Partial<AppAuthUser>) => {
     setAuthUser((prev: AppAuthUser | null) => {
       if (!prev) return prev;
+      const entries = Object.entries(updates) as [keyof AppAuthUser, AppAuthUser[keyof AppAuthUser]][];
+      const changed = entries.some(([key, value]) => prev[key] !== value);
+      if (!changed) return prev;
       const updated = { ...prev, ...updates };
       api.user.set(updated);
       return updated;
@@ -1788,7 +1992,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Teacher Studio Profile & Payout State
   const [teacherProfile, setTeacherProfile] = useState<TeacherProfileData | null>(null);
 
-  const t = getTranslation(locale);
+  const t = useMemo(() => getTranslation(locale), [locale]);
   const userAvatar =
     (currentRole === 'super_admin' && authUser?.role === 'SUPER_ADMIN'
       ? superAdminAvatarUrl
@@ -1856,14 +2060,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, [setToasts]);
 
-  const fetchSportsEvents = useCallback(async () => {
+  const sportsEventsInFlightRef = useRef<Promise<void> | null>(null);
+  const sportsEventsLastAtRef = useRef<number>(0);
+  const sportsOpsInFlightRef = useRef<Promise<void> | null>(null);
+  const sportsOpsLastAtRef = useRef<number>(0);
+
+  const fetchSportsEvents = useCallback(async (force = false) => {
+    if (!force && Date.now() - sportsEventsLastAtRef.current < 60_000) {
+      return;
+    }
+    if (sportsEventsInFlightRef.current) {
+      return sportsEventsInFlightRef.current;
+    }
+    const run = (async () => {
     try {
       const [fetchedEvents, disciplines] = await Promise.all([
         api.sports.getEvents(),
         api.sports.getDisciplines(),
       ]);
+      sportsEventsLastAtRef.current = Date.now();
 
       setSportsEvents(fetchedEvents);
+      setEvents(fetchedEvents.map(mapBackendEventToSchoolEvent));
       setChampionshipSports(disciplines.map((discipline) => ({
         id: discipline.id,
         name: discipline.name,
@@ -1910,7 +2128,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSports(Array.from(sportsByType.values()));
     } catch (err) {
       console.warn('Failed to load sports events:', err);
+    } finally {
+      sportsEventsInFlightRef.current = null;
     }
+    })();
+    sportsEventsInFlightRef.current = run;
+    return run;
   }, []);
 
   const fetchMySportsRegistrations = useCallback(async () => {
@@ -1928,7 +2151,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [setSportsRegistrations]);
 
-  const fetchSportsOperations = useCallback(async () => {
+  const fetchSportsOperations = useCallback(async (force = false) => {
+    if (!force && Date.now() - sportsOpsLastAtRef.current < 60_000) {
+      return;
+    }
+    if (sportsOpsInFlightRef.current) {
+      return sportsOpsInFlightRef.current;
+    }
+    const run = (async () => {
     setStandingsStatus('loading');
     try {
       const [records, tournamentsData, fixturesData, standingsData] = await Promise.all([
@@ -1937,6 +2167,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         api.sports.getFixtures(),
         api.sports.getStandings(),
       ]);
+      sportsOpsLastAtRef.current = Date.now();
 
       setTeams(records.map((team: SportsTeamRecord) => ({
         id: team.id,
@@ -1990,7 +2221,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.warn('Failed to load sports operations:', err);
       setStandingsStatus('error');
+    } finally {
+      sportsOpsInFlightRef.current = null;
     }
+    })();
+    sportsOpsInFlightRef.current = run;
+    return run;
   }, []);
 
   const registerForSport = async (input: {
@@ -2119,12 +2355,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  // View-based lazy loading: Sports APIs load ONLY when Sports, Events, or Admin Coach Staff view opens
   useEffect(() => {
-    if (!authToken) return;
+    if (!isSessionLoaded || !authToken || isLanding) return;
+    const needsSports =
+      SPORTS_VIEWS.has(currentView) ||
+      (currentRole === 'admin' && ADMIN_SPORTS_VIEWS.has(currentView));
+    if (!needsSports) return;
+
+    const sportsKey = `${authToken}:${authUserId}`;
+    if (sportsLoadedKeyRef.current === sportsKey) return;
 
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
+      sportsLoadedKeyRef.current = sportsKey;
 
       void fetchSportsEvents().catch((error) => {
         console.warn('Failed to load sports events:', error);
@@ -2140,7 +2385,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authToken, fetchMySportsRegistrations, fetchSportsEvents, fetchSportsOperations]);
+  }, [
+    isSessionLoaded,
+    authToken,
+    authUserId,
+    isLanding,
+    currentRole,
+    currentView,
+    fetchMySportsRegistrations,
+    fetchSportsEvents,
+    fetchSportsOperations,
+  ]);
 
   const prevRoleRef = useRef<UserRole | null>(null);
 
@@ -3243,6 +3498,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!target) return;
 
       if (!courseId.startsWith("crs_")) {
+        // Safety guard: never overwrite DB syllabus from an unhydrated list course record
+        if (!target.syllabusLoaded) {
+          console.warn(`Blocked syllabus sync for unhydrated course ${courseId} to prevent data loss.`);
+          return;
+        }
         await api.courses.update(courseId, { syllabus: { units: target.units } });
       } else {
         const existing = courseList.find(
@@ -3884,16 +4144,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshTeacherProfile = useCallback(async () => {
+    const token = api.token.get();
+    if (!token) return;
+    const keyUserId = authUserId || 'teacher';
     try {
-      const res = await api.teachers.getMyProfile();
+      // React Query fetchQuery automatically deduplicates concurrent/recent calls across all 6 call sites
+      const res = await queryClient.fetchQuery({
+        queryKey: queryKeys.teacherProfile(keyUserId),
+        queryFn: ({ signal }) => api.teachers.getMyProfile(signal),
+        staleTime: 60 * 1000,
+      });
       if (res && res.success && res.data) {
         setTeacherProfile(res.data);
         if (res.data.user) {
           setAuthUser((prev: AppAuthUser | null) => {
             if (!prev) return prev;
+            const u = res.data.user;
+            const changed =
+              (u.firstName !== undefined && u.firstName !== prev.firstName) ||
+              (u.lastName !== undefined && u.lastName !== prev.lastName) ||
+              (u.email !== undefined && u.email !== prev.email) ||
+              (u.avatarUrl !== undefined && u.avatarUrl !== prev.avatarUrl);
+            if (!changed) return prev;
             const merged: StoredUser = {
               ...prev,
-              ...res.data.user,
+              ...u,
             };
             api.user.set(merged);
             return merged;
@@ -3903,7 +4178,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.warn('Could not fetch teacher profile from API:', err);
     }
-  }, [setTeacherProfile, setAuthUser]);
+  }, [authUserId, queryClient, setTeacherProfile, setAuthUser]);
 
   const updateTeacherProfile = async (updates: Partial<TeacherProfileData>): Promise<boolean> => {
     try {
@@ -3920,13 +4195,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setTeacherProfile((prev) => (prev ? { ...prev, ...updates } : (updates as TeacherProfileData)));
       const res = await api.teachers.updateMyProfile(updates);
       if (res && res.success && res.data) {
-        setTeacherProfile(res.data);
+        setTeacherProfile((prev) =>
+          prev
+            ? {
+              ...prev,
+              ...res.data,
+              packages: res.data.packages ?? prev.packages,
+              stats: res.data.stats ?? prev.stats,
+              user: res.data.user ?? prev.user,
+            }
+            : res.data
+        );
+        if (authUserId) {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.teacherProfile(authUserId) });
+        }
         if (res.data.user) {
           setAuthUser((prev: AppAuthUser | null) => {
             if (!prev) return prev;
+            const u = res.data.user;
+            const changed =
+              (u.firstName !== undefined && u.firstName !== prev.firstName) ||
+              (u.lastName !== undefined && u.lastName !== prev.lastName) ||
+              (u.email !== undefined && u.email !== prev.email) ||
+              (u.avatarUrl !== undefined && u.avatarUrl !== prev.avatarUrl);
+            if (!changed) return prev;
             const merged: StoredUser = {
               ...prev,
-              ...res.data.user,
+              ...u,
             };
             api.user.set(merged);
             return merged;
@@ -3957,168 +4252,324 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    if (currentRole === 'teacher') {
-      refreshTeacherProfile();
+    if (isSessionLoaded && authToken && currentRole === 'teacher') {
+      void refreshTeacherProfile();
     }
-  }, [currentRole, refreshTeacherProfile]);
+  }, [isSessionLoaded, authToken, currentRole, refreshTeacherProfile]);
+
+  const logoutUserRef = useRef(logoutUser);
+  logoutUserRef.current = logoutUser;
+  const stableLogoutUser = useCallback(() => logoutUserRef.current(), []);
+
+  const authContextValue = useMemo<AppAuthContextType>(
+    () => ({
+      currentRole,
+      setCurrentRole,
+      currentUser,
+      authUser,
+      authToken,
+      isSessionLoaded,
+      isLanding,
+      setIsLanding,
+      landingPortal,
+      setLandingPortal,
+      updateAuthUser,
+      logoutUser: stableLogoutUser,
+    }),
+    [
+      currentRole,
+      currentUser,
+      authUser,
+      authToken,
+      isSessionLoaded,
+      isLanding,
+      landingPortal,
+      updateAuthUser,
+      stableLogoutUser,
+    ]
+  );
+
+  const uiContextValue = useMemo<AppUIContextType>(
+    () => ({
+      locale,
+      setLocale,
+      theme,
+      setTheme,
+      deviceMode,
+      setDeviceMode,
+      currentView,
+      setCurrentView,
+      t,
+      toasts,
+      addToast,
+      removeToast,
+      isFeatureEnabled,
+    }),
+    [
+      locale,
+      theme,
+      deviceMode,
+      currentView,
+      t,
+      toasts,
+      addToast,
+      removeToast,
+      isFeatureEnabled,
+    ]
+  );
+
+  const appContextValue = useMemo<AppContextType>(
+    () => ({
+      currentRole,
+      setCurrentRole,
+      currentUser,
+      locale,
+      setLocale,
+      theme,
+      setTheme,
+      deviceMode,
+      setDeviceMode,
+      currentView,
+      setCurrentView,
+      isLanding,
+      setIsLanding,
+      isSessionLoaded,
+      landingPortal,
+      setLandingPortal,
+      t,
+      schools,
+      grades,
+      classes,
+      timetable,
+      fetchTimetable,
+      subjects,
+      courses,
+      assignments,
+      submissions,
+      quizzes,
+      sports,
+      championshipSports,
+      sportsEvents,
+      sportsRegistrations,
+      fetchSportsEvents,
+      fetchMySportsRegistrations,
+      fetchSportsOperations,
+      registerForSport,
+      submitChampionshipRegistration,
+      updateChampionshipRegistrationStatus,
+      createChampionshipSport,
+      createChampionshipEvent,
+      teams,
+      fixtures,
+      standings,
+      standingsStatus,
+      tournaments,
+      events,
+      announcements,
+      libraryResources,
+      savedResourceIds,
+      selectedCourseId,
+      setSelectedCourseId,
+      selectedLessonId,
+      setSelectedLessonId,
+      selectedAssignmentId,
+      setSelectedAssignmentId,
+      selectedQuizId,
+      setSelectedQuizId,
+      markLessonComplete,
+      submitAssignment,
+      gradeSubmission,
+      submitQuizAttempt,
+      createQuiz,
+      updateQuiz,
+      deleteQuiz,
+      fetchQuizzes,
+      registerEvent,
+      createTimetableEntry,
+      updateTimetableEntry,
+      deleteTimetableEntry,
+      updateEvent,
+      deleteEvent,
+      recordMatchResult,
+      createTournament,
+      updateTournament,
+      deleteTournament,
+      createFixture,
+      updateFixture,
+      deleteFixture,
+      createSportsTeam,
+      updateSportsTeam,
+      deleteSportsTeam,
+      verifySportsRegistration,
+      createAssignment,
+      updateAssignment,
+      deleteAssignment,
+      createCourse,
+      fetchCourses,
+      loadCourseSyllabus,
+      fetchAssignments,
+      fetchSubmissions,
+      syncCourseSyllabus,
+      createUnit,
+      updateUnit,
+      createTopic,
+      updateTopic,
+      deleteUnit,
+      deleteTopic,
+      createLesson,
+      updateLesson,
+      deleteLesson,
+      createAnnouncement,
+      updateAnnouncement,
+      deleteAnnouncement,
+      createSchool,
+      createClass,
+      updateClass,
+      deleteClass,
+      createSubject,
+      updateSubject,
+      deleteSubject,
+      fetchClasses,
+      fetchSubjects,
+      createEvent,
+      toggleSaveResource,
+      createLibraryResource,
+      updateLibraryResource,
+      deleteLibraryResource,
+      recordResourceView,
+      recordResourceDownload,
+      fetchLibraryResources,
+      fetchAnnouncements,
+      readAnnouncementIds,
+      markAnnouncementsRead,
+      teacherProfile,
+      updateTeacherProfile,
+      refreshTeacherProfile,
+      tenants,
+      activeTenantId,
+      activeTenant,
+      setActiveTenantId,
+      updateTenantFeature,
+      applyTenantPreset,
+      addTenant,
+      updateTenant,
+      deleteTenant,
+      isFeatureEnabled,
+      paymentSettings,
+      updatePaymentSettings,
+      toasts,
+      addToast,
+      removeToast,
+      authUser,
+      authToken,
+      updateAuthUser,
+      refreshSuperAdminAvatar,
+      refreshMyTenant,
+      loginUser,
+      loginWithGoogle,
+      registerUser,
+      completeVerifiedSession,
+      logoutUser: stableLogoutUser,
+    }),
+    // Only recompute provider value when actual state or memoized selectors/fetchers change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      currentRole,
+      currentUser,
+      locale,
+      theme,
+      deviceMode,
+      currentView,
+      isLanding,
+      isSessionLoaded,
+      landingPortal,
+      t,
+      schools,
+      grades,
+      classes,
+      timetable,
+      fetchTimetable,
+      subjects,
+      courses,
+      assignments,
+      submissions,
+      quizzes,
+      sports,
+      championshipSports,
+      sportsEvents,
+      sportsRegistrations,
+      fetchSportsEvents,
+      fetchMySportsRegistrations,
+      fetchSportsOperations,
+      teams,
+      fixtures,
+      standings,
+      standingsStatus,
+      tournaments,
+      events,
+      announcements,
+      libraryResources,
+      savedResourceIds,
+      selectedCourseId,
+      selectedLessonId,
+      selectedAssignmentId,
+      selectedQuizId,
+      fetchCourses,
+      loadCourseSyllabus,
+      fetchAssignments,
+      fetchSubmissions,
+      fetchQuizzes,
+      fetchClasses,
+      fetchSubjects,
+      fetchLibraryResources,
+      fetchAnnouncements,
+      readAnnouncementIds,
+      markAnnouncementsRead,
+      teacherProfile,
+      refreshTeacherProfile,
+      tenants,
+      activeTenantId,
+      activeTenant,
+      isFeatureEnabled,
+      paymentSettings,
+      updatePaymentSettings,
+      toasts,
+      addToast,
+      removeToast,
+      authUser,
+      authToken,
+      updateAuthUser,
+      refreshSuperAdminAvatar,
+      refreshMyTenant,
+      stableLogoutUser,
+    ]
+  );
 
   return (
-    <AppContext.Provider
-      value={{
-        currentRole,
-        setCurrentRole,
-        currentUser,
-        locale,
-        setLocale,
-        theme,
-        setTheme,
-        deviceMode,
-        setDeviceMode,
-        currentView,
-        setCurrentView,
-        isLanding,
-        setIsLanding,
-        isSessionLoaded,
-        landingPortal,
-        setLandingPortal,
-        t,
-        schools,
-        grades,
-        classes,
-        timetable,
-        fetchTimetable,
-        subjects,
-        courses,
-        assignments,
-        submissions,
-        quizzes,
-        sports,
-        championshipSports,
-        sportsEvents,
-        sportsRegistrations,
-        fetchSportsEvents,
-        fetchMySportsRegistrations,
-        fetchSportsOperations,
-        registerForSport,
-        submitChampionshipRegistration,
-        updateChampionshipRegistrationStatus,
-        createChampionshipSport,
-        createChampionshipEvent,
-        teams,
-        fixtures,
-        standings,
-        standingsStatus,
-        tournaments,
-        events,
-        announcements,
-        libraryResources,
-        savedResourceIds,
-        selectedCourseId,
-        setSelectedCourseId,
-        selectedLessonId,
-        setSelectedLessonId,
-        selectedAssignmentId,
-        setSelectedAssignmentId,
-        selectedQuizId,
-        setSelectedQuizId,
-        markLessonComplete,
-        submitAssignment,
-        gradeSubmission,
-        submitQuizAttempt,
-        createQuiz,
-        updateQuiz,
-        deleteQuiz,
-        fetchQuizzes,
-        registerEvent,
-        createTimetableEntry,
-        updateTimetableEntry,
-        deleteTimetableEntry,
-        updateEvent,
-        deleteEvent,
-        recordMatchResult,
-        createTournament,
-        updateTournament,
-        deleteTournament,
-        createFixture,
-        updateFixture,
-        deleteFixture,
-        createSportsTeam,
-        updateSportsTeam,
-        deleteSportsTeam,
-        verifySportsRegistration,
-        createAssignment,
-        updateAssignment,
-        deleteAssignment,
-        createCourse,
-        fetchCourses,
-        fetchAssignments,
-        fetchSubmissions,
-        syncCourseSyllabus,
-        createUnit,
-        updateUnit,
-        createTopic,
-        updateTopic,
-        deleteUnit,
-        deleteTopic,
-        createLesson,
-        updateLesson,
-        deleteLesson,
-        createAnnouncement,
-        updateAnnouncement,
-        deleteAnnouncement,
-        createSchool,
-        createClass,
-        updateClass,
-        deleteClass,
-        createSubject,
-        updateSubject,
-        deleteSubject,
-        fetchClasses,
-        fetchSubjects,
-        createEvent,
-        toggleSaveResource,
-        createLibraryResource,
-        updateLibraryResource,
-        deleteLibraryResource,
-        recordResourceView,
-        recordResourceDownload,
-        fetchLibraryResources,
-        fetchAnnouncements,
-        readAnnouncementIds,
-        markAnnouncementsRead,
-        teacherProfile,
-        updateTeacherProfile,
-        refreshTeacherProfile,
-        tenants,
-        activeTenantId,
-        activeTenant,
-        setActiveTenantId,
-        updateTenantFeature,
-        applyTenantPreset,
-        addTenant,
-        updateTenant,
-        deleteTenant,
-        isFeatureEnabled,
-        paymentSettings,
-        updatePaymentSettings,
-        toasts,
-        addToast,
-        removeToast,
-        authUser,
-        authToken,
-        updateAuthUser,
-        refreshSuperAdminAvatar,
-        refreshMyTenant,
-        loginUser,
-        loginWithGoogle,
-        registerUser,
-        completeVerifiedSession,
-        logoutUser
-      }}
-    >
-      {children}
-    </AppContext.Provider>
+    <AppAuthContext.Provider value={authContextValue}>
+      <AppUIContext.Provider value={uiContextValue}>
+        <AppContext.Provider value={appContextValue}>
+          {children}
+        </AppContext.Provider>
+      </AppUIContext.Provider>
+    </AppAuthContext.Provider>
   );
+}
+
+export function useAppAuth() {
+  const context = useContext(AppAuthContext);
+  if (!context) {
+    throw new Error('useAppAuth must be used within an AppProvider');
+  }
+  return context;
+}
+
+export function useAppUI() {
+  const context = useContext(AppUIContext);
+  if (!context) {
+    throw new Error('useAppUI must be used within an AppProvider');
+  }
+  return context;
 }
 
 export function useApp() {

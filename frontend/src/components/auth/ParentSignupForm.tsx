@@ -5,6 +5,7 @@ import { Users, User as UserIcon, Phone, Mail, GraduationCap, Lock, UserPlus, Lo
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { getTranslation } from "@/lib/i18n";
+import { CustomSelect } from "@/components/ui/custom-select";
 
 interface ParentSignupFormProps {
   onSuccess: () => void;
@@ -140,7 +141,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
           <div>
             <label className="text-xs font-bold text-slate-700 block mb-1">Guardian Full Name *</label>
             <div className="flex gap-2">
-              <select
+              <CustomSelect
                 value={parentTitle}
                 onChange={(e) => setParentTitle(e.target.value)}
                 className="w-24 h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1e3a5f] cursor-pointer shrink-0"
@@ -149,7 +150,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                 <option value="Mr.">Mr.</option>
                 <option value="Dr.">Dr.</option>
                 <option value="Rev.">Rev.</option>
-              </select>
+              </CustomSelect>
               <div className="relative flex-1 min-w-0">
                 <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -167,7 +168,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1">Relationship *</label>
-              <select
+              <CustomSelect
                 value={parentRelation}
                 onChange={(e) => setParentRelation(e.target.value)}
                 className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-[#1e3a5f] cursor-pointer"
@@ -176,7 +177,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                 <option value="Father">Father</option>
                 <option value="Legal Guardian">Legal Guardian</option>
                 <option value="Grandparent">Grandparent</option>
-              </select>
+              </CustomSelect>
             </div>
 
             <div>

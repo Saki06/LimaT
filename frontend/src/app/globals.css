@@ -204,13 +204,16 @@ body {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--color-border-strong);
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-muted);
 }
@@ -224,19 +227,25 @@ body {
 
 /* Newtoz & Tozy Animations */
 @keyframes tozy-float {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px) rotate(0deg);
   }
+
   50% {
     transform: translateY(-8px) rotate(1.5deg);
   }
 }
 
 @keyframes tozy-wing-left {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: rotate(0deg) scale(1);
     transform-origin: right center;
   }
+
   50% {
     transform: rotate(-22deg) scale(0.95);
     transform-origin: right center;
@@ -244,10 +253,13 @@ body {
 }
 
 @keyframes tozy-wing-right {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: rotate(0deg) scale(1);
     transform-origin: left center;
   }
+
   50% {
     transform: rotate(22deg) scale(0.95);
     transform-origin: left center;
@@ -255,10 +267,13 @@ body {
 }
 
 @keyframes tozy-sparkle {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 0.3;
     transform: scale(0.8) rotate(0deg);
   }
+
   50% {
     opacity: 1;
     transform: scale(1.2) rotate(180deg);
@@ -269,6 +284,7 @@ body {
   0%, 100% {
     box-shadow: 0 0 15px color-mix(in srgb, var(--color-primary) 30%, transparent), 0 0 30px color-mix(in srgb, var(--color-secondary) 15%, transparent);
   }
+
   50% {
     box-shadow: 0 0 25px color-mix(in srgb, var(--color-primary) 60%, transparent), 0 0 45px color-mix(in srgb, var(--color-accent) 30%, transparent);
   }
@@ -356,7 +372,7 @@ body {
   min-width: 0;
 }
 
-.portal-panel > div:has(img) img {
+.portal-panel>div:has(img) img {
   animation: gateway-panel-float 6s ease-in-out infinite;
 }
 
@@ -365,8 +381,15 @@ body {
 }
 
 @keyframes gateway-panel-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -4px; }
+
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -4px;
+  }
 }
 
 .portal-panel {
@@ -400,26 +423,36 @@ body {
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 28px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-.portal-panel > div:has(img) {
+.portal-panel>div:has(img) {
   transition: transform 300ms ease;
 }
 
-.portal-panel:hover > div:has(img),
-.portal-panel:focus-within > div:has(img) {
+.portal-panel:hover>div:has(img),
+.portal-panel:focus-within>div:has(img) {
   transform: translateY(-4px) scale(1.04);
 }
 
-.portal-panel > button:active {
+.portal-panel>button:active {
   transform: scale(0.97);
 }
 
 @media (max-width: 640px) {
+  .gateway-hero {
+    margin: 0 -12px 4px;
+  }
+
   .gateway-scene-stage {
-    height: 280px;
+    height: 190px;
+  }
+
+  .gateway-mascot {
+    transform: scale(0.82);
+    transform-origin: center center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .tozy-mascot,
   .tozy-mascot * {
     animation: none !important;
@@ -435,8 +468,8 @@ body {
 
   .portal-panel:hover,
   .portal-panel:focus-within,
-  .portal-panel:hover > div:has(img),
-  .portal-panel:focus-within > div:has(img) {
+  .portal-panel:hover>div:has(img),
+  .portal-panel:focus-within>div:has(img) {
     transform: none;
   }
 }
@@ -478,6 +511,3 @@ body {
   border-radius: 9999px;
   transition: width 0.5s ease-out;
 }
-
-
-
