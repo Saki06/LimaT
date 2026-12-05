@@ -2365,6 +2365,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // View-based lazy loading: Sports APIs load ONLY when Sports, Events, or Admin Coach Staff view opens
   useEffect(() => {
     if (!isSessionLoaded || !authToken || isLanding) return;
+    if (currentRole === 'parent') return;
     const needsSports =
       SPORTS_VIEWS.has(currentView) ||
       (currentRole === 'admin' && ADMIN_SPORTS_VIEWS.has(currentView));

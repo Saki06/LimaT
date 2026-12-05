@@ -441,8 +441,7 @@ export const listPaymentRequests = async (
           tenantCode: t.slug,
           currentPlan: t.plan,
           adminEmail: settings.adminEmail ?? '',
-          ...request,
-          hasSlip: Boolean(request.slipImage),
+          ...stripSlip(request),
           slipImage: asset ? `/api/subscription/requests/${t.id}/slip` : safeLegacyFileReference(request.slipImage),
         };
       })

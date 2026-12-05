@@ -905,6 +905,7 @@ export function LandingView({
                       <CustomSelect
                         value={parentTitle}
                         onChange={(e) => setParentTitle(e.target.value)}
+                        containerClassName="w-24 shrink-0"
                         className="w-24 h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1e3a5f] cursor-pointer shrink-0"
                       >
                         <option value="Mrs.">Mrs.</option>

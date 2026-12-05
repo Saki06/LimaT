@@ -8,6 +8,7 @@ import {
   updateMyParentProfile,
   linkChildStudent,
   unlinkChildStudent,
+  getMyChildrenSportsAchievements,
 } from '../controllers/parent.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
 import { handlePrivateUploadError, uploadPaymentEvidence } from '../middlewares/privateFileUpload.middleware';
@@ -26,6 +27,7 @@ router.put('/me', updateMyParentProfile);
 router.get('/children', getMyChildren);
 router.post('/link-child', linkChildStudent);
 router.delete('/unlink-child/:studentId', unlinkChildStudent);
+router.get('/sports-achievements', getMyChildrenSportsAchievements);
 
 // 2. Parent Dashboard Cockpit
 router.get('/dashboard', getParentDashboardOverview);
