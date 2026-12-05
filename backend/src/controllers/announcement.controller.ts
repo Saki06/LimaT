@@ -198,6 +198,10 @@ export const getAnnouncements = async (
           { targetRole: null },
         ],
       });
+    } else if (role === 'PARENT') {
+      andConditions.push({
+        OR: [{ targetRole: 'PARENT' }, { targetRole: 'STUDENT' }, { targetRole: null }],
+      });
     } else if (role) {
       andConditions.push({
         OR: [{ targetRole: role as any }, { targetRole: null }],
@@ -420,8 +424,10 @@ export const getAnnouncementById = async (
       return;
     }
     const id = String(req.params.id);
+    const role = authReq.user?.role;
+    const isMarketplaceViewer = role === 'STUDENT' || role === 'PARENT';
     const a = await prisma.announcement.findFirst({
-      where: { id, ...(authReq.user.role === 'SUPER_ADMIN' ? {} : { tenantId: authReq.user.tenantId! }) },
+      where: { id, ...(role === 'SUPER_ADMIN' || isMarketplaceViewer ? {} : { tenantId: authReq.user.tenantId! }) },
       include: { tenant: true },
     });
 
@@ -430,8 +436,42 @@ export const getAnnouncementById = async (
       return;
     }
 
-    const role = authReq.user?.role;
-    if (a.targetRole && a.targetRole !== role && !(role === 'TEACHER' && a.targetRole === 'STUDENT')) {
+    if (isMarketplaceViewer && a.tenantId !== authReq.user.tenantId) {
+      let studentIds: string[] = [];
+      if (role === 'STUDENT') {
+        const sp = await prisma.studentProfile.findUnique({ where: { userId: authReq.user.userId }, select: { id: true } });
+        if (sp) studentIds = [sp.id];
+      } else {
+        const links = await prisma.parentStudentLinkRequest.findMany({
+          where: { status: 'ACCEPTED', parent: { userId: authReq.user.userId } },
+          select: { studentId: true },
+        });
+        studentIds = links.map((l) => l.studentId);
+      }
+      const [hasSub, hasEnroll] = studentIds.length > 0
+        ? await Promise.all([
+            prisma.packageSubscription.findFirst({
+              where: { studentId: { in: studentIds }, status: 'ACTIVE', endDate: { gte: new Date() }, package: { tenantId: a.tenantId } },
+              select: { id: true },
+            }),
+            prisma.enrollment.findFirst({
+              where: { studentId: { in: studentIds }, course: { tenantId: a.tenantId } },
+              select: { id: true },
+            }),
+          ])
+        : [null, null];
+      if (!hasSub && !hasEnroll) {
+        res.status(404).json({ success: false, message: 'Announcement not found' });
+        return;
+      }
+    }
+
+    if (
+      a.targetRole &&
+      a.targetRole !== role &&
+      !(role === 'TEACHER' && a.targetRole === 'STUDENT') &&
+      !(role === 'PARENT' && a.targetRole === 'STUDENT')
+    ) {
       res.status(404).json({ success: false, message: 'Announcement not found' });
       return;
     }
@@ -772,10 +812,41 @@ export const markAnnouncementsAsRead = async (
 
     // Only persist IDs that exist in the Announcement table to avoid FK errors on mock/local IDs
     const user = req.user;
+    let allowedTenantFilter: any = user?.role === 'SUPER_ADMIN' ? {} : { tenantId: user?.tenantId || '' };
+    if (user && (user.role === 'STUDENT' || user.role === 'PARENT')) {
+      const allowedTenants = new Set<string>();
+      if (user.tenantId) allowedTenants.add(user.tenantId);
+      let studentIds: string[] = [];
+      if (user.role === 'STUDENT') {
+        const sp = await prisma.studentProfile.findUnique({ where: { userId: user.userId }, select: { id: true } });
+        if (sp) studentIds = [sp.id];
+      } else {
+        const links = await prisma.parentStudentLinkRequest.findMany({
+          where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+          select: { studentId: true },
+        });
+        studentIds = links.map((l) => l.studentId);
+      }
+      if (studentIds.length > 0) {
+        const [subs, enrolls] = await Promise.all([
+          prisma.packageSubscription.findMany({
+            where: { studentId: { in: studentIds }, status: 'ACTIVE', endDate: { gte: new Date() } },
+            select: { package: { select: { tenantId: true } } },
+          }),
+          prisma.enrollment.findMany({
+            where: { studentId: { in: studentIds } },
+            select: { course: { select: { tenantId: true } } },
+          }),
+        ]);
+        subs.forEach((s) => s.package?.tenantId && allowedTenants.add(s.package.tenantId));
+        enrolls.forEach((e) => e.course?.tenantId && allowedTenants.add(e.course.tenantId));
+      }
+      allowedTenantFilter = { tenantId: { in: Array.from(allowedTenants) } };
+    }
     const existingAnnouncements = await prisma.announcement.findMany({
       where: {
         id: { in: uniqueIds },
-        ...(user?.role === 'SUPER_ADMIN' ? {} : { tenantId: user?.tenantId || '' }),
+        ...allowedTenantFilter,
       },
       select: { id: true },
     });

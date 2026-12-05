@@ -464,7 +464,6 @@ export const getPackageById = async (req: AuthenticatedRequest, res: Response): 
       where: {
         id,
         isPublished: true,
-        ...(user && user.role !== 'SUPER_ADMIN' ? { tenantId: user.tenantId! } : {}),
       },
       select: { id: true, tenantId: true },
     });
@@ -741,7 +740,7 @@ export const subscribeToPackage = async (req: AuthenticatedRequest, res: Respons
     }
 
     const pkg = await prisma.package.findFirst({
-      where: { id, tenantId: user.tenantId, isPublished: true },
+      where: { id, isPublished: true },
       include: {
         courses: { include: { course: { select: { id: true, tenantId: true } } } },
       },
@@ -930,12 +929,10 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
         return;
       }
       whereClause.package = { tenantId: user.tenantId, teacherId: teacher.id };
-      whereClause.student = { user: { tenantId: user.tenantId } };
     } else if (user.tenantId) {
       whereClause.package = {
         tenantId: user.tenantId,
       };
-      whereClause.student = { user: { tenantId: user.tenantId } };
     } else if (user.role !== 'SUPER_ADMIN') {
       res.status(403).json({ success: false, message: 'Organization access is required' });
       return;
@@ -1008,7 +1005,6 @@ export const getAllTeacherSubscribers = async (req: AuthenticatedRequest, res: R
     const slipIdSet = new Set(subsWithSlips.map((s) => s.id));
 
     let formatted = subscriptions.map((s: any) => {
-      if (s.student?.user?.tenantId !== s.package?.tenantId) return null;
       const st = s.status === 'PENDING' ? 'pending_slip' : s.status === 'ACTIVE' ? 'active' : 'expired';
       const studentName = s.student?.user
         ? `${s.student.user.firstName} ${s.student.user.lastName || ''}`.trim()
@@ -1213,7 +1209,6 @@ export const verifyBankSlip = async (req: AuthenticatedRequest, res: Response): 
             tenantId: selectedTenantId,
             ...(teacherId ? { teacherId } : {}),
           },
-          student: { user: { tenantId: selectedTenantId } },
         },
         include: {
           package: { include: { courses: { include: { course: { select: { id: true, tenantId: true } } } } } },
@@ -1221,9 +1216,6 @@ export const verifyBankSlip = async (req: AuthenticatedRequest, res: Response): 
         },
       });
       if (!subscription) throw Object.assign(new Error('Subscription not found'), { statusCode: 404 });
-      if (subscription.student?.user?.tenantId !== subscription.package?.tenantId) {
-        throw Object.assign(new Error('Subscription not found'), { statusCode: 404 });
-      }
       if (subscription.status !== 'PENDING') throw Object.assign(new Error('Subscription is no longer awaiting review'), { statusCode: 409 });
       if (subscription.package?.courses?.some((item: any) => item.course?.tenantId !== subscription.package.tenantId)) {
         throw Object.assign(new Error('Package data is inconsistent'), { statusCode: 409 });

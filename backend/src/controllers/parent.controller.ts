@@ -63,9 +63,7 @@ export const getOrCreateParentProfileSummary = async (userId: string): Promise<a
       },
       linkRequests: {
         where: {
-          tenantId: identity.tenantId,
           status: { in: ['PENDING', 'REJECTED'] },
-          student: { user: { tenantId: identity.tenantId } },
         },
         include: {
           student: {
@@ -121,9 +119,7 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
       },
       linkRequests: {
         where: {
-          tenantId: identity.tenantId,
           status: { in: ['PENDING', 'REJECTED'] },
-          student: { user: { tenantId: identity.tenantId } },
         },
         include: {
           student: { include: { user: { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true } } } },
@@ -162,7 +158,11 @@ export const getMyChildren = async (
         [
           reqTenantId,
           parent.user?.tenantId,
-          ...(parent.students || []).map((s: any) => s.user?.tenantId),
+          ...(parent.students || []).flatMap((s: any) => [
+            s.user?.tenantId,
+            ...(s.enrollments || []).map((e: any) => e.course?.tenantId),
+            ...(s.packageSubscriptions || []).map((sub: any) => sub.package?.tenantId),
+          ]),
         ].filter((id): id is string => typeof id === 'string' && id.length > 0)
       )
     );
@@ -676,13 +676,25 @@ export const getParentDashboardOverview = async (
       return;
     }
 
-    const tenantId = parent.user?.tenantId;
+    const relevantTenantIds = Array.from(
+      new Set(
+        [
+          parent.user?.tenantId,
+          ...(parent.students || []).flatMap((s: any) => [
+            s.user?.tenantId,
+            ...(s.enrollments || []).map((e: any) => e.course?.tenantId),
+            ...(s.packageSubscriptions || []).map((sub: any) => sub.package?.tenantId),
+          ]),
+        ].filter((id): id is string => typeof id === 'string' && id.length > 0)
+      )
+    );
+    const tenantFilter = relevantTenantIds.length > 0 ? { tenantId: { in: relevantTenantIds } } : {};
 
     // Parallelize upcoming live sessions and parent announcements (BOTTLENECK-03/04 fix)
     const [upcomingLive, announcements] = await Promise.all([
       prisma.liveClassSession.findMany({
         where: {
-          ...(tenantId ? { tenantId } : {}),
+          ...tenantFilter,
           status: { in: ['SCHEDULED', 'LIVE'] },
           startTime: { gte: new Date(Date.now() - 3600000) },
         },
@@ -698,7 +710,7 @@ export const getParentDashboardOverview = async (
       }),
       prisma.announcement.findMany({
         where: {
-          ...(tenantId ? { tenantId } : {}),
+          ...tenantFilter,
           targetAudience: { in: ['ALL', 'PARENTS', 'STUDENTS', 'Everyone'] },
         },
         orderBy: { createdAt: 'desc' },
@@ -839,10 +851,10 @@ export const submitDepositSlip = async (
       return;
     }
     const pkg: any = await prisma.package.findFirst({
-      where: { id: cleanPackageId, tenantId: identity.tenantId, isPublished: true },
+      where: { id: cleanPackageId, isPublished: true },
       include: { courses: { include: { course: { select: { tenantId: true } } } } },
     });
-    if (!pkg || pkg.courses?.some((item: any) => item.course?.tenantId !== identity.tenantId)) {
+    if (!pkg || pkg.courses?.some((item: any) => item.course?.tenantId !== pkg.tenantId)) {
       res.status(404).json({ success: false, message: 'Package is not available' });
       return;
     }
@@ -856,11 +868,11 @@ export const submitDepositSlip = async (
     }
 
     const subscriptionId = file?.buffer ? randomUUID() : undefined;
-    uploadTenantId = identity.tenantId;
+    uploadTenantId = pkg.tenantId;
     const stored = file?.buffer ? await storePrivateFile({
-      file, tenantId: identity.tenantId, uploaderId: userId, category: 'PACKAGE_PAYMENT_EVIDENCE',
+      file, tenantId: pkg.tenantId, uploaderId: userId, category: 'PACKAGE_PAYMENT_EVIDENCE',
       entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscriptionId!,
-      keyPrefix: `tenants/${identity.tenantId}/package-payments/${subscriptionId}`,
+      keyPrefix: `tenants/${pkg.tenantId}/package-payments/${subscriptionId}`,
       maxBytes: MAX_PAYMENT_EVIDENCE_SIZE, allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
     }) : null;
     uploadedAssetId = stored?.assetId;
@@ -876,10 +888,10 @@ export const submitDepositSlip = async (
       if (!currentChild) throw Object.assign(new Error('Child is no longer authorized'), { statusCode: 404 });
 
       const currentPackage = await tx.package.findFirst({
-        where: { id: cleanPackageId, tenantId: identity.tenantId, isPublished: true },
+        where: { id: cleanPackageId, isPublished: true },
         include: { courses: { include: { course: { select: { tenantId: true } } } } },
       });
-      if (!currentPackage || currentPackage.courses?.some((item: any) => item.course?.tenantId !== identity.tenantId)) {
+      if (!currentPackage || currentPackage.courses?.some((item: any) => item.course?.tenantId !== currentPackage.tenantId)) {
         throw Object.assign(new Error('Package is no longer available'), { statusCode: 404 });
       }
       if (!(Number(currentPackage.price) > 0) || Math.abs(Number(amountLkr) - Number(currentPackage.price)) > 0.01) {
@@ -1106,7 +1118,6 @@ export const linkChildStudent = async (
     const normalizedDigits = rawLookup.replace(/[\s\-()]/g, '');
     const matchedStudent = await prisma.studentProfile.findFirst({
       where: {
-        user: { tenantId: parentTenantId },
         OR: [
           { studentIdNo: { equals: rawLookup, mode: 'insensitive' } },
           { phoneNumber: { equals: rawLookup } },
@@ -1131,13 +1142,8 @@ export const linkChildStudent = async (
     if (!matchedStudent) {
       res.status(404).json({
         success: false,
-        message: 'No eligible student found for this organization',
+        message: 'No eligible student found',
       });
-      return;
-    }
-
-    if (matchedStudent.user?.tenantId !== parentTenantId) {
-      res.status(404).json({ success: false, message: 'No eligible student found for this organization' });
       return;
     }
 
@@ -1147,7 +1153,7 @@ export const linkChildStudent = async (
     }
 
     const acceptedRelationship = await prisma.parentStudentLinkRequest.findFirst({
-      where: { parentId: parent.id, studentId: matchedStudent.id, tenantId: parentTenantId, status: 'ACCEPTED' },
+      where: { parentId: parent.id, studentId: matchedStudent.id, status: 'ACCEPTED' },
     });
     if (matchedStudent.guardianId === parent.id && acceptedRelationship) {
       res.status(400).json({
@@ -1304,7 +1310,6 @@ export const unlinkChildStudent = async (
     const deletedRequests = await prisma.parentStudentLinkRequest.deleteMany({
       where: {
         parentId: parent.id,
-        tenantId: identity.tenantId,
         status: { in: ['PENDING', 'REJECTED'] },
         OR: [{ studentId: targetId }, { id: targetId }],
       },

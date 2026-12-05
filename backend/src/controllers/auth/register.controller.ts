@@ -473,7 +473,6 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
         const digitsOnly = cleanRef.replace(/\D/g, '');
         const matchedStudent = await tx.studentProfile.findFirst({
           where: {
-            user: { tenantId: selectedTenantId! },
             OR: [
               { studentIdNo: { equals: cleanRef, mode: 'insensitive' } },
               ...(digitsOnly.length >= 7
@@ -488,12 +487,11 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
           select: { id: true, guardianId: true, user: { select: { tenantId: true } } },
         });
 
-        if (matchedStudent && matchedStudent.user.tenantId === selectedTenantId && !matchedStudent.guardianId) {
+        if (matchedStudent && !matchedStudent.guardianId) {
           const existingRequest = await tx.parentStudentLinkRequest.findFirst({
             where: {
               parentId: user.parentProfile.id,
               studentId: matchedStudent.id,
-              tenantId: selectedTenantId!,
               status: { in: ['PENDING', 'ACCEPTED'] },
             },
           });

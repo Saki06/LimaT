@@ -57,17 +57,15 @@ const getResourceEntitlement = async (resource: any, userId: string, role: strin
   if (role === 'STUDENT') {
     const student = await prisma.studentProfile.findUnique({
       where: { userId },
-      select: { id: true, user: { select: { tenantId: true } } },
+      select: { id: true },
     });
-    if (!student || student.user?.tenantId !== resource.tenantId) return false;
+    if (!student) return false;
     studentIds = [student.id];
   } else if (role === 'PARENT') {
     const links = await prisma.parentStudentLinkRequest.findMany({
       where: {
-        tenantId: resource.tenantId,
         status: 'ACCEPTED',
         parent: { userId },
-        student: { user: { tenantId: resource.tenantId } },
       },
       select: { studentId: true },
     });
@@ -116,9 +114,6 @@ const resourceAccess = async (resource: any, user?: AuthenticatedRequest['user']
     const allowed = resource.status === 'published' && resource.visibility === 'PUBLIC';
     return { allowed, locked: !allowed, owner: false };
   }
-  if (user.role !== 'SUPER_ADMIN' && (!user.tenantId || user.tenantId !== resource.tenantId)) {
-    return { allowed: false, locked: true, owner: false };
-  }
 
   let owner = false;
   if (user.role === 'TEACHER') {
@@ -128,7 +123,10 @@ const resourceAccess = async (resource: any, user?: AuthenticatedRequest['user']
     });
     owner = Boolean(teacher && teacher.id === resource.teacherId && teacher.user?.tenantId === resource.tenantId);
   }
-  const privileged = user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
+  const privileged = user.role === 'SUPER_ADMIN' || (user.role === 'ADMIN' && Boolean(user.tenantId && user.tenantId === resource.tenantId));
+  if (user.role === 'ADMIN' && !privileged) {
+    return { allowed: false, locked: true, owner: false };
+  }
   if (resource.status !== 'published' && !privileged && !owner) {
     return { allowed: false, locked: true, owner };
   }
@@ -418,7 +416,7 @@ export const getResources = async (req: AuthenticatedRequest, res: Response): Pr
       res.status(403).json({ success: false, message: 'An organization is required.' });
       return;
     }
-    if (tenantId && user?.role !== 'SUPER_ADMIN') {
+    if (tenantId && user?.role !== 'SUPER_ADMIN' && user?.role !== 'STUDENT' && user?.role !== 'PARENT') {
       whereClause.tenantId = tenantId;
     }
 
@@ -583,7 +581,7 @@ export const getResourceById = async (req: AuthenticatedRequest, res: Response):
     const user = req.user;
 
     const resource = await prisma.libraryResource.findFirst({
-      where: { id, ...(user && user.role !== 'SUPER_ADMIN' ? { tenantId: user.tenantId || '' } : {}) },
+      where: { id, ...(user && user.role !== 'SUPER_ADMIN' && user.role !== 'STUDENT' && user.role !== 'PARENT' ? { tenantId: user.tenantId || '' } : {}) },
       include: {
         teacher: {
           include: {

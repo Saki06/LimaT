@@ -12,28 +12,29 @@ const slipPath = (subscriptionId: string) => `/api/packages/subscriptions/${subs
 /** Private bank-slip upload for the authenticated student's own package checkout. */
 export const checkoutPackageWithEvidence = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   let uploadedAssetId: string | undefined;
-  let tenantId: string | undefined;
+  let assetTenantId: string | undefined;
   try {
     const user = req.user;
     if (!user || user.role !== 'STUDENT' || !user.tenantId) {
       res.status(user ? 403 : 401).json({ success: false, message: 'Student authentication is required.' });
       return;
     }
-    tenantId = user.tenantId;
+    const studentTenantId = user.tenantId;
     if (req.body?.slipUrl || req.body?.slipFileName) {
       res.status(400).json({ success: false, message: 'Client-supplied file URLs and filenames are not accepted.' });
       return;
     }
-    const profile = await prisma.studentProfile.findFirst({ where: { userId: user.userId, user: { tenantId } }, select: { id: true } });
+    const profile = await prisma.studentProfile.findFirst({ where: { userId: user.userId, user: { tenantId: studentTenantId } }, select: { id: true } });
     if (!profile) { res.status(404).json({ success: false, message: 'Student profile not found.' }); return; }
     const packageId = String(req.params.packageId || '');
     const pkg = await prisma.package.findFirst({
-      where: { id: packageId, tenantId, isPublished: true },
+      where: { id: packageId, isPublished: true },
       include: { courses: { include: { course: { select: { tenantId: true } } } }, teacher: { include: { user: { select: { firstName: true, lastName: true } } } } },
     });
-    if (!pkg || pkg.courses.some((item) => item.course.tenantId !== tenantId)) {
+    if (!pkg || pkg.courses.some((item) => item.course.tenantId !== pkg.tenantId)) {
       res.status(404).json({ success: false, message: 'Package is not available.' }); return;
     }
+    assetTenantId = pkg.tenantId;
     const paymentMethod = String(req.body?.paymentMethod || 'CARD').toUpperCase() === 'BANK_SLIP' ? 'BANK_SLIP' : 'CARD';
     const file = (req as any).file as Express.Multer.File | undefined;
     if (paymentMethod === 'BANK_SLIP' && !file?.buffer) {
@@ -60,8 +61,8 @@ export const checkoutPackageWithEvidence = async (req: AuthenticatedRequest, res
     let stored: Awaited<ReturnType<typeof storePrivateFile>> | null = null;
     if (paymentMethod === 'BANK_SLIP' && file) {
       stored = await storePrivateFile({
-        file, tenantId, uploaderId: user.userId, category: 'PACKAGE_PAYMENT_EVIDENCE', entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscriptionId,
-        keyPrefix: `tenants/${tenantId}/package-payments/${subscriptionId}`, maxBytes: MAX_PAYMENT_EVIDENCE_SIZE,
+        file, tenantId: assetTenantId, uploaderId: user.userId, category: 'PACKAGE_PAYMENT_EVIDENCE', entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscriptionId,
+        keyPrefix: `tenants/${assetTenantId}/package-payments/${subscriptionId}`, maxBytes: MAX_PAYMENT_EVIDENCE_SIZE,
         allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
       });
       uploadedAssetId = stored.assetId;
@@ -80,7 +81,7 @@ export const checkoutPackageWithEvidence = async (req: AuthenticatedRequest, res
         ? await tx.packageSubscription.update({ where: { id: subscriptionId }, data })
         : await tx.packageSubscription.create({ data: { id: subscriptionId, ...data } });
       if (existing) {
-        await tx.fileAsset.updateMany({ where: { tenantId, entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscriptionId, category: 'PACKAGE_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
+        await tx.fileAsset.updateMany({ where: { tenantId: { in: Array.from(new Set([assetTenantId!, studentTenantId])) }, entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscriptionId, category: 'PACKAGE_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
       }
       if (stored) {
         await tx.fileAsset.update({ where: { id: stored.assetId }, data: { status: 'AVAILABLE' } });
@@ -104,7 +105,7 @@ export const checkoutPackageWithEvidence = async (req: AuthenticatedRequest, res
       teacherId: pkg.teacherId,
     } });
   } catch (error) {
-    if (uploadedAssetId && tenantId) await markPrivateFileForDeletion(uploadedAssetId, tenantId).catch(() => undefined);
+    if (uploadedAssetId && assetTenantId) await markPrivateFileForDeletion(uploadedAssetId, assetTenantId).catch(() => undefined);
     const statusCode = error instanceof PrivateFileError ? error.statusCode : 500;
     res.status(statusCode).json({ success: false, message: error instanceof PrivateFileError ? error.message : 'Unable to save the package payment.' });
   }
@@ -123,27 +124,48 @@ export const downloadPackagePaymentEvidence = async (req: AuthenticatedRequest, 
     if (!tenantId) { res.status(403).json({ success: false, message: 'Tenant scope is required.' }); return; }
     const subscriptionId = String(req.params.subscriptionId || '');
     const subscription = await prisma.packageSubscription.findFirst({
-      where: { id: subscriptionId, package: { tenantId }, student: { user: { tenantId, role: 'STUDENT' } } },
-      include: { package: { select: { id: true, tenantId: true, teacherId: true } }, student: { select: { id: true, userId: true, guardianId: true, linkRequests: { where: { tenantId, status: 'ACCEPTED', parent: { user: { tenantId, role: 'PARENT' } } }, select: { id: true } } } } },
+      where: { id: subscriptionId, student: { user: { role: 'STUDENT' } } },
+      include: {
+        package: { select: { id: true, tenantId: true, teacherId: true } },
+        student: {
+          select: {
+            id: true,
+            userId: true,
+            guardianId: true,
+            user: { select: { tenantId: true } },
+            linkRequests: {
+              where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+              select: { id: true },
+            },
+          },
+        },
+      },
     });
     if (!subscription) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
-    let allowed = user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
-    if (user.role === 'STUDENT') allowed = subscription.student.userId === user.userId;
-    if (user.role === 'PARENT') {
-      const parentProfile = subscription.student.guardianId
-        ? await prisma.parentProfile.findFirst({ where: { userId: user.userId, id: subscription.student.guardianId }, select: { id: true } })
-        : null;
-      if (parentProfile) {
-        const blocked = await prisma.parentStudentLinkRequest.findFirst({
-          where: { parentId: parentProfile.id, studentId: subscription.student.id, status: { in: ['PENDING', 'REJECTED'] } },
-          select: { id: true },
-        });
-        allowed = subscription.student.linkRequests.length > 0 || !blocked;
+    let allowed = false;
+    if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
+      allowed = subscription.package.tenantId === tenantId;
+    } else if (user.role === 'STUDENT') {
+      allowed = subscription.student.userId === user.userId;
+    } else if (user.role === 'PARENT') {
+      if (subscription.student.linkRequests.length > 0) {
+        allowed = true;
+      } else if (subscription.student.guardianId) {
+        const parentProfile = await prisma.parentProfile.findFirst({ where: { userId: user.userId, id: subscription.student.guardianId }, select: { id: true } });
+        if (parentProfile) {
+          const blocked = await prisma.parentStudentLinkRequest.findFirst({
+            where: { parentId: parentProfile.id, studentId: subscription.student.id, status: { in: ['PENDING', 'REJECTED'] } },
+            select: { id: true },
+          });
+          allowed = !blocked;
+        }
       }
+    } else if (user.role === 'TEACHER') {
+      allowed = subscription.package.tenantId === tenantId && Boolean(await prisma.teacherProfile.findFirst({ where: { userId: user.userId, id: subscription.package.teacherId, user: { tenantId } }, select: { id: true } }));
     }
-    if (user.role === 'TEACHER') allowed = Boolean(await prisma.teacherProfile.findFirst({ where: { userId: user.userId, id: subscription.package.teacherId, user: { tenantId } }, select: { id: true } }));
     if (!allowed) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
-    const asset = await prisma.fileAsset.findFirst({ where: { tenantId, category: 'PACKAGE_PAYMENT_EVIDENCE', entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscription.id, status: 'AVAILABLE', deletedAt: null }, orderBy: { createdAt: 'desc' } });
+    const assetTenantIds = Array.from(new Set([subscription.package.tenantId, subscription.student.user?.tenantId].filter(Boolean) as string[]));
+    const asset = await prisma.fileAsset.findFirst({ where: { tenantId: { in: assetTenantIds }, category: 'PACKAGE_PAYMENT_EVIDENCE', entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscription.id, status: 'AVAILABLE', deletedAt: null }, orderBy: { createdAt: 'desc' } });
     if (!asset || subscription.slipUrl !== slipPath(subscription.id)) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
     const stream = await getPrivateObject(asset.storageKey);
     for (const [header, value] of Object.entries(privateFileResponseHeaders(asset.originalFilename, asset.verifiedMimeType))) res.setHeader(header, value);

@@ -41,9 +41,9 @@ export async function verifyEnrollmentBetween(
   studentUserId: string,
   teacherUserId: string,
   bypassCache = false,
-  tenantId?: string,
+  _tenantId?: string,
 ): Promise<{ isEnrolled: boolean; packageName?: string }> {
-  const cacheKey = `chat:enrollment:${tenantId || 'none'}:${studentUserId}:${teacherUserId}`;
+  const cacheKey = `chat:enrollment:${studentUserId}:${teacherUserId}`;
 
   if (!bypassCache) {
     const cached = appCache.get<{ isEnrolled: boolean; packageName?: string }>(cacheKey);
@@ -58,12 +58,11 @@ export async function verifyEnrollmentBetween(
         where: {
           status: 'ACTIVE',
           endDate: { gte: new Date() },
-          student: { userId: studentUserId, user: { tenantId: tenantId || '' } },
+          student: { userId: studentUserId },
           package: {
-            tenantId: tenantId || '',
             isPublished: true,
             teacher: {
-              OR: [{ userId: teacherUserId, user: { tenantId: tenantId || '' } }, { id: teacherUserId, user: { tenantId: tenantId || '' } }],
+              OR: [{ userId: teacherUserId }, { id: teacherUserId }],
             },
           },
         },
@@ -71,11 +70,10 @@ export async function verifyEnrollmentBetween(
       }),
       prisma.enrollment.findFirst({
         where: {
-          student: { userId: studentUserId, user: { tenantId: tenantId || '' } },
+          student: { userId: studentUserId },
           course: {
-            tenantId: tenantId || '',
             teacher: {
-              OR: [{ userId: teacherUserId, user: { tenantId: tenantId || '' } }, { id: teacherUserId, user: { tenantId: tenantId || '' } }],
+              OR: [{ userId: teacherUserId }, { id: teacherUserId }],
             },
           },
         },

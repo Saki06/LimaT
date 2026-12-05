@@ -562,25 +562,28 @@ export const getMyAttendance = (req: Request, res: Response) => execute(req, res
     await requireAcceptedParentChild(actor, tenantId, studentId);
   } else bad(403, 'Student or accepted parent access is required.');
   const { skip, take, page, pageSize } = pageArgs(req);
-  const session: any = { status: 'SUBMITTED', tenantId, schoolClass: { tenantId }, section: { tenantId, schoolClass: { tenantId } }, OR: [{ classSubjectId: null }, { classSubject: { tenantId, schoolClass: { tenantId }, subject: { tenantId } } }] };
+  const session: any = { status: 'SUBMITTED' };
   let year: any = null;
   let term: any = null;
   if (req.query.academicYearId) {
-    year = await requireTenantRecord('academicYear', id(req.query.academicYearId), tenantId);
-    session.schoolClass.academicYearId = year.id;
+    year = await prisma.academicYear.findUnique({ where: { id: id(req.query.academicYearId) } });
+    if (!year) bad(404, 'Academic year was not found.');
+    session.schoolClass = { academicYearId: year.id };
   }
   if (req.query.termId) {
-    term = await requireTenantRecord('academicTerm', id(req.query.termId), tenantId);
+    term = await prisma.academicTerm.findUnique({ where: { id: id(req.query.termId) } });
+    if (!term) bad(404, 'Academic term was not found.');
     if (year && year.id !== term.academicYearId) bad(400, 'The selected term does not belong to the selected academic year.');
-    year = year || await requireTenantRecord('academicYear', term.academicYearId, tenantId);
-    session.schoolClass.academicYearId = year.id;
+    year = year || await prisma.academicYear.findUnique({ where: { id: term.academicYearId } });
+    if (!year) bad(404, 'Academic year was not found.');
+    session.schoolClass = { academicYearId: year.id };
   }
   const lower = req.query.from ? date(req.query.from, 'Start date') : term?.startDate || year?.startDate;
   const upper = req.query.to ? date(req.query.to, 'End date') : term?.endDate || year?.endDate;
   if (lower && upper && lower > upper) bad(400, 'Attendance date range is invalid.');
   if (req.query.date) session.attendanceDate = date(req.query.date, 'Attendance date');
   else if (lower || upper) session.attendanceDate = { ...(lower ? { gte: lower } : {}), ...(upper ? { lte: upper } : {}) };
-  const where: any = { tenantId, studentId, student: { user: { tenantId, role: 'STUDENT' } }, session };
+  const where: any = { studentId, student: { user: { role: 'STUDENT' } }, session };
   const [records, total, summaryRows] = await Promise.all([
     prisma.schoolAttendanceRecord.findMany({ where, orderBy: { session: { attendanceDate: 'desc' } }, skip, take, include: { session: { include: { schoolClass: true, section: true, classSubject: { include: { subject: true } } } } } }),
     prisma.schoolAttendanceRecord.count({ where }),
@@ -702,11 +705,11 @@ export const getAcademicPeriods = (req: Request, res: Response) => execute(req, 
     await requireAcceptedParentChild(actor, tenantId, studentId);
   } else bad(403, 'Student or accepted parent access is required.');
   const assignments = await prisma.schoolClassAssignment.findMany({
-    where: { tenantId, studentId, academicYear: { tenantId }, schoolClass: { tenantId }, section: { tenantId, schoolClass: { tenantId } } },
+    where: { studentId },
     orderBy: [{ academicYear: { startDate: 'desc' } }, { startDate: 'desc' }],
     select: {
       id: true, academicYearId: true, classId: true, sectionId: true, startDate: true, endDate: true,
-      academicYear: { select: { id: true, name: true, startDate: true, endDate: true, isActive: true, terms: { where: { tenantId }, orderBy: { startDate: 'asc' }, select: { id: true, academicYearId: true, name: true, startDate: true, endDate: true, isActive: true } } } },
+      academicYear: { select: { id: true, name: true, startDate: true, endDate: true, isActive: true, terms: { orderBy: { startDate: 'asc' }, select: { id: true, academicYearId: true, name: true, startDate: true, endDate: true, isActive: true } } } },
       schoolClass: { select: { id: true, name: true, gradeLevel: true } },
       section: { select: { id: true, name: true } },
     },
@@ -721,32 +724,43 @@ export const getAcademicPeriods = (req: Request, res: Response) => execute(req, 
 });
 
 export const getMyTimetable = (req: Request, res: Response) => execute(req, res, async (actor, tenantId) => {
-  const where: any = { tenantId, isActive: true, schoolClass: { tenantId }, section: { tenantId, schoolClass: { tenantId } }, classSubject: { tenantId, schoolClass: { tenantId }, subject: { tenantId } }, teacher: { user: { tenantId, role: 'TEACHER' } } };
+  const isStudentOrParent = actor.user?.role === 'STUDENT' || actor.user?.role === 'PARENT';
+  const where: any = isStudentOrParent
+    ? { isActive: true }
+    : { tenantId, isActive: true, schoolClass: { tenantId }, section: { tenantId, schoolClass: { tenantId } }, classSubject: { tenantId, schoolClass: { tenantId }, subject: { tenantId } }, teacher: { user: { tenantId, role: 'TEACHER' } } };
   let periodStart: Date | undefined;
   let periodEnd: Date | undefined;
   let requestedYearId: string | undefined;
   if (req.query.academicYearId) {
     requestedYearId = id(req.query.academicYearId);
-    const year = await requireTenantRecord('academicYear', requestedYearId, tenantId);
+    const year = isStudentOrParent
+      ? await prisma.academicYear.findUnique({ where: { id: requestedYearId } })
+      : await requireTenantRecord('academicYear', requestedYearId, tenantId);
+    if (!year) bad(404, 'Academic year was not found.');
     periodStart = year.startDate;
     periodEnd = year.endDate;
     if (!year.isActive) delete where.isActive;
   }
   if (req.query.termId) {
-    const term = await requireTenantRecord('academicTerm', id(req.query.termId), tenantId, requestedYearId ? { academicYearId: requestedYearId } : {});
+    const term = isStudentOrParent
+      ? await prisma.academicTerm.findFirst({ where: { id: id(req.query.termId), ...(requestedYearId ? { academicYearId: requestedYearId } : {}) } })
+      : await requireTenantRecord('academicTerm', id(req.query.termId), tenantId, requestedYearId ? { academicYearId: requestedYearId } : {});
+    if (!term) bad(404, 'Academic term was not found.');
     requestedYearId = term.academicYearId;
     periodStart = term.startDate;
     periodEnd = term.endDate;
     if (!req.query.academicYearId) {
-      const year = await requireTenantRecord('academicYear', term.academicYearId, tenantId);
-      if (!year.isActive) delete where.isActive;
+      const year = isStudentOrParent
+        ? await prisma.academicYear.findUnique({ where: { id: term.academicYearId } })
+        : await requireTenantRecord('academicYear', term.academicYearId, tenantId);
+      if (year && !year.isActive) delete where.isActive;
     }
     where.AND = [...(where.AND || []), { OR: [{ termId: term.id }, { termId: null }] }];
   }
-  if (actor.user?.role === 'STUDENT' || actor.user?.role === 'PARENT') {
-    const studentId = actor.user.role === 'STUDENT' ? await tenantProfile('studentProfile', actor, tenantId) : id(req.query.studentId);
-    if (actor.user.role === 'PARENT') await requireAcceptedParentChild(actor, tenantId, studentId);
-    const assignmentWhere: any = { tenantId, studentId, ...(requestedYearId ? { academicYearId: requestedYearId } : { endDate: null }) };
+  if (isStudentOrParent) {
+    const studentId = actor.user?.role === 'STUDENT' ? await tenantProfile('studentProfile', actor, tenantId) : id(req.query.studentId);
+    if (actor.user?.role === 'PARENT') await requireAcceptedParentChild(actor, tenantId, studentId);
+    const assignmentWhere: any = { studentId, ...(requestedYearId ? { academicYearId: requestedYearId } : { endDate: null }) };
     const assignments = await prisma.schoolClassAssignment.findMany({ where: assignmentWhere, orderBy: { startDate: 'desc' }, select: { sectionId: true } });
     const sectionIds = [...new Set(assignments.map((row) => row.sectionId))];
     if (!sectionIds.length) return { items: [], page: 1, pageSize: pageArgs(req).pageSize, total: 0 };
@@ -838,28 +852,31 @@ export const getAssessmentMarkCorrections = (req: Request, res: Response) => exe
 });
 
 export const listAssessments = (req: Request, res: Response) => execute(req, res, async (actor, tenantId) => {
-  const where: any = {
-    tenantId,
-    schoolClass: { tenantId },
-    term: { tenantId, academicYear: { tenantId } },
-    classSubject: { tenantId, schoolClass: { tenantId }, subject: { tenantId }, teacher: { user: { tenantId, role: 'TEACHER' } } },
-    teacher: { user: { tenantId, role: 'TEACHER' } },
-    OR: [{ sectionId: null }, { section: { tenantId, schoolClass: { tenantId } } }],
-  };
+  const isStudentOrParent = actor.user?.role === 'STUDENT' || actor.user?.role === 'PARENT';
+  const where: any = isStudentOrParent
+    ? {}
+    : {
+        tenantId,
+        schoolClass: { tenantId },
+        term: { tenantId, academicYear: { tenantId } },
+        classSubject: { tenantId, schoolClass: { tenantId }, subject: { tenantId }, teacher: { user: { tenantId, role: 'TEACHER' } } },
+        teacher: { user: { tenantId, role: 'TEACHER' } },
+        OR: [{ sectionId: null }, { section: { tenantId, schoolClass: { tenantId } } }],
+      };
   if (actor.user?.role === 'TEACHER') where.teacherId = await requireTeacher(actor, tenantId);
   else if (actor.user?.role === 'STUDENT') {
     const studentId = await tenantProfile('studentProfile', actor, tenantId);
     where.status = { in: ['PUBLISHED', 'COMPLETED'] };
-    where.OR = [{ sectionId: null, schoolClass: { studentAssignments: { some: { tenantId, studentId, endDate: null } } } }, { section: { studentAssignments: { some: { tenantId, studentId, endDate: null } } } }];
+    where.OR = [{ sectionId: null, schoolClass: { studentAssignments: { some: { studentId, endDate: null } } } }, { section: { studentAssignments: { some: { studentId, endDate: null } } } }];
   } else if (actor.user?.role === 'PARENT') {
     const studentId = id(req.query.studentId);
     await requireAcceptedParentChild(actor, tenantId, studentId);
     where.status = { in: ['PUBLISHED', 'COMPLETED'] };
-    where.OR = [{ sectionId: null, schoolClass: { studentAssignments: { some: { tenantId, studentId, endDate: null } } } }, { section: { studentAssignments: { some: { tenantId, studentId, endDate: null } } } }];
+    where.OR = [{ sectionId: null, schoolClass: { studentAssignments: { some: { studentId, endDate: null } } } }, { section: { studentAssignments: { some: { studentId, endDate: null } } } }];
   } else if (!['ADMIN', 'SUPER_ADMIN'].includes(actor.user?.role || '')) bad(403, 'Assessment access is not authorized.');
   if (req.query.termId) where.termId = id(req.query.termId);
   const { skip, take, page, pageSize } = pageArgs(req);
-  const [items, total] = await Promise.all([prisma.academicAssessment.findMany({ where, orderBy: [{ scheduledAt: 'asc' }, { createdAt: 'desc' }], skip, take, include: { schoolClass: true, section: true, term: true, classSubject: { include: { subject: true } }, ...(actor.user?.role === 'STUDENT' ? { marks: { where: { tenantId, student: { userId: actor.user.userId } } } } : actor.user?.role === 'TEACHER' ? { marks: { where: { tenantId }, include: { student: { include: { user: { select: { firstName: true, lastName: true } } } } } } } : {}) } }), prisma.academicAssessment.count({ where })]);
+  const [items, total] = await Promise.all([prisma.academicAssessment.findMany({ where, orderBy: [{ scheduledAt: 'asc' }, { createdAt: 'desc' }], skip, take, include: { schoolClass: true, section: true, term: true, classSubject: { include: { subject: true } }, ...(actor.user?.role === 'STUDENT' ? { marks: { where: { student: { userId: actor.user.userId } } } } : actor.user?.role === 'TEACHER' ? { marks: { where: { tenantId }, include: { student: { include: { user: { select: { firstName: true, lastName: true } } } } } } } : {}) } }), prisma.academicAssessment.count({ where })]);
   return { items, page, pageSize, total };
 });
 
@@ -1059,23 +1076,25 @@ export const getMyResults = (req: Request, res: Response) => execute(req, res, a
     await requireAcceptedParentChild(actor, tenantId, studentId);
   } else bad(403, 'Student or accepted parent access is required.');
   const { skip, take, page, pageSize } = pageArgs(req);
-  const where: any = { tenantId, studentId, status: 'PUBLISHED', student: { user: { tenantId, role: 'STUDENT' } }, term: { tenantId, academicYear: { tenantId } }, schoolClass: { tenantId }, section: { tenantId, schoolClass: { tenantId } } };
+  const where: any = { studentId, status: 'PUBLISHED', student: { user: { role: 'STUDENT' } } };
   if (req.query.academicYearId) {
     const academicYearId = id(req.query.academicYearId);
-    await requireTenantRecord('academicYear', academicYearId, tenantId);
-    where.term.academicYearId = academicYearId;
+    const year = await prisma.academicYear.findUnique({ where: { id: academicYearId } });
+    if (!year) bad(404, 'Academic year was not found.');
+    where.term = { academicYearId };
   }
   if (req.query.termId) {
-    const term = await requireTenantRecord('academicTerm', id(req.query.termId), tenantId, req.query.academicYearId ? { academicYearId: id(req.query.academicYearId) } : {});
+    const term = await prisma.academicTerm.findFirst({ where: { id: id(req.query.termId), ...(req.query.academicYearId ? { academicYearId: id(req.query.academicYearId) } : {}) } });
+    if (!term) bad(404, 'Academic term was not found.');
     where.termId = term.id;
-    where.term.academicYearId = term.academicYearId;
+    where.term = { academicYearId: term.academicYearId };
   }
   const [items, total] = await Promise.all([
     prisma.termResult.findMany({
       where, orderBy: { publishedAt: 'desc' }, skip, take,
       include: {
         term: { include: { academicYear: true } }, schoolClass: true, section: true,
-        subjects: { where: { classSubject: { tenantId, schoolClass: { tenantId }, subject: { tenantId }, teacher: { user: { tenantId, role: 'TEACHER' } } } }, include: { classSubject: { include: { subject: true } } } },
+        subjects: { include: { classSubject: { include: { subject: true } } } },
       },
     }),
     prisma.termResult.count({ where }),

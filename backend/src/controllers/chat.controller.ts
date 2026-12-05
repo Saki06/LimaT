@@ -4,11 +4,14 @@ import { prisma } from '../config/prisma';
 import { resolveCanonicalUserId, verifyEnrollmentBetween } from '../services/chat.service';
 import { emitChatMessage, emitMessagesRead, isUserOnline } from '../config/socket';
 
-const resolveSameTenantChatPartner = async (rawId: string, tenantId: string, role: string, currentUserId: string) => {
+const resolveChatPartner = async (rawId: string, tenantId: string, role: string, currentUserId: string) => {
   const canonicalId = await resolveCanonicalUserId(rawId);
   if (canonicalId === currentUserId) return null;
   const partner = await prisma.user.findFirst({
-    where: { id: canonicalId, tenantId },
+    where: {
+      id: canonicalId,
+      ...(role === 'ADMIN' ? { tenantId } : {}),
+    },
     select: { id: true, role: true, firstName: true, lastName: true, avatarUrl: true, teacherProfile: { select: { id: true, title: true, specialization: true } } },
   });
   if (!partner) return null;
@@ -41,7 +44,7 @@ export const getChatEligibility = async (
       return;
     }
 
-    const partnerUser = await resolveSameTenantChatPartner(rawPartnerId, tenantId, userRole || '', currentUserId);
+    const partnerUser = await resolveChatPartner(rawPartnerId, tenantId, userRole || '', currentUserId);
     if (!partnerUser) {
       res.status(404).json({ success: false, message: 'Chat partner not found.' });
       return;
@@ -97,7 +100,7 @@ export const getChatMessages = async (
     const afterDate = afterParam ? new Date(afterParam) : undefined;
     const validAfterDate =
       afterDate && !Number.isNaN(afterDate.getTime()) ? afterDate : undefined;
-    const partner = await resolveSameTenantChatPartner(rawPartnerId, tenantId, userRole || '', currentUserId);
+    const partner = await resolveChatPartner(rawPartnerId, tenantId, userRole || '', currentUserId);
     if (!partner) {
       res.status(404).json({ success: false, message: 'Chat partner not found.' });
       return;
@@ -220,7 +223,7 @@ export const sendChatMessage = async (
       return;
     }
 
-    const receiver = await resolveSameTenantChatPartner(receiverId, tenantId, userRole || '', currentUserId);
+    const receiver = await resolveChatPartner(receiverId, tenantId, userRole || '', currentUserId);
     if (!receiver) {
       res.status(404).json({ success: false, message: 'Chat partner not found.' });
       return;
@@ -329,8 +332,8 @@ export const getChatContacts = async (
     const recentMessagesPromise = prisma.chatMessage.findMany({
       where: {
           OR: [
-            { senderId: currentUserId, receiver: { tenantId } },
-            { receiverId: currentUserId, sender: { tenantId } },
+            { senderId: currentUserId },
+            { receiverId: currentUserId },
           ],
       },
       orderBy: { createdAt: 'desc' },
@@ -350,8 +353,7 @@ export const getChatContacts = async (
         prisma.packageSubscription.findMany({
           where: {
             status: 'ACTIVE',
-            student: { userId: currentUserId, user: { tenantId } },
-            package: { tenantId },
+            student: { userId: currentUserId },
           },
           select: {
             package: {
@@ -379,8 +381,7 @@ export const getChatContacts = async (
         }),
         prisma.enrollment.findMany({
           where: {
-            student: { userId: currentUserId, user: { tenantId } },
-            course: { tenantId },
+            student: { userId: currentUserId },
           },
           select: {
             course: {
@@ -467,7 +468,6 @@ export const getChatContacts = async (
               tenantId,
               teacher: { userId: currentUserId, user: { tenantId } },
             },
-            student: { user: { tenantId } },
           },
           select: {
             package: { select: { title: true } },
@@ -494,7 +494,6 @@ export const getChatContacts = async (
               tenantId,
               teacher: { userId: currentUserId, user: { tenantId } },
             },
-            student: { user: { tenantId } },
           },
           select: {
             course: { select: { title: true } },

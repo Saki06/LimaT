@@ -688,7 +688,6 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
       }),
       prisma.studentProfile.count({
         where: {
-          user: { tenantId },
           OR: [
             { enrollments: { some: { course: { tenantId, teacherId } } } },
             { packageSubscriptions: { some: { status: 'ACTIVE', endDate: { gte: new Date() }, package: { tenantId, teacherId } } } },

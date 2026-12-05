@@ -162,11 +162,13 @@ export const listCourses = async (req: AuthenticatedRequest, res: Response): Pro
         res.status(403).json({ success: false, message: 'An organization is required.' });
         return;
       }
-      if (tenantId && tenantId !== user.tenantId) {
+      if (tenantId && tenantId !== user.tenantId && user.role !== 'STUDENT' && user.role !== 'PARENT') {
         res.status(403).json({ success: false, message: 'Not authorized for this organization.' });
         return;
       }
-      whereClause.tenantId = user.tenantId;
+      if (user.role !== 'STUDENT' && user.role !== 'PARENT') {
+        whereClause.tenantId = user.tenantId;
+      }
       if (user.role === 'TEACHER') {
         const teacher = await prisma.teacherProfile.findFirst({
           where: { userId: user.userId, user: { tenantId: user.tenantId } },
@@ -179,27 +181,61 @@ export const listCourses = async (req: AuthenticatedRequest, res: Response): Pro
         whereClause.teacherId = teacher.id;
       } else if (user.role === 'STUDENT') {
         const student = await prisma.studentProfile.findFirst({
-          where: { userId: user.userId, user: { tenantId: user.tenantId } },
+          where: { userId: user.userId },
           select: { id: true },
         });
         if (!student) {
           res.status(200).json({ success: true, data: [], pagination: { total: 0, page: pageNumber, limit: take, totalPages: 0 } });
           return;
         }
-        whereClause.OR = [
-          { enrollments: { some: { studentId: student.id } } },
+        whereClause.AND = [
+          ...(whereClause.AND || []),
           {
-            packageCourses: {
-              some: {
-                package: {
-                  isPublished: true,
-                  tenantId: user.tenantId,
-                  subscriptions: {
-                    some: { studentId: student.id, status: 'ACTIVE', endDate: { gte: new Date() } },
+            OR: [
+              { enrollments: { some: { studentId: student.id } } },
+              {
+                packageCourses: {
+                  some: {
+                    package: {
+                      isPublished: true,
+                      subscriptions: {
+                        some: { studentId: student.id, status: 'ACTIVE', endDate: { gte: new Date() } },
+                      },
+                    },
                   },
                 },
               },
-            },
+            ],
+          },
+        ];
+      } else if (user.role === 'PARENT') {
+        const links = await prisma.parentStudentLinkRequest.findMany({
+          where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+          select: { studentId: true },
+        });
+        const studentIds = links.map((l) => l.studentId);
+        if (studentIds.length === 0) {
+          res.status(200).json({ success: true, data: [], pagination: { total: 0, page: pageNumber, limit: take, totalPages: 0 } });
+          return;
+        }
+        whereClause.AND = [
+          ...(whereClause.AND || []),
+          {
+            OR: [
+              { enrollments: { some: { studentId: { in: studentIds } } } },
+              {
+                packageCourses: {
+                  some: {
+                    package: {
+                      isPublished: true,
+                      subscriptions: {
+                        some: { studentId: { in: studentIds }, status: 'ACTIVE', endDate: { gte: new Date() } },
+                      },
+                    },
+                  },
+                },
+              },
+            ],
           },
         ];
       }
@@ -215,10 +251,15 @@ export const listCourses = async (req: AuthenticatedRequest, res: Response): Pro
 
     if (search) {
       const searchTerm = (search as string).trim();
-      whereClause.OR = [
-        { title: { contains: searchTerm, mode: 'insensitive' } },
-        { code: { contains: searchTerm, mode: 'insensitive' } },
-        { description: { contains: searchTerm, mode: 'insensitive' } },
+      whereClause.AND = [
+        ...(whereClause.AND || []),
+        {
+          OR: [
+            { title: { contains: searchTerm, mode: 'insensitive' } },
+            { code: { contains: searchTerm, mode: 'insensitive' } },
+            { description: { contains: searchTerm, mode: 'insensitive' } },
+          ],
+        },
       ];
     }
 
@@ -387,7 +428,7 @@ export const getCourseById = async (req: AuthenticatedRequest, res: Response): P
       relationLoadStrategy: 'join',
       where: {
         id,
-        ...(user && user.role !== 'SUPER_ADMIN' ? { tenantId: user.tenantId! } : {}),
+        ...(user && user.role !== 'SUPER_ADMIN' && user.role !== 'STUDENT' && user.role !== 'PARENT' ? { tenantId: user.tenantId! } : {}),
       },
       include: {
         tenant: {
@@ -422,40 +463,52 @@ export const getCourseById = async (req: AuthenticatedRequest, res: Response): P
     }
 
     if (user && user.role !== 'SUPER_ADMIN') {
-      if (!user.tenantId || course.tenantId !== user.tenantId) {
+      if (user.role !== 'STUDENT' && user.role !== 'PARENT' && (!user.tenantId || course.tenantId !== user.tenantId)) {
         res.status(404).json({ success: false, message: 'Course not found' });
         return;
       }
       if (user.role === 'TEACHER') {
         const teacher = await prisma.teacherProfile.findFirst({
-          where: { id: course.teacherId, userId: user.userId, user: { tenantId: user.tenantId } },
+          where: { id: course.teacherId, userId: user.userId, user: { tenantId: user.tenantId! } },
           select: { id: true },
         });
         if (!teacher) {
           res.status(404).json({ success: false, message: 'Course not found' });
           return;
         }
-      } else if (user.role === 'STUDENT') {
-        const student = await prisma.studentProfile.findFirst({
-          where: { userId: user.userId, user: { tenantId: user.tenantId } },
-          select: { id: true },
-        });
-        const entitled = student && await prisma.enrollment.findFirst({
-          where: { studentId: student.id, courseId: course.id, course: { tenantId: user.tenantId } },
-          select: { id: true },
-        }) || student && await prisma.packageSubscription.findFirst({
-          where: {
-            studentId: student.id,
-            status: 'ACTIVE',
-            endDate: { gte: new Date() },
-            package: {
-              tenantId: user.tenantId,
-              isPublished: true,
-              courses: { some: { courseId: course.id, course: { tenantId: user.tenantId } } },
+      } else if (user.role === 'STUDENT' || user.role === 'PARENT') {
+        let studentIds: string[] = [];
+        if (user.role === 'STUDENT') {
+          const student = await prisma.studentProfile.findFirst({
+            where: { userId: user.userId },
+            select: { id: true },
+          });
+          if (student) studentIds = [student.id];
+        } else {
+          const links = await prisma.parentStudentLinkRequest.findMany({
+            where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+            select: { studentId: true },
+          });
+          studentIds = links.map((l) => l.studentId);
+        }
+        const entitled = studentIds.length > 0 && (
+          await prisma.enrollment.findFirst({
+            where: { studentId: { in: studentIds }, courseId: course.id, course: { tenantId: course.tenantId } },
+            select: { id: true },
+          }) || await prisma.packageSubscription.findFirst({
+            where: {
+              studentId: { in: studentIds },
+              status: 'ACTIVE',
+              endDate: { gte: new Date() },
+              package: {
+                tenantId: course.tenantId,
+                isPublished: true,
+                courses: { some: { courseId: course.id, course: { tenantId: course.tenantId } } },
+              },
             },
-          },
-          select: { id: true },
-        });
+            select: { id: true },
+          })
+        );
         if (!entitled) {
           res.status(404).json({ success: false, message: 'Course not found' });
           return;

@@ -813,7 +813,7 @@ export const submitAssignment = async (req: AuthenticatedRequest, res: Response)
       res.status(403).json({ success: false, message: 'An organization is required.' });
       return;
     }
-    const assignmentTenantId = user.role === 'SUPER_ADMIN' ? undefined : user.tenantId!;
+    const assignmentTenantId = user.role === 'SUPER_ADMIN' || user.role === 'STUDENT' ? undefined : user.tenantId!;
 
     const assignment = await prisma.assignment.findFirst({
       where: { id, ...(assignmentTenantId ? { tenantId: assignmentTenantId } : {}) },
@@ -1048,7 +1048,7 @@ export const getAssignmentSubmissions = async (req: AuthenticatedRequest, res: R
     }
 
     const submissions = await (prisma.assignmentSubmission as any).findMany({
-      where: { assignmentId: id, student: { user: { tenantId: assignment.tenantId } } },
+      where: { assignmentId: id },
       include: {
         student: {
           include: {

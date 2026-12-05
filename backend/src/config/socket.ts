@@ -194,11 +194,10 @@ export function initSocketServer(
       return current;
     };
 
-    const resolveSameTenantPartner = async (targetId: string) => {
+    const resolvePartner = async (targetId: string) => {
       if (!targetId || typeof targetId !== 'string' || targetId.length > 128) return null;
       return prisma.user.findFirst({
         where: {
-          tenantId,
           OR: [
             { id: targetId },
             { teacherProfile: { id: targetId } },
@@ -246,8 +245,8 @@ export function initSocketServer(
           if (!payload?.partnerId || typeof ack !== 'function') return;
           const actor = await currentActor();
           if (!actor) return;
-          const partner = await resolveSameTenantPartner(payload.partnerId);
-          const permitted = Boolean(partner && partner.tenantId === tenantId && await canChatWith(actor, partner));
+          const partner = await resolvePartner(payload.partnerId);
+          const permitted = Boolean(partner && await canChatWith(actor, partner));
           ack({ partnerUserId: permitted ? partner!.id : '', isOnline: Boolean(permitted && isUserOnline(partner!.id)) });
         } catch {
           if (typeof ack === 'function') {
@@ -265,8 +264,8 @@ export function initSocketServer(
           if (!payload?.receiverId) return;
           const actor = await currentActor();
           if (!actor) return;
-          const partner = await resolveSameTenantPartner(payload.receiverId);
-          if (!partner || partner.tenantId !== tenantId || !await canChatWith(actor, partner)) return;
+          const partner = await resolvePartner(payload.receiverId);
+          if (!partner || !await canChatWith(actor, partner)) return;
           io.to(`user:${partner.id}`).emit('chat:typing', {
             senderId: userId,
             isTyping: Boolean(payload.isTyping),
@@ -283,14 +282,12 @@ export function initSocketServer(
         if (!payload?.partnerId) return;
         const actor = await currentActor();
         if (!actor) return;
-        const partner = await resolveSameTenantPartner(payload.partnerId);
-        if (!partner || partner.tenantId !== tenantId || !await canChatWith(actor, partner)) return;
+        const partner = await resolvePartner(payload.partnerId);
+        if (!partner || !await canChatWith(actor, partner)) return;
         const result = await prisma.chatMessage.updateMany({
           where: {
             senderId: partner.id,
             receiverId: userId,
-            sender: { tenantId },
-            receiver: { tenantId },
             readAt: null,
           },
           data: { readAt: new Date() },
@@ -331,9 +328,9 @@ export function initSocketServer(
 
           const actor = await currentActor();
           if (!actor) return;
-          const partner = await resolveSameTenantPartner(receiverId);
-          if (!partner || partner.tenantId !== tenantId || !await canChatWith(actor, partner)) {
-            ack?.({ success: false, isEnrolled: false, message: 'Chat is available only to authorized same-organization teacher and student pairs.' });
+          const partner = await resolvePartner(receiverId);
+          if (!partner || !await canChatWith(actor, partner)) {
+            ack?.({ success: false, isEnrolled: false, message: 'Chat is available only for active enrolled teacher and student pairs.' });
             return;
           }
 

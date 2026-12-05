@@ -139,9 +139,9 @@ export const getMyStudentProfile = async (
 
     // Counts for summary
     const [enrolledCoursesCount, activePackagesCount, submissionsCount] = await Promise.all([
-      prisma.enrollment.count({ where: { studentId: profile.id, course: { tenantId: req.user?.tenantId || '' } } }),
-      prisma.packageSubscription.count({ where: { studentId: profile.id, status: 'ACTIVE', package: { tenantId: req.user?.tenantId || '' } } }),
-      prisma.assignmentSubmission.count({ where: { studentId: profile.id, assignment: { tenantId: req.user?.tenantId || '' } } }),
+      prisma.enrollment.count({ where: { studentId: profile.id } }),
+      prisma.packageSubscription.count({ where: { studentId: profile.id, status: 'ACTIVE' } }),
+      prisma.assignmentSubmission.count({ where: { studentId: profile.id } }),
     ]);
 
     res.status(200).json({
@@ -397,7 +397,6 @@ export const getStudentDashboardOverview = async (
           studentId,
           status: 'ACTIVE',
           endDate: { gte: new Date() },
-          package: { tenantId },
         },
         select: {
           id: true,
@@ -486,7 +485,7 @@ export const getStudentDashboardOverview = async (
         _avg: { marksObtained: true },
       }),
       prisma.liveClassAttendance.count({
-        where: { studentId, session: { tenantId } },
+        where: { studentId },
       }),
       prisma.parentStudentLinkRequest.findMany({
         relationLoadStrategy: 'join',
@@ -825,7 +824,7 @@ export const enrollInCourse = async (
       return;
     }
     const course = await prisma.course.findFirst({
-      where: { id: courseId, tenantId },
+      where: { id: courseId },
       include: {
         teacher: {
           include: {
@@ -1027,7 +1026,7 @@ export const subscribePackage = async (
     }
 
     const pkg = await prisma.package.findFirst({
-      where: { id: packageId, tenantId, isPublished: true },
+      where: { id: packageId, isPublished: true },
       include: {
         courses: true,
       },
@@ -1288,7 +1287,7 @@ export const checkoutPackage = async (
     }
 
     const pkg = await prisma.package.findFirst({
-      where: { id: packageId, tenantId, isPublished: true },
+      where: { id: packageId, isPublished: true },
       include: {
         teacher: {
           include: {
@@ -1604,13 +1603,12 @@ export const submitMyAssignment = async (
     }
 
     const assignment = await prisma.assignment.findFirst({
-      where: { id: assignmentId, tenantId },
+      where: { id: assignmentId },
     });
 
     if (
       !assignment ||
-      assignment.topicName === 'ONLINE_QUIZ' ||
-      assignment.tenantId !== tenantId
+      assignment.topicName === 'ONLINE_QUIZ'
     ) {
       res.status(404).json({ success: false, message: 'Assignment not found' });
       return;
@@ -1622,7 +1620,7 @@ export const submitMyAssignment = async (
     }
     const [enrollment, subscription] = await Promise.all([
       prisma.enrollment.findFirst({
-        where: { studentId: profile.id, courseId: assignment.courseId, course: { tenantId } },
+        where: { studentId: profile.id, courseId: assignment.courseId, course: { tenantId: assignment.tenantId } },
         select: { id: true },
       }),
       prisma.packageSubscription.findFirst({
@@ -1631,8 +1629,8 @@ export const submitMyAssignment = async (
           status: 'ACTIVE',
           endDate: { gte: new Date() },
           package: {
-            tenantId,
-            courses: { some: { courseId: assignment.courseId, course: { tenantId } } },
+            tenantId: assignment.tenantId,
+            courses: { some: { courseId: assignment.courseId, course: { tenantId: assignment.tenantId } } },
           },
         },
         select: { id: true },
@@ -1968,7 +1966,7 @@ export const joinMyLiveClass = async (
     }
 
     const session = await prisma.liveClassSession.findFirst({
-      where: { id: sessionId, tenantId },
+      where: { id: sessionId },
       include: {
         teacher: {
           include: {
@@ -1985,25 +1983,49 @@ export const joinMyLiveClass = async (
       return;
     }
 
+    const now = new Date();
     const [enrollment, subscription] = await Promise.all([
       session.courseId
         ? prisma.enrollment.findFirst({
-            where: { studentId: profile.id, courseId: session.courseId, course: { tenantId } },
+            where: { studentId: profile.id, courseId: session.courseId, course: { tenantId: session.tenantId } },
             select: { id: true },
           })
-        : Promise.resolve(null),
+        : !session.packageId
+          ? prisma.enrollment.findFirst({
+              where: { studentId: profile.id, course: { tenantId: session.tenantId, teacherId: session.teacherId } },
+              select: { id: true },
+            })
+          : Promise.resolve(null),
       session.packageId
         ? prisma.packageSubscription.findFirst({
             where: {
               studentId: profile.id,
               packageId: session.packageId,
               status: 'ACTIVE',
-              endDate: { gte: new Date() },
-              package: { tenantId },
+              endDate: { gte: now },
+              package: { tenantId: session.tenantId },
             },
             select: { id: true },
           })
-        : Promise.resolve(null),
+        : session.courseId
+          ? prisma.packageSubscription.findFirst({
+              where: {
+                studentId: profile.id,
+                status: 'ACTIVE',
+                endDate: { gte: now },
+                package: { tenantId: session.tenantId, courses: { some: { courseId: session.courseId } } },
+              },
+              select: { id: true },
+            })
+          : prisma.packageSubscription.findFirst({
+              where: {
+                studentId: profile.id,
+                status: 'ACTIVE',
+                endDate: { gte: now },
+                package: { tenantId: session.tenantId, teacherId: session.teacherId },
+              },
+              select: { id: true },
+            }),
     ]);
     if (!enrollment && !subscription) {
       res.status(404).json({ success: false, message: 'Live class session not found' });
@@ -2289,7 +2311,6 @@ export const getMyLibraryResources = async (
 
     const whereClause: any = {
       status: 'published',
-      tenantId,
       AND: [
         { OR: accessConditions },
       ],
@@ -2429,9 +2450,7 @@ export const getGuardianRequests = async (
     const requests = await prisma.parentStudentLinkRequest.findMany({
       where: {
         studentId: studentProfile.id,
-        tenantId: studentTenantId,
         status: 'PENDING',
-        parent: { user: { tenantId: studentTenantId } },
       },
       include: {
         parent: {
@@ -2511,9 +2530,7 @@ export const respondToGuardianRequest = async (
       where: {
         id: requestId,
         studentId: studentProfile.id,
-        tenantId: studentTenantId,
         status: 'PENDING',
-        parent: { user: { tenantId: studentTenantId } },
       },
       include: {
         parent: {
@@ -2531,18 +2548,12 @@ export const respondToGuardianRequest = async (
       return;
     }
 
-    if (linkRequest.tenantId !== studentTenantId || linkRequest.parent?.user?.tenantId !== studentTenantId) {
-      res.status(404).json({ success: false, message: 'Pending guardian link request not found or already processed' });
-      return;
-    }
-
     if (action === 'ACCEPT') {
       await prisma.$transaction(async (tx: any) => {
         const requestUpdate = await tx.parentStudentLinkRequest.updateMany({
           where: {
             id: requestId,
             studentId: studentProfile.id,
-            tenantId: studentTenantId,
             status: 'PENDING',
           },
           data: { status: 'ACCEPTED' },
@@ -2570,7 +2581,6 @@ export const respondToGuardianRequest = async (
         where: {
           id: requestId,
           studentId: studentProfile.id,
-          tenantId: studentTenantId,
           status: 'PENDING',
         },
         data: { status: 'REJECTED' },

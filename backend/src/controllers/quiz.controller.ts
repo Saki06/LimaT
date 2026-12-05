@@ -158,15 +158,13 @@ const getStudentProfile = async (actor: QuizActor) => {
   return student;
 };
 
-const studentHasQuizAccess = async (studentId: string, tenantId: string, quiz: QuizRecord): Promise<boolean> => {
-  if (quiz.tenantId !== tenantId) return false;
-
+const studentHasQuizAccess = async (studentId: string, _tenantId: string, quiz: QuizRecord): Promise<boolean> => {
   if (quiz.courseId) {
     const enrollment = await prisma.enrollment.findFirst({
       where: {
         studentId,
         courseId: quiz.courseId,
-        course: { tenantId },
+        course: { tenantId: quiz.tenantId },
       },
       select: { id: true },
     });
@@ -181,7 +179,7 @@ const studentHasQuizAccess = async (studentId: string, tenantId: string, quiz: Q
       studentId,
       status: 'ACTIVE',
       endDate: { gte: new Date() },
-      package: { tenantId, OR: packageConditions },
+      package: { tenantId: quiz.tenantId, OR: packageConditions },
     },
     select: { id: true },
   });
@@ -364,6 +362,49 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
       return;
     }
 
+    if (user?.role === 'PARENT') {
+      const links = await prisma.parentStudentLinkRequest.findMany({
+        where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+        select: { studentId: true },
+      });
+      const studentIds = links.map((l) => l.studentId);
+      if (studentIds.length === 0) {
+        res.status(200).json({ success: true, data: [] });
+        return;
+      }
+      const [enrollments, activeSubs] = await Promise.all([
+        prisma.enrollment.findMany({
+          where: { studentId: { in: studentIds } },
+          select: { courseId: true },
+        }),
+        prisma.packageSubscription.findMany({
+          where: { studentId: { in: studentIds }, status: 'ACTIVE', endDate: { gte: new Date() } },
+          select: { package: { select: { teacherId: true, courses: { select: { courseId: true } } } } },
+        }),
+      ]);
+      const courseIds = new Set<string>(enrollments.map((e) => e.courseId));
+      const teacherIds = new Set<string>();
+      for (const sub of activeSubs) {
+        if (sub.package?.teacherId) teacherIds.add(sub.package.teacherId);
+        for (const c of sub.package?.courses || []) courseIds.add(c.courseId);
+      }
+      const accessOr: any[] = [];
+      if (courseIds.size > 0) accessOr.push({ courseId: { in: Array.from(courseIds) } });
+      if (teacherIds.size > 0) accessOr.push({ teacherId: { in: Array.from(teacherIds) } });
+      if (accessOr.length === 0) {
+        res.status(200).json({ success: true, data: [] });
+        return;
+      }
+      filters.push({ status: 'PUBLISHED' });
+      filters.push({ OR: accessOr });
+      const quizzes = await prisma.assignment.findMany({
+        where: { AND: filters },
+        orderBy: { createdAt: 'desc' },
+      });
+      res.status(200).json({ success: true, data: quizzes.map((quiz: any) => formatPublicQuiz(quiz)) });
+      return;
+    }
+
     // Guests and other authenticated roles receive published catalog metadata only.
     filters.push({ status: 'PUBLISHED' });
     if (user?.tenantId) filters.push({ tenantId: user.tenantId });
@@ -434,6 +475,30 @@ export const getQuizById = async (req: AuthenticatedRequest, res: Response): Pro
         include: managementSubmissionsInclude,
       });
       res.status(200).json({ success: true, data: formatManagementQuiz(managedQuiz as any) });
+      return;
+    }
+
+    if (user?.role === 'PARENT') {
+      if (quiz.status !== 'PUBLISHED') {
+        res.status(404).json({ success: false, message: 'Quiz not found' });
+        return;
+      }
+      const links = await prisma.parentStudentLinkRequest.findMany({
+        where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+        select: { studentId: true },
+      });
+      let hasChildAccess = false;
+      for (const link of links) {
+        if (await studentHasQuizAccess(link.studentId, user.tenantId || '', quiz)) {
+          hasChildAccess = true;
+          break;
+        }
+      }
+      if (!hasChildAccess) {
+        res.status(404).json({ success: false, message: 'Quiz not found' });
+        return;
+      }
+      res.status(200).json({ success: true, data: formatPublicQuiz(quiz) });
       return;
     }
 

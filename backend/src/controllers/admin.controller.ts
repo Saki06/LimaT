@@ -36,19 +36,19 @@ export const getAdminOverview = async (
     ] = await Promise.all([
       prisma.user.groupBy({
         by: ['role'],
-        where: { tenantId, role: { in: ['STUDENT', 'TEACHER', 'ADMIN'] } },
+        where: { role: { in: ['STUDENT', 'TEACHER', 'ADMIN'] }, tenant: { deletedAt: null } },
         _count: { _all: true },
       }),
-      prisma.course.count({ where: { tenantId } }),
-      prisma.assignment.count({ where: { tenantId } }),
-      prisma.announcement.count({ where: { tenantId } }),
+      prisma.course.count({ where: { tenant: { deletedAt: null } } }),
+      prisma.assignment.count({ where: { tenant: { deletedAt: null } } }),
+      prisma.announcement.count({ where: { tenant: { deletedAt: null } } }),
       prisma.tenant.findUnique({
         where: { id: tenantId },
         select: { id: true, name: true, domain: true, status: true, plan: true, settings: true },
       }),
       prisma.user.findMany({
         relationLoadStrategy: 'join',
-        where: { tenantId, role: 'STUDENT' },
+        where: { role: 'STUDENT', tenant: { deletedAt: null } },
         orderBy: { createdAt: 'desc' },
         take: 5,
         select: {
@@ -65,7 +65,7 @@ export const getAdminOverview = async (
       }),
       prisma.user.findMany({
         relationLoadStrategy: 'join',
-        where: { tenantId, role: { in: ['TEACHER', 'ADMIN'] } },
+        where: { role: { in: ['TEACHER', 'ADMIN'] }, tenant: { deletedAt: null } },
         orderBy: { createdAt: 'desc' },
         take: 5,
         select: {
@@ -143,25 +143,24 @@ export const getStaff = async (
       prisma.user.findMany({
         relationLoadStrategy: 'join',
         where: {
-          tenantId,
           role: { in: ['TEACHER', 'ADMIN'] },
+          tenant: { deletedAt: null },
         },
         include: {
           teacherProfile: true,
           coachedSportsTeams: {
-            where: { tenantId },
             select: { id: true, name: true },
           },
         },
         orderBy: { createdAt: 'asc' },
       }),
       prisma.package.findMany({
-        where: { tenantId },
+        where: { tenant: { deletedAt: null } },
         select: { id: true, teacherId: true, price: true, title: true },
       }),
       prisma.packageSubscription.groupBy({
         by: ['packageId'],
-        where: { package: { tenantId }, status: 'ACTIVE' },
+        where: { status: 'ACTIVE', package: { tenant: { deletedAt: null } } },
         _count: { id: true },
       }),
     ]);
@@ -391,11 +390,10 @@ export const updateStaff = async (
     const tenantId = await resolveTenantId(req);
 
     const user = await prisma.user.findFirst({
-      where: { id, tenantId },
+      where: { id, role: { in: ['TEACHER', 'ADMIN'] } },
       include: {
         teacherProfile: true,
         coachedSportsTeams: {
-          where: { tenantId },
           select: { id: true, name: true },
         },
       },
@@ -520,8 +518,7 @@ export const updateStaffStatus = async (
     const id = String(req.params.id);
     const { status } = req.body; // 'active' | 'inactive' | 'suspended'
 
-    const tenantId = await resolveTenantId(req);
-    const user = await prisma.user.findFirst({ where: { id, tenantId } });
+    const user = await prisma.user.findFirst({ where: { id, role: { in: ['TEACHER', 'ADMIN'] } } });
     if (!user) {
       res.status(404).json({ success: false, message: 'Staff member not found.' });
       return;
@@ -529,7 +526,7 @@ export const updateStaffStatus = async (
 
     const isActive = status === 'active';
     await prisma.user.updateMany({
-      where: { id, tenantId },
+      where: { id, role: { in: ['TEACHER', 'ADMIN'] } },
       data: { isActive },
     });
 
@@ -557,8 +554,8 @@ export const getStudents = async (
     const search = req.query.search ? String(req.query.search).trim() : '';
 
     const where: any = {
-      tenantId,
       role: 'STUDENT',
+      tenant: { deletedAt: null },
     };
 
     if (search) {
@@ -652,15 +649,14 @@ export const updateStudentStatus = async (
     const id = String(req.params.id);
     const { status } = req.body; // 'active' | 'inactive'
 
-    const tenantId = await resolveTenantId(req);
-    const user = await prisma.user.findFirst({ where: { id, tenantId, role: 'STUDENT' } });
+    const user = await prisma.user.findFirst({ where: { id, role: 'STUDENT' } });
     if (!user) {
       res.status(404).json({ success: false, message: 'Student user not found.' });
       return;
     }
 
     await prisma.user.updateMany({
-      where: { id, tenantId, role: 'STUDENT' },
+      where: { id, role: 'STUDENT' },
       data: { isActive: status === 'active' },
     });
 
@@ -881,8 +877,11 @@ export const deleteUser = async (
 ): Promise<void> => {
   try {
     const id = String(req.params.id);
-    const tenantId = await resolveTenantId(req);
-    const user = await prisma.user.findFirst({ where: { id, tenantId } });
+    if (id === req.user?.userId) {
+      res.status(400).json({ success: false, message: 'You cannot delete your own account.' });
+      return;
+    }
+    const user = await prisma.user.findFirst({ where: { id, role: { in: ['STUDENT', 'TEACHER', 'PARENT'] } } });
     if (!user) {
       res.status(404).json({ success: false, message: 'User not found.' });
       return;
@@ -890,10 +889,10 @@ export const deleteUser = async (
 
     await prisma.$transaction([
       prisma.sportsTeam.updateMany({
-        where: { tenantId, coachId: id },
+        where: { coachId: id },
         data: { coachId: null, coachName: '' },
       }),
-      prisma.user.deleteMany({ where: { id, tenantId } }),
+      prisma.user.deleteMany({ where: { id, role: { in: ['STUDENT', 'TEACHER', 'PARENT'] } } }),
     ]);
 
     res.status(200).json({

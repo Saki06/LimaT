@@ -8,40 +8,75 @@ const canAccessLiveSession = async (
   session: { tenantId: string; teacherId: string; courseId: string | null; packageId: string | null },
 ): Promise<boolean> => {
   if (user.role === 'SUPER_ADMIN') return true;
-  if (!user.tenantId || user.tenantId !== session.tenantId) return false;
-  if (user.role === 'ADMIN') return true;
+  if (user.role === 'ADMIN') return Boolean(user.tenantId && user.tenantId === session.tenantId);
   if (user.role === 'TEACHER') {
+    if (!user.tenantId || user.tenantId !== session.tenantId) return false;
     const teacher = await prisma.teacherProfile.findFirst({
       where: { userId: user.userId, user: { tenantId: user.tenantId } },
       select: { id: true },
     });
     return teacher?.id === session.teacherId;
   }
-  if (user.role !== 'STUDENT') return false;
-  const student = await prisma.studentProfile.findFirst({
-    where: { userId: user.userId, user: { tenantId: user.tenantId } },
-    select: { id: true },
-  });
-  if (!student) return false;
+
+  let studentIds: string[] = [];
+  if (user.role === 'STUDENT') {
+    const student = await prisma.studentProfile.findFirst({
+      where: { userId: user.userId },
+      select: { id: true },
+    });
+    if (student) studentIds = [student.id];
+  } else if (user.role === 'PARENT') {
+    const links = await prisma.parentStudentLinkRequest.findMany({
+      where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+      select: { studentId: true },
+    });
+    studentIds = links.map((l) => l.studentId);
+  }
+  if (studentIds.length === 0) return false;
+
+  const now = new Date();
   const [enrollment, subscription] = await Promise.all([
     session.courseId
       ? prisma.enrollment.findFirst({
-          where: { studentId: student.id, courseId: session.courseId, course: { tenantId: session.tenantId } },
+          where: { studentId: { in: studentIds }, courseId: session.courseId, course: { tenantId: session.tenantId } },
           select: { id: true },
         })
-      : Promise.resolve(null),
+      : !session.packageId
+        ? prisma.enrollment.findFirst({
+            where: { studentId: { in: studentIds }, course: { tenantId: session.tenantId, teacherId: session.teacherId } },
+            select: { id: true },
+          })
+        : Promise.resolve(null),
     session.packageId
       ? prisma.packageSubscription.findFirst({
           where: {
-            studentId: student.id,
+            studentId: { in: studentIds },
             packageId: session.packageId,
             status: 'ACTIVE',
-            endDate: { gte: new Date() },
+            endDate: { gte: now },
             package: { tenantId: session.tenantId },
           },
           select: { id: true },
         })
-      : Promise.resolve(null),
+      : session.courseId
+        ? prisma.packageSubscription.findFirst({
+            where: {
+              studentId: { in: studentIds },
+              status: 'ACTIVE',
+              endDate: { gte: now },
+              package: { tenantId: session.tenantId, courses: { some: { courseId: session.courseId } } },
+            },
+            select: { id: true },
+          })
+        : prisma.packageSubscription.findFirst({
+            where: {
+              studentId: { in: studentIds },
+              status: 'ACTIVE',
+              endDate: { gte: now },
+              package: { tenantId: session.tenantId, teacherId: session.teacherId },
+            },
+            select: { id: true },
+          }),
   ]);
   return Boolean(enrollment || subscription);
 };
@@ -258,7 +293,7 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
 
     const { status, courseId, packageId } = req.query;
 
-    const whereClause: any = candidateTenantId && user.role !== 'STUDENT'
+    const whereClause: any = candidateTenantId && user.role !== 'STUDENT' && user.role !== 'PARENT'
       ? { tenantId: candidateTenantId }
       : {};
 
@@ -281,20 +316,30 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
       if (teacherProfile) {
         whereClause.teacherId = teacherProfile.id;
       }
-    } else if (user.role === 'STUDENT') {
-      const studentProfile = await prisma.studentProfile.findUnique({
-        where: { userId: user.userId },
-        select: { id: true },
-      });
+    } else if (user.role === 'STUDENT' || user.role === 'PARENT') {
+      let studentIds: string[] = [];
+      if (user.role === 'STUDENT') {
+        const studentProfile = await prisma.studentProfile.findUnique({
+          where: { userId: user.userId },
+          select: { id: true },
+        });
+        if (studentProfile) studentIds = [studentProfile.id];
+      } else {
+        const links = await prisma.parentStudentLinkRequest.findMany({
+          where: { status: 'ACCEPTED', parent: { userId: user.userId } },
+          select: { studentId: true },
+        });
+        studentIds = links.map((l) => l.studentId);
+      }
 
-      if (!studentProfile) {
+      if (studentIds.length === 0) {
         res.status(200).json({ success: true, data: [] });
         return;
       }
 
       const [enrollments, subscriptions] = await Promise.all([
         prisma.enrollment.findMany({
-          where: { studentId: studentProfile.id },
+          where: { studentId: { in: studentIds } },
           select: {
             courseId: true,
             course: { select: { teacherId: true } },
@@ -303,7 +348,7 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
         prisma.packageSubscription.findMany({
           relationLoadStrategy: 'join',
           where: {
-            studentId: studentProfile.id,
+            studentId: { in: studentIds },
             status: 'ACTIVE',
             endDate: { gte: new Date() },
           },
@@ -435,7 +480,7 @@ export const getLiveClassById = async (req: AuthenticatedRequest, res: Response)
       return;
     }
     const liveSession = await prisma.liveClassSession.findFirst({
-      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! }) },
+      where: { id, ...(user.role === 'SUPER_ADMIN' || user.role === 'STUDENT' || user.role === 'PARENT' ? {} : { tenantId: user.tenantId! }) },
       include: {
         teacher: {
           include: {
@@ -769,7 +814,7 @@ export const joinLiveClass = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
     const session = await prisma.liveClassSession.findFirst({
-      where: { id, ...(user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! }) },
+      where: { id, ...(user.role === 'SUPER_ADMIN' || user.role === 'STUDENT' ? {} : { tenantId: user.tenantId! }) },
       include: {
         course: true,
         package: true,
@@ -794,7 +839,7 @@ export const joinLiveClass = async (req: AuthenticatedRequest, res: Response): P
     // If user is a student, record or update attendance
     if (user.role === 'STUDENT') {
       const studentProfile = await prisma.studentProfile.findFirst({
-        where: { userId: user.userId, user: { tenantId: session.tenantId } },
+        where: { userId: user.userId },
       });
       if (!studentProfile) {
         res.status(404).json({ success: false, message: 'Student profile not found' });

@@ -18,25 +18,26 @@ const studentProfile = async (userId: string, tenantId: string) => prisma.studen
   where: { userId, user: { tenantId, role: 'STUDENT' } }, select: { id: true },
 });
 
-const studentCanReadAssignment = async (userId: string, tenantId: string, assignment: { id: string; courseId: string | null; teacherId: string; status: string }) => {
+const studentCanReadAssignment = async (userId: string, studentTenantId: string, assignment: { id: string; tenantId: string; courseId: string | null; teacherId: string; status: string }) => {
   if (assignment.status !== 'PUBLISHED') return false;
-  const student = await studentProfile(userId, tenantId);
+  const student = await studentProfile(userId, studentTenantId);
   if (!student) return false;
+  const assignmentTenantId = assignment.tenantId;
   if (!assignment.courseId) {
     const subscription = await prisma.packageSubscription.findFirst({
       where: {
         studentId: student.id, status: 'ACTIVE', endDate: { gte: new Date() },
-        package: { tenantId, teacherId: assignment.teacherId },
+        package: { tenantId: assignmentTenantId, teacherId: assignment.teacherId },
       }, select: { id: true },
     });
     return Boolean(subscription);
   }
   const [enrollment, subscription] = await Promise.all([
-    prisma.enrollment.findFirst({ where: { studentId: student.id, courseId: assignment.courseId, course: { tenantId } }, select: { id: true } }),
+    prisma.enrollment.findFirst({ where: { studentId: student.id, courseId: assignment.courseId, course: { tenantId: assignmentTenantId } }, select: { id: true } }),
     prisma.packageSubscription.findFirst({
       where: {
         studentId: student.id, status: 'ACTIVE', endDate: { gte: new Date() },
-        package: { tenantId, OR: [{ teacherId: assignment.teacherId }, { courses: { some: { courseId: assignment.courseId, course: { tenantId } } } }] },
+        package: { tenantId: assignmentTenantId, OR: [{ teacherId: assignment.teacherId }, { courses: { some: { courseId: assignment.courseId, course: { tenantId: assignmentTenantId } } } }] },
       }, select: { id: true },
     }),
   ]);
@@ -132,12 +133,12 @@ export const downloadAssignmentAttachment = async (req: AuthenticatedRequest, re
     if (!user) { res.status(401).json({ success: false, message: 'Authentication required.' }); return; }
     const scope = await resolveTenantMutationScope(req, res);
     if (!scope) return;
-    const asset = await prisma.fileAsset.findFirst({ where: { id: String(req.params.assetId || ''), tenantId: scope.tenantId, category: 'ASSIGNMENT_ATTACHMENT', entityType: 'ASSIGNMENT', status: 'AVAILABLE', deletedAt: null } });
-    if (!asset || !asset.entityId) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
-    const assignment = await prisma.assignment.findFirst({ where: { id: asset.entityId, tenantId: scope.tenantId, attachmentUrl: assignmentReference(asset.id), topicName: { not: 'ONLINE_QUIZ' } }, select: { id: true, tenantId: true, teacherId: true, courseId: true, status: true } });
+    const asset = await prisma.fileAsset.findFirst({ where: { id: String(req.params.assetId || ''), category: 'ASSIGNMENT_ATTACHMENT', entityType: 'ASSIGNMENT', status: 'AVAILABLE', deletedAt: null } });
+    if (!asset || !asset.entityId || !asset.tenantId) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
+    const assignment = await prisma.assignment.findFirst({ where: { id: asset.entityId, tenantId: asset.tenantId, attachmentUrl: assignmentReference(asset.id), topicName: { not: 'ONLINE_QUIZ' } }, select: { id: true, tenantId: true, teacherId: true, courseId: true, status: true } });
     if (!assignment) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
-    let allowed = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
-    if (user.role === 'TEACHER') allowed = (await teacherProfileId(user.userId, scope.tenantId)) === assignment.teacherId;
+    let allowed = (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && asset.tenantId === scope.tenantId;
+    if (user.role === 'TEACHER') allowed = asset.tenantId === scope.tenantId && (await teacherProfileId(user.userId, scope.tenantId)) === assignment.teacherId;
     if (user.role === 'STUDENT') allowed = await studentCanReadAssignment(user.userId, scope.tenantId, assignment);
     if (!allowed) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
     const stream = await getPrivateObject(asset.storageKey);
@@ -155,15 +156,15 @@ export const downloadSubmissionAttachment = async (req: AuthenticatedRequest, re
     const scope = await resolveTenantMutationScope(req, res);
     if (!scope) return;
     const submission = await prisma.assignmentSubmission.findFirst({
-      where: { id: String(req.params.submissionId || ''), assignment: { tenantId: scope.tenantId }, student: { user: { tenantId: scope.tenantId, role: 'STUDENT' } } },
+      where: { id: String(req.params.submissionId || ''), student: { user: { role: 'STUDENT' } } },
       include: { assignment: { select: { id: true, tenantId: true, teacherId: true, courseId: true, status: true } }, student: { select: { id: true, userId: true } } },
     });
     if (!submission) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
-    let allowed = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
-    if (user.role === 'TEACHER') allowed = (await teacherProfileId(user.userId, scope.tenantId)) === submission.assignment.teacherId;
+    let allowed = (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && submission.assignment.tenantId === scope.tenantId;
+    if (user.role === 'TEACHER') allowed = submission.assignment.tenantId === scope.tenantId && (await teacherProfileId(user.userId, scope.tenantId)) === submission.assignment.teacherId;
     if (user.role === 'STUDENT') allowed = submission.student.userId === user.userId;
     if (!allowed) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
-    const asset = await prisma.fileAsset.findFirst({ where: { tenantId: scope.tenantId, entityType: 'ASSIGNMENT_SUBMISSION', entityId: submission.id, category: 'ASSIGNMENT_SUBMISSION', status: 'AVAILABLE', deletedAt: null } });
+    const asset = await prisma.fileAsset.findFirst({ where: { tenantId: submission.assignment.tenantId, entityType: 'ASSIGNMENT_SUBMISSION', entityId: submission.id, category: 'ASSIGNMENT_SUBMISSION', status: 'AVAILABLE', deletedAt: null } });
     if (!asset || submission.fileAttachmentUrl !== `/api/assignments/submissions/${submission.id}/file`) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
     const stream = await getPrivateObject(asset.storageKey);
     for (const [header, value] of Object.entries(privateFileResponseHeaders(asset.originalFilename, asset.verifiedMimeType))) res.setHeader(header, value);
