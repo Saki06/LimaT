@@ -1261,28 +1261,24 @@ export function ParentDashboardView() {
       {activeTab === "fees" && (
         <div className="space-y-6">
           {/* Tuition Fee Clearance Overview Card */}
-          <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-[#0d2b26] to-[#082a24] p-6 sm:p-7 text-white shadow-lg border border-emerald-900/40 relative overflow-hidden">
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Tuition Subscription &amp; Bank Slip Clearance</span>
-                </div>
-                <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
+          <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-[#0d2b26] to-[#082a24] p-4 sm:p-7 text-white shadow-lg border border-emerald-900/40 relative overflow-hidden">
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5">
+              <div className="space-y-1.5 sm:space-y-2">
+                <h2 className="text-lg sm:text-2xl font-black tracking-tight text-white leading-tight">
                   Monthly Tuition Payment Ledger
                 </h2>
-                <p className="text-xs text-slate-300 font-medium max-w-xl">
+                <p className="text-xs text-slate-300 font-medium max-w-xl leading-relaxed">
                   Bank deposit slips uploaded by parents are verified by tutors to ensure uninterrupted access to live streams, tute couriers, and model paper grading.
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setIsDepositModalOpen(true)}
-                  className="px-5 py-2.5 rounded-xl bg-[#f3b738] text-slate-950 hover:bg-[#e2a829] text-xs font-black flex items-center gap-2 shadow-md cursor-pointer transition-all"
+                  className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#f3b738] text-slate-950 hover:bg-[#e2a829] text-xs font-black flex items-center gap-2 shadow-md cursor-pointer transition-all"
                 >
-                  <UploadCloud className="h-4 w-4" />
+                  <UploadCloud className="h-4 w-4 shrink-0" />
                   <span>Upload Bank Deposit Slip</span>
                 </button>
               </div>

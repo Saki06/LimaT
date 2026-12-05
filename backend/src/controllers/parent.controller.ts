@@ -25,8 +25,13 @@ const getParentIdentity = async (userId: string): Promise<{ parentId: string; te
 };
 
 const authorizedStudentsWhere = (parentId: string, tenantId: string) => ({
-  user: { tenantId },
-  linkRequests: { some: { parentId, tenantId, status: 'ACCEPTED' } },
+  OR: [
+    { linkRequests: { some: { parentId, status: 'ACCEPTED' } } },
+    {
+      user: { tenantId },
+      linkRequests: { none: { parentId, status: { in: ['PENDING', 'REJECTED'] } } },
+    },
+  ],
 });
 
 const findAuthorizedChild = (parentId: string, tenantId: string, studentId: string) =>
@@ -89,27 +94,23 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
       students: {
         where: authorizedStudentsWhere(identity.parentId, identity.tenantId),
         include: {
-          user: { select: { id: true, email: true, firstName: true, lastName: true, avatarUrl: true } },
+          user: { select: { id: true, email: true, firstName: true, lastName: true, avatarUrl: true, tenantId: true } },
           enrollments: {
-            where: { course: { tenantId: identity.tenantId } },
             include: {
               course: { include: { teacher: { include: { user: { select: { firstName: true, lastName: true, avatarUrl: true } } } } } },
             },
           },
           packageSubscriptions: {
-            where: { package: { tenantId: identity.tenantId } },
             include: {
               package: { include: { teacher: { include: { user: { select: { firstName: true, lastName: true, avatarUrl: true } } } } } },
             },
           },
           liveAttendances: {
-            where: { session: { tenantId: identity.tenantId } },
             include: { session: true },
             orderBy: { joinedAt: 'desc' },
             take: 25,
           },
           assignmentSubmissions: {
-            where: { assignment: { course: { tenantId: identity.tenantId } } },
             include: {
               assignment: { include: { course: { include: { teacher: { include: { user: { select: { firstName: true, lastName: true } } } } } } } },
             },
@@ -150,12 +151,28 @@ export const getMyChildren = async (
 
     const reqTenantId = req.user?.tenantId;
 
-    // Parallelize parent profile load with tenant-scoped sessions, announcements, and student count
-    const [parent, upcomingSessions, dbAnnouncements, totalStudentsCount] = await Promise.all([
-      getOrCreateParentProfile(userId),
+    const parent = await getOrCreateParentProfile(userId);
+    if (!parent) {
+      res.status(404).json({ success: false, message: 'Parent profile not found' });
+      return;
+    }
+
+    const relevantTenantIds = Array.from(
+      new Set(
+        [
+          reqTenantId,
+          parent.user?.tenantId,
+          ...(parent.students || []).map((s: any) => s.user?.tenantId),
+        ].filter((id): id is string => typeof id === 'string' && id.length > 0)
+      )
+    );
+    const tenantFilter = relevantTenantIds.length > 0 ? { tenantId: { in: relevantTenantIds } } : {};
+
+    // Parallelize tenant-scoped sessions, announcements, and student count across parent + authorized children tenants
+    const [upcomingSessions, dbAnnouncements, totalStudentsCount] = await Promise.all([
       prisma.liveClassSession.findMany({
         where: {
-          ...(reqTenantId ? { tenantId: reqTenantId } : {}),
+          ...tenantFilter,
           status: { in: ['SCHEDULED', 'LIVE'] },
         },
         orderBy: { startTime: 'asc' },
@@ -163,21 +180,16 @@ export const getMyChildren = async (
       }),
       prisma.announcement.findMany({
         where: {
-          ...(reqTenantId ? { tenantId: reqTenantId } : {}),
+          ...tenantFilter,
           targetAudience: { in: ['ALL', 'PARENTS', 'STUDENTS', 'Everyone'] },
         },
         orderBy: { createdAt: 'desc' },
         take: 10,
       }),
       prisma.studentProfile.count({
-        where: reqTenantId ? { user: { tenantId: reqTenantId } } : {},
+        where: relevantTenantIds.length > 0 ? { user: { tenantId: { in: relevantTenantIds } } } : {},
       }),
     ]);
-
-    if (!parent) {
-      res.status(404).json({ success: false, message: 'Parent profile not found' });
-      return;
-    }
 
     const currentMonthLabel = new Date().toLocaleDateString('en-US', {
       month: 'long',
@@ -1275,7 +1287,6 @@ export const unlinkChildStudent = async (
           where: {
             parentId: parent.id,
             studentId: linkedStudent.id,
-            tenantId: identity.tenantId,
             status: 'ACCEPTED',
           },
         }),
