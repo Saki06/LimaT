@@ -1,13 +1,10 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../config/prisma';
-<<<<<<< HEAD
 import { invalidateCachedAuthUser } from '../middlewares/auth.middleware';
 import { buildAccountActivationUrl, createAccountActivationToken, createUnusablePasswordHash } from './auth/auth.utils';
 import { sendAccountActivationLink } from '../services/email.service';
-=======
 import { parsePaginationParams, buildCursorPage } from '../utils/pagination';
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
 export const listTenants = async (req: Request, res: Response): Promise<void> => {
   try {

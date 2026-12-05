@@ -7,27 +7,12 @@ import { isSafePublicImageReference } from '../utils/publicImageReference';
  * Helper to ensure a TeacherProfile exists for a user
  */
 const getOrCreateTeacherProfile = async (userId: string) => {
-<<<<<<< HEAD
   const owner = await prisma.user.findFirst({
     where: { id: userId, role: 'TEACHER', tenantId: { not: null } },
     select: { id: true },
   });
   if (!owner) return null;
 
-  let profile = await prisma.teacherProfile.findUnique({
-    where: { userId },
-    include: {
-      user: {
-        select: {
-          id: true,
-          email: true,
-          firstName: true,
-          lastName: true,
-          avatarUrl: true,
-          role: true,
-          tenantId: true,
-        },
-=======
   const teacherInclude = {
     user: {
       select: {
@@ -38,7 +23,6 @@ const getOrCreateTeacherProfile = async (userId: string) => {
         avatarUrl: true,
         role: true,
         tenantId: true,
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       },
     },
     packages: {
@@ -249,16 +233,12 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
       gender,
     } = req.body;
 
-<<<<<<< HEAD
     if ((avatarUrl !== undefined && !isSafePublicImageReference(avatarUrl)) ||
         (coverImageUrl !== undefined && !isSafePublicImageReference(coverImageUrl))) {
       res.status(400).json({ success: false, message: 'Profile images must use an approved HTTPS image provider.' });
       return;
     }
 
-    // Ensure teacher profile exists
-    const existing = await getOrCreateTeacherProfile(userId);
-=======
     // Lightweight existence check (avoids loading packages/subscriptions/_count just to read qualifications)
     let existing = await prisma.teacherProfile.findUnique({
       where: { userId },
@@ -276,7 +256,6 @@ export const updateMyTeacherProfile = async (req: AuthenticatedRequest, res: Res
         select: { id: true, qualifications: true },
       });
     }
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     const existingQ = parseQualificationsField(existing?.qualifications);
 
     // Update User record if names or avatar provided
@@ -707,7 +686,6 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
           endDate: { gte: new Date() },
         },
       }),
-<<<<<<< HEAD
       prisma.studentProfile.count({
         where: {
           user: { tenantId },
@@ -716,26 +694,13 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
             { packageSubscriptions: { some: { status: 'ACTIVE', endDate: { gte: new Date() }, package: { tenantId, teacherId } } } },
           ],
         },
-=======
-      tenantId
-        ? prisma.studentProfile.count({
-            where: { user: { tenantId } },
-          })
-        : Promise.resolve(0),
-      prisma.course.count({
-        where: { teacherId },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       }),
       prisma.course.count({
         where: { teacherId, tenantId },
       }),
       (prisma.assignmentSubmission as any).count({
         where: {
-<<<<<<< HEAD
           assignment: { teacherId, tenantId },
-=======
-          assignment: { teacherId },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
           status: 'SUBMITTED',
         },
       }),
@@ -743,10 +708,7 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
         relationLoadStrategy: 'join',
         where: {
           teacherId,
-<<<<<<< HEAD
           tenantId,
-=======
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
           startTime: {
             gte: startOfToday,
             lte: endOfToday,
@@ -761,11 +723,7 @@ export const getMyTeacherDashboard = async (req: AuthenticatedRequest, res: Resp
       (prisma.assignmentSubmission as any).findMany({
         relationLoadStrategy: 'join',
         where: {
-<<<<<<< HEAD
           assignment: { teacherId, tenantId },
-=======
-          assignment: { teacherId },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
         },
         select: {
           id: true,

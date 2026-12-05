@@ -250,13 +250,9 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
 
     const { status, courseId, packageId } = req.query;
 
-<<<<<<< HEAD
-    const whereClause: any = { tenantId: candidateTenantId };
-=======
     const whereClause: any = candidateTenantId && user.role !== 'STUDENT'
       ? { tenantId: candidateTenantId }
       : {};
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
     if (status) {
       whereClause.status = status as string;
@@ -270,27 +266,17 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
 
     // Role-specific scoping
     if (user.role === 'TEACHER') {
-<<<<<<< HEAD
       const teacherProfile = await prisma.teacherProfile.findFirst({
         where: { userId: user.userId, user: { tenantId: candidateTenantId } },
-=======
-      const teacherProfile = await prisma.teacherProfile.findUnique({
-        where: { userId: user.userId },
         select: { id: true },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       });
       if (teacherProfile) {
         whereClause.teacherId = teacherProfile.id;
       }
     } else if (user.role === 'STUDENT') {
-<<<<<<< HEAD
-      const studentProfile = await prisma.studentProfile.findFirst({
-        where: { userId: user.userId, user: { tenantId: candidateTenantId } },
-=======
       const studentProfile = await prisma.studentProfile.findUnique({
         where: { userId: user.userId },
         select: { id: true },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       });
 
       if (!studentProfile) {
@@ -298,23 +284,6 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
         return;
       }
 
-<<<<<<< HEAD
-      const enrollments = await prisma.enrollment.findMany({
-        where: { studentId: studentProfile.id, course: { tenantId: candidateTenantId } },
-        select: { courseId: true },
-      });
-      const enrolledCourseIds = enrollments.map((e) => e.courseId);
-
-      const subscriptions = await prisma.packageSubscription.findMany({
-        where: {
-          studentId: studentProfile.id,
-          status: 'ACTIVE',
-          endDate: { gte: new Date() },
-          package: { tenantId: candidateTenantId },
-        },
-        select: { packageId: true },
-      });
-=======
       const [enrollments, subscriptions] = await Promise.all([
         prisma.enrollment.findMany({
           where: { studentId: studentProfile.id },
@@ -345,7 +314,6 @@ export const getLiveClasses = async (req: AuthenticatedRequest, res: Response): 
       const enrolledTeacherIds = enrollments
         .map((e) => e.course?.teacherId)
         .filter((id): id is string => Boolean(id));
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       const subscribedPackageIds = subscriptions.map((s) => s.packageId);
       const subscribedCourseIds: string[] = [];
       const subscribedTeacherIds: string[] = [];

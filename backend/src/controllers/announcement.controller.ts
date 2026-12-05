@@ -157,10 +157,6 @@ export const getAnnouncements = async (
     }
 
     const andConditions: any[] = [];
-<<<<<<< HEAD
-    if (tenantId) andConditions.push({ tenantId });
-    else if (role !== 'SUPER_ADMIN') andConditions.push({ tenantId: null });
-=======
     if (tenantId) {
       if (enrolledTenantIds.size > 0) {
         const allowedTenants = Array.from(new Set([tenantId, ...enrolledTenantIds]));
@@ -168,8 +164,9 @@ export const getAnnouncements = async (
       } else {
         andConditions.push({ tenantId });
       }
+    } else if (role !== 'SUPER_ADMIN') {
+      andConditions.push({ tenantId: null });
     }
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
     // Role filtering: Students see STUDENT or null (platform-wide)
     if (!role) {
@@ -245,112 +242,6 @@ export const getAnnouncements = async (
       const boundaryRegex = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(shorter)}(?:$|[^a-z0-9])`, 'i');
       return boundaryRegex.test(longer);
     };
-<<<<<<< HEAD
-
-    if (userRole === 'STUDENT' && userId) {
-      try {
-        const studentProfile = await prisma.studentProfile.findUnique({
-          where: { userId },
-          include: {
-            enrollments: {
-              include: {
-                course: {
-                  include: {
-                    teacher: {
-                      include: {
-                        user: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-            packageSubscriptions: {
-              where: { status: 'ACTIVE' },
-              include: {
-                package: {
-                  include: {
-                    teacher: {
-                      include: {
-                        user: true,
-                      },
-                    },
-                    courses: {
-                      include: {
-                        course: true,
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        });
-        collectStudentEnrollments(studentProfile);
-      } catch (err) {
-        console.warn('Error fetching student enrollment context for announcements:', err);
-      }
-    } else if ((userRole === 'PARENT' || role === 'PARENT') && userId) {
-      try {
-        const parentTenantId = userTenantId || '';
-        const parentProfile: any = await prisma.parentProfile.findUnique({
-          where: { userId },
-          include: {
-            students: {
-              where: {
-                user: { tenantId: parentTenantId },
-                linkRequests: {
-                  some: {
-                    tenantId: parentTenantId,
-                    status: 'ACCEPTED',
-                    parent: { is: { userId } },
-                  },
-                },
-              },
-              include: {
-                enrollments: {
-                  include: {
-                    course: {
-                      include: {
-                        teacher: {
-                          include: {
-                            user: true,
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-                packageSubscriptions: {
-                  where: { status: 'ACTIVE' },
-                  include: {
-                    package: {
-                      include: {
-                        teacher: {
-                          include: {
-                            user: true,
-                          },
-                        },
-                        courses: {
-                          include: {
-                            course: true,
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        });
-        parentProfile?.students?.forEach((child: any) => collectStudentEnrollments(child));
-      } catch (err) {
-        console.warn('Error fetching parent child enrollment context for announcements:', err);
-      }
-    }
-=======
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
     const eligibleRecords = records.filter((a) => {
       if (userRole === 'STUDENT' || userRole === 'PARENT' || role === 'STUDENT' || role === 'PARENT') {

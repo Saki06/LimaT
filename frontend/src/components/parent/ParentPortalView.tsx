@@ -648,7 +648,17 @@ export function ParentDashboardView() {
                         >
                           {child.avatarText || "ST"}
                         </div>
-
+                        <div className="text-left leading-tight min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <p className="truncate sm:whitespace-nowrap font-bold">{child.name}</p>
+                            {child.isPendingApproval && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-400 text-amber-950 font-black shrink-0">
+                                Pending
+                              </span>
+                            )}
+                            {child.isRejected && (
+                              <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-black shrink-0">
+                                Declined
                               </span>
                             )}
                           </div>

@@ -24,7 +24,6 @@ const getParentIdentity = async (userId: string): Promise<{ parentId: string; te
   return { parentId: parent.id, tenantId: user.tenantId };
 };
 
-<<<<<<< HEAD
 const authorizedStudentsWhere = (parentId: string, tenantId: string) => ({
   user: { tenantId },
   linkRequests: { some: { parentId, tenantId, status: 'ACCEPTED' } },
@@ -49,21 +48,11 @@ export const getOrCreateParentProfileSummary = async (userId: string): Promise<a
 
   return prisma.parentProfile.findUnique({
     where: { id: identity.parentId },
-=======
-/**
- * Helper to ensure a ParentProfile exists for the authenticated user and has linked student(s) with full academic records.
- */
-export const getOrCreateParentProfile = async (userId: string): Promise<any> => {
-  let parent: any = await prisma.parentProfile.findUnique({
-    relationLoadStrategy: 'join',
-    where: { userId },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     include: {
       user: {
         select: { id: true, email: true, firstName: true, lastName: true, avatarUrl: true, role: true, tenantId: true },
       },
       students: {
-<<<<<<< HEAD
         where: authorizedStudentsWhere(identity.parentId, identity.tenantId),
         select: { id: true, studentIdNo: true },
       },
@@ -77,182 +66,6 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
           student: {
             include: {
               user: { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true } },
-=======
-        select: {
-          id: true,
-          userId: true,
-          studentIdNo: true,
-          gradeLevel: true,
-          section: true,
-          phoneNumber: true,
-          dob: true,
-          gender: true,
-          medium: true,
-          address: true,
-          city: true,
-          district: true,
-          user: {
-            select: {
-              id: true,
-              email: true,
-              firstName: true,
-              lastName: true,
-              avatarUrl: true,
-            },
-          },
-          enrollments: {
-            select: {
-              id: true,
-              courseId: true,
-              enrolledAt: true,
-              grade: true,
-              course: {
-                select: {
-                  id: true,
-                  title: true,
-                  code: true,
-                  description: true,
-                  teacherId: true,
-                  teacher: {
-                    select: {
-                      id: true,
-                      userId: true,
-                      specialization: true,
-                      title: true,
-                      user: {
-                        select: {
-                          firstName: true,
-                          lastName: true,
-                          avatarUrl: true,
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          packageSubscriptions: {
-            select: {
-              id: true,
-              packageId: true,
-              status: true,
-              startDate: true,
-              endDate: true,
-              paidAmount: true,
-              paymentMethod: true,
-              receiptNo: true,
-              bankRefNo: true,
-              slipFileName: true,
-              paymentNotes: true,
-              createdAt: true,
-              updatedAt: true,
-              package: {
-                select: {
-                  id: true,
-                  title: true,
-                  price: true,
-                  billingCycle: true,
-                  teacherId: true,
-                  teacher: {
-                    select: {
-                      id: true,
-                      userId: true,
-                      specialization: true,
-                      title: true,
-                      user: {
-                        select: {
-                          firstName: true,
-                          lastName: true,
-                          avatarUrl: true,
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          liveAttendances: {
-            select: {
-              id: true,
-              joinedAt: true,
-              leftAt: true,
-              durationSeconds: true,
-              session: {
-                select: {
-                  id: true,
-                  title: true,
-                  topic: true,
-                  startTime: true,
-                  endTime: true,
-                  status: true,
-                  platform: true,
-                },
-              },
-            },
-            orderBy: { joinedAt: 'desc' },
-            take: 25,
-          },
-          assignmentSubmissions: {
-            select: {
-              id: true,
-              assignmentId: true,
-              status: true,
-              marksObtained: true,
-              teacherFeedback: true,
-              submittedAt: true,
-              markedAt: true,
-              assignment: {
-                select: {
-                  id: true,
-                  title: true,
-                  subjectName: true,
-                  topicName: true,
-                  maxMarks: true,
-                  dueDate: true,
-                  course: {
-                    select: {
-                      id: true,
-                      title: true,
-                      code: true,
-                      teacher: {
-                        select: {
-                          user: { select: { firstName: true, lastName: true } },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-            orderBy: { submittedAt: 'desc' },
-            take: 25,
-          },
-        },
-      },
-      linkRequests: {
-        where: { status: 'PENDING' },
-        select: {
-          id: true,
-          studentId: true,
-          status: true,
-          createdAt: true,
-          student: {
-            select: {
-              id: true,
-              studentIdNo: true,
-              gradeLevel: true,
-              user: {
-                select: {
-                  id: true,
-                  firstName: true,
-                  lastName: true,
-                  email: true,
-                  avatarUrl: true,
-                },
-              },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
             },
           },
         },
@@ -361,8 +174,6 @@ export const getMyChildren = async (
       }),
     ]);
 
-<<<<<<< HEAD
-=======
     if (!parent) {
       res.status(404).json({ success: false, message: 'Parent profile not found' });
       return;
@@ -372,8 +183,6 @@ export const getMyChildren = async (
       month: 'long',
       year: 'numeric',
     });
-
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
     // Format students into full ParentChildProfile shape using ONLY real DB data
     const formattedChildren = (parent.students || []).map((student: any) => {
       const studentName = `${student.user?.firstName || 'Student'} ${student.user?.lastName || ''}`.trim();

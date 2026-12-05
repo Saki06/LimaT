@@ -1,11 +1,8 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
-<<<<<<< HEAD
 import { resolveTenantMutationScope } from '../utils/tenantAccess';
-=======
 import { parsePaginationParams, buildCursorPage } from '../utils/pagination';
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
 
 /**
  * Helper to ensure a TeacherProfile exists for a user
@@ -386,17 +383,12 @@ export const getCourseById = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
-<<<<<<< HEAD
     const course = await prisma.course.findFirst({
+      relationLoadStrategy: 'join',
       where: {
         id,
         ...(user && user.role !== 'SUPER_ADMIN' ? { tenantId: user.tenantId! } : {}),
       },
-=======
-    const course = await prisma.course.findUnique({
-      relationLoadStrategy: 'join',
-      where: { id },
->>>>>>> d4feacd67a9f74f68edd90628e2647464526af11
       include: {
         tenant: {
           select: {
