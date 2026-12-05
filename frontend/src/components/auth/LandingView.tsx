@@ -261,6 +261,33 @@ export function LandingView({
     if (code) setReferralCode(code.trim());
   }, []);
 
+  const superAdminTapRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
+  const handleGatewayLogoTap = () => {
+    const now = Date.now();
+    const state = superAdminTapRef.current;
+    const nextCount = now - state.lastAt <= 2000 ? state.count + 1 : 1;
+    superAdminTapRef.current = { count: nextCount, lastAt: now };
+    if (nextCount >= 5) {
+      superAdminTapRef.current = { count: 0, lastAt: 0 };
+      setSelectedRole("super_admin");
+      setAuthTab("login");
+      setAuthMode("drawer");
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        setSelectedRole("super_admin");
+        setAuthTab("login");
+        setAuthMode("drawer");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   const isStudentAL = studentGrade === "Grade 12 (A/L)" || studentGrade === "Grade 13 (A/L)";
 
   const isValidSriLankanPhone = (phone: string) => {
@@ -1682,7 +1709,7 @@ export function LandingView({
       {portalType === "gateway" && (
         <>
           <div
-            className={`newtoz-gateway relative flex-1 flex flex-col justify-between overflow-x-hidden transition-colors duration-300 ${isDarkGateway
+            className={`newtoz-gateway relative flex-1 min-h-dvh flex flex-col justify-between overflow-x-hidden transition-colors duration-300 ${isDarkGateway
               ? "gateway-dark text-slate-100"
               : "bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] text-[#0d2b26]"
               }`}
@@ -1702,8 +1729,11 @@ export function LandingView({
             />
 
             {/* Seamless Borderless Gateway Brand Header + Dark/Light Theme Switch */}
-            <nav className="relative z-20 h-14 sm:h-16 bg-transparent px-3 sm:px-8 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <nav className="relative z-20 h-12 sm:h-14 xl:h-16 bg-transparent px-3 sm:px-8 flex items-center justify-between shrink-0">
+              <div
+                onClick={handleGatewayLogoTap}
+                className="flex items-center gap-2.5 sm:gap-3 min-w-0 select-none"
+              >
                 <div className="relative h-9 w-9 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-sm shrink-0 ring-2 ring-emerald-500/20">
                   <Image
                     src="/images/tozy_icon.jpg"
@@ -1783,7 +1813,7 @@ export function LandingView({
                 viewBox="0 0 1440 220"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                className="w-full h-24 sm:h-32 lg:h-36"
+                className="w-full h-20 sm:h-24 xl:h-32 2xl:h-36"
                 preserveAspectRatio="none"
               >
                 <path
@@ -1809,7 +1839,7 @@ export function LandingView({
               </svg>
             </div>
 
-            <main className="relative z-10 flex-1 flex flex-col justify-between px-3 sm:px-6 lg:px-8 py-2 sm:py-3 max-w-6xl lg:max-w-7xl mx-auto w-full">
+            <main className="relative z-10 flex-1 flex flex-col justify-evenly sm:justify-center gap-1 sm:gap-2 xl:gap-3 px-3 sm:px-6 lg:px-8 py-1.5 sm:py-2 max-w-6xl lg:max-w-7xl mx-auto w-full">
               {/* Tozy Mascot & Welcome Header */}
               <div className="gateway-hero relative text-center flex flex-col items-center justify-center">
                 <div className="gateway-scene-stage">
@@ -1825,1463 +1855,1367 @@ export function LandingView({
                   </div>
                 </div>
 
-                <div className="relative z-10 space-y-0.5 sm:space-y-1 px-3 pt-1 pb-1 sm:pt-4 sm:pb-2">
-                <h1
-                  className={`text-xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight transition-colors ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                <div className="relative z-10 space-y-0.5 sm:space-y-1 px-3 pt-0.5 pb-0.5 sm:pt-2 sm:pb-1">
+                  <h1
+                    className={`text-xl sm:text-3xl xl:text-4xl font-black tracking-tight leading-tight transition-colors ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                      }`}
+                  >
+                    Welcome to{" "}
+                    <span className={isDarkGateway ? "text-emerald-400" : "text-[#0d5c4d]"}>
+                      Newtoz!
+                    </span>
+                  </h1>
+                  <p
+                    className={`text-[11px] sm:text-sm font-black tracking-wider uppercase transition-colors ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                      }`}
+                  >
+                    Shape Your Future
+                  </p>
+                  <p
+                    className={`text-[10px] sm:text-xs font-medium transition-colors ${isDarkGateway ? "text-slate-300" : "text-slate-500"
+                      }`}
+                  >
+                    Your friendly learning journey guided by Tozy
+                  </p>
+                </div>
+              </div>
+
+              {/* 4 Clean Role Cards: Row 1 (Student | Tutor), Row 2 (Parent | Admin) on 2-col mobile grid */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 lg:gap-5 my-1 sm:my-2 max-w-6xl mx-auto w-full items-stretch">
+                {/* CARD 1 (Row 1, Col 1): STUDENT */}
+                <PortalPanel
+                  index={0}
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-emerald-500/25" : "border-emerald-300/80"
                     }`}
                 >
-                  Welcome to{" "}
-                  <span className={isDarkGateway ? "text-emerald-400" : "text-[#0d5c4d]"}>
-                    Newtoz!
+                  {/* Tozy Buddy Badge */}
+                  <div
+                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
+                      ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/30"
+                      : "bg-emerald-50 text-[#0d5c4d] border-emerald-200/80"
+                      }`}
+                  >
+                    <span>🐘</span>
+                    <span>Learn with Tozy</span>
+                  </div>
+
+                  {/* Brush-Splash Character Illustration */}
+                  <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
+                    <Image
+                      src="/images/student_portal_transparent.webp"
+                      alt="Student learning with Newtoz"
+                      width={160}
+                      height={160}
+                      unoptimized
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+
+                  {/* Pill Button in our Emerald Theme */}
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch("student")}
+                    className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
+                      ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-950/60"
+                      : "bg-[#0d5c4d] hover:bg-[#083e34]"
+                      }`}
+                  >
+                    <GraduationCap className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
+                    <span>Student</span>
+                    <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
+                  </button>
+
+                  {/* Subtitle Caption */}
+                  <p
+                    className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
+                      }`}
+                  >
+                    Shape your future, learn anytime, fly high!
+                  </p>
+                </PortalPanel>
+
+                {/* CARD 2 (Row 1, Col 2): TUTOR */}
+                <PortalPanel
+                  index={1}
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-amber-400/25" : "border-amber-300/80"
+                    }`}
+                >
+                  {/* Tozy Buddy Badge */}
+                  <div
+                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
+                      ? "bg-amber-950/80 text-amber-300 border-amber-500/30"
+                      : "bg-amber-50 text-amber-800 border-amber-200/80"
+                      }`}
+                  >
+                    <span>🐘</span>
+                    <span>Mentor with Tozy</span>
+                  </div>
+
+                  {/* Teacher / Educator Character Illustration */}
+                  <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
+                    <Image
+                      src="/images/tutor_portal_transparent.webp"
+                      alt="Teacher and Tutor educator with Newtoz"
+                      width={160}
+                      height={160}
+                      unoptimized
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-2xl"
+                    />
+                  </div>
+
+                  {/* Pill Button in Amber / Gold Theme */}
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch("staff")}
+                    className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
+                      ? "bg-amber-600 hover:bg-amber-500"
+                      : "bg-[#b47a16] hover:bg-[#8d5f10]"
+                      }`}
+                  >
+                    <BookOpen className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
+                    <span>Tutor</span>
+                    <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
+                  </button>
+
+                  {/* Subtitle Caption */}
+                  <p
+                    className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
+                      }`}
+                  >
+                    Teach, broadcast notices, manage batches &amp; fees.
+                  </p>
+                </PortalPanel>
+
+                {/* CARD 3 (Row 2, Col 1): PARENT */}
+                <PortalPanel
+                  index={2}
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-sky-400/25" : "border-sky-300/80"
+                    }`}
+                >
+                  {/* Tozy Buddy Badge */}
+                  <div
+                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
+                      ? "bg-sky-950/80 text-sky-300 border-sky-500/30"
+                      : "bg-sky-50 text-[#1e3a5f] border-sky-200/80"
+                      }`}
+                  >
+                    <span>🐘</span>
+                    <span>Guide with Tozy</span>
+                  </div>
+
+                  {/* Brush-Splash Character Illustration */}
+                  <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
+                    <Image
+                      src="/images/parent_portal_transparent.webp"
+                      alt="Parent reviewing student progress with Newtoz"
+                      width={160}
+                      height={160}
+                      unoptimized
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </div>
+
+                  {/* Pill Button in our Slate Navy Theme */}
+                  <button
+                    type="button"
+                    onClick={() => handlePortalSwitch("parent")}
+                    className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
+                      ? "bg-sky-700 hover:bg-sky-600"
+                      : "bg-[#1e3a5f] hover:bg-[#152a45]"
+                      }`}
+                  >
+                    <Users className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
+                    <span>Parent</span>
+                    <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
+                  </button>
+
+                  {/* Subtitle Caption */}
+                  <p
+                    className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
+                      }`}
+                  >
+                    Support, monitor, be part of their journey.
+                  </p>
+                </PortalPanel>
+
+                {/* CARD 4 (Row 2, Col 2): ADMIN */}
+                <PortalPanel
+                  index={3}
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-slate-500/30" : "border-slate-300/90"
+                    }`}
+                >
+                  {/* Tozy Buddy Badge */}
+                  <div
+                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
+                      ? "bg-slate-800/90 text-slate-200 border-slate-600/60"
+                      : "bg-slate-100 text-slate-800 border-slate-300/80"
+                      }`}
+                  >
+                    <span>🐘</span>
+                    <span>Lead with Tozy</span>
+                  </div>
+
+                  {/* Administrator Character Illustration */}
+                  <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
+                    <Image
+                      src="/images/admin_portal_transparent.webp"
+                      alt="School Principal and Administrator with Newtoz"
+                      width={160}
+                      height={160}
+                      unoptimized
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-2xl"
+                    />
+                  </div>
+
+                  {/* Pill Button in Slate Navy Theme */}
+                  <button
+                    type="button"
+                    onClick={() => openAuth("login", "admin", "drawer")}
+                    className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
+                      ? "bg-slate-700 hover:bg-slate-600 border border-slate-500/40"
+                      : "bg-[#1e293b] hover:bg-[#0f172a]"
+                      }`}
+                  >
+                    <Shield className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
+                    <span>Admin</span>
+                    <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
+                  </button>
+
+                  {/* Subtitle Caption */}
+                  <p
+                    className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
+                      }`}
+                  >
+                    Campus governance, school operations &amp; analytics.
+                  </p>
+                </PortalPanel>
+              </div>
+
+              {/* Spacer so wave curves breathe cleanly before footer */}
+              <div className="h-4 sm:h-6 xl:h-10" />
+            </main>
+          </div>
+
+          {/* Compact, Color-Matched Modern Footer for Gateway (Light & Dark synchronized) */}
+          <footer
+            className={`relative z-10 overflow-hidden transition-colors duration-300 ${isDarkGateway
+              ? "bg-gradient-to-b from-[#071a16] to-[#04110e] text-slate-300"
+              : "bg-gradient-to-b from-[#d8f2ea] via-[#c7ebe0] to-[#b5e4d6] text-slate-700"
+              }`}
+          >
+            <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 pb-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6">
+                {/* Column 1: Brand & Mediums */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="relative h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-xs shrink-0 ring-1 ring-emerald-500/20">
+                      <Image
+                        src="/images/tozy_icon.jpg"
+                        alt="Tozy - Newtoz Mascot"
+                        width={36}
+                        height={36}
+                        unoptimized
+                        className="w-full h-full object-cover rounded-[10px] bg-white"
+                      />
+                    </div>
+                    <div>
+                      <h3
+                        className={`text-sm font-black tracking-tight leading-none ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                          }`}
+                      >
+                        Newtoz
+                      </h3>
+                      <p
+                        className={`text-[9px] font-extrabold uppercase tracking-widest mt-0.5 ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                          }`}
+                      >
+                        Shape Your Future
+                      </p>
+                    </div>
+                  </div>
+
+                  <p
+                    className={`text-[11px] leading-relaxed max-w-xs ${isDarkGateway ? "text-slate-400" : "text-slate-500"
+                      }`}
+                  >
+                    Sri Lanka&apos;s unified digital tuition &amp; learning platform for students, tutors, and parents.
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${isDarkGateway
+                        ? "bg-emerald-950/80 border-emerald-700/60 text-emerald-300"
+                        : "bg-emerald-50 border-emerald-200/70 text-[#0d5c4d]"
+                        }`}
+                    >
+                      English
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${isDarkGateway
+                        ? "bg-sky-950/80 border-sky-700/60 text-sky-300"
+                        : "bg-sky-50 border-sky-200/70 text-sky-800"
+                        }`}
+                    >
+                      සිංහල
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${isDarkGateway
+                        ? "bg-amber-950/80 border-amber-700/60 text-amber-300"
+                        : "bg-amber-50 border-amber-200/70 text-amber-800"
+                        }`}
+                    >
+                      தமிழ்
+                    </span>
+                  </div>
+                </div>
+
+                {/* Column 2: Contact & Support */}
+                <div className="space-y-2 sm:text-right">
+                  <h4
+                    className={`text-[11px] font-black uppercase tracking-wider flex items-center sm:justify-end gap-1.5 ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                      }`}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
+                    Contact
+                  </h4>
+                  <ul
+                    className={`space-y-1 text-[11px] font-medium ${isDarkGateway ? "text-slate-300" : "text-slate-600"
+                      }`}
+                  >
+                    <li>
+                      <a
+                        href="mailto:support@newtoz.com"
+                        className={`flex items-center sm:justify-end gap-2 transition-colors ${isDarkGateway ? "hover:text-emerald-300" : "hover:text-[#0d5c4d]"
+                          }`}
+                      >
+                        <Mail className="h-3 w-3 text-emerald-500 shrink-0" />
+                        <span>support@newtoz.com</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a
+                        href="tel:+94770000000"
+                        className={`flex items-center sm:justify-end gap-2 transition-colors ${isDarkGateway ? "hover:text-emerald-300" : "hover:text-[#0d5c4d]"
+                          }`}
+                      >
+                        <Phone className="h-3 w-3 text-emerald-500 shrink-0" />
+                        <span>+94 77 000 0000</span>
+                      </a>
+                    </li>
+                    <li className="flex items-center sm:justify-end gap-2">
+                      <MapPin className="h-3 w-3 text-emerald-500 shrink-0" />
+                      <span>Colombo, Sri Lanka • newtoz.com</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Slim Bottom Copyright Bar */}
+              <div
+                className={`mt-4 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] ${isDarkGateway
+                  ? "border-emerald-800/60 text-slate-400"
+                  : "border-emerald-200/60 text-slate-500"
+                  }`}
+              >
+                <p className="text-center sm:text-left">
+                  &copy; {new Date().getFullYear()}{" "}
+                  <span className={isDarkGateway ? "text-white font-extrabold" : "text-[#0d2b26] font-extrabold"}>
+                    Newtoz
                   </span>
-                </h1>
-                <p
-                  className={`text-[11px] sm:text-sm font-black tracking-wider uppercase transition-colors ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
-                    }`}
-                >
-                  Shape Your Future
+                  . All rights reserved.
                 </p>
-                <p
-                  className={`text-[10px] sm:text-xs font-medium transition-colors ${isDarkGateway ? "text-slate-300" : "text-slate-500"
-                    }`}
-                >
-                  Your friendly learning journey guided by Tozy
-                </p>
+
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <span
+                    className={`inline-flex items-center gap-1 font-semibold ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                      }`}
+                  >
+                    <Shield className="h-3 w-3 text-emerald-500" />
+                    <span>Secure Tuition Platform</span>
+                  </span>
+                </div>
               </div>
-          </div>
-
-          {/* 4 Clean Role Cards: Row 1 (Student | Tutor), Row 2 (Parent | Admin) on 2-col mobile grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 lg:gap-5 my-1 sm:my-3 max-w-6xl mx-auto w-full items-stretch">
-            {/* CARD 1 (Row 1, Col 1): STUDENT */}
-            <PortalPanel
-              index={0}
-              className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-emerald-500/25" : "border-emerald-300/80"
-                }`}
-            >
-              {/* Tozy Buddy Badge */}
-              <div
-                className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                  ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/30"
-                  : "bg-emerald-50 text-[#0d5c4d] border-emerald-200/80"
-                  }`}
-              >
-                <span>🐘</span>
-                <span>Learn with Tozy</span>
-              </div>
-
-              {/* Brush-Splash Character Illustration */}
-              <div className="relative w-14 h-14 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
-                <Image
-                  src="/images/student_portal_transparent.webp"
-                  alt="Student learning with Newtoz"
-                  width={160}
-                  height={160}
-                  unoptimized
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-
-              {/* Pill Button in our Emerald Theme */}
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch("student")}
-                className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-1.5 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
-                  ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-950/60"
-                  : "bg-[#0d5c4d] hover:bg-[#083e34]"
-                  }`}
-              >
-                <GraduationCap className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
-                <span>Student</span>
-                <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
-              </button>
-
-              {/* Subtitle Caption */}
-              <p
-                className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
-                  }`}
-              >
-                Shape your future, learn anytime, fly high!
-              </p>
-            </PortalPanel>
-
-            {/* CARD 2 (Row 1, Col 2): TUTOR */}
-            <PortalPanel
-              index={1}
-              className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-amber-400/25" : "border-amber-300/80"
-                }`}
-            >
-              {/* Tozy Buddy Badge */}
-              <div
-                className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                  ? "bg-amber-950/80 text-amber-300 border-amber-500/30"
-                  : "bg-amber-50 text-amber-800 border-amber-200/80"
-                  }`}
-              >
-                <span>🐘</span>
-                <span>Mentor with Tozy</span>
-              </div>
-
-              {/* Teacher / Educator Character Illustration */}
-              <div className="relative w-14 h-14 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
-                <Image
-                  src="/images/tutor_portal_transparent.webp"
-                  alt="Teacher and Tutor educator with Newtoz"
-                  width={160}
-                  height={160}
-                  unoptimized
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-2xl"
-                />
-              </div>
-
-              {/* Pill Button in Amber / Gold Theme */}
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch("staff")}
-                className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-1.5 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
-                  ? "bg-amber-600 hover:bg-amber-500"
-                  : "bg-[#b47a16] hover:bg-[#8d5f10]"
-                  }`}
-              >
-                <BookOpen className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
-                <span>Tutor</span>
-                <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
-              </button>
-
-              {/* Subtitle Caption */}
-              <p
-                className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
-                  }`}
-              >
-                Teach, broadcast notices, manage batches &amp; fees.
-              </p>
-            </PortalPanel>
-
-            {/* CARD 3 (Row 2, Col 1): PARENT */}
-            <PortalPanel
-              index={2}
-              className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-sky-400/25" : "border-sky-300/80"
-                }`}
-            >
-              {/* Tozy Buddy Badge */}
-              <div
-                className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                  ? "bg-sky-950/80 text-sky-300 border-sky-500/30"
-                  : "bg-sky-50 text-[#1e3a5f] border-sky-200/80"
-                  }`}
-              >
-                <span>🐘</span>
-                <span>Guide with Tozy</span>
-              </div>
-
-              {/* Brush-Splash Character Illustration */}
-              <div className="relative w-14 h-14 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
-                <Image
-                  src="/images/parent_portal_transparent.webp"
-                  alt="Parent reviewing student progress with Newtoz"
-                  width={160}
-                  height={160}
-                  unoptimized
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-
-              {/* Pill Button in our Slate Navy Theme */}
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch("parent")}
-                className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-1.5 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
-                  ? "bg-sky-700 hover:bg-sky-600"
-                  : "bg-[#1e3a5f] hover:bg-[#152a45]"
-                  }`}
-              >
-                <Users className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
-                <span>Parent</span>
-                <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
-              </button>
-
-              {/* Subtitle Caption */}
-              <p
-                className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
-                  }`}
-              >
-                Support, monitor, be part of their journey.
-              </p>
-            </PortalPanel>
-
-            {/* CARD 4 (Row 2, Col 2): ADMIN */}
-            <PortalPanel
-              index={3}
-              className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-5 lg:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-slate-500/30" : "border-slate-300/90"
-                }`}
-            >
-              {/* Tozy Buddy Badge */}
-              <div
-                className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                  ? "bg-slate-800/90 text-slate-200 border-slate-600/60"
-                  : "bg-slate-100 text-slate-800 border-slate-300/80"
-                  }`}
-              >
-                <span>🐘</span>
-                <span>Lead with Tozy</span>
-              </div>
-
-              {/* Administrator Character Illustration */}
-              <div className="relative w-14 h-14 sm:w-36 sm:h-36 lg:w-40 lg:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
-                <Image
-                  src="/images/admin_portal_transparent.webp"
-                  alt="School Principal and Administrator with Newtoz"
-                  width={160}
-                  height={160}
-                  unoptimized
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-2xl"
-                />
-              </div>
-
-              {/* Pill Button in Slate Navy Theme */}
-              <button
-                type="button"
-                onClick={() => openAuth("login", "admin", "drawer")}
-                className={`w-full max-w-xs text-white font-black text-xs sm:text-base py-1.5 sm:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
-                  ? "bg-slate-700 hover:bg-slate-600 border border-slate-500/40"
-                  : "bg-[#1e293b] hover:bg-[#0f172a]"
-                  }`}
-              >
-                <Shield className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
-                <span>Admin</span>
-                <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
-              </button>
-
-              {/* Subtitle Caption */}
-              <p
-                className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
-                  }`}
-              >
-                Campus governance, school operations &amp; analytics.
-              </p>
-            </PortalPanel>
-          </div>
-
-          {/* Spacer so wave curves breathe cleanly before footer */}
-          <div className="h-6 sm:h-10" />
-        </main>
-    </div>
-
-          {/* Compact, Color-Matched Modern Footer for Gateway (Light & Dark synchronized) */ }
-  <footer
-    className={`relative z-10 border-t overflow-hidden transition-colors duration-300 ${isDarkGateway
-      ? "bg-gradient-to-b from-[#071a16] to-[#04110e] text-slate-300 border-emerald-500/20"
-      : "bg-gradient-to-b from-[#d8f2ea] via-[#c7ebe0] to-[#b5e4d6] text-slate-700 border-emerald-300/70"
-      }`}
-  >
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-start">
-        {/* Column 1: Brand & Mediums */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2.5">
-            <div className="relative h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-xs shrink-0 ring-1 ring-emerald-500/20">
-              <Image
-                src="/images/tozy_icon.jpg"
-                alt="Tozy - Newtoz Mascot"
-                width={36}
-                height={36}
-                unoptimized
-                className="w-full h-full object-cover rounded-[10px] bg-white"
-              />
             </div>
-            <div>
-              <h3
-                className={`text-sm font-black tracking-tight leading-none ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
-                  }`}
-              >
-                Newtoz
-              </h3>
-              <p
-                className={`text-[9px] font-extrabold uppercase tracking-widest mt-0.5 ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
-                  }`}
-              >
-                Shape Your Future
-              </p>
-            </div>
-          </div>
-
-          <p
-            className={`text-[11px] leading-relaxed max-w-xs ${isDarkGateway ? "text-slate-400" : "text-slate-500"
-              }`}
-          >
-            Sri Lanka&apos;s unified digital tuition &amp; learning platform for students, tutors, and parents.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${isDarkGateway
-                ? "bg-emerald-950/80 border-emerald-700/60 text-emerald-300"
-                : "bg-emerald-50 border-emerald-200/70 text-[#0d5c4d]"
-                }`}
-            >
-              English
-            </span>
-            <span
-              className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${isDarkGateway
-                ? "bg-sky-950/80 border-sky-700/60 text-sky-300"
-                : "bg-sky-50 border-sky-200/70 text-sky-800"
-                }`}
-            >
-              සිංහල
-            </span>
-            <span
-              className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${isDarkGateway
-                ? "bg-amber-950/80 border-amber-700/60 text-amber-300"
-                : "bg-amber-50 border-amber-200/70 text-amber-800"
-                }`}
-            >
-              தமிழ்
-            </span>
-          </div>
-        </div>
-
-        {/* Column 2: Quick Portals */}
-        <div>
-          <h4
-            className={`text-[11px] font-black uppercase tracking-wider mb-2 flex items-center gap-1.5 ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
-              }`}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Portals
-          </h4>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => handlePortalSwitch("student")}
-              className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${isDarkGateway
-                ? "text-slate-300 hover:text-emerald-300"
-                : "text-slate-600 hover:text-[#0d5c4d]"
-                }`}
-            >
-              <ArrowRight className="h-3 w-3 text-emerald-500 shrink-0" />
-              <span>Student</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePortalSwitch("staff")}
-              className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${isDarkGateway
-                ? "text-slate-300 hover:text-amber-300"
-                : "text-slate-600 hover:text-[#b47a16]"
-                }`}
-            >
-              <ArrowRight className="h-3 w-3 text-amber-500 shrink-0" />
-              <span>Tutor</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePortalSwitch("parent")}
-              className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${isDarkGateway
-                ? "text-slate-300 hover:text-sky-300"
-                : "text-slate-600 hover:text-sky-700"
-                }`}
-            >
-              <ArrowRight className="h-3 w-3 text-sky-500 shrink-0" />
-              <span>Parent</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => openAuth("login", "admin", "drawer")}
-              className={`transition-colors flex items-center gap-1.5 cursor-pointer text-left ${isDarkGateway
-                ? "text-slate-300 hover:text-white"
-                : "text-slate-600 hover:text-[#0d2b26]"
-                }`}
-            >
-              <ArrowRight className="h-3 w-3 text-slate-400 shrink-0" />
-              <span>Admin</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => openAuth("login", "super_admin", "drawer")}
-              className={`transition-colors flex items-center gap-1.5 cursor-pointer font-bold col-span-2 text-left ${isDarkGateway
-                ? "text-amber-300 hover:text-amber-200"
-                : "text-amber-800 hover:text-amber-700"
-                }`}
-            >
-              <Shield className="h-3 w-3 text-amber-500 shrink-0" />
-              <span>Super Admin</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Column 3: Platform Highlights */}
-        <div>
-          <h4
-            className={`text-[11px] font-black uppercase tracking-wider mb-2 flex items-center gap-1.5 ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
-              }`}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            Platform
-          </h4>
-          <ul
-            className={`space-y-1.5 text-[11px] font-medium ${isDarkGateway ? "text-slate-300" : "text-slate-600"
-              }`}
-          >
-            <li className="flex items-center gap-1.5">
-              <BookOpen className="h-3 w-3 text-emerald-500 shrink-0" />
-              <span>Live Tuition &amp; 1-on-1 Tutor Chat</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <FileText className="h-3 w-3 text-emerald-500 shrink-0" />
-              <span>Past Papers, Quizzes &amp; Exams</span>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Trophy className="h-3 w-3 text-amber-500 shrink-0" />
-              <span>All-Island Sports &amp; Tournaments</span>
-            </li>
-          </ul>
-        </div>
-
-        {/* Column 4: Contact & Support */}
-        <div className="space-y-2">
-          <h4
-            className={`text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
-              }`}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-            Contact
-          </h4>
-          <ul
-            className={`space-y-1 text-[11px] font-medium ${isDarkGateway ? "text-slate-300" : "text-slate-600"
-              }`}
-          >
-            <li>
-              <a
-                href="mailto:support@newtoz.com"
-                className={`flex items-center gap-2 transition-colors ${isDarkGateway ? "hover:text-emerald-300" : "hover:text-[#0d5c4d]"
-                  }`}
-              >
-                <Mail className="h-3 w-3 text-emerald-500 shrink-0" />
-                <span>support@newtoz.com</span>
-              </a>
-            </li>
-            <li>
-              <a
-                href="tel:+94770000000"
-                className={`flex items-center gap-2 transition-colors ${isDarkGateway ? "hover:text-emerald-300" : "hover:text-[#0d5c4d]"
-                  }`}
-              >
-                <Phone className="h-3 w-3 text-emerald-500 shrink-0" />
-                <span>+94 77 000 0000</span>
-              </a>
-            </li>
-            <li className="flex items-center gap-2">
-              <MapPin className="h-3 w-3 text-emerald-500 shrink-0" />
-              <span>Colombo, Sri Lanka • newtoz.com</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      {/* Slim Bottom Copyright Bar */}
-      <div
-        className={`mt-4 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] ${isDarkGateway
-          ? "border-emerald-800/60 text-slate-400"
-          : "border-emerald-200/60 text-slate-500"
-          }`}
-      >
-        <p className="text-center sm:text-left">
-          &copy; {new Date().getFullYear()}{" "}
-          <span className={isDarkGateway ? "text-white font-extrabold" : "text-[#0d2b26] font-extrabold"}>
-            Newtoz
-          </span>
-          . All rights reserved.
-        </p>
-
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <span
-            className={`inline-flex items-center gap-1 font-semibold ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
-              }`}
-          >
-            <Shield className="h-3 w-3 text-emerald-500" />
-            <span>Secure Tuition Platform</span>
-          </span>
-        </div>
-      </div>
-    </div>
-  </footer>
+          </footer>
         </>
       )
-}
+      }
 
-{/* ========================================================================= */ }
-{/* 1. STUDENT LANDING PAGE (Active when portalType === "student")           */ }
-{/* Creative, Modern, Atmospheric & Attractive (Inheriting Gateway DNA)     */ }
-{/* ========================================================================= */ }
-{
-  portalType === "student" && (
-    <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] overflow-x-hidden">
-      {/* Luminous Ambient Lighting Orbs (Same as Gateway) */}
-      <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-emerald-300/35 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-[#38bdf8]/25 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-40 left-10 w-[450px] h-[450px] rounded-full bg-[#fde047]/35 blur-3xl pointer-events-none" />
+      {/* ========================================================================= */}
+      {/* 1. STUDENT LANDING PAGE (Active when portalType === "student")           */}
+      {/* Creative, Modern, Atmospheric & Attractive (Inheriting Gateway DNA)     */}
+      {/* ========================================================================= */}
+      {
+        portalType === "student" && (
+          <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] overflow-x-hidden">
+            {/* Luminous Ambient Lighting Orbs (Same as Gateway) */}
+            <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-emerald-300/35 blur-3xl pointer-events-none" />
+            <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-[#38bdf8]/25 blur-3xl pointer-events-none" />
+            <div className="absolute bottom-40 left-10 w-[450px] h-[450px] rounded-full bg-[#fde047]/35 blur-3xl pointer-events-none" />
 
-      {/* Cheerful Background Doodles & Accents */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
-        <div className="absolute top-8 left-10 text-amber-400 font-black text-2xl animate-pulse">✦</div>
-        <div className="absolute top-28 left-32 text-emerald-500/50 font-black text-sm">★</div>
-        <div className="absolute top-12 right-16 text-amber-400 font-black text-xl">✦</div>
-        <div className="absolute top-36 right-36 text-sky-400/50 font-black text-sm">●</div>
-        <div className="absolute top-1/3 left-6 w-14 h-14 rounded-full border-2 border-dashed border-emerald-400/25" />
-        <div className="absolute top-2/3 right-8 w-16 h-16 rounded-full border-2 border-dashed border-amber-400/25" />
-      </div>
+            {/* Cheerful Background Doodles & Accents */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
+              <div className="absolute top-8 left-10 text-amber-400 font-black text-2xl animate-pulse">✦</div>
+              <div className="absolute top-28 left-32 text-emerald-500/50 font-black text-sm">★</div>
+              <div className="absolute top-12 right-16 text-amber-400 font-black text-xl">✦</div>
+              <div className="absolute top-36 right-36 text-sky-400/50 font-black text-sm">●</div>
+              <div className="absolute top-1/3 left-6 w-14 h-14 rounded-full border-2 border-dashed border-emerald-400/25" />
+              <div className="absolute top-2/3 right-8 w-16 h-16 rounded-full border-2 border-dashed border-amber-400/25" />
+            </div>
 
-      <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-16">
-        {/* HERO SECTION WITH IMMERSIVE MODERN CLASSROOM BACKDROP */}
-        <section className="relative rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-emerald-100/80 shadow-lg min-h-[480px] lg:min-h-[540px] flex items-center">
-          {/* Full Background Image: Real Sri Lankan Students */}
-          <div className="absolute inset-0 z-0">
-            <Image
-              src="/images/student_card_hero.jpg"
-              alt="Sri Lankan Students Studying Collaboratively"
-              width={1200}
-              height={540}
-              unoptimized
-              className="w-full h-full object-cover object-right sm:object-center"
-            />
-            {/* Modern Directional Gradient Overlay (ensures 100% text readability on left while showing students on right) */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#ebf8f4] via-[#ebf8f4]/95 sm:via-[#ebf8f4]/90 md:via-55% to-white/30 lg:to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#ebf8f4]/80 via-transparent to-transparent sm:hidden" />
+            <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-16">
+              {/* HERO SECTION WITH IMMERSIVE MODERN CLASSROOM BACKDROP */}
+              <section className="relative rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-emerald-100/80 shadow-lg min-h-[480px] lg:min-h-[540px] flex items-center">
+                {/* Full Background Image: Real Sri Lankan Students */}
+                <div className="absolute inset-0 z-0">
+                  <Image
+                    src="/images/student_card_hero.jpg"
+                    alt="Sri Lankan Students Studying Collaboratively"
+                    width={1200}
+                    height={540}
+                    unoptimized
+                    className="w-full h-full object-cover object-right sm:object-center"
+                  />
+                  {/* Modern Directional Gradient Overlay (ensures 100% text readability on left while showing students on right) */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#ebf8f4] via-[#ebf8f4]/95 sm:via-[#ebf8f4]/90 md:via-55% to-white/30 lg:to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#ebf8f4]/80 via-transparent to-transparent sm:hidden" />
+                </div>
+
+                {/* Foreground Content */}
+                <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 sm:p-10 lg:p-14 w-full">
+                  {/* Left Column: Typography & CTAs (Crisp & High-Contrast) */}
+                  <div className="lg:col-span-7 space-y-6 max-w-2xl">
+
+                    <div className="space-y-2">
+                      <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
+                        Learn anytime, anywhere. <br />
+                        <span className="text-[#0d5c4d] relative inline-block">
+                          Grow your future.
+                          <span className="absolute left-0 bottom-1.5 w-full h-3 bg-amber-300/40 -z-10 rounded-full" />
+                        </span>
+                      </h1>
+
+                      <p className="text-sm sm:text-base lg:text-lg text-slate-700 font-medium max-w-xl leading-relaxed pt-1">
+                        Master national curriculum chapters, practice with 12,000+ past papers with official marking schemes, take timed online exams, and compete in all-island sports championships.
+                      </p>
+                    </div>
+
+                    {/* Main Action Buttons */}
+                    <div className="flex items-center gap-3 pt-1 w-full">
+                      <button
+                        type="button"
+                        onClick={() => openAuth("signup", "student", "drawer")}
+                        className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
+                      >
+                        <GraduationCap className="h-4 sm:h-5 w-4 sm:w-5" />
+                        <span>Join as Student</span>
+                        <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* ========================================================= */}
+              {/* 5 CREATIVE "STUDY STATIONS" (VISUAL DISCOVERY CARDS)      */}
+              {/* ========================================================= */}
+              <section className="space-y-6 pt-4">
+                <div className="text-center max-w-xl mx-auto space-y-1.5">
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0d2b26]">
+                    Your Complete Digital Learning Studio
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Explore notes, video archives, past paper marking schemes, and student services.
+                  </p>
+                </div>
+
+                {/* 5 Clean, Tactile Cards (Using local photos) */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                  {/* Card 1: Research Archive */}
+                  <div
+                    onClick={() => {
+                      addToast({
+                        type: "info",
+                        title: "Past Papers & Marking Archive",
+                        message: "Official G.C.E. O/L & A/L past papers with verified step-by-step schemes."
+                      });
+                      openAuth("login", "student", "drawer");
+                    }}
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                  >
+                    <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
+                      <Image
+                        src="/images/card_archive.jpg"
+                        alt="Research Archive"
+                        width={320}
+                        height={240}
+                        unoptimized
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                      Research Archive
+                    </h4>
+                    <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Past Papers &amp; Schemes</p>
+                  </div>
+
+                  {/* Card 2: Video Repository */}
+                  <div
+                    onClick={() => {
+                      addToast({
+                        type: "info",
+                        title: "Video Masterclasses",
+                        message: "Rewatch recorded classroom units, theory explanations & science practicals."
+                      });
+                      openAuth("login", "student", "drawer");
+                    }}
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                  >
+                    <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
+                      <Image
+                        src="/images/card_video.jpg"
+                        alt="Video Repository"
+                        width={320}
+                        height={240}
+                        unoptimized
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                      Video Repository
+                    </h4>
+                    <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Recorded Lessons</p>
+                  </div>
+
+                  {/* Card 3: Online Library */}
+                  <div
+                    onClick={() => {
+                      addToast({
+                        type: "info",
+                        title: "Digital Study Library",
+                        message: "Access trilingual textbooks, unit notes, mind maps and chapter tutes."
+                      });
+                      openAuth("login", "student", "drawer");
+                    }}
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                  >
+                    <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
+                      <Image
+                        src="/images/card_library.jpg"
+                        alt="Online Library"
+                        width={320}
+                        height={240}
+                        unoptimized
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                      Online Library
+                    </h4>
+                    <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Books, Tutes &amp; Notes</p>
+                  </div>
+
+                  {/* Card 4: Student Help Desk */}
+                  <div
+                    onClick={() => {
+                      addToast({
+                        type: "info",
+                        title: "Student Help Desk",
+                        message: "Ask academic questions, submit query tickets, and get teacher guidance."
+                      });
+                      openAuth("login", "student", "drawer");
+                    }}
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                  >
+                    <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
+                      <Image
+                        src="/images/card_helpdesk.jpg"
+                        alt="Student Help Desk"
+                        width={320}
+                        height={240}
+                        unoptimized
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                      Student Help Desk
+                    </h4>
+                    <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Advising &amp; Guidance</p>
+                  </div>
+
+                  {/* Card 5: Sports & Championship Hub */}
+                  <div
+                    onClick={() => {
+                      addToast({
+                        type: "info",
+                        title: "Eezhagam Sports Hub",
+                        message: "Check inter-school match schedules, team rosters, and championship standings."
+                      });
+                      openAuth("login", "student", "drawer");
+                    }}
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center col-span-2 sm:col-span-1"
+                  >
+                    <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
+                      <Image
+                        src="/images/card_service.jpg"
+                        alt="Sports Championship"
+                        width={320}
+                        height={240}
+                        unoptimized
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                      Sports &amp; Games
+                    </h4>
+                    <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Scores &amp; Tournaments</p>
+                  </div>
+                </div>
+              </section>
+
+              {/* ========================================================= */}
+              {/* WHY STUDENTS LOVE LEARNING HERE (CREATIVE 4 PILLARS)      */}
+              {/* ========================================================= */}
+              <section className="space-y-6 pt-2">
+                <div className="text-center max-w-xl mx-auto space-y-1.5">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
+                    Everything You Need to Succeed
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-[#0d5c4d] transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-black">
+                      <BookOpen className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Syllabus-Aligned Units</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      National curriculum chapters broken into bite-sized 15-minute lessons with summaries for all school grades (Grades 1–13).
+                    </p>
+                  </div>
+
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center font-black">
+                      <Zap className="h-5 w-5 text-amber-500" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Real Exam Simulations</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Timed online tests with automatic mark calculation, answer keys, and district leaderboard standings.
+                    </p>
+                  </div>
+
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-sky-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center font-black">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Teacher Homework Markings</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Upload homework files easily and receive verified marks, written teacher feedback, and rubrics.
+                    </p>
+                  </div>
+
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-emerald-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black">
+                      <Trophy className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Sports &amp; Academics Balance</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Participate in inter-school tournaments, register athletic squads, track live fixtures, and celebrate medal tallies.
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* ========================================================= */}
+              {/* CHEERFUL CLOSING CALLOUT & ROLE SWITCHER (GATEWAY DNA)    */}
+              {/* ========================================================= */}
+              <section className="text-center pt-6 pb-2 space-y-4">
+                <div className="flex items-center justify-center gap-2 text-amber-500 font-black text-xs sm:text-sm tracking-widest">
+                  <span>˗ˏˋ</span>
+                  <p className="font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
+                    Together for a Smarter Tomorrow
+                  </p>
+                  <span>ˎˊ˗</span>
+                </div>
+
+                <div className="flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => openAuth("signup", "student", "drawer")}
+                    className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
+                  >
+                    <GraduationCap className="h-4 w-4" />
+                    <span>Join Newtoz Student Station Now</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </button>
+                </div>
+              </section>
+            </div>
+
+            {/* Bottom Dual-Tone Wave Curves (Exact Same as Gateway) */}
+            <div className="relative pointer-events-none overflow-hidden leading-none z-0 mt-8">
+              <svg
+                viewBox="0 0 1440 220"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-full h-20 sm:h-28 lg:h-32"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
+                  fill="#38bdf8"
+                  fillOpacity="0.4"
+                />
+                <path
+                  d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
+                  fill="#6ee7b7"
+                  fillOpacity="0.45"
+                />
+                <path
+                  d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
+                  fill="#fde047"
+                  fillOpacity="0.6"
+                />
+                <path
+                  d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
+                  fill="#fef8eb"
+                  fillOpacity="0.85"
+                />
+              </svg>
+            </div>
           </div>
+        )
+      }
 
-          {/* Foreground Content */}
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 sm:p-10 lg:p-14 w-full">
-            {/* Left Column: Typography & CTAs (Crisp & High-Contrast) */}
-            <div className="lg:col-span-7 space-y-6 max-w-2xl">
+      {/* ========================================================================= */}
+      {/* 2. PARENT LANDING PAGE (Active when portalType === "parent")              */}
+      {/* Creative, Modern, Atmospheric & Attractive (Inheriting Gateway DNA)     */}
+      {/* ========================================================================= */}
+      {
+        portalType === "parent" && (
+          <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#f0f6fc] via-[#ffffff] to-[#eef5fc] overflow-x-hidden">
+            {/* Luminous Ambient Lighting Orbs */}
+            <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-sky-300/35 blur-3xl pointer-events-none" />
+            <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-indigo-300/25 blur-3xl pointer-events-none" />
+            <div className="absolute bottom-40 left-10 w-[450px] h-[450px] rounded-full bg-emerald-300/25 blur-3xl pointer-events-none" />
 
-              <div className="space-y-2">
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
-                  Learn anytime, anywhere. <br />
-                  <span className="text-[#0d5c4d] relative inline-block">
-                    Grow your future.
-                    <span className="absolute left-0 bottom-1.5 w-full h-3 bg-amber-300/40 -z-10 rounded-full" />
-                  </span>
-                </h1>
+            {/* Cheerful Background Doodles & Accents */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
+              <div className="absolute top-8 left-10 text-sky-400 font-black text-2xl animate-pulse">✦</div>
+              <div className="absolute top-28 left-32 text-indigo-400/50 font-black text-sm">★</div>
+              <div className="absolute top-12 right-16 text-sky-400 font-black text-xl">✦</div>
+              <div className="absolute top-36 right-36 text-emerald-400/50 font-black text-sm">●</div>
+              <div className="absolute top-1/3 left-6 w-14 h-14 rounded-full border-2 border-dashed border-sky-300/30" />
+              <div className="absolute top-2/3 right-8 w-16 h-16 rounded-full border-2 border-dashed border-indigo-300/30" />
+            </div>
 
-                <p className="text-sm sm:text-base lg:text-lg text-slate-700 font-medium max-w-xl leading-relaxed pt-1">
-                  Master national curriculum chapters, practice with 12,000+ past papers with official marking schemes, take timed online exams, and compete in all-island sports championships.
-                </p>
+            <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-16">
+              {/* HERO SECTION */}
+              <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                {/* Left Column: Typography & CTAs */}
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="space-y-2">
+                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
+                      Stay connected with your <br />
+                      <span className="text-[#1e3a5f] relative inline-block">
+                        child&apos;s daily learning.
+                        <span className="absolute left-0 bottom-1.5 w-full h-3 bg-sky-200/50 -z-10 rounded-full" />
+                      </span>
+                    </h1>
+
+                    <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-xl leading-relaxed pt-1">
+                      Track class attendance, examine test rankings, chat with tutors, review homework completion, and upload monthly tuition payment slips with complete peace of mind.
+                    </p>
+                  </div>
+
+                  {/* Main Action Buttons */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1 w-full">
+                    <button
+                      type="button"
+                      onClick={() => openAuth("login", "parent", "drawer")}
+                      className="bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
+                    >
+                      <LogIn className="h-4 sm:h-5 w-4 sm:w-5" />
+                      <span>Guardian Sign In</span>
+                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openAuth("signup", "parent", "drawer")}
+                      className="bg-white/90 backdrop-blur-xs border-2 border-sky-100 hover:border-[#1e3a5f] text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
+                    >
+                      <UserPlus className="h-4 w-4 text-[#1e3a5f]" />
+                      <span>Register Parent Account</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right Column: Clean, Cheerful Parent Illustration Card (Matching Gateway DNA) */}
+                <div className="lg:col-span-5 flex items-center justify-center">
+                  <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-sky-100 hover:border-[#1e3a5f] shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
+                    {/* Floating Tag */}
+                    <div className="absolute top-4 right-4 bg-sky-50 text-[#1e3a5f] text-[10px] font-black px-2.5 py-1 rounded-full border border-sky-200 shadow-2xs">
+                      Guardian Desk
+                    </div>
+
+                    {/* Brush-Splash Character Illustration */}
+                    <div className="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-52 lg:h-52 flex items-center justify-center my-2">
+                      <Image
+                        src="/images/parent_brush_portrait.jpg"
+                        alt="Parent monitoring student progress"
+                        width={208}
+                        height={208}
+                        unoptimized
+                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+
+                    {/* Clean Caption & Badge */}
+                    <div className="space-y-1 mt-2">
+                      <h3 className="text-base sm:text-lg font-black text-[#0d2b26]">
+                        Parent &amp; Guardian Portal
+                      </h3>
+                      <p className="text-xs text-slate-600 font-medium max-w-xs">
+                        Monitor progress, attendance &amp; fees with real-time confidence.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* 4 FEATURE PILLARS FOR PARENTS */}
+              <section className="space-y-6 pt-2">
+                <div className="text-center max-w-xl mx-auto space-y-1.5">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
+                    Designed for Sri Lankan Parents &amp; Guardians
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-[#1e3a5f] transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#f0f6fc] text-[#1e3a5f] flex items-center justify-center font-black">
+                      <Calendar className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Attendance &amp; Leave</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Real-time class entry check-in status, official leave request submissions, and monthly attendance reports.
+                    </p>
+                  </div>
+
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-emerald-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-emerald-700 flex items-center justify-center font-black">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Term Report Cards</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Download certified term examination report cards with subject rankings, tutor remarks, and grade trends.
+                    </p>
+                  </div>
+
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-indigo-100/80 hover:border-indigo-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-black">
+                      <Mail className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Tutor Communications</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Secure two-way messaging with course tutors and sports coaches to monitor academic and athletic progress.
+                    </p>
+                  </div>
+
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#fef8eb] text-[#b47a16] flex items-center justify-center font-black">
+                      <Shield className="h-5 w-5 text-amber-600" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Fee Receipts &amp; Slips</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Upload bank deposit slips or pay tuition fees online with verified digital receipt tracking.
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* CHEERFUL CLOSING CALLOUT & ROLE SWITCHER (GATEWAY DNA) */}
+              <section className="text-center pt-6 pb-2 space-y-4">
+                <div className="flex items-center justify-center gap-2 text-sky-500 font-black text-xs sm:text-sm tracking-widest">
+                  <span>˗ˏˋ</span>
+                  <p className="font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
+                    Together for a Smarter Tomorrow
+                  </p>
+                  <span>ˎˊ˗</span>
+                </div>
+
+                <div className="flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => openAuth("signup", "parent", "drawer")}
+                    className="bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
+                  >
+                    <Users className="h-4 w-4" />
+                    <span>Join Newtoz Guardian Desk Now</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </button>
+                </div>
+              </section>
+            </div>
+
+            {/* Bottom Dual-Tone Wave Curves */}
+            <div className="relative pointer-events-none overflow-hidden leading-none z-0 mt-8">
+              <svg
+                viewBox="0 0 1440 220"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-full h-20 sm:h-28 lg:h-32"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
+                  fill="#38bdf8"
+                  fillOpacity="0.4"
+                />
+                <path
+                  d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
+                  fill="#60a5fa"
+                  fillOpacity="0.4"
+                />
+                <path
+                  d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
+                  fill="#93c5fd"
+                  fillOpacity="0.5"
+                />
+                <path
+                  d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
+                  fill="#eef5fc"
+                  fillOpacity="0.85"
+                />
+              </svg>
+            </div>
+          </div>
+        )
+      }
+
+      {/* ========================================================================= */}
+      {/* 3. TUTOR LANDING PAGE (Active when portalType === "staff")                */}
+      {/* Creative, Modern, Atmospheric & Attractive (Inheriting Gateway DNA)     */}
+      {/* ========================================================================= */}
+      {
+        portalType === "staff" && (
+          <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#fef8eb] via-[#ffffff] to-[#ebf8f4] overflow-x-hidden">
+            {/* Luminous Ambient Lighting Orbs */}
+            <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-amber-300/35 blur-3xl pointer-events-none" />
+            <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-emerald-300/30 blur-3xl pointer-events-none" />
+            <div className="absolute bottom-40 left-10 w-[450px] h-[450px] rounded-full bg-sky-300/25 blur-3xl pointer-events-none" />
+
+            {/* Cheerful Background Doodles & Accents */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
+              <div className="absolute top-8 left-10 text-amber-500 font-black text-2xl animate-pulse">✦</div>
+              <div className="absolute top-28 left-32 text-emerald-500/50 font-black text-sm">★</div>
+              <div className="absolute top-12 right-16 text-amber-500 font-black text-xl">✦</div>
+              <div className="absolute top-36 right-36 text-sky-400/50 font-black text-sm">●</div>
+              <div className="absolute top-1/3 left-6 w-14 h-14 rounded-full border-2 border-dashed border-amber-300/30" />
+              <div className="absolute top-2/3 right-8 w-16 h-16 rounded-full border-2 border-dashed border-emerald-300/30" />
+            </div>
+
+            <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-16">
+              {/* HERO SECTION */}
+              <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                {/* Left Column: Typography & CTAs */}
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="space-y-2">
+                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
+                      Lead your private tuition <br />
+                      <span className="text-[#b47a16] relative inline-block">
+                        with total autonomy.
+                        <span className="absolute left-0 bottom-1.5 w-full h-3 bg-amber-200/50 -z-10 rounded-full" />
+                      </span>
+                    </h1>
+
+                    <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-xl leading-relaxed pt-1">
+                      Everything an independent tuition master needs: publish courses, broadcast announcements directly to students&apos; learning feeds, run timed quizzes, verify bank fee slips, and monitor live attendance.
+                    </p>
+                  </div>
+
+                  {/* Main Action Buttons */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1 w-full">
+                    <button
+                      type="button"
+                      onClick={() => openAuth("signup", "teacher", "drawer")}
+                      className="bg-[#b47a16] hover:bg-[#8d5f10] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
+                    >
+                      <UserPlus className="h-4 sm:h-5 w-4 sm:w-5" />
+                      <span>Register as Tutor</span>
+                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openAuth("login", "teacher", "drawer")}
+                      className="bg-white/90 backdrop-blur-xs border-2 border-amber-100 hover:border-[#b47a16] text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
+                    >
+                      <LogIn className="h-4 w-4 text-[#b47a16]" />
+                      <span>Tutor Sign In</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Right Column: Clean, Cheerful Tutor Illustration Card (Matching Gateway DNA) */}
+                <div className="lg:col-span-5 flex items-center justify-center">
+                  <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-amber-100 hover:border-[#b47a16] shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
+                    {/* Floating Tag */}
+                    <div className="absolute top-4 right-4 bg-amber-50 text-amber-900 text-[10px] font-black px-2.5 py-1 rounded-full border border-amber-200 shadow-2xs">
+                      Tutor Studio
+                    </div>
+
+                    {/* Brush-Splash Character Illustration */}
+                    <div className="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-52 lg:h-52 flex items-center justify-center my-2">
+                      <Image
+                        src="/images/tutor_brush_portrait.jpg"
+                        alt="Tutor educator"
+                        width={208}
+                        height={208}
+                        unoptimized
+                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+
+                    {/* Clean Caption & Badge */}
+                    <div className="space-y-1 mt-2">
+                      <h3 className="text-base sm:text-lg font-black text-[#0d2b26]">
+                        Tutor Command Center
+                      </h3>
+                      <p className="text-xs text-slate-600 font-medium max-w-xs">
+                        Manage students, batches, notices &amp; fee settlements seamlessly.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* 6 EDUCATOR CAPABILITIES GRID */}
+              <section className="space-y-6 pt-2">
+                <div className="text-center max-w-2xl mx-auto space-y-1.5">
+                  <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
+                    Everything You Need to Run Your Classes
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600">
+                    Replace fragmented WhatsApp groups and paper receipts with a unified, professional academy system.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 sm:gap-5">
+                  {/* Feature 1 */}
+                  <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#fef8eb] text-[#b47a16] flex items-center justify-center font-black">
+                      <Send className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Live Student Noticeboard</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Post high-priority announcements, homework tasks, and class notices with edit, pin, and delete controls directly visible to all students.
+                    </p>
+                  </div>
+
+                  {/* Feature 2 */}
+                  <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-[#0d5c4d] transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-black">
+                      <BookOpen className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Course &amp; Lesson Studio</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Organize theory, revision, and paper class materials into Units and Topics with downloadable PDFs, video tutorials, and past papers.
+                    </p>
+                  </div>
+
+                  {/* Feature 3 */}
+                  <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-sky-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center font-black">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Online Quizzes &amp; Ranking</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Build timed MCQ practice tests with automated mark calculation, answer reviews, and batch leaderboard standings.
+                    </p>
+                  </div>
+
+                  {/* Feature 4 */}
+                  <div className="lg:col-span-2 lg:col-start-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-emerald-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black">
+                      <CreditCard className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Tuition Fee Reconciliation</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Review student/parent bank deposit slips with 1-click approvals, digital payment receipts, and real-time payment status lists.
+                    </p>
+                  </div>
+
+                  {/* Feature 5 */}
+                  <div className="sm:col-span-2 sm:max-w-md sm:mx-auto w-full lg:col-span-2 lg:max-w-none lg:mx-0 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-purple-100/80 hover:border-purple-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-black">
+                      <BarChart3 className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-black text-sm text-[#0d2b26]">Performance Insights</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Spot students falling behind early with clear charts on assignment completion, quiz averages, and class consistency.
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              {/* CHEERFUL CLOSING CALLOUT & ROLE SWITCHER (GATEWAY DNA) */}
+              <section className="text-center pt-6 pb-2 space-y-4">
+                <div className="flex items-center justify-center gap-2 text-amber-500 font-black text-xs sm:text-sm tracking-widest">
+                  <span>˗ˏˋ</span>
+                  <p className="font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
+                    Together for a Smarter Tomorrow
+                  </p>
+                  <span>ˎˊ˗</span>
+                </div>
+
+                <div className="flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => openAuth("signup", "teacher", "drawer")}
+                    className="bg-[#b47a16] hover:bg-[#8d5f10] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
+                  >
+                    <Sparkles className="h-4 w-4 text-[#fde047]" />
+                    <span>Register Tutor Account Now</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  </button>
+                </div>
+              </section>
+            </div>
+
+            {/* Bottom Dual-Tone Wave Curves */}
+            <div className="relative pointer-events-none overflow-hidden leading-none z-0 mt-8">
+              <svg
+                viewBox="0 0 1440 220"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="w-full h-20 sm:h-28 lg:h-32"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
+                  fill="#fde047"
+                  fillOpacity="0.4"
+                />
+                <path
+                  d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
+                  fill="#fbbf24"
+                  fillOpacity="0.4"
+                />
+                <path
+                  d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
+                  fill="#6ee7b7"
+                  fillOpacity="0.45"
+                />
+                <path
+                  d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
+                  fill="#ebf8f4"
+                  fillOpacity="0.85"
+                />
+              </svg>
+            </div>
+          </div>
+        )
+      }
+
+      {/* Footer - only shown on Portal landing pages, Gateway has its own compact footer */}
+      {
+        portalType !== "gateway" && (
+          <footer className={`py-8 px-6 text-center text-xs transition-colors ${portalType === "student"
+            ? "border-t border-amber-200/50 bg-[#fef8eb] text-slate-600"
+            : portalType === "parent"
+              ? "border-t border-sky-200/50 bg-[#eef5fc] text-slate-600"
+              : portalType === "staff"
+                ? "border-t border-emerald-100/60 bg-[#ebf8f4] text-slate-600"
+                : "border-t border-[#e6ece8] bg-white text-slate-500"
+            }`}>
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="relative h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-xs shrink-0 ring-1 ring-emerald-500/20">
+                  <Image
+                    src="/images/tozy_icon.jpg"
+                    alt="Tozy - Newtoz Mascot"
+                    width={36}
+                    height={36}
+                    unoptimized
+                    className="w-full h-full object-cover rounded-[10px] bg-white"
+                  />
+                </div>
+                <div className="text-left">
+                  <p className="font-black text-[#0d2b26]">Newtoz • <span className="font-bold text-[#0d5c4d]">Shape Your Future</span></p>
+                  <p className="text-[10px] text-[#0d5c4d] font-bold">newtoz.com • Guided by Tozy 🐘🪽</p>
+                </div>
               </div>
 
-              {/* Main Action Buttons */}
-              <div className="flex items-center gap-3 pt-1 w-full">
+              <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-semibold text-slate-600">
                 <button
                   type="button"
-                  onClick={() => openAuth("signup", "student", "drawer")}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
+                  onClick={() => handlePortalSwitch("gateway")}
+                  className="hover:text-[#0d5c4d] cursor-pointer"
                 >
-                  <GraduationCap className="h-4 sm:h-5 w-4 sm:w-5" />
-                  <span>Join as Student</span>
-                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                  All Portals
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => handlePortalSwitch("student")}
+                  className={`hover:text-[#0d5c4d] cursor-pointer ${portalType === "student" ? "text-[#0d5c4d] font-black underline" : ""}`}
+                >
+                  Student Portal
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => handlePortalSwitch("parent")}
+                  className={`hover:text-[#0d5c4d] cursor-pointer ${portalType === "parent" ? "text-[#0d5c4d] font-black underline" : ""}`}
+                >
+                  Parent Portal
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => handlePortalSwitch("staff")}
+                  className={`hover:text-[#0d5c4d] cursor-pointer ${portalType === "staff" ? "text-[#b47a16] font-black underline" : "text-[#b47a16] font-bold"}`}
+                >
+                  Tutor Portal
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => openAuth("login", "admin", "drawer")}
+                  className="hover:text-[#0d5c4d] cursor-pointer font-bold text-slate-600"
+                >
+                  Admin Desk
+                </button>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => openAuth("login", "super_admin", "drawer")}
+                  className="hover:text-amber-700 cursor-pointer font-black text-amber-800"
+                >
+                  Super Admin
+                </button>
+              </div>
+
+              <p className="text-center sm:text-right text-[11px] text-slate-400">
+                Sri Lanka Tutor Platform • Built for English, Sinhala, and Tamil.
+              </p>
+            </div>
+          </footer>
+        )
+      }
+
+      {/* ========================================================================= */}
+      {/* RIGHT-SIDE SLIDE DRAWER ("site ala varanum")                             */}
+      {/* ========================================================================= */}
+      {
+        authMode === "drawer" && (
+          <div className="fixed inset-0 z-50 flex justify-end">
+            {/* Subtle Dimmed Backdrop */}
+            <div
+              className="fixed inset-0 bg-slate-950/30 backdrop-blur-[2px] transition-opacity animate-in fade-in duration-200"
+              onClick={() => setAuthMode("closed")}
+            />
+
+            {/* Right Slide Panel */}
+            <div className="relative w-full sm:w-[460px] md:w-[490px] h-full bg-white shadow-2xl z-50 flex flex-col border-l border-[#d6ede6] animate-in slide-in-from-right duration-300 ease-out">
+              {/* Drawer Header */}
+              <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-b from-[#f8fbf9] to-white shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-2xs shrink-0 ring-1 ring-emerald-500/20">
+                    <Image
+                      src="/images/tozy_icon.jpg"
+                      alt="Tozy - Newtoz Mascot"
+                      width={40}
+                      height={40}
+                      unoptimized
+                      className="w-full h-full object-cover rounded-[10px] bg-white"
+                    />
+                    <span className="absolute -top-1 -right-1 text-[10px]">🪽</span>
+                  </div>
+                  <div>
+                    <h3 className="font-black text-base text-[#0d2b26]">Newtoz</h3>
+                    <p className="text-[10px] uppercase font-bold text-[#0d5c4d]">
+                      {selectedRole === "parent"
+                        ? "Parent & Guardian Desk"
+                        : selectedRole === "student"
+                          ? "Student Portal"
+                          : selectedRole === "admin"
+                            ? "Admin Operations"
+                            : selectedRole === "super_admin"
+                              ? "Super Admin SaaS Console"
+                              : "Teacher Portal"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {/* Switch to Full Page button */}
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode("fullpage")}
+                    className="p-2 rounded-xl text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+                    title="Open as full dedicated page"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </button>
+
+                  {/* Close Drawer button */}
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode("closed")}
+                    className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    title="Close"
+                  >
+                    <X className="h-4.5 w-4.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Drawer Scrollable Body */}
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                {renderAuthContent()}
+              </div>
+
+              {/* Drawer Footer */}
+              <div className="px-4 sm:px-6 py-3 bg-[#f8faf9] border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+                <span className="flex items-center gap-1">
+                  <Shield className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                  <span>Secure Tuition Platform</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode("fullpage")}
+                  className="text-[11px] font-bold text-[#0d5c4d] hover:underline"
+                >
+                  Expand full page →
                 </button>
               </div>
             </div>
           </div>
-        </section>
+        )
+      }
 
-        {/* ========================================================= */}
-        {/* 5 CREATIVE "STUDY STATIONS" (VISUAL DISCOVERY CARDS)      */}
-        {/* ========================================================= */}
-        <section className="space-y-6 pt-4">
-          <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0d2b26]">
-              Your Complete Digital Learning Studio
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Explore notes, video archives, past paper marking schemes, and student services.
-            </p>
-          </div>
-
-          {/* 5 Clean, Tactile Cards (Using local photos) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {/* Card 1: Research Archive */}
-            <div
-              onClick={() => {
-                addToast({
-                  type: "info",
-                  title: "Past Papers & Marking Archive",
-                  message: "Official G.C.E. O/L & A/L past papers with verified step-by-step schemes."
-                });
-                openAuth("login", "student", "drawer");
-              }}
-              className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
-            >
-              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
-                <Image
-                  src="/images/card_archive.jpg"
-                  alt="Research Archive"
-                  width={320}
-                  height={240}
-                  unoptimized
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
-                Research Archive
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Past Papers &amp; Schemes</p>
-            </div>
-
-            {/* Card 2: Video Repository */}
-            <div
-              onClick={() => {
-                addToast({
-                  type: "info",
-                  title: "Video Masterclasses",
-                  message: "Rewatch recorded classroom units, theory explanations & science practicals."
-                });
-                openAuth("login", "student", "drawer");
-              }}
-              className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
-            >
-              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
-                <Image
-                  src="/images/card_video.jpg"
-                  alt="Video Repository"
-                  width={320}
-                  height={240}
-                  unoptimized
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
-                Video Repository
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Recorded Lessons</p>
-            </div>
-
-            {/* Card 3: Online Library */}
-            <div
-              onClick={() => {
-                addToast({
-                  type: "info",
-                  title: "Digital Study Library",
-                  message: "Access trilingual textbooks, unit notes, mind maps and chapter tutes."
-                });
-                openAuth("login", "student", "drawer");
-              }}
-              className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
-            >
-              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
-                <Image
-                  src="/images/card_library.jpg"
-                  alt="Online Library"
-                  width={320}
-                  height={240}
-                  unoptimized
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
-                Online Library
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Books, Tutes &amp; Notes</p>
-            </div>
-
-            {/* Card 4: Student Help Desk */}
-            <div
-              onClick={() => {
-                addToast({
-                  type: "info",
-                  title: "Student Help Desk",
-                  message: "Ask academic questions, submit query tickets, and get teacher guidance."
-                });
-                openAuth("login", "student", "drawer");
-              }}
-              className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
-            >
-              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
-                <Image
-                  src="/images/card_helpdesk.jpg"
-                  alt="Student Help Desk"
-                  width={320}
-                  height={240}
-                  unoptimized
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
-                Student Help Desk
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Advising &amp; Guidance</p>
-            </div>
-
-            {/* Card 5: Sports & Championship Hub */}
-            <div
-              onClick={() => {
-                addToast({
-                  type: "info",
-                  title: "Eezhagam Sports Hub",
-                  message: "Check inter-school match schedules, team rosters, and championship standings."
-                });
-                openAuth("login", "student", "drawer");
-              }}
-              className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center col-span-2 sm:col-span-1"
-            >
-              <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
-                <Image
-                  src="/images/card_service.jpg"
-                  alt="Sports Championship"
-                  width={320}
-                  height={240}
-                  unoptimized
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
-                Sports &amp; Games
-              </h4>
-              <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Scores &amp; Tournaments</p>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================= */}
-        {/* WHY STUDENTS LOVE LEARNING HERE (CREATIVE 4 PILLARS)      */}
-        {/* ========================================================= */}
-        <section className="space-y-6 pt-2">
-          <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
-              Everything You Need to Succeed
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-5">
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-[#0d5c4d] transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-black">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Syllabus-Aligned Units</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                National curriculum chapters broken into bite-sized 15-minute lessons with summaries for all school grades (Grades 1–13).
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center font-black">
-                <Zap className="h-5 w-5 text-amber-500" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Real Exam Simulations</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Timed online tests with automatic mark calculation, answer keys, and district leaderboard standings.
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-sky-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center font-black">
-                <FileText className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Teacher Homework Markings</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Upload homework files easily and receive verified marks, written teacher feedback, and rubrics.
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-emerald-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black">
-                <Trophy className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Sports &amp; Academics Balance</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Participate in inter-school tournaments, register athletic squads, track live fixtures, and celebrate medal tallies.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* ========================================================= */}
-        {/* CHEERFUL CLOSING CALLOUT & ROLE SWITCHER (GATEWAY DNA)    */}
-        {/* ========================================================= */}
-        <section className="text-center pt-6 pb-2 space-y-4">
-          <div className="flex items-center justify-center gap-2 text-amber-500 font-black text-xs sm:text-sm tracking-widest">
-            <span>˗ˏˋ</span>
-            <p className="font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
-              Together for a Smarter Tomorrow
-            </p>
-            <span>ˎˊ˗</span>
-          </div>
-
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => openAuth("signup", "student", "drawer")}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
-            >
-              <GraduationCap className="h-4 w-4" />
-              <span>Join Newtoz Student Station Now</span>
-              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </div>
-        </section>
-      </div>
-
-      {/* Bottom Dual-Tone Wave Curves (Exact Same as Gateway) */}
-      <div className="relative pointer-events-none overflow-hidden leading-none z-0 mt-8">
-        <svg
-          viewBox="0 0 1440 220"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-20 sm:h-28 lg:h-32"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
-            fill="#38bdf8"
-            fillOpacity="0.4"
-          />
-          <path
-            d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
-            fill="#6ee7b7"
-            fillOpacity="0.45"
-          />
-          <path
-            d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
-            fill="#fde047"
-            fillOpacity="0.6"
-          />
-          <path
-            d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
-            fill="#fef8eb"
-            fillOpacity="0.85"
-          />
-        </svg>
-      </div>
-    </div>
-  )
-}
-
-{/* ========================================================================= */ }
-{/* 2. PARENT LANDING PAGE (Active when portalType === "parent")              */ }
-{/* Creative, Modern, Atmospheric & Attractive (Inheriting Gateway DNA)     */ }
-{/* ========================================================================= */ }
-{
-  portalType === "parent" && (
-    <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#f0f6fc] via-[#ffffff] to-[#eef5fc] overflow-x-hidden">
-      {/* Luminous Ambient Lighting Orbs */}
-      <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-sky-300/35 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-indigo-300/25 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-40 left-10 w-[450px] h-[450px] rounded-full bg-emerald-300/25 blur-3xl pointer-events-none" />
-
-      {/* Cheerful Background Doodles & Accents */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
-        <div className="absolute top-8 left-10 text-sky-400 font-black text-2xl animate-pulse">✦</div>
-        <div className="absolute top-28 left-32 text-indigo-400/50 font-black text-sm">★</div>
-        <div className="absolute top-12 right-16 text-sky-400 font-black text-xl">✦</div>
-        <div className="absolute top-36 right-36 text-emerald-400/50 font-black text-sm">●</div>
-        <div className="absolute top-1/3 left-6 w-14 h-14 rounded-full border-2 border-dashed border-sky-300/30" />
-        <div className="absolute top-2/3 right-8 w-16 h-16 rounded-full border-2 border-dashed border-indigo-300/30" />
-      </div>
-
-      <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-16">
-        {/* HERO SECTION */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Typography & CTAs */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-2">
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
-                Stay connected with your <br />
-                <span className="text-[#1e3a5f] relative inline-block">
-                  child&apos;s daily learning.
-                  <span className="absolute left-0 bottom-1.5 w-full h-3 bg-sky-200/50 -z-10 rounded-full" />
-                </span>
-              </h1>
-
-              <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-xl leading-relaxed pt-1">
-                Track class attendance, examine test rankings, chat with tutors, review homework completion, and upload monthly tuition payment slips with complete peace of mind.
-              </p>
-            </div>
-
-            {/* Main Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1 w-full">
-              <button
-                type="button"
-                onClick={() => openAuth("login", "parent", "drawer")}
-                className="bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
-              >
-                <LogIn className="h-4 sm:h-5 w-4 sm:w-5" />
-                <span>Guardian Sign In</span>
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openAuth("signup", "parent", "drawer")}
-                className="bg-white/90 backdrop-blur-xs border-2 border-sky-100 hover:border-[#1e3a5f] text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
-              >
-                <UserPlus className="h-4 w-4 text-[#1e3a5f]" />
-                <span>Register Parent Account</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right Column: Clean, Cheerful Parent Illustration Card (Matching Gateway DNA) */}
-          <div className="lg:col-span-5 flex items-center justify-center">
-            <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-sky-100 hover:border-[#1e3a5f] shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
-              {/* Floating Tag */}
-              <div className="absolute top-4 right-4 bg-sky-50 text-[#1e3a5f] text-[10px] font-black px-2.5 py-1 rounded-full border border-sky-200 shadow-2xs">
-                Guardian Desk
-              </div>
-
-              {/* Brush-Splash Character Illustration */}
-              <div className="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-52 lg:h-52 flex items-center justify-center my-2">
-                <Image
-                  src="/images/parent_brush_portrait.jpg"
-                  alt="Parent monitoring student progress"
-                  width={208}
-                  height={208}
-                  unoptimized
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-
-              {/* Clean Caption & Badge */}
-              <div className="space-y-1 mt-2">
-                <h3 className="text-base sm:text-lg font-black text-[#0d2b26]">
-                  Parent &amp; Guardian Portal
-                </h3>
-                <p className="text-xs text-slate-600 font-medium max-w-xs">
-                  Monitor progress, attendance &amp; fees with real-time confidence.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4 FEATURE PILLARS FOR PARENTS */}
-        <section className="space-y-6 pt-2">
-          <div className="text-center max-w-xl mx-auto space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
-              Designed for Sri Lankan Parents &amp; Guardians
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-5">
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-[#1e3a5f] transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-[#f0f6fc] text-[#1e3a5f] flex items-center justify-center font-black">
-                <Calendar className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Attendance &amp; Leave</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Real-time class entry check-in status, official leave request submissions, and monthly attendance reports.
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-emerald-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-emerald-700 flex items-center justify-center font-black">
-                <FileText className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Term Report Cards</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Download certified term examination report cards with subject rankings, tutor remarks, and grade trends.
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-indigo-100/80 hover:border-indigo-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-black">
-                <Mail className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Tutor Communications</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Secure two-way messaging with course tutors and sports coaches to monitor academic and athletic progress.
-              </p>
-            </div>
-
-            <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-[#fef8eb] text-[#b47a16] flex items-center justify-center font-black">
-                <Shield className="h-5 w-5 text-amber-600" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Fee Receipts &amp; Slips</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Upload bank deposit slips or pay tuition fees online with verified digital receipt tracking.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* CHEERFUL CLOSING CALLOUT & ROLE SWITCHER (GATEWAY DNA) */}
-        <section className="text-center pt-6 pb-2 space-y-4">
-          <div className="flex items-center justify-center gap-2 text-sky-500 font-black text-xs sm:text-sm tracking-widest">
-            <span>˗ˏˋ</span>
-            <p className="font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
-              Together for a Smarter Tomorrow
-            </p>
-            <span>ˎˊ˗</span>
-          </div>
-
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => openAuth("signup", "parent", "drawer")}
-              className="bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
-            >
-              <Users className="h-4 w-4" />
-              <span>Join Newtoz Guardian Desk Now</span>
-              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </div>
-        </section>
-      </div>
-
-      {/* Bottom Dual-Tone Wave Curves */}
-      <div className="relative pointer-events-none overflow-hidden leading-none z-0 mt-8">
-        <svg
-          viewBox="0 0 1440 220"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-20 sm:h-28 lg:h-32"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
-            fill="#38bdf8"
-            fillOpacity="0.4"
-          />
-          <path
-            d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
-            fill="#60a5fa"
-            fillOpacity="0.4"
-          />
-          <path
-            d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
-            fill="#93c5fd"
-            fillOpacity="0.5"
-          />
-          <path
-            d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
-            fill="#eef5fc"
-            fillOpacity="0.85"
-          />
-        </svg>
-      </div>
-    </div>
-  )
-}
-
-{/* ========================================================================= */ }
-{/* 3. TUTOR LANDING PAGE (Active when portalType === "staff")                */ }
-{/* Creative, Modern, Atmospheric & Attractive (Inheriting Gateway DNA)     */ }
-{/* ========================================================================= */ }
-{
-  portalType === "staff" && (
-    <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#fef8eb] via-[#ffffff] to-[#ebf8f4] overflow-x-hidden">
-      {/* Luminous Ambient Lighting Orbs */}
-      <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-amber-300/35 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-emerald-300/30 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-40 left-10 w-[450px] h-[450px] rounded-full bg-sky-300/25 blur-3xl pointer-events-none" />
-
-      {/* Cheerful Background Doodles & Accents */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden select-none">
-        <div className="absolute top-8 left-10 text-amber-500 font-black text-2xl animate-pulse">✦</div>
-        <div className="absolute top-28 left-32 text-emerald-500/50 font-black text-sm">★</div>
-        <div className="absolute top-12 right-16 text-amber-500 font-black text-xl">✦</div>
-        <div className="absolute top-36 right-36 text-sky-400/50 font-black text-sm">●</div>
-        <div className="absolute top-1/3 left-6 w-14 h-14 rounded-full border-2 border-dashed border-amber-300/30" />
-        <div className="absolute top-2/3 right-8 w-16 h-16 rounded-full border-2 border-dashed border-emerald-300/30" />
-      </div>
-
-      <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-16">
-        {/* HERO SECTION */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Typography & CTAs */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-2">
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
-                Lead your private tuition <br />
-                <span className="text-[#b47a16] relative inline-block">
-                  with total autonomy.
-                  <span className="absolute left-0 bottom-1.5 w-full h-3 bg-amber-200/50 -z-10 rounded-full" />
-                </span>
-              </h1>
-
-              <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-xl leading-relaxed pt-1">
-                Everything an independent tuition master needs: publish courses, broadcast announcements directly to students&apos; learning feeds, run timed quizzes, verify bank fee slips, and monitor live attendance.
-              </p>
-            </div>
-
-            {/* Main Action Buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1 w-full">
-              <button
-                type="button"
-                onClick={() => openAuth("signup", "teacher", "drawer")}
-                className="bg-[#b47a16] hover:bg-[#8d5f10] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
-              >
-                <UserPlus className="h-4 sm:h-5 w-4 sm:w-5" />
-                <span>Register as Tutor</span>
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openAuth("login", "teacher", "drawer")}
-                className="bg-white/90 backdrop-blur-xs border-2 border-amber-100 hover:border-[#b47a16] text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
-              >
-                <LogIn className="h-4 w-4 text-[#b47a16]" />
-                <span>Tutor Sign In</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right Column: Clean, Cheerful Tutor Illustration Card (Matching Gateway DNA) */}
-          <div className="lg:col-span-5 flex items-center justify-center">
-            <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-amber-100 hover:border-[#b47a16] shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
-              {/* Floating Tag */}
-              <div className="absolute top-4 right-4 bg-amber-50 text-amber-900 text-[10px] font-black px-2.5 py-1 rounded-full border border-amber-200 shadow-2xs">
-                Tutor Studio
-              </div>
-
-              {/* Brush-Splash Character Illustration */}
-              <div className="relative w-40 h-40 sm:w-48 sm:h-48 lg:w-52 lg:h-52 flex items-center justify-center my-2">
-                <Image
-                  src="/images/tutor_brush_portrait.jpg"
-                  alt="Tutor educator"
-                  width={208}
-                  height={208}
-                  unoptimized
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-
-              {/* Clean Caption & Badge */}
-              <div className="space-y-1 mt-2">
-                <h3 className="text-base sm:text-lg font-black text-[#0d2b26]">
-                  Tutor Command Center
-                </h3>
-                <p className="text-xs text-slate-600 font-medium max-w-xs">
-                  Manage students, batches, notices &amp; fee settlements seamlessly.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 6 EDUCATOR CAPABILITIES GRID */}
-        <section className="space-y-6 pt-2">
-          <div className="text-center max-w-2xl mx-auto space-y-1.5">
-            <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
-              Everything You Need to Run Your Classes
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600">
-              Replace fragmented WhatsApp groups and paper receipts with a unified, professional academy system.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 sm:gap-5">
-            {/* Feature 1 */}
-            <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-[#fef8eb] text-[#b47a16] flex items-center justify-center font-black">
-                <Send className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Live Student Noticeboard</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Post high-priority announcements, homework tasks, and class notices with edit, pin, and delete controls directly visible to all students.
-              </p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-[#0d5c4d] transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-black">
-                <BookOpen className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Course &amp; Lesson Studio</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Organize theory, revision, and paper class materials into Units and Topics with downloadable PDFs, video tutorials, and past papers.
-              </p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-sky-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center font-black">
-                <FileText className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Online Quizzes &amp; Ranking</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Build timed MCQ practice tests with automated mark calculation, answer reviews, and batch leaderboard standings.
-              </p>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="lg:col-span-2 lg:col-start-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-emerald-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black">
-                <CreditCard className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Tuition Fee Reconciliation</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Review student/parent bank deposit slips with 1-click approvals, digital payment receipts, and real-time payment status lists.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="sm:col-span-2 sm:max-w-md sm:mx-auto w-full lg:col-span-2 lg:max-w-none lg:mx-0 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-purple-100/80 hover:border-purple-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-              <div className="h-11 w-11 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-black">
-                <BarChart3 className="h-5 w-5" />
-              </div>
-              <h3 className="font-black text-sm text-[#0d2b26]">Performance Insights</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Spot students falling behind early with clear charts on assignment completion, quiz averages, and class consistency.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* CHEERFUL CLOSING CALLOUT & ROLE SWITCHER (GATEWAY DNA) */}
-        <section className="text-center pt-6 pb-2 space-y-4">
-          <div className="flex items-center justify-center gap-2 text-amber-500 font-black text-xs sm:text-sm tracking-widest">
-            <span>˗ˏˋ</span>
-            <p className="font-extrabold text-sm sm:text-base text-slate-800 tracking-wide">
-              Together for a Smarter Tomorrow
-            </p>
-            <span>ˎˊ˗</span>
-          </div>
-
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => openAuth("signup", "teacher", "drawer")}
-              className="bg-[#b47a16] hover:bg-[#8d5f10] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
-            >
-              <Sparkles className="h-4 w-4 text-[#fde047]" />
-              <span>Register Tutor Account Now</span>
-              <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </div>
-        </section>
-      </div>
-
-      {/* Bottom Dual-Tone Wave Curves */}
-      <div className="relative pointer-events-none overflow-hidden leading-none z-0 mt-8">
-        <svg
-          viewBox="0 0 1440 220"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-20 sm:h-28 lg:h-32"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
-            fill="#fde047"
-            fillOpacity="0.4"
-          />
-          <path
-            d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
-            fill="#fbbf24"
-            fillOpacity="0.4"
-          />
-          <path
-            d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
-            fill="#6ee7b7"
-            fillOpacity="0.45"
-          />
-          <path
-            d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
-            fill="#ebf8f4"
-            fillOpacity="0.85"
-          />
-        </svg>
-      </div>
-    </div>
-  )
-}
-
-{/* Footer - only shown on Portal landing pages, Gateway has its own compact footer */ }
-{
-  portalType !== "gateway" && (
-    <footer className={`py-8 px-6 text-center text-xs transition-colors ${portalType === "student"
-      ? "border-t border-amber-200/50 bg-[#fef8eb] text-slate-600"
-      : portalType === "parent"
-        ? "border-t border-sky-200/50 bg-[#eef5fc] text-slate-600"
-        : portalType === "staff"
-          ? "border-t border-emerald-100/60 bg-[#ebf8f4] text-slate-600"
-          : "border-t border-[#e6ece8] bg-white text-slate-500"
-      }`}>
-      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="relative h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-xs shrink-0 ring-1 ring-emerald-500/20">
-            <Image
-              src="/images/tozy_icon.jpg"
-              alt="Tozy - Newtoz Mascot"
-              width={36}
-              height={36}
-              unoptimized
-              className="w-full h-full object-cover rounded-[10px] bg-white"
-            />
-          </div>
-          <div className="text-left">
-            <p className="font-black text-[#0d2b26]">Newtoz • <span className="font-bold text-[#0d5c4d]">Shape Your Future</span></p>
-            <p className="text-[10px] text-[#0d5c4d] font-bold">newtoz.com • Guided by Tozy 🐘🪽</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-semibold text-slate-600">
-          <button
-            type="button"
-            onClick={() => handlePortalSwitch("gateway")}
-            className="hover:text-[#0d5c4d] cursor-pointer"
-          >
-            All Portals
-          </button>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => handlePortalSwitch("student")}
-            className={`hover:text-[#0d5c4d] cursor-pointer ${portalType === "student" ? "text-[#0d5c4d] font-black underline" : ""}`}
-          >
-            Student Portal
-          </button>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => handlePortalSwitch("parent")}
-            className={`hover:text-[#0d5c4d] cursor-pointer ${portalType === "parent" ? "text-[#0d5c4d] font-black underline" : ""}`}
-          >
-            Parent Portal
-          </button>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => handlePortalSwitch("staff")}
-            className={`hover:text-[#0d5c4d] cursor-pointer ${portalType === "staff" ? "text-[#b47a16] font-black underline" : "text-[#b47a16] font-bold"}`}
-          >
-            Tutor Portal
-          </button>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => openAuth("login", "admin", "drawer")}
-            className="hover:text-[#0d5c4d] cursor-pointer font-bold text-slate-600"
-          >
-            Admin Desk
-          </button>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => openAuth("login", "super_admin", "drawer")}
-            className="hover:text-amber-700 cursor-pointer font-black text-amber-800"
-          >
-            Super Admin
-          </button>
-        </div>
-
-        <p className="text-center sm:text-right text-[11px] text-slate-400">
-          Sri Lanka Tutor Platform • Built for English, Sinhala, and Tamil.
-        </p>
-      </div>
-    </footer>
-  )
-}
-
-{/* ========================================================================= */ }
-{/* RIGHT-SIDE SLIDE DRAWER ("site ala varanum")                             */ }
-{/* ========================================================================= */ }
-{
-  authMode === "drawer" && (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Subtle Dimmed Backdrop */}
-      <div
-        className="fixed inset-0 bg-slate-950/30 backdrop-blur-[2px] transition-opacity animate-in fade-in duration-200"
-        onClick={() => setAuthMode("closed")}
+      {/* Interactive Forgot Password Modal */}
+      <ForgotPasswordModal
+        isOpen={isForgotModalOpen}
+        onClose={() => setIsForgotModalOpen(false)}
+        defaultEmail={loginEmail}
+        onPasswordResetSuccess={(email) => {
+          setLoginEmail(email);
+          addToast({
+            type: "success",
+            title: "Password Updated",
+            message: "You can now log in with your new password.",
+          });
+        }}
       />
-
-      {/* Right Slide Panel */}
-      <div className="relative w-full sm:w-[460px] md:w-[490px] h-full bg-white shadow-2xl z-50 flex flex-col border-l border-[#d6ede6] animate-in slide-in-from-right duration-300 ease-out">
-        {/* Drawer Header */}
-        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-b from-[#f8fbf9] to-white shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-2xs shrink-0 ring-1 ring-emerald-500/20">
-              <Image
-                src="/images/tozy_icon.jpg"
-                alt="Tozy - Newtoz Mascot"
-                width={40}
-                height={40}
-                unoptimized
-                className="w-full h-full object-cover rounded-[10px] bg-white"
-              />
-              <span className="absolute -top-1 -right-1 text-[10px]">🪽</span>
-            </div>
-            <div>
-              <h3 className="font-black text-base text-[#0d2b26]">Newtoz</h3>
-              <p className="text-[10px] uppercase font-bold text-[#0d5c4d]">
-                {selectedRole === "parent"
-                  ? "Parent & Guardian Desk"
-                  : selectedRole === "student"
-                    ? "Student Portal"
-                    : selectedRole === "admin"
-                      ? "Admin Operations"
-                      : selectedRole === "super_admin"
-                        ? "Super Admin SaaS Console"
-                        : "Teacher Portal"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            {/* Switch to Full Page button */}
-            <button
-              type="button"
-              onClick={() => setAuthMode("fullpage")}
-              className="p-2 rounded-xl text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
-              title="Open as full dedicated page"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </button>
-
-            {/* Close Drawer button */}
-            <button
-              type="button"
-              onClick={() => setAuthMode("closed")}
-              className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-              title="Close"
-            >
-              <X className="h-4.5 w-4.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Drawer Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {renderAuthContent()}
-        </div>
-
-        {/* Drawer Footer */}
-        <div className="px-4 sm:px-6 py-3 bg-[#f8faf9] border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
-          <span className="flex items-center gap-1">
-            <Shield className="h-3.5 w-3.5 text-[#0d5c4d]" />
-            <span>Secure Tuition Platform</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setAuthMode("fullpage")}
-            className="text-[11px] font-bold text-[#0d5c4d] hover:underline"
-          >
-            Expand full page →
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-{/* Interactive Forgot Password Modal */ }
-<ForgotPasswordModal
-  isOpen={isForgotModalOpen}
-  onClose={() => setIsForgotModalOpen(false)}
-  defaultEmail={loginEmail}
-  onPasswordResetSuccess={(email) => {
-    setLoginEmail(email);
-    addToast({
-      type: "success",
-      title: "Password Updated",
-      message: "You can now log in with your new password.",
-    });
-  }}
-/>
     </div >
   );
 }

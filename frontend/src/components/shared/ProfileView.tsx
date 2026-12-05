@@ -311,38 +311,71 @@ export function ProfileView() {
     };
   }, [currentRole, currentUser?.id]);
 
-  const handleCopyReferralCode = () => {
+  const copyTextWithFallback = async (text: string): Promise<boolean> => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fallback to execCommand below when clipboard API is blocked or non-secure context
+    }
+    try {
+      if (typeof document === "undefined") return false;
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.top = "-9999px";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+      const copied = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      return copied;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleCopyReferralCode = async () => {
     if (!referralData?.referralCode) return;
 
-    navigator.clipboard?.writeText(referralData.referralCode);
-
-    addToast({
-      type: "info",
-      title: "Referral Code Copied",
-      message: `${referralData.referralCode} copied to clipboard.`
-    });
+    const copied = await copyTextWithFallback(referralData.referralCode);
+    addToast(
+      copied
+        ? {
+            type: "info",
+            title: "Referral Code Copied",
+            message: `${referralData.referralCode} copied to clipboard.`,
+          }
+        : {
+            type: "error",
+            title: "Copy Failed",
+            message: "Unable to copy referral code.",
+          }
+    );
   };
 
   const handleCopyReferralLink = async () => {
     if (!referralData?.referralCode) return;
 
     const referralLink = `${window.location.origin}/?ref=${encodeURIComponent(referralData.referralCode)}`;
-
-    try {
-      await navigator.clipboard.writeText(referralLink);
-
-      addToast({
-        type: "success",
-        title: "Referral Link Copied",
-        message: "Your referral link has been copied successfully."
-      });
-    } catch {
-      addToast({
-        type: "error",
-        title: "Copy Failed",
-        message: "Unable to copy referral link."
-      });
-    }
+    const copied = await copyTextWithFallback(referralLink);
+    addToast(
+      copied
+        ? {
+            type: "success",
+            title: "Referral Link Copied",
+            message: "Your referral link has been copied successfully.",
+          }
+        : {
+            type: "error",
+            title: "Copy Failed",
+            message: "Unable to copy referral link.",
+          }
+    );
   };
 
   const handleShareReferral = async () => {
@@ -356,29 +389,30 @@ export function ProfileView() {
       url: referralLink,
     };
 
-    try {
-      if (navigator.share) {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
         await navigator.share(shareData);
-      } else {
-        await navigator.clipboard.writeText(
-          `${shareData.text} ${referralLink}`
-        );
-
-        addToast({
-          type: "info",
-          title: "Referral Link Copied",
-          message: "Sharing is unavailable. Your referral link has been copied."
-        });
-      }
-    } catch (error) {
-      if ((error as Error).name !== "AbortError") {
-        addToast({
-          type: "error",
-          title: "Share Failed",
-          message: "Unable to share referral link."
-        });
+        return;
+      } catch (error) {
+        if ((error as Error)?.name === "AbortError") return;
+        // Fall through to clipboard copy when native share fails or is blocked
       }
     }
+
+    const copied = await copyTextWithFallback(`${shareData.text} ${referralLink}`);
+    addToast(
+      copied
+        ? {
+            type: "info",
+            title: "Referral Link Copied",
+            message: "Sharing is unavailable. Your referral link has been copied.",
+          }
+        : {
+            type: "error",
+            title: "Share Failed",
+            message: "Unable to share referral link.",
+          }
+    );
   };
 
   // Real student learning progress computed from enrollments & submissions
