@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 import {
   createResource,
   getResources,
@@ -20,18 +21,35 @@ import {
 } from '../middlewares/auth.middleware';
 
 const router = Router();
+const uploadSingleResourceFile = uploadResourceFileMiddleware.single('file');
 
-// Upload raw resource file (PDF, Office, etc. up to 100MB)
+// Upload to private object storage. The returned reference is staged and can
+// only be attached to a resource by its uploader in the same tenant.
 router.post(
   '/upload-file',
   authenticateToken,
   requireRoles('TEACHER', 'ADMIN', 'SUPER_ADMIN'),
-  uploadResourceFileMiddleware.single('file'),
+  (req, res, next) => uploadSingleResourceFile(req, res, (error) => {
+    if (error instanceof multer.MulterError) {
+      res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({
+        success: false,
+        message: error.code === 'LIMIT_FILE_SIZE'
+          ? 'The file exceeds the 100 MB upload limit.'
+          : 'Invalid file upload.',
+      });
+      return;
+    }
+    if (error) {
+      res.status(400).json({ success: false, message: 'Unsupported file name or format.' });
+      return;
+    }
+    next();
+  }),
   uploadResourceFileController
 );
 
-// Serve / download uploaded resource file
-router.get('/files/:filename', downloadResourceFileController);
+// Private by default; only explicitly public published resources allow guests.
+router.get('/files/:filename', optionalAuthenticateToken, downloadResourceFileController);
 
 // 1. List educational resources (Public + Subscribers-Only access control)
 router.get('/', optionalAuthenticateToken, getResources);
@@ -68,9 +86,9 @@ router.delete(
 );
 
 // 6. Record resource view
-router.post('/:id/view', recordResourceView);
+router.post('/:id/view', optionalAuthenticateToken, recordResourceView);
 
 // 7. Record resource download
-router.post('/:id/download', recordResourceDownload);
+router.post('/:id/download', optionalAuthenticateToken, recordResourceDownload);
 
 export default router;

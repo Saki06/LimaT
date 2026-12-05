@@ -6,17 +6,22 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
     "build": "prisma generate && tsc",
+    "test:security": "npm run build && node --test tests/*.test.cjs",
     "vercel-build": "prisma generate && tsc",
     "postinstall": "prisma generate",
     "start": "node dist/server.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "storage:cleanup": "ts-node scripts/cleanup-file-assets.ts",
+    "storage:migrate-local-resources": "ts-node scripts/migrate-local-resource-files.ts",
+    "sports:secrets:migrate": "ts-node scripts/migrate-sports-provider-secrets.ts",
     "seed": "ts-node prisma/seed.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@prisma/client": "^6.2.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",

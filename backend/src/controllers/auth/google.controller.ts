@@ -6,12 +6,15 @@ import { config } from '../../config';
 import { Role } from '@prisma/client';
 import {
   signUserToken,
-  sanitizeUser,
   validateTenantStatus,
   generateUniqueStudentId,
   generateUniqueEmployeeNo,
   generateUniqueReferralCode,
+  createUnusablePasswordHash,
+  createAccountActivationToken,
+  buildAccountActivationUrl,
 } from './auth.utils';
+import { sendAccountActivationLink } from '../../services/email.service';
 
 const googleClient = new OAuth2Client(config.googleClientId);
 
@@ -103,6 +106,18 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         }
       }
 
+      if (user.mustChangePassword) {
+        res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_ACTIVATION_REQUIRED',
+          requiresActivation: true,
+          requiresEmailVerification: true,
+          email: user.email,
+          message: 'Complete account activation using the link sent to your email before signing in.',
+        });
+        return;
+      }
+
       if ((avatarUrl && !user.avatarUrl) || !user.emailVerified) {
         await prisma.user.update({
           where: { id: user.id },
@@ -114,11 +129,29 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         user.emailVerified = true;
       }
 
+      if (user.role !== Role.SUPER_ADMIN) {
+        const tenant = user.tenant;
+        if (
+          !user.tenantId ||
+          !tenant ||
+          tenant.deletedAt !== null ||
+          tenant.status === 'SUSPENDED' ||
+          tenant.status === 'INACTIVE'
+        ) {
+          res.status(403).json({
+            success: false,
+            message: 'Your organization is currently inactive or suspended.',
+          });
+          return;
+        }
+      }
+
       const token = signUserToken({
         userId: user.id,
         email: user.email,
         role: user.role,
         tenantId: user.tenantId,
+        tokenVersion: user.tokenVersion,
         firstName: user.firstName,
         lastName: user.lastName,
       });
@@ -182,13 +215,13 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    const randomPassword = `G_${Math.random().toString(36).slice(-10)}_${Date.now()}`;
-    const passwordHash = await bcrypt.hash(randomPassword, 10);
+    const passwordHash = await createUnusablePasswordHash(bcrypt);
+    let activationToken: string | null = null;
 
     if (targetRole === 'TEACHER') {
       const tutorSlug = `${firstName.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString().slice(-4)}`;
 
-      user = await prisma.$transaction(async (tx) => {
+      const provisioned = await prisma.$transaction(async (tx) => {
         const existingTxUser = await tx.user.findFirst({
           where: { email: { equals: email, mode: 'insensitive' } },
           include: {
@@ -198,7 +231,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             parentProfile: true,
           },
         });
-        if (existingTxUser) return existingTxUser;
+        if (existingTxUser) return { user: existingTxUser, rawToken: null };
 
         const newTenant = await tx.tenant.create({
           data: {
@@ -230,7 +263,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
 
         const generatedEmployeeNo = await generateUniqueEmployeeNo('TUT', tx);
 
-        return tx.user.create({
+        const createdUser = await tx.user.create({
           data: {
             email,
             passwordHash,
@@ -240,6 +273,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             avatarUrl,
             emailVerified: true,
             emailVerifiedAt: new Date(),
+            mustChangePassword: true,
             tenantId: newTenant.id,
             teacherProfile: {
               create: {
@@ -263,10 +297,15 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             parentProfile: true,
           },
         });
+        const { rawToken } = await createAccountActivationToken(createdUser.id, newTenant.id, tx);
+        return { user: createdUser, rawToken };
       });
+      user = provisioned.user;
+      activationToken = provisioned.rawToken;
     } else if (targetRole === 'PARENT') {
-      user = await prisma.user.create({
-        data: {
+      const provisioned = await prisma.$transaction(async (tx) => {
+        const createdUser = await tx.user.create({
+          data: {
           email,
           passwordHash,
           role: Role.PARENT,
@@ -275,12 +314,13 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
           avatarUrl,
           emailVerified: true,
           emailVerifiedAt: new Date(),
+          mustChangePassword: true,
           tenantId: selectedTenantId,
           parentProfile: {
             create: {},
           },
-        },
-        include: {
+          },
+          include: {
           tenant: true,
           studentProfile: true,
           teacherProfile: {
@@ -292,8 +332,13 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             },
           },
           parentProfile: true,
-        },
+          },
+        });
+        const { rawToken } = await createAccountActivationToken(createdUser.id, selectedTenantId, tx);
+        return { user: createdUser, rawToken };
       });
+      user = provisioned.user;
+      activationToken = provisioned.rawToken;
     } else {
       // Default: STUDENT with collision-safe studentIdNo and unique referralCode
       const [studentIdNo, referralCode] = await Promise.all([
@@ -301,8 +346,9 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
         generateUniqueReferralCode(),
       ]);
 
-      user = await prisma.user.create({
-        data: {
+      const provisioned = await prisma.$transaction(async (tx) => {
+        const createdUser = await tx.user.create({
+          data: {
           email,
           passwordHash,
           role: Role.STUDENT,
@@ -311,6 +357,7 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
           avatarUrl,
           emailVerified: true,
           emailVerifiedAt: new Date(),
+          mustChangePassword: true,
           tenantId: selectedTenantId,
           studentProfile: {
             create: {
@@ -319,8 +366,8 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
               gradeLevel: 'Grade 12',
             },
           },
-        },
-        include: {
+          },
+          include: {
           tenant: true,
           studentProfile: true,
           teacherProfile: {
@@ -332,8 +379,13 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
             },
           },
           parentProfile: true,
-        },
+          },
+        });
+        const { rawToken } = await createAccountActivationToken(createdUser.id, selectedTenantId, tx);
+        return { user: createdUser, rawToken };
       });
+      user = provisioned.user;
+      activationToken = provisioned.rawToken;
     }
 
     if (!user) {
@@ -341,20 +393,29 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    const token = signUserToken({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-      tenantId: user.tenantId,
-      firstName: user.firstName,
-      lastName: user.lastName,
+    if (!activationToken) {
+      res.status(409).json({
+        success: false,
+        code: 'ACCOUNT_ALREADY_REGISTERED',
+        message: 'This email is already registered. Please sign in or request account instructions by email.',
+      });
+      return;
+    }
+
+    const delivery = await sendAccountActivationLink({
+      to: user.email,
+      name: user.firstName,
+      activationUrl: buildAccountActivationUrl(activationToken),
     });
 
-    res.status(201).json({
+    res.status(202).json({
       success: true,
-      message: 'Account created with Google successfully',
-      token,
-      user: sanitizeUser(user),
+      requiresActivation: true,
+      email: user.email,
+      activationStatus: delivery.success ? (delivery.simulated ? 'simulated' : 'sent') : 'pending',
+      message: delivery.success
+        ? 'Account created. Set your password using the activation link sent to your email.'
+        : 'Account created, but activation email delivery is pending. Request a new activation link after mail service is available.',
     });
   } catch (error: any) {
     console.error('Google auth error:', error);

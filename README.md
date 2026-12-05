@@ -22,6 +22,35 @@ The portal gateway uses a lazy-loaded React Three Fiber scene with an image-base
 
 The scene reduces work on small screens and honors reduced-motion preferences. If WebGL cannot initialize, the gateway remains usable with its static background. Production builds require `NEXT_PUBLIC_API_URL` as described in `frontend/src/lib/api.ts`.
 
+## Sports standings and team invitations
+
+Apply the backend Prisma migrations before deploying the sports changes. Tournament
+standings default to 2 points for a win, 1 for a draw, and 0 for a loss; managers
+can change these values per tournament. Fixtures without a tournament use the
+default points.
+
+Managers can invite a student by email from the Teams tab. Students accept or
+reject their individual invitations there; squad details in an event registration
+are proposals and do not create memberships.
+
+Students submit a bank-transfer slip for each paid event from Check Registration;
+administrators review submissions in Sports. New registrations snapshot each event
+fee. The migration backfills existing registrations from the current event fee, which
+may differ from their historical fee; reconcile old and partially paid registrations
+before enabling payment processing.
+
+Sports analytics are tenant-admin scoped. Payment totals include LKR payments only.
+Team and event fixture counts are unavailable because fixtures do not reference team
+or event IDs in historical records; those analytics fields are returned as null
+instead of guessed.
+
+Sports notifications appear in the Sports inbox. Registrations and payment
+decisions create in-app notifications; fixtures and results notify active members
+of linked teams. Existing fixtures are not automatically linked by name: edit a
+fixture and select its teams to enable team notifications. Unlinked opponents do
+not receive them. Email and SMS delivery are not yet enabled; provider test
+endpoints only validate configuration and do not send messages.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

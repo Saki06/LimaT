@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/lib/api";
+import { API_BASE_URL, api } from "@/lib/api";
 
 /**
  * Resource Download Utility
@@ -258,38 +258,39 @@ export function getSafeFilename(resource: DownloadableResource): string {
 }
 
 /**
- * Main physical download routine:
- * 1. Checks if a valid data: or blob: fileUrl is present and downloads it directly.
- * 2. If an HTTP URL is present, attempts to fetch it as a Blob to bypass cross-origin restrictions.
- * 3. If fileUrl is null, empty, or unreachable (e.g. mock example.com), instantly compiles
- *    a certified PDF document Blob and downloads it to the user's computer.
+ * Download the actual resource bytes. Missing or inaccessible files fail visibly;
+ * the UI must never report success by generating a substitute document.
  */
 export async function downloadResourceDocument(resource: DownloadableResource): Promise<boolean> {
   const filename = getSafeFilename(resource);
 
-  // 1. If fileUrl is a Data URL or Blob URL, trigger direct browser download
+  // Legacy DB-backed attachments remain readable while they are migrated.
   if (resource.fileUrl && (resource.fileUrl.startsWith("data:") || resource.fileUrl.startsWith("blob:"))) {
     try {
       triggerBrowserDownload(resource.fileUrl, filename);
       return true;
-    } catch (err) {
-      console.warn("Direct blob download failed, falling back to generator", err);
+    } catch {
+      return false;
     }
   }
 
-  // 2. If fileUrl is a valid non-mock HTTP/HTTPS or backend API link, fetch and download as Blob
-  if (
-    resource.fileUrl &&
-    (resource.fileUrl.startsWith("http") || resource.fileUrl.startsWith("/")) &&
-    !resource.fileUrl.includes("example.com")
-  ) {
+  const internalResourceFile = resource.fileUrl
+    ? /^\/api\/resources\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resource.fileUrl)
+    : false;
+  const externalPublicFile = Boolean(resource.fileUrl && /^https:\/\//i.test(resource.fileUrl));
+  if (resource.fileUrl && (internalResourceFile || externalPublicFile)) {
     try {
       const baseUrl = API_BASE_URL.replace(/\/api\/?$/, "");
       const fullUrl = resource.fileUrl.startsWith("http")
         ? resource.fileUrl
         : `${baseUrl}${resource.fileUrl.startsWith("/") ? "" : "/"}${resource.fileUrl}`;
 
-      const resp = await fetch(fullUrl);
+      // Never forward the LMS bearer token to a third-party URL.
+      const token = internalResourceFile ? api.token.get() : null;
+      const resp = await fetch(fullUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: "no-store",
+      });
       if (resp.ok) {
         const blob = await resp.blob();
         const objUrl = URL.createObjectURL(blob);
@@ -297,23 +298,12 @@ export async function downloadResourceDocument(resource: DownloadableResource): 
         setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
         return true;
       }
-    } catch (err) {
-      console.warn("Fetch remote file failed, falling back to instant PDF generator", err);
+      return false;
+    } catch {
+      return false;
     }
   }
-
-  // 3. Fallback: Generate real PDF bytes and download
-  try {
-    const pdfBytes = generateResourcePdfBytes(resource);
-    const pdfBlob = new Blob([pdfBytes as any], { type: "application/pdf" });
-    const objUrl = URL.createObjectURL(pdfBlob);
-    triggerBrowserDownload(objUrl, filename);
-    setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
-    return true;
-  } catch (err) {
-    console.error("Failed to generate and download PDF:", err);
-    return false;
-  }
+  return false;
 }
 
 /**

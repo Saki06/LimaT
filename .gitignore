@@ -21,6 +21,11 @@ test-results/
 frontend/tests/
 frontend/playwright.config.ts
 backend/scripts/
+!backend/scripts/
+backend/scripts/*
+!backend/scripts/cleanup-file-assets.ts
+!backend/scripts/migrate-local-resource-files.ts
+!backend/scripts/migrate-sports-provider-secrets.ts
 backend/prisma/seed-test.ts
 __tests__/
 

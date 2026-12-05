@@ -2,6 +2,8 @@ import { Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { buildAccountActivationUrl, createAccountActivationToken, createUnusablePasswordHash } from './auth/auth.utils';
+import { sendAccountActivationLink } from '../services/email.service';
 
 export const resolveTenantId = async (req: AuthenticatedRequest): Promise<string> => {
   return req.user?.tenantId || '';
@@ -266,7 +268,7 @@ export const createStaff = async (
     const nameParts = name.trim().split(' ');
     const firstName = nameParts[0] || 'Staff';
     const lastName = nameParts.slice(1).join(' ') || 'Member';
-    const defaultPasswordHash = await bcrypt.hash('Staff@123', 10);
+    const unusablePasswordHash = await createUnusablePasswordHash(bcrypt);
     const systemRole = role === 'administrator' ? 'ADMIN' : 'TEACHER';
 
     const employeeNo = staffId || `EMP-${Date.now().toString().slice(-6)}`;
@@ -282,18 +284,19 @@ export const createStaff = async (
       return;
     }
 
-    const newUser = await prisma.$transaction(async (tx) => {
+    const provisioned = await prisma.$transaction(async (tx) => {
       const createdUser = await tx.user.create({
         data: {
           tenantId,
           email,
-          passwordHash: defaultPasswordHash,
+          passwordHash: unusablePasswordHash,
           firstName,
           lastName,
           role: systemRole,
           isActive: status === 'active',
-          emailVerified: true,
-          emailVerifiedAt: new Date(),
+          emailVerified: false,
+          emailVerifiedAt: null,
+          mustChangePassword: true,
         },
       });
       if (systemRole === 'TEACHER') {
@@ -317,8 +320,15 @@ export const createStaff = async (
           data: { coachId: createdUser.id, coachName: `${firstName} ${lastName}`.trim() },
         });
       }
-      return createdUser;
+      const { rawToken } = await createAccountActivationToken(createdUser.id, tenantId, tx);
+      return { createdUser, rawToken };
     });
+    const activationEmail = await sendAccountActivationLink({
+      to: email,
+      name: firstName,
+      activationUrl: buildAccountActivationUrl(provisioned.rawToken),
+    });
+    const newUser = provisioned.createdUser;
 
     const createdStaff = {
       id: newUser.id,
@@ -329,6 +339,7 @@ export const createStaff = async (
       staffId: employeeNo,
       phone,
       status,
+      activationStatus: activationEmail.success ? (activationEmail.simulated ? 'simulated' : 'sent') : 'pending',
       qualification: qualification || specialization,
       subjects: Array.isArray(subjects) ? subjects : [specialization],
       classes: Array.isArray(classes) ? classes : [],
@@ -342,7 +353,9 @@ export const createStaff = async (
 
     res.status(201).json({
       success: true,
-      message: 'Staff member created successfully.',
+      message: activationEmail.success
+        ? 'Staff member created. The account holder must activate the account and set a password.'
+        : 'Staff member created but the activation email could not be delivered. Resend activation after email delivery is available.',
       data: createdStaff,
     });
   } catch (error: any) {
@@ -800,44 +813,56 @@ export const createStudent = async (
 
     const [firstName, ...restName] = String(name).trim().split(' ');
     const lastName = restName.join(' ') || 'Student';
-    const defaultPasswordHash = await bcrypt.hash('Student@123', 10);
+    const unusablePasswordHash = await createUnusablePasswordHash(bcrypt);
     const idNo = studentIdNo || `STU-${Math.floor(10000 + Math.random() * 90000)}`;
 
-    const user = await prisma.user.create({
-      data: {
-        tenantId,
-        email: cleanEmail,
-        passwordHash: defaultPasswordHash,
-        firstName,
-        lastName,
-        role: 'STUDENT',
-        isActive: true,
-        emailVerified: true,
-        emailVerifiedAt: new Date(),
-      },
+    const provisioned = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          tenantId,
+          email: cleanEmail,
+          passwordHash: unusablePasswordHash,
+          firstName,
+          lastName,
+          role: 'STUDENT',
+          isActive: true,
+          emailVerified: false,
+          emailVerifiedAt: null,
+          mustChangePassword: true,
+        },
+      });
+      const profile = await tx.studentProfile.create({
+        data: {
+          userId: user.id,
+          studentIdNo: idNo,
+          gradeLevel: grade || 'Grade 12',
+          section: section || 'Physical Science',
+        },
+      });
+      const { rawToken } = await createAccountActivationToken(user.id, tenantId, tx);
+      return { user, profile, rawToken };
     });
-
-    const profile = await prisma.studentProfile.create({
-      data: {
-        userId: user.id,
-        studentIdNo: idNo,
-        gradeLevel: grade || 'Grade 12',
-        section: section || 'Physical Science',
-      },
+    const activationEmail = await sendAccountActivationLink({
+      to: cleanEmail,
+      name: firstName,
+      activationUrl: buildAccountActivationUrl(provisioned.rawToken),
     });
 
     res.status(201).json({
       success: true,
-      message: 'Student registered successfully in directory.',
+      message: activationEmail.success
+        ? 'Student added. The account holder must activate the account and set a password.'
+        : 'Student added but the activation email could not be delivered. Resend activation after email delivery is available.',
       data: {
-        id: user.id,
-        name: `${user.firstName} ${user.lastName}`,
-        email: user.email,
+        id: provisioned.user.id,
+        name: `${provisioned.user.firstName} ${provisioned.user.lastName}`,
+        email: provisioned.user.email,
         role: 'student',
-        studentId: profile.studentIdNo,
-        grade: profile.gradeLevel,
-        section: profile.section,
+        studentId: provisioned.profile.studentIdNo,
+        grade: provisioned.profile.gradeLevel,
+        section: provisioned.profile.section,
         status: 'active',
+        activationStatus: activationEmail.success ? (activationEmail.simulated ? 'simulated' : 'sent') : 'pending',
       },
     });
   } catch (error: any) {

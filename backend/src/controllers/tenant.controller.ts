@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../config/prisma';
+import { invalidateCachedAuthUser } from '../middlewares/auth.middleware';
+import { buildAccountActivationUrl, createAccountActivationToken, createUnusablePasswordHash } from './auth/auth.utils';
+import { sendAccountActivationLink } from '../services/email.service';
 import { parsePaginationParams, buildCursorPage } from '../utils/pagination';
 
 export const listTenants = async (req: Request, res: Response): Promise<void> => {
@@ -253,37 +256,75 @@ if (
     });
 
     // If an administrator email is provided, ensure a School Administrator User record is associated
+    let activationStatus: 'sent' | 'simulated' | 'pending' | 'not_required' = 'not_required';
     if (adminEmail && typeof adminEmail === 'string' && adminEmail.trim()) {
       const normalizedEmail = adminEmail.trim().toLowerCase();
       const existingUser = await prisma.user.findFirst({
         where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
       });
       if (!existingUser) {
-        const defaultPasswordHash = await bcrypt.hash('Test1234!', 10);
+        const unusablePasswordHash = await createUnusablePasswordHash(bcrypt);
         const nameParts = (adminName || 'School Administrator').trim().split(' ');
         const firstName = nameParts[0] || 'School';
         const lastName = nameParts.slice(1).join(' ') || 'Admin';
-        await prisma.user.create({
-          data: {
-            email: normalizedEmail,
-            passwordHash: defaultPasswordHash,
-            role: 'ADMIN',
-            firstName,
-            lastName,
-            tenantId: newTenant.id,
-            emailVerified: true,
-            emailVerifiedAt: new Date(),
-          },
+        const provisioned = await prisma.$transaction(async (tx) => {
+          const user = await tx.user.create({
+            data: {
+              email: normalizedEmail,
+              passwordHash: unusablePasswordHash,
+              role: 'ADMIN',
+              firstName,
+              lastName,
+              tenantId: newTenant.id,
+              isActive: true,
+              emailVerified: false,
+              emailVerifiedAt: null,
+              mustChangePassword: true,
+            },
+          });
+          const { rawToken } = await createAccountActivationToken(user.id, newTenant.id, tx);
+          return { user, rawToken };
         });
+        const mailResult = await sendAccountActivationLink({
+          to: provisioned.user.email,
+          name: provisioned.user.firstName,
+          activationUrl: buildAccountActivationUrl(provisioned.rawToken),
+        });
+        invalidateCachedAuthUser(provisioned.user.id);
+        activationStatus = mailResult.success ? (mailResult.simulated ? 'simulated' : 'sent') : 'pending';
       } else if (!existingUser.tenantId) {
-        await prisma.user.update({
-          where: { id: existingUser.id },
-          data: { tenantId: newTenant.id, role: 'ADMIN' },
+        const activation = await prisma.$transaction(async (tx) => {
+          const user = await tx.user.update({
+            where: { id: existingUser.id },
+            data: {
+              tenantId: newTenant.id,
+              role: 'ADMIN',
+              mustChangePassword: true,
+              emailVerified: false,
+              emailVerifiedAt: null,
+              tokenVersion: { increment: 1 },
+            },
+          });
+          const { rawToken } = await createAccountActivationToken(user.id, newTenant.id, tx);
+          return { user, rawToken };
         });
+        const mailResult = await sendAccountActivationLink({
+          to: activation.user.email,
+          name: activation.user.firstName,
+          activationUrl: buildAccountActivationUrl(activation.rawToken),
+        });
+        activationStatus = mailResult.success ? (mailResult.simulated ? 'simulated' : 'sent') : 'pending';
       }
     }
 
-    res.status(201).json({ success: true, message: 'Tenant created successfully', data: newTenant });
+    res.status(201).json({
+      success: true,
+      message: activationStatus === 'pending'
+        ? 'Tenant created. The administrator activation email could not be delivered and must be resent.'
+        : 'Tenant created successfully',
+      data: newTenant,
+      administratorActivationStatus: activationStatus,
+    });
   } catch (error: any) {
     console.error('Error creating tenant:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });

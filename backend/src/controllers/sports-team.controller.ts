@@ -78,7 +78,8 @@ export const addTeamMember = async (
     const tenantId = requireSportsManager(req, res);
     if (!tenantId) return;
 
-    const { teamId, userId, role } = req.body;
+    const { teamId } = req.params;
+    const { userId, role } = req.body;
 
     if (!teamId || typeof teamId !== 'string') {
       res.status(400).json({ success: false, message: 'Team ID is required.' });
@@ -107,8 +108,8 @@ export const addTeamMember = async (
     }
 
     // Verify user exists
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
+    const user = await prisma.user.findFirst({
+      where: { id: userId, tenantId },
     });
 
     if (!user) {
@@ -197,12 +198,17 @@ export const updateTeamMember = async (
       return;
     }
 
-    const updated = await prisma.sportsTeamMember.update({
-      where: { id: memberId },
+    const changed = await prisma.sportsTeamMember.updateMany({
+      where: { id: memberId, tenantId },
       data,
-      include: {
-        user: { select: { id: true, firstName: true, lastName: true, email: true } },
-      },
+    });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Team member not found.' });
+      return;
+    }
+    const updated = await prisma.sportsTeamMember.findFirst({
+      where: { id: memberId, tenantId },
+      include: { user: { select: { id: true, firstName: true, lastName: true, email: true } } },
     });
 
     res.status(200).json({ success: true, data: updated });
@@ -239,8 +245,8 @@ export const removeTeamMember = async (
       return;
     }
 
-    await prisma.sportsTeamMember.update({
-      where: { id: memberId },
+    await prisma.sportsTeamMember.updateMany({
+      where: { id: memberId, tenantId },
       data: {
         isActive: false,
         leftAt: new Date(),
@@ -261,41 +267,7 @@ export const generateTeamJoinCode = async (
   req: AuthenticatedRequest,
   res: Response,
 ): Promise<void> => {
-  try {
-    const tenantId = requireSportsTenant(req, res);
-    if (!tenantId) return;
-
-    const { teamId } = req.params;
-    if (!teamId || typeof teamId !== 'string') {
-      res.status(400).json({ success: false, message: 'Team ID is required.' });
-      return;
-    }
-
-    // Verify team exists
-    const team = await prisma.sportsTeam.findFirst({
-      where: { id: teamId, tenantId },
-    });
-
-    if (!team) {
-      res.status(404).json({ success: false, message: 'Team not found.' });
-      return;
-    }
-
-    // Generate unique code
-    const code = `TEAM-${randomBytes(6).toString('hex').toUpperCase()}`;
-
-    res.status(200).json({
-      success: true,
-      data: {
-        code,
-        teamId,
-        expiresIn: '7 days',
-      },
-    });
-  } catch (error: any) {
-    console.error('Error generating team join code:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
-  }
+  await sendTeamInvitation(req, res);
 };
 
 /**
@@ -309,15 +281,21 @@ export const sendTeamInvitation = async (
     const tenantId = requireSportsManager(req, res);
     if (!tenantId) return;
 
-    const { teamId, userId, expiresIn = 7 } = req.body;
+    const { teamId } = req.params;
+    const { userId: requestedUserId, recipientEmail, expiresIn = 7 } = req.body;
 
     if (!teamId || typeof teamId !== 'string') {
       res.status(400).json({ success: false, message: 'Team ID is required.' });
       return;
     }
 
-    if (!userId || typeof userId !== 'string') {
-      res.status(400).json({ success: false, message: 'User ID is required.' });
+    if ((typeof requestedUserId !== 'string' || !requestedUserId.trim()) &&
+        (typeof recipientEmail !== 'string' || !recipientEmail.trim())) {
+      res.status(400).json({ success: false, message: 'A student ID or email is required.' });
+      return;
+    }
+    if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > 30) {
+      res.status(400).json({ success: false, message: 'Invitation expiry must be between 1 and 30 days.' });
       return;
     }
 
@@ -332,14 +310,21 @@ export const sendTeamInvitation = async (
     }
 
     // Verify user exists
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
+    const user = await prisma.user.findFirst({
+      where: {
+        tenantId,
+        role: 'STUDENT',
+        ...(typeof requestedUserId === 'string' && requestedUserId.trim()
+          ? { id: requestedUserId.trim() }
+          : { email: String(recipientEmail).trim().toLowerCase() }),
+      },
     });
 
     if (!user) {
       res.status(404).json({ success: false, message: 'User not found.' });
       return;
     }
+    const userId = user.id;
 
     // Check if user is already a member
     const existingMember = await prisma.sportsTeamMember.findFirst({
@@ -353,31 +338,41 @@ export const sendTeamInvitation = async (
 
     // Check if invitation already exists
     const existingInvite = await prisma.sportsTeamInvitation.findFirst({
-      where: { teamId, userId, status: 'PENDING' },
+      where: { teamId, userId },
     });
 
-    if (existingInvite) {
+    if (existingInvite?.status === 'PENDING' && existingInvite.expiresAt > new Date()) {
       res.status(409).json({ success: false, message: 'An invitation is already pending for this user.' });
       return;
     }
 
     const code = `INV-${randomBytes(8).toString('hex').toUpperCase()}`;
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + (Number.isInteger(expiresIn) ? expiresIn : 7));
+    expiresAt.setDate(expiresAt.getDate() + expiresIn);
 
-    const invitation = await prisma.sportsTeamInvitation.create({
-      data: {
-        tenantId,
-        teamId,
-        userId,
-        code,
-        status: 'PENDING',
-        expiresAt,
-      },
-    });
+    let invitation;
+    if (existingInvite) {
+      const changed = await prisma.sportsTeamInvitation.updateMany({
+        where: { id: existingInvite.id, tenantId, updatedAt: existingInvite.updatedAt },
+        data: { code, status: 'PENDING', expiresAt, acceptedAt: null, rejectedAt: null },
+      });
+      if (changed.count !== 1) {
+        res.status(409).json({ success: false, message: 'Invitation changed. Reload and retry.' });
+        return;
+      }
+      invitation = await prisma.sportsTeamInvitation.findFirst({ where: { id: existingInvite.id, tenantId } });
+    } else {
+      invitation = await prisma.sportsTeamInvitation.create({
+        data: { tenantId, teamId, userId, code, status: 'PENDING', expiresAt },
+      });
+    }
 
     res.status(201).json({ success: true, data: invitation });
   } catch (error: any) {
+    if (error?.code === 'P2002') {
+      res.status(409).json({ success: false, message: 'An invitation already exists. Reload and retry.' });
+      return;
+    }
     console.error('Error sending team invitation:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
@@ -411,6 +406,7 @@ export const acceptTeamInvitation = async (
       where: {
         code: invitationCode.toUpperCase(),
         tenantId,
+        team: { tenantId },
       },
     });
 
@@ -445,25 +441,21 @@ export const acceptTeamInvitation = async (
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      // Create team member
-      const member = await tx.sportsTeamMember.create({
-        data: {
+      const claimed = await tx.sportsTeamInvitation.updateMany({
+        where: { id: invitation.id, tenantId, userId: user.userId, status: 'PENDING', expiresAt: { gt: new Date() }, team: { tenantId } },
+        data: { status: 'ACCEPTED', acceptedAt: new Date() },
+      });
+      if (claimed.count !== 1) throw new Error('INVITATION_CHANGED');
+      const member = await tx.sportsTeamMember.upsert({
+        where: { teamId_userId: { teamId: invitation.teamId, userId: user.userId } },
+        create: {
           tenantId,
           teamId: invitation.teamId,
           userId: user.userId,
           role: 'PLAYER',
         },
+        update: { isActive: true, leftAt: null, joinedAt: new Date(), role: 'PLAYER' },
       });
-
-      // Update invitation
-      await tx.sportsTeamInvitation.update({
-        where: { id: invitation.id },
-        data: {
-          status: 'ACCEPTED',
-          acceptedAt: new Date(),
-        },
-      });
-
       return member;
     });
 
@@ -473,6 +465,10 @@ export const acceptTeamInvitation = async (
       data: result,
     });
   } catch (error: any) {
+    if (error?.message === 'INVITATION_CHANGED') {
+      res.status(409).json({ success: false, message: 'Invitation changed or expired. Reload and retry.' });
+      return;
+    }
     console.error('Error accepting team invitation:', error);
     res.status(500).json({ success: false, message: error.message || 'Server error' });
   }
@@ -506,6 +502,7 @@ export const rejectTeamInvitation = async (
       where: {
         code: invitationCode.toUpperCase(),
         tenantId,
+        team: { tenantId },
       },
     });
 
@@ -524,8 +521,8 @@ export const rejectTeamInvitation = async (
       return;
     }
 
-    await prisma.sportsTeamInvitation.update({
-      where: { id: invitation.id },
+    await prisma.sportsTeamInvitation.updateMany({
+      where: { id: invitation.id, tenantId, userId: user.userId, status: 'PENDING', team: { tenantId } },
       data: {
         status: 'REJECTED',
         rejectedAt: new Date(),

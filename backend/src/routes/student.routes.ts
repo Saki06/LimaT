@@ -10,7 +10,6 @@ import {
   getMyPurchases,
   checkoutPackage,
   getMyAssignments,
-  submitMyAssignment,
   getMyResults,
   getMyLiveClasses,
   joinMyLiveClass,
@@ -21,7 +20,11 @@ import {
   getCompletedLessons,
   toggleLessonCompletion,
 } from '../controllers/student.controller';
+import { submitAssignment } from '../controllers/assignment.controller';
 import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
+import { handlePrivateUploadError, uploadAssignmentFile } from '../middlewares/privateFileUpload.middleware';
+import { uploadPaymentEvidence } from '../middlewares/privateFileUpload.middleware';
+import { checkoutPackageWithEvidence } from '../controllers/packagePayment.controller';
 
 const router = Router();
 
@@ -44,13 +47,22 @@ router.post('/completed-lessons/toggle', toggleLessonCompletion);
 
 // 4. Packages & Subscriptions / Tuition Payments
 router.get('/my-packages', getMyPackages);
-router.post('/packages/:packageId/subscribe', subscribePackage);
-router.post('/packages/:packageId/checkout', checkoutPackage);
+router.post('/packages/:packageId/subscribe', (req, res, next) => uploadPaymentEvidence(req, res, (error) => {
+  if (handlePrivateUploadError(error, res)) return;
+  next();
+}), checkoutPackageWithEvidence);
+router.post('/packages/:packageId/checkout', (req, res, next) => uploadPaymentEvidence(req, res, (error) => {
+  if (handlePrivateUploadError(error, res)) return;
+  next();
+}), checkoutPackageWithEvidence);
 router.get('/my-purchases', getMyPurchases);
 
 // 5. Assignments & Homework Submissions
 router.get('/my-assignments', getMyAssignments);
-router.post('/assignments/:assignmentId/submit', submitMyAssignment);
+router.post('/assignments/:assignmentId/submit', (req, res, next) => uploadAssignmentFile(req, res, (error) => {
+  if (handlePrivateUploadError(error, res)) return;
+  next();
+}), submitAssignment);
 
 // 6. Academic Results & Grades
 router.get('/my-results', getMyResults);

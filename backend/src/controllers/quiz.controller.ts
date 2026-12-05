@@ -1,6 +1,206 @@
 import { Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { resolveTenantMutationScope } from '../utils/tenantAccess';
+
+type QuizActor = NonNullable<AuthenticatedRequest['user']>;
+type QuizRecord = {
+  id: string;
+  tenantId: string;
+  teacherId: string;
+  courseId: string | null;
+  topicName: string | null;
+  status: string;
+  title: string;
+  instructions: string | null;
+  subjectName: string | null;
+  dueDate: Date | null;
+  maxMarks: number | null;
+  attachmentUrl: string | null;
+  [key: string]: any;
+};
+
+const QUIZ_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+const parseQuizId = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  const id = value.trim();
+  return QUIZ_ID_PATTERN.test(id) ? id : null;
+};
+
+const parseQuizMetadata = (attachmentUrl: string | null | undefined): Record<string, any> => {
+  if (!attachmentUrl) return {};
+  try {
+    const parsed = JSON.parse(attachmentUrl);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+};
+
+const formatQuizMetadata = (quiz: QuizRecord, metadata = parseQuizMetadata(quiz.attachmentUrl)) => {
+  const questions = Array.isArray(metadata.questions) ? metadata.questions : [];
+  return {
+    id: quiz.id,
+    courseId: quiz.courseId || '',
+    subjectName: quiz.subjectName || 'Combined Mathematics',
+    title: quiz.title,
+    instructions: quiz.instructions || 'Answer all questions within the allocated time limit.',
+    durationMinutes: Number(metadata.durationMinutes) || 15,
+    allowRetake: metadata.allowRetake === true,
+    dueDate: quiz.dueDate
+      ? new Date(quiz.dueDate).toISOString().replace('T', ' ').substring(0, 16)
+      : '2026-11-15 23:59',
+    status: quiz.status === 'DRAFT' ? 'draft' : 'published',
+    totalQuestions: questions.length,
+    totalMarks: Number(quiz.maxMarks) || questions.length * 10,
+    topicName: metadata.topicName || '',
+  };
+};
+
+/** Public catalog projection: no questions, answer keys, attempts or learner data. */
+const formatPublicQuiz = (quiz: QuizRecord) => formatQuizMetadata(quiz);
+
+/** Student projection: only quiz-taking fields and no answer/grading metadata. */
+const formatStudentQuiz = (quiz: QuizRecord, ownSubmission?: any) => {
+  const metadata = parseQuizMetadata(quiz.attachmentUrl);
+  const sourceQuestions = Array.isArray(metadata.questions) ? metadata.questions : [];
+  const questions = sourceQuestions.map((question: any) => ({
+    id: String(question?.id || ''),
+    questionText: String(question?.questionText || ''),
+    type: question?.type,
+    ...(Array.isArray(question?.options)
+      ? { options: question.options.map((option: unknown) => String(option)) }
+      : {}),
+  }));
+
+  const userAttempt = ownSubmission
+    ? {
+        status: ownSubmission.status === 'RESULT_RELEASED' ? 'result_released' : 'submitted',
+        ...(ownSubmission.status === 'RESULT_RELEASED' && ownSubmission.marksObtained != null
+          ? { score: Number(ownSubmission.marksObtained) }
+          : {}),
+        completedAt: ownSubmission.submittedAt
+          ? new Date(ownSubmission.submittedAt).toISOString().replace('T', ' ').substring(0, 16)
+          : undefined,
+      }
+    : { status: 'available' };
+
+  return {
+    ...formatQuizMetadata(quiz, metadata),
+    questions,
+    userAttempt,
+  };
+};
+
+/** Management projection is available only after tenant and owner authorization. */
+const formatManagementQuiz = (quiz: QuizRecord) => {
+  const metadata = parseQuizMetadata(quiz.attachmentUrl);
+  const questions = Array.isArray(metadata.questions) ? metadata.questions : [];
+  const attempts = (quiz.submissions || []).map((submission: any) => {
+    const submissionData = parseQuizMetadata(submission.textContent);
+    const marksObtained = submission.marksObtained == null ? 0 : Number(submission.marksObtained);
+    const maxMarks = Number(quiz.maxMarks) || 100;
+    const percentage = maxMarks > 0 ? Math.round((marksObtained / maxMarks) * 100) : 0;
+    const grade: 'A' | 'B' | 'C' | 'S' | 'F' =
+      percentage >= 75 ? 'A' : percentage >= 65 ? 'B' : percentage >= 50 ? 'C' : percentage >= 35 ? 'S' : 'F';
+    const studentName = submission.student?.user
+      ? `${submission.student.user.firstName} ${submission.student.user.lastName || ''}`.trim()
+      : 'Student';
+
+    return {
+      id: submission.id,
+      quizId: quiz.id,
+      studentId: submission.studentId,
+      studentName,
+      studentAvatar: submission.student?.user?.avatarUrl || undefined,
+      indexNo: submission.student?.studentIdNo || 'STU-001',
+      classBatch: quiz.course?.title || quiz.subjectName || 'A/L Combined Mathematics',
+      score: marksObtained,
+      totalMarks: maxMarks,
+      percentage,
+      grade,
+      timeSpentSeconds: Number(submissionData.timeSpentSeconds) || 0,
+      submittedAt: submission.submittedAt
+        ? new Date(submission.submittedAt).toISOString().replace('T', ' ').substring(0, 16)
+        : new Date().toISOString().replace('T', ' ').substring(0, 16),
+      answers: submissionData.answers || {},
+    };
+  });
+
+  return {
+    ...formatQuizMetadata(quiz, metadata),
+    questions,
+    attempts,
+  };
+};
+
+const isQuizRecord = (record: any): record is QuizRecord =>
+  Boolean(record && record.topicName === 'ONLINE_QUIZ');
+
+const canManageQuiz = async (actor: QuizActor, quiz: QuizRecord): Promise<boolean> => {
+  if (actor.role === 'SUPER_ADMIN') return true;
+  if (!actor.tenantId || quiz.tenantId !== actor.tenantId) return false;
+  if (actor.role === 'ADMIN') return true;
+  if (actor.role !== 'TEACHER') return false;
+
+  const teacher = await prisma.teacherProfile.findUnique({ where: { userId: actor.userId } });
+  return Boolean(teacher && teacher.id === quiz.teacherId);
+};
+
+const getStudentProfile = async (actor: QuizActor) => {
+  if (!actor.tenantId) return null;
+  const student = await prisma.studentProfile.findUnique({
+    where: { userId: actor.userId },
+    include: { user: { select: { tenantId: true } } },
+  });
+  if (!student || student.user?.tenantId !== actor.tenantId) return null;
+  return student;
+};
+
+const studentHasQuizAccess = async (studentId: string, tenantId: string, quiz: QuizRecord): Promise<boolean> => {
+  if (quiz.tenantId !== tenantId) return false;
+
+  if (quiz.courseId) {
+    const enrollment = await prisma.enrollment.findFirst({
+      where: {
+        studentId,
+        courseId: quiz.courseId,
+        course: { tenantId },
+      },
+      select: { id: true },
+    });
+    if (enrollment) return true;
+  }
+
+  const packageConditions: any[] = [{ teacherId: quiz.teacherId }];
+  if (quiz.courseId) packageConditions.push({ courses: { some: { courseId: quiz.courseId } } });
+
+  const activeSubscription = await prisma.packageSubscription.findFirst({
+    where: {
+      studentId,
+      status: 'ACTIVE',
+      endDate: { gte: new Date() },
+      package: { tenantId, OR: packageConditions },
+    },
+    select: { id: true },
+  });
+  return Boolean(activeSubscription);
+};
+
+const managementSubmissionsInclude = {
+  course: { select: { id: true, title: true, code: true } },
+  submissions: {
+    include: {
+      student: {
+        include: {
+          user: { select: { firstName: true, lastName: true, avatarUrl: true } },
+        },
+      },
+    },
+    orderBy: { submittedAt: 'desc' as const },
+  },
+};
 
 /**
  * Helper to ensure a TeacherProfile exists for a user
@@ -47,108 +247,6 @@ const getOrCreateStudentProfile = async (userId: string) => {
 };
 
 /**
- * Helper to format Prisma Assignment record into LMS Quiz shape
- */
-const formatQuiz = (a: any, studentProfileId?: string) => {
-  let parsedMeta: any = {};
-  try {
-    if (a.attachmentUrl) {
-      parsedMeta = JSON.parse(a.attachmentUrl);
-    }
-  } catch (e) {
-    parsedMeta = {};
-  }
-
-  const questions = Array.isArray(parsedMeta.questions) ? parsedMeta.questions : [];
-  const durationMinutes = Number(parsedMeta.durationMinutes) || 15;
-  const allowRetake = parsedMeta.allowRetake === true;
-
-  const attempts = (a.submissions || []).map((sub: any) => {
-    let subData: any = {};
-    try {
-      if (sub.textContent) {
-        subData = JSON.parse(sub.textContent);
-      }
-    } catch (e) {
-      subData = {};
-    }
-
-    const marksObtained =
-      sub.marksObtained !== null && sub.marksObtained !== undefined
-        ? Number(sub.marksObtained)
-        : 0;
-    const maxMarks = Number(a.maxMarks) || 100;
-    const percentage = maxMarks > 0 ? Math.round((marksObtained / maxMarks) * 100) : 0;
-
-    let grade: 'A' | 'B' | 'C' | 'S' | 'F' = 'F';
-    if (percentage >= 75) grade = 'A';
-    else if (percentage >= 65) grade = 'B';
-    else if (percentage >= 50) grade = 'C';
-    else if (percentage >= 35) grade = 'S';
-
-    const studentName = sub.student?.user
-      ? `${sub.student.user.firstName} ${sub.student.user.lastName || ''}`.trim()
-      : 'Student';
-
-    return {
-      id: sub.id,
-      quizId: a.id,
-      studentId: sub.studentId,
-      studentName,
-      studentAvatar: sub.student?.user?.avatarUrl || undefined,
-      indexNo: sub.student?.studentIdNo || 'STU-001',
-      classBatch: a.course?.title || a.subjectName || 'A/L Combined Mathematics',
-      score: marksObtained,
-      totalMarks: maxMarks,
-      percentage,
-      grade,
-      timeSpentSeconds: Number(subData.timeSpentSeconds) || 0,
-      submittedAt: sub.submittedAt
-        ? new Date(sub.submittedAt).toISOString().replace('T', ' ').substring(0, 16)
-        : new Date().toISOString().replace('T', ' ').substring(0, 16),
-      answers: subData.answers || {},
-    };
-  });
-
-  let userAttempt: any = { status: 'available' };
-  if (studentProfileId) {
-    const mySub = (a.submissions || []).find((s: any) => s.studentId === studentProfileId);
-    if (mySub) {
-      userAttempt = {
-        status: mySub.status === 'RESULT_RELEASED' ? 'result_released' : 'submitted',
-        score:
-          mySub.marksObtained !== null && mySub.marksObtained !== undefined
-            ? Number(mySub.marksObtained)
-            : undefined,
-        completedAt: mySub.submittedAt
-          ? new Date(mySub.submittedAt).toISOString().replace('T', ' ').substring(0, 16)
-          : undefined,
-      };
-    }
-  }
-
-  return {
-    id: a.id,
-    courseId: a.courseId || '',
-    subjectName: a.subjectName || 'Combined Mathematics',
-    title: a.title,
-    instructions: a.instructions || 'Answer all questions within the allocated time limit.',
-    durationMinutes,
-    allowRetake,
-    dueDate: a.dueDate
-      ? new Date(a.dueDate).toISOString().replace('T', ' ').substring(0, 16)
-      : '2026-11-15 23:59',
-    status: (a.status === 'DRAFT' ? 'draft' : 'published') as 'draft' | 'published',
-    totalQuestions: questions.length,
-    totalMarks: Number(a.maxMarks) || questions.length * 10,
-    questions,
-    topicName: parsedMeta.topicName || '',
-    userAttempt,
-    attempts,
-  };
-};
-
-/**
  * 1. Get All Quizzes
  * GET /api/quizzes
  */
@@ -156,50 +254,39 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
   try {
     const user = req.user;
     const { courseId, search } = req.query;
+    const requestedCourseId = courseId === undefined ? undefined : parseQuizId(courseId);
+    if (courseId !== undefined && !requestedCourseId) {
+      res.status(400).json({ success: false, message: 'Invalid course ID' });
+      return;
+    }
 
-    const whereClause: any = {
-      topicName: 'ONLINE_QUIZ',
-    };
-
-    if (user?.tenantId && user.role !== 'STUDENT') {
-      whereClause.tenantId = user.tenantId;
+    const filters: any[] = [{ topicName: 'ONLINE_QUIZ' }];
+    if (requestedCourseId) filters.push({ courseId: requestedCourseId });
+    if (typeof search === 'string' && search.trim()) {
+      filters.push({
+        OR: [
+          { title: { contains: search.trim(), mode: 'insensitive' } },
+          { subjectName: { contains: search.trim(), mode: 'insensitive' } },
+        ],
+      });
     }
 
     if (user?.role === 'STUDENT') {
-      whereClause.status = 'PUBLISHED';
-    }
-
-    if (courseId && typeof courseId === 'string') {
-      whereClause.courseId = courseId;
-    }
-
-    if (search && typeof search === 'string') {
-      whereClause.OR = [
-        { title: { contains: search, mode: 'insensitive' } },
-        { subjectName: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-
-    let studentProfileId: string | undefined;
-    if (user && user.role === 'STUDENT') {
-      const student = await prisma.studentProfile.findUnique({
-        where: { userId: user.userId },
-        select: { id: true },
-      });
+      const studentTenantId = user.tenantId;
+      if (!studentTenantId) {
+        res.status(404).json({ success: false, message: 'Student profile not found' });
+        return;
+      }
+      const student = await getStudentProfile(user);
       if (!student) {
         res.status(404).json({ success: false, message: 'Student profile not found' });
         return;
       }
-      studentProfileId = student.id;
 
-      // Parallelize direct course enrollments & active package subscriptions (omitting slipUrl)
-      const [enrollments, activeSubs] = await Promise.all([
+      const [enrollments, activeSubscriptions] = await Promise.all([
         prisma.enrollment.findMany({
           where: { studentId: student.id },
-          select: {
-            courseId: true,
-            course: { select: { teacherId: true } },
-          },
+          select: { courseId: true, course: { select: { teacherId: true } } },
         }),
         prisma.packageSubscription.findMany({
           relationLoadStrategy: 'join',
@@ -208,88 +295,86 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
             status: 'ACTIVE',
             endDate: { gte: new Date() },
           },
-          select: {
-            package: {
-              select: {
-                teacherId: true,
-                courses: { select: { courseId: true } },
-              },
-            },
-          },
+          include: { package: { include: { courses: { select: { courseId: true } } } } },
         }),
       ]);
-      const enrolledCourseIds = enrollments.map((e) => e.courseId);
-      const enrolledTeacherIds = enrollments
-        .map((e) => e.course?.teacherId)
-        .filter((id): id is string => Boolean(id));
 
-      const subscribedCourseIds: string[] = [];
-      const subscribedTeacherIds: string[] = [];
-      activeSubs.forEach((sub) => {
-        if (sub.package?.teacherId) {
-          subscribedTeacherIds.push(sub.package.teacherId);
+      const allowedCourseIds = new Set<string>(enrollments.map((row: any) => row.courseId));
+      const allowedTeacherIds = new Set<string>(
+        enrollments.map((row: any) => row.course?.teacherId).filter(Boolean)
+      );
+      for (const subscription of activeSubscriptions as any[]) {
+        if (subscription.package?.teacherId) allowedTeacherIds.add(subscription.package.teacherId);
+        for (const packageCourse of subscription.package?.courses || []) {
+          allowedCourseIds.add(packageCourse.courseId);
         }
-        sub.package?.courses?.forEach((pc) => {
-          subscribedCourseIds.push(pc.courseId);
-        });
-      });
-
-      const allowedCourseIds = Array.from(new Set([...enrolledCourseIds, ...subscribedCourseIds]));
-      const allowedTeacherIds = Array.from(new Set([...enrolledTeacherIds, ...subscribedTeacherIds]));
-
-      if (allowedCourseIds.length === 0 && allowedTeacherIds.length === 0) {
+      }
+      if (allowedCourseIds.size === 0 && allowedTeacherIds.size === 0) {
         res.status(200).json({ success: true, data: [] });
         return;
       }
 
-      const accessConditions: any[] = [];
-      if (allowedCourseIds.length > 0) {
-        accessConditions.push({ courseId: { in: allowedCourseIds } });
-      }
-      if (allowedTeacherIds.length > 0) {
-        accessConditions.push({
-          AND: [{ courseId: null }, { teacherId: { in: allowedTeacherIds } }],
-        });
-      }
-
-      whereClause.AND = [
-        ...(whereClause.AND || []),
-        { OR: accessConditions },
-      ];
+      filters.push({ status: 'PUBLISHED' });
+      filters.push({
+        OR: [
+          ...(allowedCourseIds.size ? [{ courseId: { in: [...allowedCourseIds] } }] : []),
+          ...(allowedTeacherIds.size
+            ? [{ AND: [{ courseId: null }, { teacherId: { in: [...allowedTeacherIds] } }] }]
+            : []),
+        ],
+      });
+      const quizzes = await prisma.assignment.findMany({
+        where: { AND: filters },
+        include: {
+          course: { select: { id: true, title: true, code: true } },
+          submissions: {
+            where: { studentId: student.id },
+            select: { status: true, marksObtained: true, submittedAt: true },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      res.status(200).json({
+        success: true,
+        data: quizzes.map((quiz: any) => formatStudentQuiz(quiz, quiz.submissions?.[0])),
+      });
+      return;
     }
 
+    if (user && ['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+      if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+        res.status(403).json({ success: false, message: 'A tenant is required to manage quizzes.' });
+        return;
+      }
+      if (user.tenantId) filters.push({ tenantId: user.tenantId });
+      if (user.role === 'TEACHER') {
+        const teacher = await prisma.teacherProfile.findUnique({ where: { userId: user.userId } });
+        if (!teacher) {
+          res.status(403).json({ success: false, message: 'Teacher profile is required to manage quizzes.' });
+          return;
+        }
+        filters.push({ teacherId: teacher.id });
+      }
+      const quizzes = await prisma.assignment.findMany({
+        where: { AND: filters },
+        include: managementSubmissionsInclude,
+        orderBy: { createdAt: 'desc' },
+      });
+      res.status(200).json({ success: true, data: quizzes.map((quiz: any) => formatManagementQuiz(quiz)) });
+      return;
+    }
+
+    // Guests and other authenticated roles receive published catalog metadata only.
+    filters.push({ status: 'PUBLISHED' });
+    if (user?.tenantId) filters.push({ tenantId: user.tenantId });
     const quizzes = await prisma.assignment.findMany({
-      relationLoadStrategy: 'join',
-      where: whereClause,
-      include: {
-        course: { select: { id: true, title: true, code: true } },
-        submissions: {
-          ...(studentProfileId ? { where: { studentId: studentProfileId } } : {}),
-          select: {
-            id: true,
-            studentId: true,
-            status: true,
-            marksObtained: true,
-            submittedAt: true,
-            textContent: true,
-            student: {
-              select: {
-                studentIdNo: true,
-                user: { select: { firstName: true, lastName: true, avatarUrl: true } },
-              },
-            },
-          },
-          orderBy: { submittedAt: 'desc' },
-        },
-      },
+      where: { AND: filters },
       orderBy: { createdAt: 'desc' },
     });
-
-    const formatted = quizzes.map((q) => formatQuiz(q, studentProfileId));
-    res.status(200).json({ success: true, data: formatted });
+    res.status(200).json({ success: true, data: quizzes.map((quiz: any) => formatPublicQuiz(quiz)) });
   } catch (error: any) {
     console.error('Error in getQuizzes:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    res.status(500).json({ success: false, message: 'Unable to load quizzes.' });
   }
 };
 
@@ -299,82 +384,70 @@ export const getQuizzes = async (req: AuthenticatedRequest, res: Response): Prom
  */
 export const getQuizById = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const id = String(req.params.id);
-    const user = req.user;
-
-    let studentProfileId: string | undefined;
-    if (user && user.role === 'STUDENT') {
-      const student = await prisma.studentProfile.findUnique({
-        where: { userId: user.userId },
-      });
-      if (!student) {
-        res.status(404).json({ success: false, message: 'Student profile not found' });
-        return;
-      }
-      studentProfileId = student.id;
+    const id = parseQuizId(req.params.id);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'Invalid quiz ID' });
+      return;
     }
-
+    const user = req.user;
     const quiz = await prisma.assignment.findUnique({
       where: { id },
-      include: {
-        course: { select: { id: true, title: true, code: true } },
-        submissions: {
-          include: {
-            student: {
-              include: {
-                user: { select: { firstName: true, lastName: true, avatarUrl: true } },
-              },
-            },
-          },
-          orderBy: { submittedAt: 'desc' },
-        },
-      },
     });
 
-    if (!quiz || quiz.topicName !== 'ONLINE_QUIZ') {
+    if (!isQuizRecord(quiz)) {
       res.status(404).json({ success: false, message: 'Quiz not found' });
       return;
     }
 
-    if (user && user.role === 'STUDENT' && studentProfileId) {
-      if (quiz.status !== 'PUBLISHED') {
+    if (user?.role === 'STUDENT') {
+      const student = await getStudentProfile(user);
+      if (!student) {
         res.status(404).json({ success: false, message: 'Quiz not found' });
         return;
       }
-
-      const enrollmentOr: any[] = quiz.courseId
-        ? [{ courseId: quiz.courseId }]
-        : [{ course: { teacherId: quiz.teacherId } }];
-      const subOr: any[] = quiz.courseId
-        ? [{ package: { courses: { some: { courseId: quiz.courseId } } } }]
-        : [{ package: { teacherId: quiz.teacherId } }];
-
-      const [enrollment, activeSub] = await Promise.all([
-        prisma.enrollment.findFirst({
-          where: { studentId: studentProfileId, OR: enrollmentOr },
-          select: { id: true },
-        }),
-        prisma.packageSubscription.findFirst({
-          where: {
-            studentId: studentProfileId,
-            status: 'ACTIVE',
-            endDate: { gte: new Date() },
-            OR: subOr,
-          },
-          select: { id: true },
-        }),
-      ]);
-
-      if (!enrollment && !activeSub) {
-        res.status(403).json({ success: false, message: 'You do not have access to this quiz' });
+      if (
+        quiz.status !== 'PUBLISHED' ||
+        !(await studentHasQuizAccess(student.id, user.tenantId!, quiz))
+      ) {
+        const sameTenant = quiz.tenantId === user.tenantId;
+        res.status(sameTenant ? 403 : 404).json({
+          success: false,
+          message: sameTenant ? 'You do not have access to this quiz.' : 'Quiz not found',
+        });
         return;
       }
+      const ownSubmission = await prisma.assignmentSubmission.findUnique({
+        where: { assignmentId_studentId: { assignmentId: quiz.id, studentId: student.id } },
+        select: { status: true, marksObtained: true, submittedAt: true },
+      });
+      res.status(200).json({ success: true, data: formatStudentQuiz(quiz, ownSubmission || undefined) });
+      return;
     }
 
-    res.status(200).json({ success: true, data: formatQuiz(quiz, studentProfileId) });
+    if (user && ['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+      if (!(await canManageQuiz(user, quiz))) {
+        res.status(404).json({ success: false, message: 'Quiz not found' });
+        return;
+      }
+      const managedQuiz = await prisma.assignment.findUnique({
+        where: { id },
+        include: managementSubmissionsInclude,
+      });
+      res.status(200).json({ success: true, data: formatManagementQuiz(managedQuiz as any) });
+      return;
+    }
+
+    if (
+      quiz.status !== 'PUBLISHED' ||
+      (user?.tenantId && quiz.tenantId !== user.tenantId)
+    ) {
+      res.status(404).json({ success: false, message: 'Quiz not found' });
+      return;
+    }
+    res.status(200).json({ success: true, data: formatPublicQuiz(quiz) });
   } catch (error: any) {
     console.error('Error in getQuizById:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    res.status(500).json({ success: false, message: 'Unable to load quiz.' });
   }
 };
 
@@ -390,6 +463,10 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       res.status(401).json({ success: false, message: 'Unauthorized' });
       return;
     }
+    if (!['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+      res.status(403).json({ success: false, message: 'Forbidden' });
+      return;
+    }
 
     const {
       title,
@@ -403,10 +480,15 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       totalMarks,
       questions = [],
       topicName,
+      teacherId: requestedTeacherId,
     } = req.body;
 
-    if (!title || !title.trim()) {
+    if (typeof title !== 'string' || !title.trim()) {
       res.status(400).json({ success: false, message: 'Quiz title is required' });
+      return;
+    }
+    if (!Array.isArray(questions)) {
+      res.status(400).json({ success: false, message: 'Quiz questions must be an array.' });
       return;
     }
 
@@ -416,18 +498,27 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
       return;
     }
 
-    let tenantId = user.tenantId;
-    if (!tenantId) {
-      const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
-      tenantId = firstTenant?.id || null;
-    }
+    const tenantScope = await resolveTenantMutationScope(req, res);
+    if (!tenantScope) return;
+    const { tenantId } = tenantScope;
 
-    if (!tenantId) {
-      res.status(403).json({ success: false, message: 'A tenant is required to create quizzes.' });
-      return;
+    let teacher;
+    if (user.role === 'SUPER_ADMIN' && user.tenantId !== tenantId) {
+      const selectedTeacherId = parseQuizId(requestedTeacherId);
+      if (!selectedTeacherId) {
+        res.status(400).json({ success: false, message: 'Select a teacher belonging to the selected organization.' });
+        return;
+      }
+      teacher = await prisma.teacherProfile.findFirst({
+        where: { id: selectedTeacherId, user: { tenantId } },
+      });
+    } else {
+      if (user.tenantId !== tenantId) {
+        res.status(403).json({ success: false, message: 'Not authorized for this organization.' });
+        return;
+      }
+      teacher = await getOrCreateTeacherProfile(user.userId);
     }
-
-    const teacher = await getOrCreateTeacherProfile(user.userId);
     if (!teacher) {
       res.status(404).json({ success: false, message: 'Teacher profile not found' });
       return;
@@ -436,29 +527,28 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
     let finalCourseId: string | null = null;
     let resolvedSubject = subjectName;
 
-    if (courseId) {
-      let course = await prisma.course.findUnique({ where: { id: courseId } });
-      if (!course) {
-        course = await prisma.course.findFirst({
-          where: {
-            OR: [
-              { code: { equals: courseId, mode: 'insensitive' } },
-              { title: { contains: resolvedSubject || 'Math', mode: 'insensitive' } },
-            ],
-          },
-        });
+    if (courseId !== undefined && courseId !== null && courseId !== '') {
+      const requestedCourseId = parseQuizId(courseId);
+      if (!requestedCourseId) {
+        res.status(400).json({ success: false, message: 'Invalid course ID' });
+        return;
       }
-      if (course) {
-        finalCourseId = course.id;
-        if (!resolvedSubject) resolvedSubject = course.title;
+      const course = await prisma.course.findUnique({ where: { id: requestedCourseId } });
+      if (!course || course.tenantId !== tenantId) {
+        res.status(404).json({ success: false, message: 'Course not found' });
+        return;
       }
+      if (user.role === 'TEACHER' && course.teacherId !== teacher.id) {
+        res.status(403).json({ success: false, message: 'You cannot create a quiz for this course.' });
+        return;
+      }
+      finalCourseId = course.id;
+      if (!resolvedSubject) resolvedSubject = course.title;
     }
 
     const calculatedMarks =
       Number(totalMarks) ||
-      (Array.isArray(questions)
-        ? questions.reduce((sum: number, q: any) => sum + (Number(q.marks) || 10), 0)
-        : 100);
+      questions.reduce((sum: number, q: any) => sum + (Number(q?.marks) || 10), 0) || 100;
 
     const metadataJson = JSON.stringify({
       durationMinutes: Number(durationMinutes) || 15,
@@ -498,11 +588,11 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
     res.status(201).json({
       success: true,
       message: 'Quiz created successfully',
-      data: formatQuiz(quiz),
+      data: formatManagementQuiz(quiz),
     });
   } catch (error: any) {
     console.error('Error in createQuiz:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    res.status(500).json({ success: false, message: 'Unable to create quiz.' });
   }
 };
 
@@ -512,7 +602,16 @@ export const createQuiz = async (req: AuthenticatedRequest, res: Response): Prom
  */
 export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const id = String(req.params.id);
+    const user = req.user;
+    if (!user) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+    const id = parseQuizId(req.params.id);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'Invalid quiz ID' });
+      return;
+    }
     const {
       title,
       instructions,
@@ -528,21 +627,28 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
     } = req.body;
 
     const existing = await prisma.assignment.findUnique({ where: { id } });
-    if (!existing || existing.topicName !== 'ONLINE_QUIZ') {
+    if (!isQuizRecord(existing) || !(await canManageQuiz(user, existing))) {
       res.status(404).json({ success: false, message: 'Quiz not found' });
       return;
     }
 
-    let existingMeta: any = {};
-    try {
-      if (existing.attachmentUrl) existingMeta = JSON.parse(existing.attachmentUrl);
-    } catch (e) {
-      existingMeta = {};
+    if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
+      res.status(400).json({ success: false, message: 'Quiz title is required' });
+      return;
     }
+    if (questions !== undefined && !Array.isArray(questions)) {
+      res.status(400).json({ success: false, message: 'Quiz questions must be an array.' });
+      return;
+    }
+    const existingMeta = parseQuizMetadata(existing.attachmentUrl);
 
     const updatedQuestions = questions !== undefined ? questions : existingMeta.questions || [];
     const updatedDuration =
       durationMinutes !== undefined ? Number(durationMinutes) : existingMeta.durationMinutes || 15;
+    if (!Number.isFinite(updatedDuration) || updatedDuration <= 0 || updatedDuration > 600) {
+      res.status(400).json({ success: false, message: 'Quiz durationMinutes must be a positive number (1-600 minutes).' });
+      return;
+    }
     const updatedAllowRetake =
       allowRetake !== undefined
         ? Boolean(allowRetake)
@@ -565,7 +671,27 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
 
     if (title !== undefined) updateData.title = title.trim();
     if (instructions !== undefined) updateData.instructions = instructions.trim();
-    if (courseId !== undefined) updateData.courseId = courseId;
+    if (courseId !== undefined) {
+      if (courseId === null || courseId === '') {
+        updateData.courseId = null;
+      } else {
+        const requestedCourseId = parseQuizId(courseId);
+        if (!requestedCourseId) {
+          res.status(400).json({ success: false, message: 'Invalid course ID' });
+          return;
+        }
+        const course = await prisma.course.findUnique({ where: { id: requestedCourseId } });
+        if (!course || course.tenantId !== existing.tenantId) {
+          res.status(404).json({ success: false, message: 'Course not found' });
+          return;
+        }
+        if (user.role === 'TEACHER' && course.teacherId !== existing.teacherId) {
+          res.status(403).json({ success: false, message: 'You cannot move this quiz to that course.' });
+          return;
+        }
+        updateData.courseId = course.id;
+      }
+    }
     if (subjectName !== undefined) updateData.subjectName = subjectName;
     if (status !== undefined) updateData.status = status === 'draft' ? 'DRAFT' : 'PUBLISHED';
     if (totalMarks !== undefined) {
@@ -602,11 +728,11 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
     res.status(200).json({
       success: true,
       message: 'Quiz updated successfully',
-      data: formatQuiz(updated),
+      data: formatManagementQuiz(updated),
     });
   } catch (error: any) {
     console.error('Error in updateQuiz:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    res.status(500).json({ success: false, message: 'Unable to update quiz.' });
   }
 };
 
@@ -616,10 +742,19 @@ export const updateQuiz = async (req: AuthenticatedRequest, res: Response): Prom
  */
 export const deleteQuiz = async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
-    const id = String(req.params.id);
+    const user = req.user;
+    if (!user) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+    const id = parseQuizId(req.params.id);
+    if (!id) {
+      res.status(400).json({ success: false, message: 'Invalid quiz ID' });
+      return;
+    }
     const existing = await prisma.assignment.findUnique({ where: { id } });
 
-    if (!existing || existing.topicName !== 'ONLINE_QUIZ') {
+    if (!isQuizRecord(existing) || !(await canManageQuiz(user, existing))) {
       res.status(404).json({ success: false, message: 'Quiz not found' });
       return;
     }
@@ -628,7 +763,7 @@ export const deleteQuiz = async (req: AuthenticatedRequest, res: Response): Prom
     res.status(200).json({ success: true, message: 'Quiz deleted successfully' });
   } catch (error: any) {
     console.error('Error in deleteQuiz:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    res.status(500).json({ success: false, message: 'Unable to delete quiz.' });
   }
 };
 
@@ -642,79 +777,87 @@ export const submitQuizAttempt = async (
 ): Promise<void> => {
   try {
     const user = req.user;
-    if (!user) {
-      res.status(401).json({ success: false, message: 'Unauthorized' });
+    if (!user || user.role !== 'STUDENT') {
+      res.status(user ? 403 : 401).json({ success: false, message: 'Unauthorized' });
       return;
     }
 
-    const id = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    const id = parseQuizId(req.params.id);
     if (!id) {
       res.status(400).json({ success: false, message: 'Invalid quiz ID' });
       return;
     }
 
-    const { answers = {}, timeSpentSeconds = 0 } = req.body;
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    if (
+      ['studentId', 'studentProfileId', 'submissionId', 'tenantId'].some((key) =>
+        Object.prototype.hasOwnProperty.call(body, key)
+      )
+    ) {
+      res.status(400).json({ success: false, message: 'Attempt ownership is determined by the authenticated account.' });
+      return;
+    }
+    const answers = body.answers;
+    const timeSpentSeconds = body.timeSpentSeconds === undefined ? 0 : Number(body.timeSpentSeconds);
+    if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+      res.status(400).json({ success: false, message: 'Answers must be provided as a question-answer object.' });
+      return;
+    }
+    if (!Number.isFinite(timeSpentSeconds) || timeSpentSeconds < 0 || timeSpentSeconds > 86_400) {
+      res.status(400).json({ success: false, message: 'Invalid quiz time value.' });
+      return;
+    }
+
+    const student = await getStudentProfile(user);
+    if (!student) {
+      res.status(404).json({ success: false, message: 'Student profile not found' });
+      return;
+    }
 
     const quiz = await prisma.assignment.findUnique({
       where: { id },
-      include: { course: true },
     });
 
     if (
-      !quiz ||
-      quiz.topicName !== 'ONLINE_QUIZ' ||
+      !isQuizRecord(quiz) ||
       (user.role !== 'STUDENT' && user.tenantId && quiz.tenantId !== user.tenantId)
     ) {
       res.status(404).json({ success: false, message: 'Quiz not found' });
       return;
     }
-
-    if (user.role === 'STUDENT') {
-      const studentCheck = await getOrCreateStudentProfile(user.userId);
-      const enrollmentOr: any[] = quiz.courseId
-        ? [{ courseId: quiz.courseId }]
-        : [{ course: { teacherId: quiz.teacherId } }];
-      const subOr: any[] = quiz.courseId
-        ? [{ package: { courses: { some: { courseId: quiz.courseId } } } }]
-        : [{ package: { teacherId: quiz.teacherId } }];
-      const [enrollment, activeSub] = await Promise.all([
-        prisma.enrollment.findFirst({
-          where: { studentId: studentCheck.id, OR: enrollmentOr },
-          select: { id: true },
-        }),
-        prisma.packageSubscription.findFirst({
-          where: {
-            studentId: studentCheck.id,
-            status: 'ACTIVE',
-            endDate: { gte: new Date() },
-            OR: subOr,
-          },
-          select: { id: true },
-        }),
-      ]);
-      if (!enrollment && !activeSub) {
-        res.status(403).json({ success: false, message: 'You do not have access to this quiz' });
-        return;
-      }
+    if (quiz.status !== 'PUBLISHED') {
+      res.status(404).json({ success: false, message: 'Quiz not found' });
+      return;
     }
 
-    const actualQuizId = quiz.id;
-
-    let parsedMeta: any = {};
-    try {
-      if (quiz.attachmentUrl) {
-        parsedMeta = JSON.parse(quiz.attachmentUrl);
-      }
-    } catch (e) {
-      parsedMeta = {};
+    if (!(await studentHasQuizAccess(student.id, user.tenantId!, quiz))) {
+      res.status(403).json({ success: false, message: 'You do not have access to this quiz.' });
+      return;
     }
 
+    const parsedMeta = parseQuizMetadata(quiz.attachmentUrl);
     const questions: any[] = Array.isArray(parsedMeta.questions) ? parsedMeta.questions : [];
+    const questionIds = new Set(questions.map((question) => question?.id).filter((questionId) => typeof questionId === 'string'));
+    const answerEntries = Object.entries(answers as Record<string, unknown>);
+    if (answerEntries.some(([questionId]) => !questionIds.has(questionId))) {
+      res.status(400).json({ success: false, message: 'An answer references an invalid question.' });
+      return;
+    }
+    if (
+      answerEntries.some(([, answer]) =>
+        Array.isArray(answer)
+          ? answer.some((value) => !['string', 'number'].includes(typeof value))
+          : !['string', 'number', 'boolean'].includes(typeof answer)
+      )
+    ) {
+      res.status(400).json({ success: false, message: 'Quiz answers contain an invalid value.' });
+      return;
+    }
 
-    // Calculate score
+    // Correct answers and marks are taken only from the persisted quiz definition.
     let score = 0;
     questions.forEach((q) => {
-      const studentAns = answers[q.id];
+      const studentAns = (answers as Record<string, any>)[q.id];
       if (studentAns !== undefined && studentAns !== null && studentAns !== '') {
         const marks = Number(q.marks) || 10;
         if (q.type === 'short_answer' || q.type === 'numerical') {
@@ -754,12 +897,10 @@ export const submitQuizAttempt = async (
     else if (percentage >= 50) grade = 'C';
     else if (percentage >= 35) grade = 'S';
 
-    const student = await getOrCreateStudentProfile(user.userId);
-
     const existingSubmission = await prisma.assignmentSubmission.findUnique({
       where: {
         assignmentId_studentId: {
-          assignmentId: actualQuizId,
+          assignmentId: quiz.id,
           studentId: student.id,
         },
       },
@@ -783,12 +924,12 @@ export const submitQuizAttempt = async (
     const submission = await prisma.assignmentSubmission.upsert({
       where: {
         assignmentId_studentId: {
-          assignmentId: actualQuizId,
+          assignmentId: quiz.id,
           studentId: student.id,
         },
       },
       create: {
-        assignmentId: actualQuizId,
+        assignmentId: quiz.id,
         studentId: student.id,
         ...submissionData,
       },
@@ -810,6 +951,61 @@ export const submitQuizAttempt = async (
     });
   } catch (error: any) {
     console.error('Error submitting quiz attempt:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error' });
+    res.status(500).json({ success: false, message: 'Unable to submit quiz attempt.' });
+  }
+};
+
+/** Deadline mutation shares the assignment controller but receives quiz-specific ownership checks first. */
+export const extendQuizDeadline = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const user = req.user;
+    const id = parseQuizId(req.params.id);
+    if (!user) {
+      res.status(401).json({ success: false, message: 'Unauthorized' });
+      return;
+    }
+    if (!id) {
+      res.status(400).json({ success: false, message: 'Invalid quiz ID' });
+      return;
+    }
+    const quiz = await prisma.assignment.findUnique({ where: { id } });
+    if (!isQuizRecord(quiz) || !(await canManageQuiz(user, quiz))) {
+      res.status(404).json({ success: false, message: 'Quiz not found' });
+      return;
+    }
+
+    const { extensionHours, newDueDate } = req.body || {};
+    let finalDueDate: Date;
+    if (newDueDate) {
+      finalDueDate = new Date(newDueDate);
+      if (Number.isNaN(finalDueDate.getTime())) {
+        res.status(400).json({ success: false, message: 'Invalid newDueDate format' });
+        return;
+      }
+    } else if (extensionHours !== undefined && Number.isFinite(Number(extensionHours)) && Number(extensionHours) > 0) {
+      const baseTime = quiz.dueDate && new Date(quiz.dueDate) > new Date()
+        ? new Date(quiz.dueDate).getTime()
+        : Date.now();
+      finalDueDate = new Date(baseTime + Number(extensionHours) * 60 * 60 * 1000);
+    } else {
+      res.status(400).json({ success: false, message: 'Please provide extensionHours or newDueDate' });
+      return;
+    }
+
+    const updated = await prisma.assignment.update({
+      where: { id },
+      data: { dueDate: finalDueDate },
+    });
+    res.status(200).json({
+      success: true,
+      message: `Deadline extended successfully to ${finalDueDate.toISOString()}`,
+      data: formatManagementQuiz(updated as any),
+    });
+  } catch (error) {
+    console.error('Error extending quiz deadline:', error);
+    res.status(500).json({ success: false, message: 'Unable to extend quiz deadline.' });
   }
 };

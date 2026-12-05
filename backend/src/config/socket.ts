@@ -5,7 +5,7 @@ import { config } from './index';
 import { prisma } from './prisma';
 import { isTokenRevoked } from '../controllers/auth/auth.utils';
 import { AuthUserPayload } from '../middlewares/auth.middleware';
-import { resolveCanonicalUserId, verifyEnrollmentBetween } from '../services/chat.service';
+import { verifyEnrollmentBetween } from '../services/chat.service';
 
 export interface SocketChatMessagePayload {
   id: string;
@@ -99,7 +99,43 @@ export function initSocketServer(
         return next(new Error('Token has been revoked'));
       }
 
-      socket.data.user = decoded;
+      const currentUser = await prisma.user.findUnique({
+        where: { id: decoded.userId },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          tenantId: true,
+          isActive: true,
+          emailVerified: true,
+          mustChangePassword: true,
+          tokenVersion: true,
+          tenant: { select: { status: true, deletedAt: true } },
+        },
+      });
+      if (
+        !currentUser ||
+        !currentUser.isActive ||
+        !currentUser.emailVerified ||
+        currentUser.mustChangePassword ||
+        (decoded.tokenVersion ?? 0) !== currentUser.tokenVersion ||
+        !currentUser.tenantId ||
+        !currentUser.tenant ||
+        currentUser.tenant.deletedAt !== null ||
+        currentUser.tenant.status === 'SUSPENDED' ||
+        currentUser.tenant.status === 'INACTIVE'
+      ) {
+        return next(new Error('Account or organization is not available'));
+      }
+
+      socket.data.user = {
+        userId: currentUser.id,
+        email: currentUser.email,
+        role: currentUser.role,
+        tenantId: currentUser.tenantId,
+        tokenVersion: currentUser.tokenVersion,
+      };
+      socket.data.authToken = rawToken;
       return next();
     } catch {
       return next(new Error('Invalid or expired authentication token'));
@@ -108,14 +144,83 @@ export function initSocketServer(
 
   io.on('connection', (socket: Socket) => {
     const user = socket.data.user as AuthUserPayload | undefined;
-    if (!user?.userId) {
+    if (!user?.userId || !user.tenantId || !['STUDENT', 'TEACHER'].includes(user.role)) {
       socket.disconnect(true);
       return;
     }
 
     const userId = user.userId;
+    const tenantId = user.tenantId;
     const roomName = `user:${userId}`;
     socket.join(roomName);
+    socket.join(`tenant:${tenantId}`);
+
+    const currentActor = async () => {
+      const tokenRevoked = await isTokenRevoked(socket.data.authToken);
+      if (tokenRevoked) {
+        socket.disconnect(true);
+        return null;
+      }
+      const current = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          tenantId: true,
+          isActive: true,
+          emailVerified: true,
+          mustChangePassword: true,
+          tokenVersion: true,
+          tenant: { select: { status: true, deletedAt: true } },
+        },
+      });
+      if (
+        !current ||
+        !current.isActive ||
+        !current.emailVerified ||
+        current.mustChangePassword ||
+        current.tokenVersion !== user.tokenVersion ||
+        current.role !== user.role ||
+        current.tenantId !== tenantId ||
+        !current.tenant ||
+        current.tenant.deletedAt !== null ||
+        current.tenant.status === 'SUSPENDED' ||
+        current.tenant.status === 'INACTIVE'
+      ) {
+        socket.disconnect(true);
+        return null;
+      }
+      return current;
+    };
+
+    const resolveSameTenantPartner = async (targetId: string) => {
+      if (!targetId || typeof targetId !== 'string' || targetId.length > 128) return null;
+      return prisma.user.findFirst({
+        where: {
+          tenantId,
+          OR: [
+            { id: targetId },
+            { teacherProfile: { id: targetId } },
+            { studentProfile: { id: targetId } },
+          ],
+        },
+        select: { id: true, role: true, tenantId: true },
+      });
+    };
+
+    const canChatWith = async (actor: { id: string; role: string }, partner: { id: string; role: string }) => {
+      if (!['STUDENT', 'TEACHER'].includes(actor.role) || !['STUDENT', 'TEACHER'].includes(partner.role)) return false;
+      if (actor.role === partner.role) return false;
+      const studentId = actor.role === 'STUDENT' ? actor.id : partner.id;
+      const teacherId = actor.role === 'TEACHER' ? actor.id : partner.id;
+      const enrollment = await verifyEnrollmentBetween(studentId, teacherId, true, tenantId);
+      return enrollment.isEnrolled;
+    };
+
+    const authRefresh = setInterval(() => {
+      void currentActor().catch(() => socket.disconnect(true));
+    }, 30_000);
 
     // Track multi-tab presence
     let userSockets = onlineSocketsByUser.get(userId);
@@ -127,7 +232,7 @@ export function initSocketServer(
     userSockets.add(socket.id);
 
     if (wasOffline) {
-      io.emit('chat:presence', { userId, isOnline: true });
+      io.to(`tenant:${tenantId}`).emit('chat:presence', { userId, isOnline: true });
     }
 
     // Check if a specific partner is currently online
@@ -139,8 +244,11 @@ export function initSocketServer(
       ) => {
         try {
           if (!payload?.partnerId || typeof ack !== 'function') return;
-          const partnerUserId = await resolveCanonicalUserId(payload.partnerId);
-          ack({ partnerUserId, isOnline: isUserOnline(partnerUserId) });
+          const actor = await currentActor();
+          if (!actor) return;
+          const partner = await resolveSameTenantPartner(payload.partnerId);
+          const permitted = Boolean(partner && partner.tenantId === tenantId && await canChatWith(actor, partner));
+          ack({ partnerUserId: permitted ? partner!.id : '', isOnline: Boolean(permitted && isUserOnline(partner!.id)) });
         } catch {
           if (typeof ack === 'function') {
             ack({ partnerUserId: payload?.partnerId || '', isOnline: false });
@@ -155,8 +263,11 @@ export function initSocketServer(
       async (payload: { receiverId?: string; isTyping?: boolean }) => {
         try {
           if (!payload?.receiverId) return;
-          const canonicalReceiverId = await resolveCanonicalUserId(payload.receiverId);
-          io.to(`user:${canonicalReceiverId}`).emit('chat:typing', {
+          const actor = await currentActor();
+          if (!actor) return;
+          const partner = await resolveSameTenantPartner(payload.receiverId);
+          if (!partner || partner.tenantId !== tenantId || !await canChatWith(actor, partner)) return;
+          io.to(`user:${partner.id}`).emit('chat:typing', {
             senderId: userId,
             isTyping: Boolean(payload.isTyping),
           });
@@ -170,17 +281,22 @@ export function initSocketServer(
     socket.on('chat:read', async (payload: { partnerId?: string }) => {
       try {
         if (!payload?.partnerId) return;
-        const canonicalPartnerId = await resolveCanonicalUserId(payload.partnerId);
+        const actor = await currentActor();
+        if (!actor) return;
+        const partner = await resolveSameTenantPartner(payload.partnerId);
+        if (!partner || partner.tenantId !== tenantId || !await canChatWith(actor, partner)) return;
         const result = await prisma.chatMessage.updateMany({
           where: {
-            senderId: canonicalPartnerId,
+            senderId: partner.id,
             receiverId: userId,
+            sender: { tenantId },
+            receiver: { tenantId },
             readAt: null,
           },
           data: { readAt: new Date() },
         });
         if (result.count > 0) {
-          emitMessagesRead(userId, canonicalPartnerId);
+          emitMessagesRead(userId, partner.id);
         }
       } catch {
         // Non-critical read sync
@@ -213,28 +329,18 @@ export function initSocketServer(
             return;
           }
 
-          const canonicalReceiverId = await resolveCanonicalUserId(receiverId);
-
-          if (user.role === 'STUDENT') {
-            let enrollment = await verifyEnrollmentBetween(userId, canonicalReceiverId);
-            if (!enrollment.isEnrolled) {
-              enrollment = await verifyEnrollmentBetween(userId, canonicalReceiverId, true);
-            }
-            if (!enrollment.isEnrolled) {
-              ack?.({
-                success: false,
-                isEnrolled: false,
-                message:
-                  'Direct tutor messaging is only available for students enrolled in an active tuition plan.',
-              });
-              return;
-            }
+          const actor = await currentActor();
+          if (!actor) return;
+          const partner = await resolveSameTenantPartner(receiverId);
+          if (!partner || partner.tenantId !== tenantId || !await canChatWith(actor, partner)) {
+            ack?.({ success: false, isEnrolled: false, message: 'Chat is available only to authorized same-organization teacher and student pairs.' });
+            return;
           }
 
           const saved = await prisma.chatMessage.create({
             data: {
               senderId: userId,
-              receiverId: canonicalReceiverId,
+              receiverId: partner.id,
               message: trimmedMsg,
             },
             select: {
@@ -253,7 +359,7 @@ export function initSocketServer(
             createdAt: saved.createdAt.toISOString(),
           };
 
-          emitChatMessage(userId, canonicalReceiverId, messagePayload);
+          emitChatMessage(userId, partner.id, messagePayload);
           ack?.({ success: true, data: messagePayload });
         } catch (err) {
           console.error('Socket chat:send error:', err);
@@ -263,12 +369,13 @@ export function initSocketServer(
     );
 
     socket.on('disconnect', () => {
+      clearInterval(authRefresh);
       const currentSockets = onlineSocketsByUser.get(userId);
       if (currentSockets) {
         currentSockets.delete(socket.id);
         if (currentSockets.size === 0) {
           onlineSocketsByUser.delete(userId);
-          io.emit('chat:presence', { userId, isOnline: false });
+          io.to(`tenant:${tenantId}`).emit('chat:presence', { userId, isOnline: false });
         }
       }
     });

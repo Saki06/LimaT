@@ -549,41 +549,11 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                 {r.note && <p>Note: {r.note}</p>}
               </div>
 
-              {(() => {
-                const resolvedSlip = r.slipImage || slipCache[r.tenantId] || null;
-                if (resolvedSlip) {
-                  return (
-                    <a href={resolvedSlip} target="_blank" rel="noreferrer">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={resolvedSlip} alt="Bank slip" className="max-h-56 rounded-lg border border-slate-200" />
-                    </a>
-                  );
-                }
-                if (r.hasSlip) {
-                  return (
-                    <div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={loadingSlipId === r.tenantId}
-                        onClick={() => void loadRequestSlip(r.tenantId)}
-                        className="text-xs font-bold border-slate-300 text-slate-700 hover:bg-slate-50"
-                      >
-                        {loadingSlipId === r.tenantId ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Loading Slip...
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-3.5 w-3.5 mr-1.5" /> View Bank Slip
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  );
-                }
-                return null;
-              })()}
+              {r.slipImage && (
+                <Button size="sm" variant="outline" onClick={() => void api.privateFiles.open(r.slipImage!, `tenant-${r.tenantId}-payment-slip`)}>
+                  View private payment evidence
+                </Button>
+              )}
 
               {rejectingId === r.tenantId ? (
                 <div className="flex flex-wrap gap-2 items-center">

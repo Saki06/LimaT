@@ -44,7 +44,6 @@ import {
 import { TeacherConnectView } from "@/components/teacher/TeacherConnectView";
 import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
 import { UserAvatar } from "@/components/shared/UserAvatar";
-import { CustomSelect } from "@/components/ui/custom-select";
 
 type ConnectTab = "teachers" | "purchases" | "groups" | "students";
 
@@ -505,6 +504,7 @@ export function ConnectView() {
   const [cardCvc, setCardCvc] = useState<string>("");
   const [bankRefNo, setBankRefNo] = useState<string>("");
   const [uploadedSlipName, setUploadedSlipName] = useState<string>("");
+  const [uploadedSlipFile, setUploadedSlipFile] = useState<File | null>(null);
   const [uploadedSlipDataUrl, setUploadedSlipDataUrl] = useState<string | null>(null);
   const [isCompressingSlip, setIsCompressingSlip] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -519,6 +519,7 @@ export function ConnectView() {
     setCardCvc("");
     setBankRefNo("");
     setUploadedSlipName("");
+    setUploadedSlipFile(null);
     setUploadedSlipDataUrl(null);
     setIsCompressingSlip(false);
     setCheckoutError(null);
@@ -785,8 +786,7 @@ export function ConnectView() {
         cardExpiry: paymentMethod === 'card' ? cardExpiry : undefined,
         cardCvc: paymentMethod === 'card' ? cardCvc : undefined,
         bankRefNo: paymentMethod === 'bank_slip' ? (bankRefNo || undefined) : `TXN-CARD-${Date.now().toString().slice(-6)}`,
-        slipFileName: paymentMethod === 'bank_slip' ? uploadedSlipName : undefined,
-        slipUrl: paymentMethod === 'bank_slip' ? (uploadedSlipDataUrl || undefined) : undefined,
+        file: paymentMethod === 'bank_slip' ? uploadedSlipFile || undefined : undefined,
       });
 
       if (res?.success && res.data) {
@@ -949,8 +949,8 @@ export function ConnectView() {
       {paymentSuccessToast && (
         <div
           className={`fixed top-20 right-6 z-50 max-w-sm px-3.5 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5 border transition-all animate-in slide-in-from-top-3 duration-200 ${paymentSuccessToast.type === "pending"
-              ? "bg-[#0d2b26] border-amber-400/40 text-white"
-              : "bg-[#0d453a] border-emerald-400/30 text-white"
+            ? "bg-[#0d2b26] border-amber-400/40 text-white"
+            : "bg-[#0d453a] border-emerald-400/30 text-white"
             }`}
         >
           {paymentSuccessToast.type === "pending" ? (
@@ -1003,7 +1003,7 @@ export function ConnectView() {
                   </span>
                 )}
                 {parentChildren.length > 1 && (
-                  <CustomSelect
+                  <select
                     value={parentActiveChild?.id || ""}
                     onChange={(e) => setSelectedParentChildId(e.target.value)}
                     className="px-2.5 py-1 rounded-xl bg-white/15 border border-white/25 text-white text-xs font-bold focus:outline-none cursor-pointer"
@@ -1013,7 +1013,7 @@ export function ConnectView() {
                         {ch.name} ({ch.admissionNo || ch.grade})
                       </option>
                     ))}
-                  </CustomSelect>
+                  </select>
                 )}
               </div>
               <p className="text-xs text-emerald-100/90 mt-0.5">
@@ -1180,7 +1180,7 @@ export function ConnectView() {
               </div>
 
               <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-                <CustomSelect
+                <select
                   value={selectedSubject}
                   onChange={(e) => setSelectedSubject(e.target.value)}
                   className="w-full sm:w-auto min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20"
@@ -1191,7 +1191,7 @@ export function ConnectView() {
                       {sub}
                     </option>
                   ))}
-                </CustomSelect>
+                </select>
 
                 <div className="relative min-w-0">
                   <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -2149,6 +2149,7 @@ export function ConnectView() {
                             type="button"
                             onClick={() => {
                               setUploadedSlipName("");
+                              setUploadedSlipFile(null);
                               setUploadedSlipDataUrl(null);
                               if (fileInputRef.current) fileInputRef.current.value = "";
                             }}
@@ -2171,9 +2172,11 @@ export function ConnectView() {
                           try {
                             const prepared = await preparePaymentSlipFile(file);
                             setUploadedSlipName(prepared.fileName);
+                            setUploadedSlipFile(file);
                             setUploadedSlipDataUrl(prepared.dataUrl);
                           } catch (err: unknown) {
                             setUploadedSlipName("");
+                            setUploadedSlipFile(null);
                             setUploadedSlipDataUrl(null);
                             if (fileInputRef.current) fileInputRef.current.value = "";
                             setCheckoutError(

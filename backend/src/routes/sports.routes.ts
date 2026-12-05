@@ -85,6 +85,8 @@ import SportsNotificationController from '../controllers/sports-notification.con
 import SportsNotificationServiceController from '../controllers/sports-notification-service.controller';
 import SportsAnalyticsController from '../controllers/sports-analytics.controller';
 import { authenticateToken, optionalAuthenticateToken } from '../middlewares/auth.middleware';
+import { handlePrivateUploadError, uploadPaymentEvidence } from '../middlewares/privateFileUpload.middleware';
+import { downloadPaymentSlip } from '../controllers/sports-payment.controller';
 
 const router = Router();
 
@@ -107,7 +109,11 @@ router.post('/register', authenticateToken, registerForSport);
 // Payments
 router.get('/payments/:registrationId', authenticateToken, getRegistrationPayments);
 router.post('/payments', authenticateToken, createPaymentRecord);
-router.post('/payments/:paymentId/submit', authenticateToken, submitPaymentWithSlip);
+router.post('/payments/:paymentId/submit', authenticateToken, (req, res, next) => uploadPaymentEvidence(req, res, (error) => {
+  if (handlePrivateUploadError(error, res)) return;
+  next();
+}), submitPaymentWithSlip);
+router.get('/payments/:paymentId/slip', authenticateToken, downloadPaymentSlip);
 router.get('/payments-admin/all', authenticateToken, listTenantPayments);
 router.post('/payments/:paymentId/approve', authenticateToken, approvePayment);
 router.post('/payments/:paymentId/reject', authenticateToken, rejectPayment);
@@ -197,12 +203,14 @@ router.post('/notifications/send-result/:fixtureId', authenticateToken, (req, re
 // Admin: Email service configuration
 router.get('/notifications/email-services', authenticateToken, (req, res, next) => SportsNotificationServiceController.getEmailServices(req, res, next));
 router.post('/notifications/email-services', authenticateToken, (req, res, next) => SportsNotificationServiceController.configureEmailService(req, res, next));
+router.delete('/notifications/email-services/:serviceId/credentials/:field', authenticateToken, (req, res, next) => SportsNotificationServiceController.removeEmailSecret(req, res, next));
 router.patch('/notifications/email-services/:serviceId/toggle', authenticateToken, (req, res, next) => SportsNotificationServiceController.toggleEmailService(req, res, next));
 router.delete('/notifications/email-services/:serviceId', authenticateToken, (req, res, next) => SportsNotificationServiceController.deleteEmailService(req, res, next));
 router.post('/notifications/email-services/:serviceId/test', authenticateToken, (req, res, next) => SportsNotificationServiceController.testEmailService(req, res, next));
 // Admin: SMS service configuration
 router.get('/notifications/sms-services', authenticateToken, (req, res, next) => SportsNotificationServiceController.getSMSServices(req, res, next));
 router.post('/notifications/sms-services', authenticateToken, (req, res, next) => SportsNotificationServiceController.configureSMSService(req, res, next));
+router.delete('/notifications/sms-services/:serviceId/credentials/:field', authenticateToken, (req, res, next) => SportsNotificationServiceController.removeSMSSecret(req, res, next));
 router.patch('/notifications/sms-services/:serviceId/toggle', authenticateToken, (req, res, next) => SportsNotificationServiceController.toggleSMSService(req, res, next));
 router.delete('/notifications/sms-services/:serviceId', authenticateToken, (req, res, next) => SportsNotificationServiceController.deleteSMSService(req, res, next));
 router.post('/notifications/sms-services/:serviceId/test', authenticateToken, (req, res, next) => SportsNotificationServiceController.testSMSService(req, res, next));

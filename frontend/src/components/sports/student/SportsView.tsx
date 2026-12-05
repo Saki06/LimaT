@@ -45,6 +45,9 @@ import {
 } from "@/components/sports/sportsRegistrationData";
 import { api, SportsRegistration } from "@/lib/api";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { SportsPaymentReview } from "../SportsPayments";
+import { TeamInvitations } from "../TeamInvitations";
+import { SportsNotifications } from "../SportsNotifications";
 
 type SportsTab =
   | "tournaments"
@@ -194,8 +197,11 @@ export function SportsView({
         registrationNumber: registration.registrationNumber,
         selectedEvents,
         status,
-        paymentStatus:
-          registration.paymentStatus as StoredAthleteRegistration["paymentStatus"],
+        paymentStatus: records.filter((item) => item.registrationNumber === registration.registrationNumber)
+          .every((item) => item.paymentStatus === "PAID") ? "PAID"
+          : records.some((item) => item.registrationNumber === registration.registrationNumber && item.paymentStatus === "SUBMITTED") ? "SUBMITTED"
+          : records.some((item) => item.registrationNumber === registration.registrationNumber && item.paymentStatus === "FAILED") ? "FAILED"
+          : "PENDING",
         totalAmount: registration.totalAmount,
       });
     });
@@ -305,6 +311,9 @@ export function SportsView({
     currentRound: "",
     description: "",
     rules: "",
+    winPoints: 2,
+    drawPoints: 1,
+    lossPoints: 0,
   });
 
   // Fixture form
@@ -314,6 +323,8 @@ export function SportsView({
     sportName: "",
     homeTeam: "",
     awayTeam: "",
+    homeTeamId: "",
+    awayTeamId: "",
     date: "",
     time: "",
     venue: "",
@@ -341,6 +352,9 @@ export function SportsView({
     champion: "",
     runnerUp: "",
     description: "",
+    winPoints: 2,
+    drawPoints: 1,
+    lossPoints: 0,
   });
 
   // Populate edit form when a tournament is selected
@@ -363,6 +377,9 @@ export function SportsView({
         champion: editingTournament.champion || "",
         runnerUp: editingTournament.runnerUp || "",
         description: editingTournament.description || "",
+        winPoints: editingTournament.winPoints,
+        drawPoints: editingTournament.drawPoints,
+        lossPoints: editingTournament.lossPoints,
       });
     });
 
@@ -404,6 +421,9 @@ export function SportsView({
       champion: tournament.champion || "",
       runnerUp: tournament.runnerUp || "",
       description: tournament.description || "",
+      winPoints: tournament.winPoints,
+      drawPoints: tournament.drawPoints,
+      lossPoints: tournament.lossPoints,
     });
 
     setEditingTournament(tournament);
@@ -466,6 +486,9 @@ export function SportsView({
       currentRound: tournamentForm.currentRound,
       description: tournamentForm.description,
       rules: tournamentForm.rules,
+      winPoints: tournamentForm.winPoints,
+      drawPoints: tournamentForm.drawPoints,
+      lossPoints: tournamentForm.lossPoints,
     });
 
     setIsCreateTournamentModalOpen(false);
@@ -485,6 +508,9 @@ export function SportsView({
       currentRound: "",
       description: "",
       rules: "",
+      winPoints: 2,
+      drawPoints: 1,
+      lossPoints: 0,
     });
   };
 
@@ -511,6 +537,8 @@ export function SportsView({
         sportName: fixtureForm.sportName,
         homeTeam: fixtureForm.homeTeam,
         awayTeam: fixtureForm.awayTeam,
+        homeTeamId: fixtureForm.homeTeamId || null,
+        awayTeamId: fixtureForm.awayTeamId || null,
         date: fixtureForm.date,
         time: fixtureForm.time,
         venue: fixtureForm.venue,
@@ -535,6 +563,8 @@ export function SportsView({
       sportName: "",
       homeTeam: "",
       awayTeam: "",
+      homeTeamId: "",
+      awayTeamId: "",
       date: "",
       time: "",
       venue: "",
@@ -574,6 +604,8 @@ export function SportsView({
       sportName: fixture.sportName,
       homeTeam: fixture.homeTeam,
       awayTeam: fixture.awayTeam,
+      homeTeamId: fixture.homeTeamId || "",
+      awayTeamId: fixture.awayTeamId || "",
       date: fixture.date,
       time: fixture.time,
       venue: fixture.venue,
@@ -602,6 +634,9 @@ export function SportsView({
       champion: editTournamentForm.champion || undefined,
       runnerUp: editTournamentForm.runnerUp || undefined,
       description: editTournamentForm.description,
+      winPoints: editTournamentForm.winPoints,
+      drawPoints: editTournamentForm.drawPoints,
+      lossPoints: editTournamentForm.lossPoints,
     });
 
     setEditingTournament(null);
@@ -654,6 +689,7 @@ export function SportsView({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
+      <SportsNotifications />
       {/* Top Banner */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0a2e26] via-[#0d5c4d] to-[#08241e] text-white p-4 sm:p-8 shadow-md">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-4 opacity-10 pointer-events-none">
@@ -1139,6 +1175,8 @@ export function SportsView({
                               tournamentId: tr.id,
                               competitionName: tr.name,
                               sportName: tr.sportName,
+                              homeTeamId: "",
+                              awayTeamId: "",
                               venue: tr.venue,
                             });
                             setEditingFixture(null);
@@ -1202,6 +1240,9 @@ export function SportsView({
       {/* TAB: TEAMS */}
       {activeTab === "teams" && (
         <div className="space-y-6">
+          {(isAdminOrTeacher || currentRole === "student") && (
+            <TeamInvitations manager={isAdminOrTeacher} teams={teams} />
+          )}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#e6ece8]">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               {[
@@ -1439,13 +1480,20 @@ export function SportsView({
 
       {/* TAB: ADMIN REGISTRATIONS */}
       {activeTab === "admin_registrations" && (
-        <AdminSportsRegistrationsDesk
-          registrations={athleteRegistrations}
-          onUpdateRegistrationStatus={handleUpdateRegStatus}
-          sportsList={championshipSports}
-          onAddSport={handleAddChampionshipSport}
-          onAddEvent={handleAddChampionshipEvent}
-        />
+        <>
+          {currentRole === "admin" && (
+            <SportsPaymentReview onChanged={async () => {
+              setAdminAthleteRegistrations(mapRegistrationRecords(await api.sports.getRegistrations()));
+            }} />
+          )}
+          <AdminSportsRegistrationsDesk
+            registrations={athleteRegistrations}
+            onUpdateRegistrationStatus={handleUpdateRegStatus}
+            sportsList={championshipSports}
+            onAddSport={handleAddChampionshipSport}
+            onAddEvent={handleAddChampionshipEvent}
+          />
+        </>
       )}
 
       {/* MODAL: CREATE TOURNAMENT */}
@@ -1706,6 +1754,16 @@ export function SportsView({
               />
             </div>
 
+            <div className="grid grid-cols-3 gap-3">
+              {(["winPoints", "drawPoints", "lossPoints"] as const).map((field) => (
+                <label key={field} className="text-xs font-bold text-slate-700">
+                  {field === "winPoints" ? "Win points" : field === "drawPoints" ? "Draw points" : "Loss points"}
+                  <input type="number" min={0} max={100} required value={tournamentForm[field]}
+                    onChange={(e) => setTournamentForm({ ...tournamentForm, [field]: e.target.valueAsNumber })}
+                    className="mt-1 w-full h-10 px-3 rounded-xl border border-slate-300" />
+                </label>
+              ))}
+            </div>
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
               <Button
                 type="button"
@@ -1762,6 +1820,9 @@ export function SportsView({
                   setFixtureForm({
                     ...fixtureForm,
                     tournamentId: tournament?.id || "",
+                    ...(tournament && tournament.sportName !== fixtureForm.sportName
+                      ? { homeTeamId: "", awayTeamId: "" }
+                      : {}),
                     ...(tournament
                       ? {
                           competitionName: tournament.name,
@@ -1816,10 +1877,20 @@ export function SportsView({
                     setFixtureForm({
                       ...fixtureForm,
                       homeTeam: e.target.value,
+                      homeTeamId: "",
                     })
                   }
                   className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
                 />
+                <CustomSelect aria-label="Link home team" value={fixtureForm.homeTeamId}
+                  onChange={(e) => {
+                    const team = teams.find((item) => item.id === e.target.value);
+                    setFixtureForm({ ...fixtureForm, homeTeamId: team?.id || "", homeTeam: team?.name || fixtureForm.homeTeam });
+                  }}>
+                  <option value="">No linked team</option>
+                  {teams.filter((team) => team.sportName.toLowerCase() === fixtureForm.sportName.toLowerCase())
+                    .map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </CustomSelect>
               </div>
 
               <div>
@@ -1835,12 +1906,25 @@ export function SportsView({
                     setFixtureForm({
                       ...fixtureForm,
                       awayTeam: e.target.value,
+                      awayTeamId: "",
                     })
                   }
                   className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
                 />
+                <CustomSelect aria-label="Link away team" value={fixtureForm.awayTeamId}
+                  onChange={(e) => {
+                    const team = teams.find((item) => item.id === e.target.value);
+                    setFixtureForm({ ...fixtureForm, awayTeamId: team?.id || "", awayTeam: team?.name || fixtureForm.awayTeam });
+                  }}>
+                  <option value="">No linked team</option>
+                  {teams.filter((team) => team.sportName.toLowerCase() === fixtureForm.sportName.toLowerCase())
+                    .map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
+                </CustomSelect>
               </div>
             </div>
+            <p className="text-xs text-slate-500">
+              Link a team to notify its members. Unlinked opponents will not receive team notifications.
+            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
@@ -1854,6 +1938,8 @@ export function SportsView({
                     setFixtureForm({
                       ...fixtureForm,
                       sportName: e.target.value,
+                      homeTeamId: "",
+                      awayTeamId: "",
                     })
                   }
                   className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none"
@@ -2165,6 +2251,16 @@ export function SportsView({
               </div>
             </div>
 
+            <div className="grid grid-cols-3 gap-3">
+              {(["winPoints", "drawPoints", "lossPoints"] as const).map((field) => (
+                <label key={field} className="text-xs font-bold text-slate-700">
+                  {field === "winPoints" ? "Win points" : field === "drawPoints" ? "Draw points" : "Loss points"}
+                  <input type="number" min={0} max={100} required value={editTournamentForm[field]}
+                    onChange={(e) => setEditTournamentForm({ ...editTournamentForm, [field]: e.target.valueAsNumber })}
+                    className="mt-1 w-full h-10 px-3 rounded-xl border border-slate-300" />
+                </label>
+              ))}
+            </div>
             <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
               <Button
                 type="button"

@@ -121,6 +121,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
     deleteLibraryResource,
     recordResourceView,
     recordResourceDownload,
+    t,
     addToast
   } = useApp();
 
@@ -258,10 +259,32 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   // Viewer Settings State
   const [, setViewerCurrentPage] = useState(1);
   const [viewerZoom, setViewerZoom] = useState(100);
+  const [authenticatedViewerUrl, setAuthenticatedViewerUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fileUrl = activeViewerResource?.fileUrl;
+    const isPrivateApiFile = typeof fileUrl === 'string' && /^\/api\/resources\/files\/[0-9a-f-]{36}$/i.test(fileUrl);
+    setAuthenticatedViewerUrl(null);
+    if (!isPrivateApiFile || !fileUrl) return;
+    let active = true;
+    let objectUrl: string | null = null;
+    api.resources.getFileBlob(fileUrl).then((blob) => {
+      if (!active) return;
+      objectUrl = URL.createObjectURL(blob);
+      setAuthenticatedViewerUrl(objectUrl);
+    }).catch(() => {
+      if (active) setAuthenticatedViewerUrl(null);
+    });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [activeViewerResource?.fileUrl]);
 
   const viewerDocumentUrl = useMemo(() => {
     if (!activeViewerResource) return null;
     if (activeViewerResource.fileUrl) {
+      if (/^\/api\/resources\/files\/[0-9a-f-]{36}$/i.test(activeViewerResource.fileUrl)) return authenticatedViewerUrl;
       if (
         activeViewerResource.fileUrl.startsWith("http") ||
         activeViewerResource.fileUrl.startsWith("data:") ||
@@ -269,17 +292,10 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
       ) {
         return activeViewerResource.fileUrl;
       }
-      const baseUrl = API_BASE_URL.replace(/\/api\/?$/, "");
-      return `${baseUrl}${activeViewerResource.fileUrl.startsWith("/") ? "" : "/"}${activeViewerResource.fileUrl}`;
-    }
-    try {
-      const bytes = generateResourcePdfBytes(activeViewerResource);
-      const blob = new Blob([bytes as any], { type: "application/pdf" });
-      return URL.createObjectURL(blob);
-    } catch {
       return null;
     }
-  }, [activeViewerResource]);
+    return null;
+  }, [activeViewerResource, authenticatedViewerUrl]);
 
   // Live Backend Resources Fetching
   const [backendResources, setBackendResources] = useState<LibraryResource[]>([]);
@@ -589,22 +605,15 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
       return;
     }
 
-    addToast({
-      type: "success",
-      title: "Download Initiated",
-      message: `Downloading "${res.title}" (${res.fileSize || "PDF"}). Check your browser downloads folder.`
-    });
-
-    setBackendResources((prev) =>
-      prev.map((r) => (r.id === res.id ? { ...r, downloadsCount: (r.downloadsCount || 0) + 1 } : r))
-    );
-
-    recordResourceDownload(res.id);
-
     try {
-      await downloadResourceDocument(res);
-    } catch (err) {
-      console.error("Physical download error:", err);
+      const downloaded = await downloadResourceDocument(res);
+      if (!downloaded) {
+        addToast({ type: "error", title: t.common.fileDownloadFailedTitle, message: t.common.fileDownloadFailed });
+        return;
+      }
+      recordResourceDownload(res.id);
+    } catch {
+      addToast({ type: "error", title: t.common.fileDownloadFailedTitle, message: t.common.fileDownloadFailed });
     }
   };
 
@@ -2595,7 +2604,7 @@ function TeacherUploadModal({
   onClose,
   onSave
 }: TeacherUploadModalProps) {
-  const { currentUser } = useApp();
+  const { currentUser, t } = useApp();
 
   const [title, setTitle] = useState(resource?.title || "");
   const [resourceType, setResourceType] = useState<LibraryResourceType>(
@@ -2639,19 +2648,10 @@ function TeacherUploadModal({
           if (uploadRes.data.fileName) setFileName(uploadRes.data.fileName);
           if (uploadRes.data.fileSize) setFileSize(uploadRes.data.fileSize);
         } else {
-          const reader = new FileReader();
-          reader.onload = () => {
-            setFileUrl(reader.result as string);
-          };
-          reader.readAsDataURL(file);
+          setError(t.common.fileUploadFailed);
         }
-      } catch (err: any) {
-        console.warn("Direct upload fallback to data URL:", err);
-        const reader = new FileReader();
-        reader.onload = () => {
-          setFileUrl(reader.result as string);
-        };
-        reader.readAsDataURL(file);
+      } catch {
+        setError(t.common.fileUploadNetworkError);
       } finally {
         setIsUploadingFile(false);
       }

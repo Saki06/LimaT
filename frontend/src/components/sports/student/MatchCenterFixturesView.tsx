@@ -7,12 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Fixture } from "@/types/lms";
 import { CustomSelect } from "@/components/ui/custom-select";
 
-export type MatchStatusFilter = "all" | "live" | "upcoming" | "completed";
+export type MatchStatusFilter = "all" | "live" | "upcoming" | "completed" | "cancelled";
 
 const statusLabels: Record<Fixture["status"], string> = {
   scheduled: "Scheduled",
   in_progress: "In progress",
   completed: "Completed",
+  cancelled: "Cancelled",
 };
 
 export function MatchCenterFixturesView({
@@ -46,6 +47,7 @@ export function MatchCenterFixturesView({
         if (statusFilter === "live") return fixture.status === "in_progress";
         if (statusFilter === "upcoming") return fixture.status === "scheduled";
         if (statusFilter === "completed") return fixture.status === "completed";
+        if (statusFilter === "cancelled") return fixture.status === "cancelled";
         return true;
       })
       .filter((fixture) => {
@@ -67,6 +69,7 @@ export function MatchCenterFixturesView({
       live: defaultFixtures.filter((fixture) => fixture.status === "in_progress").length,
       upcoming: defaultFixtures.filter((fixture) => fixture.status === "scheduled").length,
       completed: defaultFixtures.filter((fixture) => fixture.status === "completed").length,
+      cancelled: defaultFixtures.filter((fixture) => fixture.status === "cancelled").length,
     }),
     [defaultFixtures],
   );
@@ -95,6 +98,7 @@ export function MatchCenterFixturesView({
             ["live", "In progress", counts.live],
             ["upcoming", "Upcoming", counts.upcoming],
             ["completed", "Completed", counts.completed],
+            ["cancelled", "Cancelled", counts.cancelled],
           ] as const).map(([key, label, count]) => (
             <button
               key={key}
@@ -195,7 +199,7 @@ export function MatchCenterFixturesView({
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   )}
-                  {fixture.status !== "completed" && onRecordScore && (
+                  {fixture.status !== "completed" && fixture.status !== "cancelled" && onRecordScore && (
                     <Button variant="outline" size="sm" onClick={() => onRecordScore(fixture.id)}>
                       Record result
                     </Button>

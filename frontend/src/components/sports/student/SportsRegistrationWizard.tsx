@@ -32,6 +32,7 @@ import {
   TeamSquadDetails
 } from "@/components/sports/sportsRegistrationData";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { api } from "@/lib/api";
 
 interface SportsRegistrationWizardProps {
   championshipSports: ChampionshipSportItem[];
@@ -92,10 +93,13 @@ export function SportsRegistrationWizard({
   const [selectedEventIds, setSelectedEventIds] = useState<string[]>([]);
 
   // STEP 7: Team Sport Squad Roster States
-  const [teamRegistrationMode, setTeamRegistrationMode] = useState<"captain" | "join_code" | "individual">("captain");
+  const [teamRegistrationMode, setTeamRegistrationMode] = useState<"captain" | "join_code" | "individual">("individual");
   const [teamName, setTeamName] = useState("");
   const [teamCoachName, setTeamCoachName] = useState("");
   const [enteredTeamCode, setEnteredTeamCode] = useState("");
+  const [joinedTeam, setJoinedTeam] = useState("");
+  const [joiningTeam, setJoiningTeam] = useState(false);
+  const [joinError, setJoinError] = useState("");
   const [squadPlayers, setSquadPlayers] = useState<SquadPlayer[]>(() => {
     const fullName = `${firstName} ${lastName}`.trim();
     return fullName
@@ -270,7 +274,7 @@ export function SportsRegistrationWizard({
           return squadPlayers.length >= 1 && squadPlayers.every((p) => p.name.trim() !== "");
         }
         if (teamRegistrationMode === "join_code") {
-          return enteredTeamCode.trim().length >= 3;
+          return Boolean(joinedTeam);
         }
         return true;
       case 8:
@@ -287,16 +291,11 @@ export function SportsRegistrationWizard({
 
   // Final Submission Handler
   const handleConfirmRegistration = async () => {
-    const generatedTeamCode =
-      teamRegistrationMode === "captain"
-        ? `TEAM-${(selectedSchool || "SCH").slice(0, 3).toUpperCase()}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`
-        : enteredTeamCode;
-
     const teamSquadData: TeamSquadDetails | undefined =
-      hasTeamSportSelected || teamRegistrationMode !== "individual"
+      teamRegistrationMode !== "individual"
         ? {
-            teamName: teamName.trim() || `${selectedSchool} Squad`,
-            teamCode: generatedTeamCode,
+            teamName: teamRegistrationMode === "join_code" ? joinedTeam : teamName.trim() || `${selectedSchool} Squad`,
+            teamCode: "",
             coachName: teamCoachName.trim() || undefined,
             coachPhone: undefined,
             isCaptainRegistration: teamRegistrationMode === "captain",
@@ -428,7 +427,7 @@ export function SportsRegistrationWizard({
                   <span>Contact Information</span>
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Enter your mobile number to receive instant SMS updates and tournament verification codes.
+                  Enter your mobile number for your registration details.
                 </p>
               </div>
 
@@ -947,9 +946,9 @@ export function SportsRegistrationWizard({
                       Recommended
                     </Badge>
                   </div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Team Captain / Full Squad</p>
+                  <p className="font-extrabold text-xs text-[#0d2b26]">Propose a Squad</p>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Register as captain &amp; add your complete 11–15 player squad roster.
+                    Submit squad details for the sports office. This does not create team memberships.
                   </p>
                 </div>
 
@@ -971,7 +970,7 @@ export function SportsRegistrationWizard({
                   </div>
                   <p className="font-extrabold text-xs text-[#0d2b26]">Join via Team Code</p>
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Your captain already registered? Enter team code to join that squad roster.
+                    Accept an individual invitation from your sports manager.
                   </p>
                 </div>
 
@@ -1149,21 +1148,40 @@ export function SportsRegistrationWizard({
                     <h4 className="font-black text-sm text-[#0d2b26]">Enter Official Team Code</h4>
                   </div>
                   <p className="text-xs text-slate-500">
-                    Ask your team captain or sports coach for the 8-character Team Code.
+                    Find your pending individual invitation code in the Teams tab.
                   </p>
                   <div>
                     <input
                       type="text"
                       value={enteredTeamCode}
                       onChange={(e) => setEnteredTeamCode(e.target.value.toUpperCase())}
-                      placeholder="e.g. #TEAM-JCC-2601"
+                      disabled={Boolean(joinedTeam)}
+                      placeholder="e.g. INV-..."
                       className="w-full h-11 px-3.5 rounded-xl border-2 border-slate-200 font-mono font-extrabold text-sm text-[#0d5c4d] tracking-wider focus:outline-none focus:border-[#0d5c4d]"
                     />
                   </div>
-                  {enteredTeamCode.trim().length >= 4 && (
+                  {!joinedTeam && (
+                    <Button type="button" disabled={joiningTeam || !enteredTeamCode.trim()} onClick={async () => {
+                      setJoiningTeam(true);
+                      setJoinError("");
+                      try {
+                        const invitations = await api.sports.getMyTeamInvitations();
+                        const invitation = invitations.find((item) => item.code === enteredTeamCode.trim().toUpperCase());
+                        if (!invitation) throw new Error("No active invitation for this code was found.");
+                        await api.sports.respondTeamInvitation(invitation.code, "accept");
+                        setJoinedTeam(invitation.team.name);
+                      } catch (error) {
+                        setJoinError(error instanceof Error ? error.message : "Unable to join team.");
+                      } finally {
+                        setJoiningTeam(false);
+                      }
+                    }}>{joiningTeam ? "Joining..." : "Accept invitation"}</Button>
+                  )}
+                  {joinError && <p role="alert" className="text-xs text-red-600">{joinError}</p>}
+                  {joinedTeam && (
                     <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                      <span>Valid Team Code. You will be automatically added to this team roster upon confirmation.</span>
+                      <span>Joined {joinedTeam}. Team membership is separate from event registration.</span>
                     </div>
                   )}
                 </div>
@@ -1360,13 +1378,13 @@ export function SportsRegistrationWizard({
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-400">Team / Squad Roster</span>
                       <p className="font-extrabold text-[#0d2b26]">
-                        {teamName || `${selectedSchool} Squad`}
+                        {teamRegistrationMode === "join_code" ? joinedTeam : teamName || `${selectedSchool} Squad`}
                       </p>
                       <p className="text-[11px] text-[#0d5c4d] font-bold mt-0.5">
                         {teamRegistrationMode === "captain"
-                          ? `Captain Entry • ${squadPlayers.length} Players on Roster`
+                          ? `Proposed squad • ${squadPlayers.length} players`
                           : teamRegistrationMode === "join_code"
-                          ? `Joining Squad with Code: ${enteredTeamCode}`
+                          ? "Team invitation accepted"
                           : "Individual Open Player Pool"}
                       </p>
                     </div>
@@ -1413,7 +1431,7 @@ export function SportsRegistrationWizard({
 
                 </div>
                 <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-                  Payment is not available here. Your registration will be saved as pending for sports-office review.
+                  Submit your registration first, then upload a separate payment slip for each event under Check Registration.
                 </p>
               </div>
 
@@ -1508,9 +1526,11 @@ export function SportsRegistrationWizard({
                           <span className="font-extrabold text-[11px] text-[#0d5c4d]">
                             Team: {confirmedRecord.teamSquad.teamName}
                           </span>
-                          <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#0d5c4d] border border-[#b2e5d9]">
-                            {confirmedRecord.teamSquad.teamCode}
-                          </span>
+                          {confirmedRecord.teamSquad.teamCode && (
+                            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#0d5c4d] border border-[#b2e5d9]">
+                              {confirmedRecord.teamSquad.teamCode}
+                            </span>
+                          )}
                         </div>
                         {confirmedRecord.teamSquad.players && confirmedRecord.teamSquad.players.length > 0 && (
                           <p className="text-[10px] text-slate-600">

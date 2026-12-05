@@ -387,7 +387,15 @@ export function TeacherConnectView() {
       setIsLoadingSelectedSlip(false);
       return;
     }
-    if (selectedSlipSub.slipUrl || Object.prototype.hasOwnProperty.call(slipCache, subId)) {
+    if (selectedSlipSub.slipUrl) {
+      setIsLoadingSelectedSlip(false);
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(slipCache, subId)) {
+      const cachedUrl = slipCache[subId];
+      if (cachedUrl) {
+        setSelectedSlipSub((prev) => prev && prev.id === subId ? { ...prev, slipUrl: cachedUrl } : prev);
+      }
       setIsLoadingSelectedSlip(false);
       return;
     }
@@ -426,31 +434,22 @@ export function TeacherConnectView() {
 
   const handleOpenSlipExternal = (url?: string) => {
     if (!url) return;
-    if (url.startsWith("data:")) {
-      try {
-        const parts = url.split(";base64,");
-        const contentType = parts[0].split(":")[1] || "image/jpeg";
-        const raw = window.atob(parts[1]);
-        const uInt8Array = new Uint8Array(raw.length);
-        for (let i = 0; i < raw.length; ++i) {
-          uInt8Array[i] = raw.charCodeAt(i);
-        }
-        const blob = new Blob([uInt8Array], { type: contentType });
-        const blobUrl = URL.createObjectURL(blob);
-        window.open(blobUrl, "_blank");
-      } catch {
-        const win = window.open("");
-        if (win) {
-          win.document.write(`<img src="${url}" style="max-width:100%;height:auto;display:block;margin:auto;" alt="Deposit Slip"/>`);
-        }
-      }
-    } else {
-      window.open(url, "_blank");
+    if (url.startsWith('/api/') || url.startsWith('data:')) {
+      void api.privateFiles.open(url);
+      return;
+    }
+    if (/^https:\/\//i.test(url)) {
+      window.open(url, "_blank", "noopener,noreferrer");
     }
   };
 
   const handleDownloadSlip = (url?: string, filename?: string) => {
     if (!url) return;
+    if (url.startsWith('/api/') || url.startsWith('data:')) {
+      void api.privateFiles.open(url, filename);
+      return;
+    }
+    if (!/^https:\/\//i.test(url)) return;
     const a = document.createElement("a");
     a.href = url;
     a.download = filename || `Bank_Slip_${Date.now()}.jpg`;
@@ -1507,7 +1506,16 @@ export function TeacherConnectView() {
                   <div className="h-6 w-6 rounded-full border-2 border-[#0d5c4d] border-t-transparent animate-spin" />
                   <p className="text-xs font-semibold">Loading bank deposit slip...</p>
                 </div>
-              ) : selectedSlipSub.slipUrl ? (
+              ) : selectedSlipSub.slipUrl ? selectedSlipSub.slipUrl.startsWith('/api/') ? (
+                <div className="space-y-3">
+                  <Receipt className="h-10 w-10 text-[#0d5c4d] mx-auto" />
+                  <p className="text-xs font-bold text-slate-800">Private payment evidence</p>
+                  <div className="flex justify-center gap-2">
+                    <Button type="button" size="sm" variant="outline" onClick={() => handleOpenSlipExternal(selectedSlipSub.slipUrl)}>View evidence</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => handleDownloadSlip(selectedSlipSub.slipUrl, selectedSlipSub.slipFileName)}>Download</Button>
+                  </div>
+                </div>
+              ) : (
                 <div className="space-y-3">
                   <div
                     onClick={() => {
@@ -1625,7 +1633,7 @@ export function TeacherConnectView() {
       </Modal>
 
       {/* Lightbox / Fullscreen Image Viewer Modal */}
-      {isSlipLightboxOpen && selectedSlipSub?.slipUrl && (
+      {isSlipLightboxOpen && selectedSlipSub?.slipUrl && !selectedSlipSub.slipUrl.startsWith('/api/') && (
         <div
           className="fixed inset-0 z-[9999] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-between p-4 sm:p-6 animate-in fade-in duration-200"
           onClick={() => setIsSlipLightboxOpen(false)}

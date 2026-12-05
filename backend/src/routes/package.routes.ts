@@ -12,7 +12,9 @@ import {
   getSubscriptionSlip,
   verifyBankSlip,
 } from '../controllers/package.controller';
-import { authenticateToken, requireRoles } from '../middlewares/auth.middleware';
+import { authenticateToken, optionalAuthenticateToken, requireRoles } from '../middlewares/auth.middleware';
+import { checkoutPackageWithEvidence, downloadPackagePaymentEvidence } from '../controllers/packagePayment.controller';
+import { handlePrivateUploadError, uploadPaymentEvidence } from '../middlewares/privateFileUpload.middleware';
 
 const router = Router();
 
@@ -35,9 +37,11 @@ router.get(
   getAllTeacherSubscribers
 );
 
-// 2c. On-demand authenticated payment slip retrieval (strictly owner / tutor / tenant admin)
+router.get('/subscriptions/:subscriptionId/slip', authenticateToken, downloadPackagePaymentEvidence);
+
+// 2c. On-demand authenticated payment slip metadata
 router.get(
-  '/subscriptions/:subscriptionId/slip',
+  '/subscriptions/:subscriptionId/slip/details',
   authenticateToken,
   getSubscriptionSlip
 );
@@ -51,7 +55,7 @@ router.patch(
 );
 
 // 3. Single Package Details
-router.get('/:id', getPackageById);
+router.get('/:id', optionalAuthenticateToken, getPackageById);
 
 // 4. Create New Package (Tutor / Admin)
 router.post(
@@ -81,7 +85,13 @@ router.delete(
 router.post(
   '/:id/subscribe',
   authenticateToken,
-  subscribeToPackage
+  requireRoles('STUDENT'),
+  (req, res, next) => uploadPaymentEvidence(req, res, (error) => {
+    if (handlePrivateUploadError(error, res)) return;
+    next();
+  }),
+  (req, _res, next) => { req.params.packageId = req.params.id; next(); },
+  checkoutPackageWithEvidence
 );
 
 // 8. View Subscribers for a Package (Tutor / Admin)

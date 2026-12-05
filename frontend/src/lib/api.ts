@@ -2,6 +2,8 @@ import type {
   Course,
   Quiz,
   QuizAttemptRecord,
+  QuizAttemptResult,
+  StudentQuiz,
   SchoolClass,
   StaffInput,
   Subject,
@@ -163,6 +165,8 @@ export interface AuthResponse {
   message?: string;
   code?: string;
   requiresEmailVerification?: boolean;
+  requiresActivation?: boolean;
+  activationStatus?: 'sent' | 'simulated' | 'pending' | 'not_required';
   verified?: boolean;
   autoLogin?: boolean;
   email?: string;
@@ -224,6 +228,7 @@ export interface SportsRegistration {
   athleteDetails: unknown;
   paymentStatus: string;
   totalAmount: number;
+  eventFee: number;
   createdAt: string;
   updatedAt: string;
   event?: Omit<SportsEvent, 'registrationCount' | 'isRegistered'>;
@@ -234,6 +239,29 @@ export interface SportsRegistrationInput {
   jerseyNumber?: number;
   roleInTeam?: string;
   notes?: string;
+}
+
+export interface SportsPayment {
+  id: string;
+  registrationId: string;
+  amount: string;
+  currency: string;
+  status: 'PENDING' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'REFUNDED';
+  paymentSlipUrl: string | null;
+  rejectedReason: string | null;
+  registration?: {
+    registrationNumber: string | null;
+    user: { firstName: string; lastName: string };
+    event: { title: string };
+  };
+}
+
+export interface SportsNotification {
+  id: string;
+  title: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface SportsDiscipline {
@@ -257,6 +285,19 @@ export interface SportsTeamRecord {
   players: { id: string; name: string; position: string; grade: string }[];
 }
 
+export interface SportsTeamInvitation {
+  id: string;
+  code: string;
+  expiresAt: string;
+  team: { id: string; name: string; sportName: string };
+}
+
+export interface SportsTeamMembership {
+  id: string;
+  role: string;
+  team: { id: string; name: string; sportName: string };
+}
+
 export type SportsTeamStatus = 'draft' | 'active' | 'completed';
 
 export interface SportsTournamentRecord {
@@ -278,11 +319,16 @@ export interface SportsTournamentRecord {
   currentRound: string | null;
   champion: string | null;
   runnerUp: string | null;
+  winPoints: number;
+  drawPoints: number;
+  lossPoints: number;
 }
 
 export interface SportsFixtureRecord {
   id: string;
   tournamentId: string | null;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
   sportName: string;
   homeTeam: string;
   awayTeam: string;
@@ -319,6 +365,7 @@ export interface SportsStandingRecord {
   statusText: string;
   statusType: 'qualified' | 'playoff' | 'neutral' | 'danger';
   groupKey: string;
+  competitionName: string;
 }
 
 async function sportsRequest<T>(
@@ -348,6 +395,46 @@ async function sportsRequest<T>(
 }
 
 export const api = {
+  privateFiles: {
+    async open(path: string, fileName?: string): Promise<void> {
+      if (!path) throw new Error('Unsupported file reference.');
+      const target = window.open('about:blank', '_blank');
+      try {
+        let blob: Blob;
+        if (path.startsWith('/api/')) {
+          const token = api.token.get();
+          const res = await fetch(`${API_BASE_URL.replace(/\/api\/?$/, '')}${path}`, {
+            headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          });
+          if (!res.ok) throw new Error('The file is unavailable or access was denied.');
+          blob = await res.blob();
+        } else if (/^https:\/\//i.test(path)) {
+          if (target) target.location.href = path;
+          else window.open(path, '_blank', 'noopener,noreferrer');
+          return;
+        } else {
+          const match = /^data:(application\/pdf|image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(path);
+          if (!match || path.length > 14_000_000) throw new Error('Unsupported legacy file reference.');
+          const decoded = window.atob(match[2]);
+          const bytes = new Uint8Array(decoded.length);
+          for (let index = 0; index < decoded.length; index += 1) bytes[index] = decoded.charCodeAt(index);
+          blob = new Blob([bytes], { type: match[1] });
+        }
+        const objectUrl = URL.createObjectURL(blob);
+        if (target) target.location.href = objectUrl;
+        else {
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = fileName || 'private-file';
+          link.click();
+        }
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+      } catch (error) {
+        target?.close();
+        throw error;
+      }
+    },
+  },
   // Tutor self-service subscription (plan view / change)
   subscription: {
     async getMine() {
@@ -372,9 +459,22 @@ export const api = {
       reference?: string;
       transferDate?: string;
       note?: string;
-      slipImage?: string | null;
+      file?: File;
     }) {
-      return api.subscription._send('POST', '/subscription/me/payment-request', data);
+      const token = api.token.get();
+      const body = new FormData();
+      for (const [key, value] of Object.entries(data)) {
+        if (value !== undefined && value !== null) {
+          if (value instanceof File) body.append('file', value);
+          else body.append(key, String(value));
+        }
+      }
+      const response = await fetch(`${API_BASE_URL}/subscription/me/payment-request`, {
+        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body,
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Failed to submit payment request');
+      return result;
     },
 
     async cancelPayment() {
@@ -386,7 +486,7 @@ export const api = {
     },
 
     async getRequestSlip(tenantId: string) {
-      return api.subscription._send('GET', `/subscription/requests/${encodeURIComponent(tenantId)}/slip`);
+      return api.subscription._send('GET', `/subscription/requests/${encodeURIComponent(tenantId)}/slip/details`);
     },
 
     async getBankDetails() {
@@ -752,7 +852,7 @@ export const api = {
       return response.json();
     },
 
-    async forgotPassword(email: string): Promise<{ success: boolean; message: string; otp?: string; resetToken?: string }> {
+    async forgotPassword(email: string): Promise<{ success: boolean; message: string }> {
       const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -770,7 +870,7 @@ export const api = {
       return response.json();
     },
 
-    async resetPassword(data: { email: string; otp: string; newPassword: string }): Promise<{ success: boolean; message: string }> {
+    async resetPassword(data: { email: string; otp: string; newPassword: string }): Promise<{ success: boolean; message: string; code?: string }> {
       const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -784,6 +884,20 @@ export const api = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }),
+      });
+      return response.json();
+    },
+
+    async activateAccount(data: { token: string; password: string }): Promise<{
+      success: boolean;
+      code?: string;
+      message: string;
+      requiresLogin?: boolean;
+    }> {
+      const response = await fetch(`${API_BASE_URL}/auth/activate-account`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
       });
       return response.json();
     },
@@ -828,7 +942,10 @@ export const api = {
       if (params?.limit) query.append('limit', params.limit.toString());
       if (params?.cursor) query.append('cursor', params.cursor);
 
-      const res = await fetch(`${API_BASE_URL}/courses?${query.toString()}`);
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/courses?${query.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       return res.json();
     },
 
@@ -844,7 +961,10 @@ export const api = {
     },
 
     async getById(id: string) {
-      const res = await fetch(`${API_BASE_URL}/courses/${id}`);
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/courses/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       return res.json();
     },
 
@@ -1005,7 +1125,7 @@ export const api = {
 
     async getSubscriptionSlip(subscriptionId: string) {
       const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/subscriptions/${encodeURIComponent(subscriptionId)}/slip`, {
+      const res = await fetch(`${API_BASE_URL}/packages/subscriptions/${encodeURIComponent(subscriptionId)}/slip/details`, {
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -1152,6 +1272,18 @@ export const api = {
       return res.json();
     },
 
+    async uploadAttachment(id: string, file: File) {
+      const token = api.token.get();
+      const body = new FormData();
+      body.append('file', file);
+      const res = await fetch(`${API_BASE_URL}/assignments/${id}/attachment`, {
+        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body,
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) throw new Error(result.message || 'Assignment attachment upload failed.');
+      return result;
+    },
+
     async create(data: {
       title: string;
       instructions?: string;
@@ -1215,15 +1347,17 @@ export const api = {
       return res.json();
     },
 
-    async submit(id: string, data: { textContent?: string; fileAttachmentUrl?: string; fileAttachmentName?: string }) {
+    async submit(id: string, data: { textContent?: string; file?: File }) {
       const token = api.token.get();
+      const body = new FormData();
+      if (data.textContent !== undefined) body.append('textContent', data.textContent);
+      if (data.file) body.append('file', data.file);
       const res = await fetch(`${API_BASE_URL}/assignments/${id}/submit`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify(data),
+        body,
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || payload?.success === false) {
@@ -1326,10 +1460,11 @@ export const api = {
       return res.json();
     },
 
-    async uploadFile(file: File) {
+    async uploadFile(file: File, category: 'RESOURCE_DOCUMENT' | 'RESOURCE_MARKING_SCHEME' = 'RESOURCE_DOCUMENT') {
       const token = api.token.get();
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('category', category);
       const res = await fetch(`${API_BASE_URL}/resources/upload-file`, {
         method: 'POST',
         headers: {
@@ -1338,6 +1473,18 @@ export const api = {
         body: formData,
       });
       return res.json();
+    },
+
+    async getFileBlob(fileUrl: string): Promise<Blob> {
+      const match = /^\/api\/resources\/files\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(fileUrl);
+      if (!match) throw new Error('Invalid resource file reference');
+      const token = api.token.get();
+      const response = await fetch(`${API_BASE_URL}/resources/files/${match[1]}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('Resource file is unavailable');
+      return response.blob();
     },
 
     async create(data: ResourcePayload) {
@@ -1419,7 +1566,10 @@ export const api = {
 
   // Online Quizzes & MCQs API
   quizzes: {
-    async getAll(params?: { courseId?: string; search?: string }) {
+    async getAll(params?: { courseId?: string; search?: string }): Promise<{
+      success: boolean;
+      data: Array<Quiz | StudentQuiz>;
+    }> {
       const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.courseId) query.append('courseId', params.courseId);
@@ -1433,7 +1583,7 @@ export const api = {
       return res.json();
     },
 
-    async getById(id: string) {
+    async getById(id: string): Promise<{ success: boolean; data: Quiz | StudentQuiz }> {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/quizzes/${id}`, {
         headers: {
@@ -1481,7 +1631,10 @@ export const api = {
       return res.json();
     },
 
-    async submitAttempt(id: string, data: { answers: QuizAttemptRecord['answers']; timeSpentSeconds?: number }) {
+    async submitAttempt(id: string, data: { answers: QuizAttemptRecord['answers']; timeSpentSeconds?: number }): Promise<{
+      success: boolean;
+      data: QuizAttemptResult;
+    }> {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/quizzes/${id}/attempt`, {
         method: 'POST',
@@ -1572,6 +1725,14 @@ export const api = {
 
   // Sports Events and Registrations
   sports: {
+    async getNotifications(offset = 0): Promise<SportsNotification[]> {
+      return sportsRequest<SportsNotification[]>(`/notifications?limit=100&offset=${offset}`);
+    },
+
+    async markNotificationRead(id: string): Promise<void> {
+      await sportsRequest<undefined>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }, true);
+    },
+
     async getEvents(): Promise<SportsEvent[]> {
       const result = await sportsRequest<Array<{
         id: string;
@@ -1613,6 +1774,50 @@ export const api = {
 
     async getMyRegistrations(): Promise<SportsRegistration[]> {
       return sportsRequest<SportsRegistration[]>('/registrations/me');
+    },
+
+    async getPayments(registrationId: string): Promise<SportsPayment[]> {
+      return sportsRequest<SportsPayment[]>(`/payments/${encodeURIComponent(registrationId)}`);
+    },
+
+    async createPayment(registrationId: string, amount: number): Promise<SportsPayment> {
+      return sportsRequest<SportsPayment>('/payments', {
+        method: 'POST',
+        body: JSON.stringify({ registrationId, amount, paymentMethod: 'BANK_TRANSFER', currency: 'LKR' }),
+      });
+    },
+
+    async submitPayment(paymentId: string, file: File, bankRefNo: string): Promise<void> {
+      const body = new FormData();
+      body.append('file', file);
+      body.append('bankRefNo', bankRefNo);
+      const token = api.token.get();
+      const response = await fetch(`${API_BASE_URL}/sports/payments/${encodeURIComponent(paymentId)}/submit`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body,
+      });
+      const result: { success: boolean; message?: string } = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Unable to submit payment evidence.');
+    },
+
+    async getSubmittedPayments(): Promise<SportsPayment[]> {
+      const payments: SportsPayment[] = [];
+      let page = 1;
+      let batch: SportsPayment[];
+      do {
+        batch = await sportsRequest<SportsPayment[]>(`/payments-admin/all?status=SUBMITTED&limit=100&page=${page}`);
+        payments.push(...batch);
+        page += 1;
+      } while (batch.length === 100);
+      return payments;
+    },
+
+    async decidePayment(id: string, decision: 'approve' | 'reject', rejectedReason?: string): Promise<void> {
+      await sportsRequest<SportsPayment>(`/payments/${encodeURIComponent(id)}/${decision}`, {
+        method: 'POST',
+        body: JSON.stringify(decision === 'reject' ? { rejectedReason } : {}),
+      });
     },
 
     async register(input: SportsRegistrationInput): Promise<SportsRegistration> {
@@ -1685,7 +1890,7 @@ export const api = {
 
     async updateFixture(
       id: string,
-      input: Partial<Pick<SportsFixtureRecord, 'tournamentId' | 'sportName' | 'homeTeam' | 'awayTeam' | 'date' | 'time' | 'venue' | 'competitionName' | 'roundName' | 'status'>>,
+      input: Partial<Pick<SportsFixtureRecord, 'tournamentId' | 'sportName' | 'homeTeam' | 'awayTeam' | 'homeTeamId' | 'awayTeamId' | 'date' | 'time' | 'venue' | 'competitionName' | 'roundName' | 'status'>>,
     ): Promise<SportsFixtureRecord> {
       return sportsRequest<SportsFixtureRecord>(`/fixtures/${encodeURIComponent(id)}`, {
         method: 'PATCH',
@@ -1748,6 +1953,28 @@ export const api = {
       return sportsRequest<SportsTeamRecord[]>('/teams');
     },
 
+    async inviteTeamMember(teamId: string, recipientEmail: string): Promise<{ id: string; code: string }> {
+      return sportsRequest<{ id: string; code: string }>(`/teams/${encodeURIComponent(teamId)}/invite`, {
+        method: 'POST',
+        body: JSON.stringify({ recipientEmail }),
+      });
+    },
+
+    async getMyTeamInvitations(): Promise<SportsTeamInvitation[]> {
+      return sportsRequest<SportsTeamInvitation[]>('/my-team-invitations');
+    },
+
+    async getMyTeams(): Promise<SportsTeamMembership[]> {
+      return sportsRequest<SportsTeamMembership[]>('/my-teams');
+    },
+
+    async respondTeamInvitation(invitationCode: string, decision: 'accept' | 'reject'): Promise<void> {
+      await sportsRequest<unknown>(`/teams/invitations/${decision}`, {
+        method: 'POST',
+        body: JSON.stringify({ invitationCode }),
+      }, true);
+    },
+
     async createTeam(input: Omit<SportsTeamRecord, 'id' | 'playersCount'>): Promise<SportsTeamRecord> {
       return sportsRequest<SportsTeamRecord>('/teams', {
         method: 'POST',
@@ -1801,7 +2028,16 @@ export const api = {
     },
 
     async getFixtures(): Promise<SportsFixtureRecord[]> {
-      return sportsRequest<SportsFixtureRecord[]>('/fixtures');
+      const fixtures: SportsFixtureRecord[] = [];
+      const limit = 100;
+      let page = 1;
+      let batch: SportsFixtureRecord[];
+      do {
+        batch = await sportsRequest<SportsFixtureRecord[]>(`/fixtures?limit=${limit}&page=${page}`);
+        fixtures.push(...batch);
+        page += 1;
+      } while (batch.length === limit);
+      return fixtures;
     },
 
     async createFixture(
@@ -1962,21 +2198,26 @@ export const api = {
     async checkoutPackage(packageId: string, data?: {
       paymentMethod?: string;
       bankRefNo?: string;
-      slipUrl?: string;
-      slipFileName?: string;
+      file?: File;
       paymentNotes?: string;
       cardNumber?: string;
       cardExpiry?: string;
       cardCvc?: string;
     }) {
       const token = api.token.get();
+      const body = new FormData();
+      for (const [key, value] of Object.entries(data || {})) {
+        if (value !== undefined && value !== null && value !== '') {
+          if (value instanceof File) body.append('file', value);
+          else body.append(key, String(value));
+        }
+      }
       const res = await fetch(`${API_BASE_URL}/students/packages/${packageId}/checkout`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify(data || {}),
+        body,
       });
       return res.json();
     },
@@ -2001,15 +2242,17 @@ export const api = {
       return res.json();
     },
 
-    async submitAssignment(assignmentId: string, data: { textContent?: string; fileAttachmentUrl?: string; fileAttachmentName?: string }) {
+    async submitAssignment(assignmentId: string, data: { textContent?: string; file?: File }) {
       const token = api.token.get();
+      const body = new FormData();
+      if (data.textContent !== undefined) body.append('textContent', data.textContent);
+      if (data.file) body.append('file', data.file);
       const res = await fetch(`${API_BASE_URL}/students/assignments/${assignmentId}/submit`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify(data),
+        body,
       });
       const payload = await res.json().catch(() => ({}));
       if (!res.ok || payload?.success === false) {
@@ -2211,23 +2454,28 @@ export const api = {
 
     async submitDepositSlip(data: {
       childId: string;
-      packageId?: string;
+        packageId: string;
       slipRefNumber: string;
       bankName?: string;
       branchName?: string;
-      depositedDate?: string;
-      amountLkr?: number;
-      slipImageUrl?: string;
-      tutorName?: string;
+        depositedDate: string;
+        amountLkr: number;
+      file?: File;
     }) {
       const token = api.token.get();
+      const body = new FormData();
+      for (const [key, value] of Object.entries(data)) {
+        if (value !== undefined && value !== null) {
+          if (value instanceof File) body.append('file', value);
+          else body.append(key, String(value));
+        }
+      }
       const res = await fetch(`${API_BASE_URL}/parents/deposit-slip`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify(data),
+        body,
       });
       return res.json();
     },
@@ -2545,14 +2793,14 @@ export const api = {
         throw new Error('Invalid avatar URL');
       }
 
-      const filename = avatarUrl.slice(prefix.length);
+      const fileId = avatarUrl.slice(prefix.length);
 
-      if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/i.test(filename)) {
+      if (!/^[0-9a-f-]{36}$/i.test(fileId)) {
         throw new Error('Invalid avatar filename');
       }
 
       const res = await fetch(
-        `${API_BASE_URL}/super-admin/avatars/${filename}`,
+        `${API_BASE_URL}/super-admin/avatars/${fileId}`,
         {
           method: 'GET',
           headers: {
@@ -2635,7 +2883,7 @@ export const api = {
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.message || 'Failed to create staff');
-      return data.data;
+      return { ...data.data, message: data.message, activationStatus: data.data?.activationStatus };
     },
     async updateStaff(id: string, input: Partial<StaffInput>) {
       const token = api.token.get();
@@ -2685,7 +2933,7 @@ export const api = {
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.message || 'Failed to create student');
-      return data.data;
+      return { ...data.data, message: data.message, activationStatus: data.data?.activationStatus };
     },
     async deleteUser(id: string) {
       const token = api.token.get();
@@ -2831,6 +3079,121 @@ export const api = {
   },
 
   // Token and Local Storage Helpers
+
+  academic: {
+    async request<T = any>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT' = 'GET', body?: unknown) {
+      const token = api.token.get();
+      const response = await fetch(`${API_BASE_URL}/academic${path}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload?.success === false) {
+        throw new Error(payload?.message || 'The academic request could not be completed.');
+      }
+      return payload as { success: boolean; data: T };
+    },
+    years(filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/years${query.size ? `?${query.toString()}` : ''}`);
+    },
+    directory(filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/directory${query.size ? `?${query.toString()}` : ''}`);
+    },
+    classes(academicYearId?: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries({ ...filters, ...(academicYearId ? { academicYearId } : {}) }).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/classes${query.size ? `?${query.toString()}` : ''}`);
+    },
+    subjects(filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/subjects${query.size ? `?${query.toString()}` : ''}`);
+    },
+    createYear(data: { name: string; startDate: string; endDate: string; isActive: boolean }) { return this.request('/years', 'POST', data); },
+    updateYear(yearId: string, data: Record<string, unknown>) { return this.request(`/years/${encodeURIComponent(yearId)}`, 'PATCH', data); },
+    createTerm(yearId: string, data: { name: string; startDate: string; endDate: string; isActive?: boolean }) { return this.request(`/years/${encodeURIComponent(yearId)}/terms`, 'POST', data); },
+    updateTerm(termId: string, data: Record<string, unknown>) { return this.request(`/terms/${encodeURIComponent(termId)}`, 'PATCH', data); },
+    createClass(data: { academicYearId: string; name: string; gradeLevel: string; classTeacherId?: string | null }) { return this.request('/classes', 'POST', data); },
+    updateClass(classId: string, data: Record<string, unknown>) { return this.request(`/classes/${encodeURIComponent(classId)}`, 'PATCH', data); },
+    createSection(classId: string, name: string) { return this.request(`/classes/${encodeURIComponent(classId)}/sections`, 'POST', { name }); },
+    createSubject(data: { code: string; name: string }) { return this.request('/subjects', 'POST', data); },
+    assignStudent(data: { studentId: string; academicYearId: string; classId: string; sectionId: string; startDate: string }) { return this.request('/class-assignments', 'POST', data); },
+    classAssignments(filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/class-assignments${query.size ? `?${query.toString()}` : ''}`);
+    },
+    assignSubject(data: { academicYearId: string; classId: string; subjectId: string; teacherId: string }) { return this.request('/subject-assignments', 'POST', data); },
+    enrollSubject(data: { studentId: string; classSubjectId: string }) { return this.request('/subject-enrollments', 'POST', data); },
+    gradingScale(data: { name: string; bands: { label: string; minimumPercent: number; maximumPercent: number }[] }) { return this.request('/grading-scales', 'POST', data); },
+    createTimetable(data: Record<string, unknown>) { return this.request('/timetable', 'POST', data); },
+    timetableEntries(filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/timetable/entries${query.size ? `?${query.toString()}` : ''}`);
+    },
+    updateTimetableEntry(entryId: string, data: Record<string, unknown>) { return this.request(`/timetable/entries/${encodeURIComponent(entryId)}`, 'PATCH', data); },
+    timetable(studentId?: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries({ ...filters, ...(studentId ? { studentId } : {}) }).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/timetable/me${query.size ? `?${query.toString()}` : ''}`);
+    },
+    periods(studentId?: string) {
+      const query = studentId ? `?studentId=${encodeURIComponent(studentId)}` : '';
+      return this.request(`/periods/me${query}`);
+    },
+    attendance(studentId?: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries({ ...filters, ...(studentId ? { studentId } : {}) }).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/attendance/me${query.size ? `?${query.toString()}` : ''}`);
+    },
+    attendanceRecords(filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/attendance/records${query.size ? `?${query.toString()}` : ''}`);
+    },
+    correctAttendance(recordId: string, data: { status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'; reason: string }) { return this.request(`/attendance/records/${encodeURIComponent(recordId)}`, 'PATCH', data); },
+    results(studentId?: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries({ ...filters, ...(studentId ? { studentId } : {}) }).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/results/me${query.size ? `?${query.toString()}` : ''}`);
+    },
+    teacherClasses(filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/teacher/classes${query.size ? `?${query.toString()}` : ''}`);
+    },
+    submitAttendance(data: { classId: string; sectionId: string; classSubjectId?: string; attendanceDate: string; records: { studentId: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' }[] }) { return this.request('/attendance/sessions', 'POST', data); },
+    assessments(termId?: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries({ ...filters, ...(termId ? { termId } : {}) }).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/assessments${query.size ? `?${query.toString()}` : ''}`);
+    },
+    createAssessment(data: Record<string, unknown>) { return this.request('/assessments', 'POST', data); },
+    updateAssessment(assessmentId: string, data: Record<string, unknown>) { return this.request(`/assessments/${encodeURIComponent(assessmentId)}`, 'PATCH', data); },
+    assessmentCorrections(assessmentId: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/assessments/${encodeURIComponent(assessmentId)}/corrections${query.size ? `?${query.toString()}` : ''}`);
+    },
+    markAssessment(assessmentId: string, marks: { studentId: string; marks: number; feedback?: string }[]) { return this.request(`/assessments/${encodeURIComponent(assessmentId)}/marks`, 'PUT', { marks }); },
+    correctAssessmentMarks(assessmentId: string, marks: { studentId: string; marks: number; feedback?: string }[], reason: string) { return this.request(`/assessments/${encodeURIComponent(assessmentId)}/marks/correct`, 'PUT', { marks, reason }); },
+    publishAssessment(assessmentId: string) { return this.request(`/assessments/${encodeURIComponent(assessmentId)}/publish`, 'PATCH'); },
+    resultsAdmin(termId?: string, sectionId?: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams();
+      Object.entries(filters).forEach(([key, value]) => { if (value) query.set(key, value); });
+      if (termId) query.set('termId', termId);
+      if (sectionId) query.set('sectionId', sectionId);
+      return this.request(`/results${query.size ? `?${query.toString()}` : ''}`);
+    },
+    resultCorrections(resultId: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/results/${encodeURIComponent(resultId)}/corrections${query.size ? `?${query.toString()}` : ''}`);
+    },
+    attendanceCorrections(recordId: string, filters: Record<string, string | undefined> = {}) {
+      const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
+      return this.request(`/attendance/records/${encodeURIComponent(recordId)}/corrections${query.size ? `?${query.toString()}` : ''}`);
+    },
+    correctResult(resultId: string, data: { reason: string; subjects: { classSubjectId: string; totalMarks: number; totalMaxMarks: number }[] }) { return this.request(`/results/${encodeURIComponent(resultId)}/correct`, 'PATCH', data); },
+    generateResults(termId: string, sectionId: string) { return this.request('/results/generate', 'POST', { termId, sectionId }); },
+    publishResults(termId: string, sectionId: string) { return this.request(`/terms/${encodeURIComponent(termId)}/sections/${encodeURIComponent(sectionId)}/results/publish`, 'PATCH'); },
+    summary() { return this.request('/reports/summary'); },
+  },
 
   token: {
     get(): string | null {

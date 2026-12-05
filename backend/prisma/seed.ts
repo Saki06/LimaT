@@ -1,5 +1,6 @@
 import { PrismaClient, Role, TenantStatus, EventStatus } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
 
 /**
  * Validates a database connection URL string against strict safety requirements.
@@ -111,7 +112,7 @@ async function main() {
   await prisma.user.deleteMany();
   await prisma.tenant.deleteMany();
 
-  const passwordHash = await bcrypt.hash('password123', 10);
+  const createSeedPasswordHash = () => bcrypt.hash(crypto.randomBytes(48).toString('base64url'), 12);
 
   // 1. Create Tenants (Schools)
   const tenant1 = await prisma.tenant.create({
@@ -143,7 +144,8 @@ async function main() {
     data: {
       tenantId: tenant1.id,
       email: 'superadmin@apex.edu',
-      passwordHash,
+      passwordHash: await createSeedPasswordHash(),
+      mustChangePassword: true,
       role: Role.SUPER_ADMIN,
       firstName: 'Chief',
       lastName: 'Administrator',
@@ -163,7 +165,8 @@ async function main() {
     data: {
       tenantId: tenant1.id,
       email: 'admin@apex.edu',
-      passwordHash,
+      passwordHash: await createSeedPasswordHash(),
+      mustChangePassword: true,
       role: Role.ADMIN,
       firstName: 'Operations',
       lastName: 'Admin',
@@ -176,7 +179,8 @@ async function main() {
     data: {
       tenantId: tenant1.id,
       email: 'teacher@apex.edu',
-      passwordHash,
+      passwordHash: await createSeedPasswordHash(),
+      mustChangePassword: true,
       role: Role.TEACHER,
       firstName: 'Sarah',
       lastName: 'Jenkins',
@@ -196,7 +200,8 @@ async function main() {
     data: {
       tenantId: tenant1.id,
       email: 'parent@apex.edu',
-      passwordHash,
+      passwordHash: await createSeedPasswordHash(),
+      mustChangePassword: true,
       role: Role.PARENT,
       firstName: 'Robert',
       lastName: 'Morgan',
@@ -215,7 +220,8 @@ async function main() {
     data: {
       tenantId: tenant1.id,
       email: 'student@apex.edu',
-      passwordHash,
+      passwordHash: await createSeedPasswordHash(),
+      mustChangePassword: true,
       role: Role.STUDENT,
       firstName: 'Alex',
       lastName: 'Morgan',

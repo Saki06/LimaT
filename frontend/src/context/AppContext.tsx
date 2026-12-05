@@ -89,10 +89,11 @@ interface AppContextType {
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
+    requiresActivation?: boolean;
     email?: string;
     code?: string;
   }>;
-  loginWithGoogle: (credential: string, requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin') => Promise<{ success: boolean; message?: string }>;
+  loginWithGoogle: (credential: string, requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin') => Promise<{ success: boolean; message?: string; requiresActivation?: boolean }>;
   registerUser: (input: {
     role: 'student' | 'teacher' | 'parent';
     firstName: string;
@@ -113,6 +114,7 @@ interface AppContextType {
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
+    requiresActivation?: boolean;
     email?: string;
   }>;
   completeVerifiedSession: (token: string, user: NonNullable<AuthResponse['user']>) => UserRole;
@@ -178,7 +180,7 @@ interface AppContextType {
 
   // Actions
   markLessonComplete: (lessonId: string) => void;
-  submitAssignment: (assignmentId: string, text: string, fileName?: string, fileAttachmentUrl?: string) => Promise<void>;
+  submitAssignment: (assignmentId: string, text: string, fileName?: string, file?: File) => Promise<void>;
   gradeSubmission: (submissionId: string, marks: number, feedback: string, release: boolean) => void;
   submitQuizAttempt: (quizId: string, answers: QuizAttemptRecord['answers']) => Promise<number>;
   createQuiz: (quiz: Partial<Quiz>) => void;
@@ -202,8 +204,8 @@ interface AppContextType {
   updateSportsTeam: (id: string, updates: Partial<Omit<SportsTeamRecord, 'id'>>) => Promise<void>;
   deleteSportsTeam: (id: string) => Promise<void>;
   verifySportsRegistration: (registrationNumber: string, mobile: string) => Promise<SportsRegistration[]>;
-  createAssignment: (assignment: Partial<Assignment>) => void;
-  updateAssignment: (id: string, updates: Partial<Assignment>) => void;
+  createAssignment: (assignment: Partial<Assignment>, attachmentFile?: File) => Promise<void>;
+  updateAssignment: (id: string, updates: Partial<Assignment>, attachmentFile?: File) => Promise<void>;
   deleteAssignment: (id: string) => void;
   createCourse: (data: { title: string; code: string; description?: string }) => Promise<{ success: boolean; message?: string }>;
   fetchCourses: () => Promise<void>;
@@ -1720,6 +1722,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
+    requiresActivation?: boolean;
     email?: string;
     code?: string;
   }> => {
@@ -1760,6 +1763,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return {
         success: false,
         requiresEmailVerification: Boolean(res.requiresEmailVerification || res.code === 'EMAIL_NOT_VERIFIED'),
+        requiresActivation: Boolean(res.requiresActivation || res.code === 'ACCOUNT_ACTIVATION_REQUIRED'),
         email: res.email || email,
         code: res.code,
         message: res.message || 'Invalid credentials',
@@ -1772,9 +1776,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const loginWithGoogle = async (
     credential: string,
     requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin'
-  ): Promise<{ success: boolean; message?: string }> => {
+  ): Promise<{ success: boolean; message?: string; requiresActivation?: boolean }> => {
     try {
       const res = await api.auth.googleAuth({ credential, requestedRole });
+      if (res.requiresActivation) {
+        const authCopy = getTranslation(locale).auth;
+        const activationMessage = res.activationStatus === 'pending'
+          ? authCopy.activationEmailPending
+          : res.activationStatus === 'simulated'
+            ? authCopy.activationEmailSimulated
+            : authCopy.activationEmailSent;
+        return { success: false, requiresActivation: true, message: activationMessage };
+      }
       if (res.success && res.token && res.user) {
         api.token.set(res.token);
         api.user.set(res.user);
@@ -2057,7 +2070,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (sportsEventsInFlightRef.current) {
-      return sportsEventsInFlightRef.current;
+      if (!force) return sportsEventsInFlightRef.current;
+      await sportsEventsInFlightRef.current;
     }
     const run = (async () => {
     try {
@@ -2115,6 +2129,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSports(Array.from(sportsByType.values()));
     } catch (err) {
       console.warn('Failed to load sports events:', err);
+      throw err;
     } finally {
       sportsEventsInFlightRef.current = null;
     }
@@ -2135,6 +2150,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setSportsRegistrations(registrations);
     } catch (err) {
       console.warn('Failed to load my sports registrations:', err);
+      throw err;
     }
   }, [setSportsRegistrations]);
 
@@ -2143,7 +2159,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     if (sportsOpsInFlightRef.current) {
-      return sportsOpsInFlightRef.current;
+      if (!force) return sportsOpsInFlightRef.current;
+      await sportsOpsInFlightRef.current;
     }
     const run = (async () => {
     setStandingsStatus('loading');
@@ -2184,6 +2201,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: fixture.id,
         teamId: '',
         tournamentId: fixture.tournamentId,
+        homeTeamId: fixture.homeTeamId,
+        awayTeamId: fixture.awayTeamId,
         sportName: fixture.sportName,
         homeTeam: fixture.homeTeam,
         awayTeam: fixture.awayTeam,
@@ -2191,7 +2210,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         time: fixture.time,
         venue: fixture.venue,
         competitionName: fixture.competitionName,
-        status: fixture.status === 'completed' ? 'completed' : fixture.status === 'in_progress' ? 'in_progress' : 'scheduled',
+        status: fixture.status === 'COMPLETED' ? 'completed' : fixture.status === 'LIVE' ? 'in_progress' : fixture.status === 'CANCELLED' ? 'cancelled' : 'scheduled',
         ...(fixture.homeScore && fixture.awayScore && fixture.outcome
           ? {
             result: {
@@ -2208,6 +2227,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.warn('Failed to load sports operations:', err);
       setStandingsStatus('error');
+      throw err;
     } finally {
       sportsOpsInFlightRef.current = null;
     }
@@ -2230,7 +2250,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: 'Your registration has been sent for review.',
       });
       await Promise.all([
-        fetchSportsEvents().catch((error) => {
+        fetchSportsEvents(true).catch((error) => {
           console.error('Failed to refresh sports events after registration:', error);
           addToast({
             type: 'error',
@@ -2267,7 +2287,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const registrations = await api.sports.registerChampionship(input);
       const regNum = registrations?.[0]?.registrationNumber || input.registrationNumber;
-      await Promise.all([fetchSportsEvents(), fetchMySportsRegistrations()]);
+      await Promise.all([fetchSportsEvents(true), fetchMySportsRegistrations()]);
       addToast({
         type: 'success',
         title: 'Championship Registration Submitted',
@@ -2304,7 +2324,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ) => {
     try {
       await api.sports.createDiscipline(sport);
-      await fetchSportsEvents();
+      await fetchSportsEvents(true);
       addToast({ type: 'success', title: 'Sport Added', message: `${sport.name} is now available.` });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -2333,7 +2353,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         description: sport.description,
         isTeamSport: sport.isTeamSport,
       });
-      await fetchSportsEvents();
+      await fetchSportsEvents(true);
       addToast({ type: 'success', title: 'Sports Event Added', message: `${event.name} is now available.` });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -2509,17 +2529,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     assignmentId: string,
     text: string,
     fileName?: string,
-    fileAttachmentUrl?: string
+    file?: File
   ) => {
     const asg = validateSubmissionTarget(assignmentId, assignments, 'Assignment');
     const resolvedFileName = fileName || 'Student_Submission.pdf';
+    let fileAttachmentUrl: string | undefined = submissions.find((s) => s.assignmentId === asg.id && s.studentId === currentUser.id)?.fileAttachmentUrl;
 
     try {
-      await api.assignments.submit(asg.id, {
+      const result = await api.assignments.submit(asg.id, {
         textContent: text,
-        fileAttachmentName: resolvedFileName,
-        fileAttachmentUrl: fileAttachmentUrl || undefined,
+        file,
       });
+      fileAttachmentUrl = result?.data?.fileAttachmentUrl || fileAttachmentUrl;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unable to submit assignment.';
       addToast({
@@ -2630,8 +2651,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ): Promise<number> => {
     const quiz = validateSubmissionTarget(quizId, quizzes, 'Quiz');
 
+    let score: number;
+    let completedAt: string;
     try {
-      await api.quizzes.submitAttempt(quiz.id, { answers, timeSpentSeconds: 420 });
+      const response = await api.quizzes.submitAttempt(quiz.id, { answers, timeSpentSeconds: 420 });
+      score = Number(response?.data?.score);
+      if (!response?.success || !Number.isFinite(score)) {
+        throw new Error('The quiz service returned an invalid result.');
+      }
+      completedAt = new Date().toISOString().replace('T', ' ').substring(0, 16);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Unable to submit quiz attempt.';
       addToast({
@@ -2642,62 +2670,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       throw err;
     }
 
-    let score = 0;
-    quiz.questions.forEach((q) => {
-      const studentAns = answers[q.id];
-      if (studentAns !== undefined && studentAns !== null && studentAns !== '') {
-        const questionMarks = Number(q.marks) || 10;
-
-        if (q.type === 'short_answer' || q.type === 'numerical') {
-          // Normalize whitespace and case
-          const cleanStudent = String(studentAns).trim().toLowerCase();
-          const cleanCorrect = String(q.correctAnswer).trim().toLowerCase();
-          if (cleanStudent === cleanCorrect) {
-            score += questionMarks;
-          }
-        } else if (q.type === 'multi_select') {
-          const correctArr = Array.isArray(q.correctAnswer)
-            ? q.correctAnswer.map(String).sort()
-            : [String(q.correctAnswer)];
-          const studentArr = Array.isArray(studentAns)
-            ? studentAns.map(String).sort()
-            : [String(studentAns)];
-
-          if (
-            studentArr.length === correctArr.length &&
-            studentArr.every((val, i) => val === correctArr[i])
-          ) {
-            score += questionMarks;
-          }
-        } else {
-          // Standard MCQ or True/False
-          if (String(studentAns) === String(q.correctAnswer)) {
-            score += questionMarks;
-          }
-        }
-      }
-    });
-
-    const percent = quiz.totalMarks > 0 ? Math.round((score / quiz.totalMarks) * 100) : 0;
-    const calculatedGrade: 'A' | 'B' | 'C' | 'S' | 'F' =
-      percent >= 75 ? 'A' : percent >= 65 ? 'B' : percent >= 55 ? 'C' : percent >= 35 ? 'S' : 'F';
-
-    const newAttemptRecord: QuizAttemptRecord = {
-      id: `att_${Date.now()}`,
-      quizId: quiz.id,
-      studentId: currentUser.id,
-      studentName: currentUser.name,
-      indexNo: currentUser.indexNumber || 'ST-2026-042',
-      classBatch: currentUser.class || '12-Physical Science A',
-      score,
-      totalMarks: quiz.totalMarks,
-      percentage: percent,
-      grade: calculatedGrade,
-      timeSpentSeconds: 420,
-      submittedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      answers
-    };
-
     setQuizzes((prev) =>
       prev.map((q) => {
         if (q.id === quiz.id) {
@@ -2706,9 +2678,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             userAttempt: {
               status: 'result_released',
               score,
-              completedAt: new Date().toISOString().replace('T', ' ').substring(0, 16)
+              completedAt,
             },
-            attempts: [newAttemptRecord, ...(q.attempts || [])]
           };
         }
         return q;
@@ -3048,7 +3019,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   ) => {
     try {
       await api.sports.recordFixtureResult(fixtureId, { homeScore, awayScore, outcome });
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'success',
         title: 'Match Result Recorded & Published',
@@ -3057,6 +3028,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
       addToast({ type: 'error', title: 'Unable to Record Match Result', message });
+      throw error;
     }
   };
 
@@ -3079,6 +3051,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         description: tr.description || '',
         rules: tr.rules || null,
         currentRound: tr.currentRound || null,
+        winPoints: tr.winPoints ?? 2,
+        drawPoints: tr.drawPoints ?? 1,
+        lossPoints: tr.lossPoints ?? 0,
       });
       setTournaments((prev) => [{
         ...created,
@@ -3106,7 +3081,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateTournament = async (id: string, updates: Partial<Tournament>) => {
     try {
       await api.sports.updateTournament(id, updates);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({ type: 'success', title: 'Tournament Updated', message: 'Tournament changes were saved.' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -3129,6 +3104,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const created = await api.sports.createFixture({
         tournamentId: fx.tournamentId || null,
+        homeTeamId: fx.homeTeamId || null,
+        awayTeamId: fx.awayTeamId || null,
         sportName: fx.sportName || '',
         homeTeam: fx.homeTeam || '',
         awayTeam: fx.awayTeam || '',
@@ -3142,6 +3119,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: created.id,
         teamId: '',
         tournamentId: created.tournamentId,
+        homeTeamId: created.homeTeamId,
+        awayTeamId: created.awayTeamId,
         sportName: created.sportName,
         homeTeam: created.homeTeam,
         awayTeam: created.awayTeam,
@@ -3159,6 +3138,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
       addToast({ type: 'error', title: 'Unable to Schedule Fixture', message });
+      throw error;
     }
   };
 
@@ -3169,10 +3149,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           scheduled: 'UPCOMING',
           in_progress: 'LIVE',
           completed: 'COMPLETED',
+          cancelled: 'CANCELLED',
         } as const)[updates.status]
         : undefined;
       await api.sports.updateFixture(id, {
         ...(updates.tournamentId !== undefined ? { tournamentId: updates.tournamentId } : {}),
+        ...(updates.homeTeamId !== undefined ? { homeTeamId: updates.homeTeamId } : {}),
+        ...(updates.awayTeamId !== undefined ? { awayTeamId: updates.awayTeamId } : {}),
         ...(updates.sportName !== undefined ? { sportName: updates.sportName } : {}),
         ...(updates.homeTeam !== undefined ? { homeTeam: updates.homeTeam } : {}),
         ...(updates.awayTeam !== undefined ? { awayTeam: updates.awayTeam } : {}),
@@ -3182,7 +3165,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ...(updates.competitionName !== undefined ? { competitionName: updates.competitionName } : {}),
         ...(status ? { status } : {}),
       });
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({ type: 'success', title: 'Fixture Updated', message: 'Fixture changes were saved.' });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unexpected error occurred.';
@@ -3209,7 +3192,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const createSportsTeam = async (team: Omit<SportsTeamRecord, 'id' | 'playersCount'>) => {
     try {
       await api.sports.createTeam(team);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'success',
         title: 'Team Squad Created',
@@ -3224,7 +3207,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const updateSportsTeam = async (id: string, updates: Partial<Omit<SportsTeamRecord, 'id'>>) => {
     try {
       await api.sports.updateTeam(id, updates);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'success',
         title: 'Team Squad Updated',
@@ -3239,7 +3222,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deleteSportsTeam = async (id: string) => {
     try {
       await api.sports.deleteTeam(id);
-      await fetchSportsOperations();
+      await fetchSportsOperations(true);
       addToast({
         type: 'info',
         title: 'Team Squad Removed',
@@ -3264,7 +3247,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createAssignment = async (asg: Partial<Assignment>) => {
+  const createAssignment = async (asg: Partial<Assignment>, attachmentFile?: File) => {
     const targetCourse = courses.find((c) => c.id === asg.courseId);
     const resolvedSubjectName = asg.subjectName || targetCourse?.title || 'Coursework';
 
@@ -3302,8 +3285,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         attachmentName: newAsg.attachmentName,
       });
       if (res && res.success && res.data) {
+        let attachmentUrl: string | undefined;
+        let attachmentName = newAsg.attachmentName;
+        if (attachmentFile) {
+          const uploaded = await api.assignments.uploadAttachment(res.data.id, attachmentFile);
+          attachmentUrl = uploaded.data?.attachmentUrl;
+          attachmentName = uploaded.data?.attachmentName || attachmentFile.name;
+        }
         setAssignments((prev) =>
-          prev.map((a) => (a.id === tempId ? { ...a, id: res.data.id } : a))
+          prev.map((a) => (a.id === tempId ? { ...a, id: res.data.id, attachmentUrl, attachmentName } : a))
         );
       }
     } catch (err) {
@@ -3311,7 +3301,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateAssignment = async (id: string, updates: Partial<Assignment>) => {
+  const updateAssignment = async (id: string, updates: Partial<Assignment>, attachmentFile?: File) => {
     setAssignments((prev) =>
       prev.map((a) => {
         if (a.id !== id) return a;
@@ -3330,7 +3320,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     try {
-      await api.assignments.update(id, updates);
+      const { attachmentName: _attachmentName, ...apiUpdates } = updates;
+      await api.assignments.update(id, apiUpdates);
+      if (attachmentFile) {
+        const uploaded = await api.assignments.uploadAttachment(id, attachmentFile);
+        setAssignments((prev) => prev.map((a) => a.id === id ? { ...a, attachmentUrl: uploaded.data?.attachmentUrl, attachmentName: uploaded.data?.attachmentName || attachmentFile.name } : a));
+      }
     } catch (err) {
       console.warn('Backend assignment update skipped:', err);
     }

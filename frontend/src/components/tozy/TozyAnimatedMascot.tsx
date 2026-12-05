@@ -12,6 +12,7 @@ export interface TozyMascotProps {
   showSpeech?: boolean;
   speechText?: string;
   className?: string;
+  loading?: "eager" | "lazy";
   onClick?: () => void;
 }
 
@@ -22,6 +23,7 @@ export function TozyAnimatedMascot({
   showSpeech = false,
   speechText,
   className = "",
+  loading = "lazy",
   onClick
 }: TozyMascotProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -159,6 +161,7 @@ export function TozyAnimatedMascot({
             width={288}
             height={288}
             unoptimized
+            loading={loading}
             className="w-full h-full object-contain rounded-full ring-2 ring-emerald-300/40 p-0.5 bg-white/80"
           />
         </div>

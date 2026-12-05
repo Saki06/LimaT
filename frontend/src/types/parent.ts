@@ -1,5 +1,6 @@
 export interface ChildTuitionEnrolment {
   id: string;
+  packageId?: string;
   teacherId: string;
   teacherName: string;
   teacherTitle: string;
@@ -33,19 +34,20 @@ export interface ChildTuitionEnrolment {
 
 export interface TuitionInvoice {
   id: string;
-  invoiceNumber: string;
+  invoiceNumber?: string;
   childId: string;
   childName: string;
   teacherName: string;
   subject: string;
-  month: string;
+  month?: string;
   amountLkr: number;
   status: "cleared" | "under_review" | "overdue";
-  paymentMethod: "bank_slip" | "online_card" | "lanka_qr";
+  paymentMethod?: "bank_slip" | "online_card" | "lanka_qr";
   slipRefNumber?: string;
   bankName?: string;
   branchName?: string;
   depositedDate?: string;
+  submittedAt?: string;
   slipImageUrl?: string;
   approvalDate?: string;
   tutorNotes?: string;
@@ -125,5 +127,7 @@ export interface ParentChildProfile {
   monthlyInvestmentLkr: number;
   pendingSlipsCount: number;
   isPendingApproval?: boolean;
+  isRejected?: boolean;
+  linkStatus?: "PENDING" | "REJECTED";
   linkRequestId?: string;
 }

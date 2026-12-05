@@ -6,8 +6,8 @@ import {
   updateQuiz,
   deleteQuiz,
   submitQuizAttempt,
+  extendQuizDeadline,
 } from '../controllers/quiz.controller';
-import { extendAssignmentDeadline } from '../controllers/assignment.controller';
 import {
   authenticateToken,
   optionalAuthenticateToken,
@@ -35,6 +35,6 @@ router.delete('/:id', authenticateToken, requireRoles('TEACHER', 'ADMIN', 'SUPER
 router.post('/:id/attempt', authenticateToken, requireRoles('STUDENT'), submitQuizAttempt);
 
 // 7. Extend quiz deadline (Teachers & Admins only)
-router.patch('/:id/extend-deadline', authenticateToken, requireRoles('TEACHER', 'ADMIN', 'SUPER_ADMIN'), extendAssignmentDeadline);
+router.patch('/:id/extend-deadline', authenticateToken, requireRoles('TEACHER', 'ADMIN', 'SUPER_ADMIN'), extendQuizDeadline);
 
 export default router;

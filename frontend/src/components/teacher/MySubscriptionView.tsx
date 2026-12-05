@@ -113,29 +113,6 @@ interface SubscriptionData {
 const formatLkr = (n: number) => `LKR ${n.toLocaleString("en-US")}`;
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
-const compressSlip = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Could not read the image"));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("Invalid image file"));
-      img.onload = () => {
-        const maxSide = 1100;
-        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return reject(new Error("Could not process the image"));
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.7));
-      };
-      img.src = reader.result as string;
-    };
-    reader.readAsDataURL(file);
-  });
-
 export function MySubscriptionView() {
   const { addToast, refreshMyTenant, isFeatureEnabled, authUser } = useApp();
   const queryClient = useQueryClient();
@@ -161,7 +138,8 @@ export function MySubscriptionView() {
   const [reference, setReference] = useState("");
   const [transferDate, setTransferDate] = useState(todayIso());
   const [note, setNote] = useState("");
-  const [slipImage, setSlipImage] = useState<string | null>(null);
+  const [slipFile, setSlipFile] = useState<File | null>(null);
+  const [slipPreviewUrl, setSlipPreviewUrl] = useState<string | null>(null);
   const [slipName, setSlipName] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -207,7 +185,9 @@ export function MySubscriptionView() {
     setReference("");
     setTransferDate(todayIso());
     setNote("");
-    setSlipImage(null);
+    setSlipFile(null);
+    if (slipPreviewUrl) URL.revokeObjectURL(slipPreviewUrl);
+    setSlipPreviewUrl(null);
     setSlipName("");
   };
 
@@ -235,26 +215,22 @@ export function MySubscriptionView() {
     /^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry.trim()) &&
     cardCvc.trim().length >= 3;
 
-  const isBankFormValid = reference.trim().length >= 3 && Boolean(transferDate);
+  const isBankFormValid = reference.trim().length >= 3 && Boolean(transferDate) && Boolean(slipFile);
 
   const handleSlip = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      addToast({ type: "error", title: "Invalid Image", message: "Use a JPG, PNG or WebP image." });
+    if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+      addToast({ type: "error", title: "Invalid File", message: "Use a PDF, JPG, PNG or WebP file under 10 MB." });
       return;
     }
-    try {
-      setSlipImage(await compressSlip(file));
-      setSlipName(file.name);
-    } catch (e) {
-      addToast({
-        type: "error",
-        title: "Slip Upload Failed",
-        message: e instanceof Error ? e.message : "Could not process the image",
-      });
-    }
+    setSlipFile(file);
+    setSlipName(file.name);
+    setSlipPreviewUrl((previous) => {
+      if (previous) URL.revokeObjectURL(previous);
+      return URL.createObjectURL(file);
+    });
   };
 
   const submitPayment = async () => {
@@ -277,7 +253,7 @@ export function MySubscriptionView() {
               reference: reference.trim(),
               transferDate,
               note: note.trim(),
-              slipImage,
+              file: slipFile || undefined,
             }
       );
       setData(result.data);
@@ -605,25 +581,26 @@ export function MySubscriptionView() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Bank slip (optional, JPG/PNG)
+                  Bank slip (required, PDF/JPG/PNG/WebP; max 10 MB)
                 </label>
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
                   onChange={handleSlip}
                   className="text-xs"
                 />
-                {slipImage && (
+                {slipPreviewUrl && slipFile?.type.startsWith("image/") && (
                   <div className="mt-2 flex items-center gap-3">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={slipImage}
+                      src={slipPreviewUrl}
                       alt="Slip preview"
                       className="h-20 rounded-lg border border-slate-200"
                     />
                     <span className="text-[11px] text-slate-500">{slipName}</span>
                   </div>
                 )}
+                {slipFile?.type === "application/pdf" && <p className="mt-2 text-[11px] text-slate-500">{slipName} selected for private upload.</p>}
               </div>
 
               <div>

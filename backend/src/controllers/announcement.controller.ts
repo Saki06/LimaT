@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { resolveTenantMutationScope } from '../utils/tenantAccess';
 
 
 /**
@@ -15,16 +16,22 @@ export const getAnnouncements = async (
     const search = req.query.search ? String(req.query.search).trim() : '';
     const priority = req.query.priority ? String(req.query.priority).trim().toLowerCase() : 'all';
     const audience = req.query.audience ? String(req.query.audience).trim().toLowerCase() : 'all';
-    const role = req.query.role ? String(req.query.role).toUpperCase() : undefined;
-
     const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) {
+      res.status(401).json({ success: false, message: 'Authentication required.' });
+      return;
+    }
+    const role = authReq.user?.role;
     const requestedTenantId = req.query.tenantId ? String(req.query.tenantId).trim() : undefined;
     const userTenantId = authReq.user?.tenantId;
-    let tenantId = requestedTenantId || userTenantId;
-
-    if (!tenantId && authReq.user?.role !== 'SUPER_ADMIN') {
-      const firstTenant = await prisma.tenant.findFirst({ where: { status: 'ACTIVE' } });
-      tenantId = firstTenant?.id;
+    let tenantId: string | null | undefined = userTenantId;
+    if (authReq.user?.role === 'SUPER_ADMIN') tenantId = requestedTenantId || undefined;
+    else if (requestedTenantId && requestedTenantId !== userTenantId) {
+      res.status(403).json({ success: false, message: 'Not authorized for this organization.' });
+      return;
+    } else if (!userTenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
     }
 
     const userRole = authReq.user?.role;
@@ -157,10 +164,14 @@ export const getAnnouncements = async (
       } else {
         andConditions.push({ tenantId });
       }
+    } else if (role !== 'SUPER_ADMIN') {
+      andConditions.push({ tenantId: null });
     }
 
     // Role filtering: Students see STUDENT or null (platform-wide)
-    if (role === 'STUDENT') {
+    if (!role) {
+      andConditions.push({ targetRole: null });
+    } else if (role === 'STUDENT') {
       andConditions.push({
         OR: [{ targetRole: 'STUDENT' }, { targetRole: null }],
       });
@@ -173,7 +184,7 @@ export const getAnnouncements = async (
           { targetRole: null },
         ],
       });
-    } else if (role && role !== 'ALL') {
+    } else if (role) {
       andConditions.push({
         OR: [{ targetRole: role as any }, { targetRole: null }],
       });
@@ -364,13 +375,28 @@ export const getAnnouncementById = async (
   res: Response
 ): Promise<void> => {
   try {
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user) {
+      res.status(401).json({ success: false, message: 'Authentication required.' });
+      return;
+    }
+    if (authReq.user.role !== 'SUPER_ADMIN' && !authReq.user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
     const id = String(req.params.id);
-    const a = await prisma.announcement.findUnique({
-      where: { id },
+    const a = await prisma.announcement.findFirst({
+      where: { id, ...(authReq.user.role === 'SUPER_ADMIN' ? {} : { tenantId: authReq.user.tenantId! }) },
       include: { tenant: true },
     });
 
     if (!a) {
+      res.status(404).json({ success: false, message: 'Announcement not found' });
+      return;
+    }
+
+    const role = authReq.user?.role;
+    if (a.targetRole && a.targetRole !== role && !(role === 'TEACHER' && a.targetRole === 'STUDENT')) {
       res.status(404).json({ success: false, message: 'Announcement not found' });
       return;
     }
@@ -421,13 +447,9 @@ export const createAnnouncement = async (
       return;
     }
 
-    const tenant = await prisma.tenant.findFirst();
-    const tenantId = req.user?.tenantId || tenant?.id;
-
-    if (!tenantId) {
-      res.status(400).json({ success: false, message: 'Tenant context required' });
-      return;
-    }
+    const scope = await resolveTenantMutationScope(req, res);
+    if (!scope) return;
+    const tenantId = scope.tenantId;
 
     let targetRole: any = null;
     const audienceStr = String(targetAudience || '').toLowerCase();
@@ -511,15 +533,15 @@ export const updateAnnouncement = async (
       return;
     }
 
-    const existing = await prisma.announcement.findUnique({ where: { id } });
-    if (!existing) {
-      res.status(404).json({ success: false, message: 'Announcement not found' });
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
       return;
     }
+    const tenantFilter = user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! };
 
-    // Tenant ownership authorization (VULN-02 fix)
-    if (user.role !== 'SUPER_ADMIN' && (!user.tenantId || existing.tenantId !== user.tenantId)) {
-      res.status(403).json({ success: false, message: 'Forbidden: Cross-tenant announcement access denied' });
+    const existing = await prisma.announcement.findFirst({ where: { id, ...tenantFilter } });
+    if (!existing) {
+      res.status(404).json({ success: false, message: 'Announcement not found' });
       return;
     }
 
@@ -534,8 +556,8 @@ export const updateAnnouncement = async (
 
     const pinned = isPinned !== undefined ? Boolean(isPinned) : (priority === 'urgent' ? true : existing.isPinned);
 
-    const updated = await prisma.announcement.update({
-      where: { id },
+    const updatedResult = await prisma.announcement.updateMany({
+      where: { id, ...tenantFilter },
       data: {
         ...(title ? { title: title.trim() } : {}),
         ...(message || content ? { content: (message || content).trim() } : {}),
@@ -547,6 +569,15 @@ export const updateAnnouncement = async (
         ...(authorRole ? { authorRole } : {}),
       },
     });
+    if (updatedResult.count !== 1) {
+      res.status(404).json({ success: false, message: 'Announcement not found' });
+      return;
+    }
+    const updated = await prisma.announcement.findFirst({ where: { id, ...tenantFilter } });
+    if (!updated) {
+      res.status(404).json({ success: false, message: 'Announcement not found' });
+      return;
+    }
 
     res.status(200).json({
       success: true,
@@ -585,19 +616,23 @@ export const deleteAnnouncement = async (
       return;
     }
 
-    const existing = await prisma.announcement.findUnique({ where: { id } });
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+    const tenantFilter = user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! };
+
+    const existing = await prisma.announcement.findFirst({ where: { id, ...tenantFilter } });
     if (!existing) {
       res.status(404).json({ success: false, message: 'Announcement not found' });
       return;
     }
 
-    // Tenant ownership authorization (VULN-02 fix)
-    if (user.role !== 'SUPER_ADMIN' && (!user.tenantId || existing.tenantId !== user.tenantId)) {
-      res.status(403).json({ success: false, message: 'Forbidden: Cross-tenant announcement access denied' });
+    const deleted = await prisma.announcement.deleteMany({ where: { id, ...tenantFilter } });
+    if (deleted.count !== 1) {
+      res.status(404).json({ success: false, message: 'Announcement not found' });
       return;
     }
-
-    await prisma.announcement.delete({ where: { id } });
 
     res.status(200).json({
       success: true,
@@ -625,22 +660,31 @@ export const togglePinAnnouncement = async (
       return;
     }
 
-    const existing = await prisma.announcement.findUnique({ where: { id } });
+    if (user.role !== 'SUPER_ADMIN' && !user.tenantId) {
+      res.status(403).json({ success: false, message: 'An organization is required.' });
+      return;
+    }
+    const tenantFilter = user.role === 'SUPER_ADMIN' ? {} : { tenantId: user.tenantId! };
+
+    const existing = await prisma.announcement.findFirst({ where: { id, ...tenantFilter } });
     if (!existing) {
       res.status(404).json({ success: false, message: 'Announcement not found' });
       return;
     }
 
-    // Tenant ownership authorization (VULN-02 fix)
-    if (user.role !== 'SUPER_ADMIN' && (!user.tenantId || existing.tenantId !== user.tenantId)) {
-      res.status(403).json({ success: false, message: 'Forbidden: Cross-tenant announcement access denied' });
-      return;
-    }
-
-    const updated = await prisma.announcement.update({
-      where: { id },
+    const changed = await prisma.announcement.updateMany({
+      where: { id, ...tenantFilter, isPinned: existing.isPinned },
       data: { isPinned: !existing.isPinned },
     });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Announcement not found' });
+      return;
+    }
+    const updated = await prisma.announcement.findFirst({ where: { id, ...tenantFilter } });
+    if (!updated) {
+      res.status(404).json({ success: false, message: 'Announcement not found' });
+      return;
+    }
 
     res.status(200).json({
       success: true,
@@ -692,8 +736,12 @@ export const markAnnouncementsAsRead = async (
     }
 
     // Only persist IDs that exist in the Announcement table to avoid FK errors on mock/local IDs
+    const user = req.user;
     const existingAnnouncements = await prisma.announcement.findMany({
-      where: { id: { in: uniqueIds } },
+      where: {
+        id: { in: uniqueIds },
+        ...(user?.role === 'SUPER_ADMIN' ? {} : { tenantId: user?.tenantId || '' }),
+      },
       select: { id: true },
     });
 

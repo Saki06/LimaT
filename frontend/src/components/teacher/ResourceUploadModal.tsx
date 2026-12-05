@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Course, LibraryResource, LibraryResourceType } from "@/types/lms";
 import { useAppAuth, useAppUI } from "@/context/AppContext";
+import { api } from "@/lib/api";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 interface ResourceUploadModalProps {
@@ -58,7 +59,7 @@ export function ResourceUploadModal({
   onSave
 }: ResourceUploadModalProps) {
   const { currentUser } = useAppAuth();
-  const { isFeatureEnabled } = useAppUI();
+  const { isFeatureEnabled, t } = useAppUI();
   const isEditing = Boolean(resourceToEdit);
 
   // Subjects this tutor teaches: profile specializations + their own course titles
@@ -97,6 +98,7 @@ export function ResourceUploadModal({
   const [materialFileUrl, setMaterialFileUrl] = useState<string | undefined>(undefined);
   const [materialFileName, setMaterialFileName] = useState<string>("");
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
 
   const MATERIAL_ACCEPT = ".pdf,.doc,.docx,.ppt,.pptx,.epub,.zip";
   const MAX_MATERIAL_MB = 50;
@@ -118,11 +120,25 @@ export function ResourceUploadModal({
     }
     setErrorMsg(null);
     if (materialFileUrl && materialFileUrl.startsWith("blob:")) URL.revokeObjectURL(materialFileUrl);
-
-    setMaterialFileUrl(URL.createObjectURL(file));
-    setMaterialFileName(file.name);
     setFileType(ext.toUpperCase());
     setFileSize(formatBytes(file.size));
+    setIsUploadingFile(true);
+    try {
+      const upload = await api.resources.uploadFile(file);
+      if (!upload?.success || typeof upload?.data?.fileUrl !== "string") {
+        setErrorMsg(t.common.fileUploadFailed);
+        return;
+      }
+      setMaterialFileUrl(upload.data.fileUrl);
+      setMaterialFileName(upload.data.fileName || file.name);
+      setFileSize(upload.data.fileSize || formatBytes(file.size));
+      setFileType(upload.data.fileType || ext.toUpperCase());
+    } catch {
+      setErrorMsg(t.common.fileUploadNetworkError);
+      return;
+    } finally {
+      setIsUploadingFile(false);
+    }
 
     // Best-effort page count for PDFs
     if (ext === "pdf") {
@@ -260,6 +276,10 @@ export function ResourceUploadModal({
   }, [allSubjects, isOpen, resourceToEdit, subject]);
 
   const handleSubmit = (publish: boolean) => {
+    if (isUploadingFile) {
+      setErrorMsg(t.common.fileUploadInProgress);
+      return;
+    }
     if (!title.trim()) {
       setErrorMsg("Please enter a title for this material.");
       return;
@@ -582,7 +602,7 @@ export function ResourceUploadModal({
               >
                 <UploadCloud className="h-7 w-7 text-[#0d5c4d]" />
                 <p className="text-xs font-bold text-slate-800">
-                  Click to upload or drag &amp; drop your file here
+                  {isUploadingFile ? t.common.fileUploading : "Click to upload or drag & drop your file here"}
                 </p>
                 <p className="text-[11px] text-slate-500">
                   PDF, DOC/DOCX, PPT/PPTX, EPUB or ZIP • up to {MAX_MATERIAL_MB} MB

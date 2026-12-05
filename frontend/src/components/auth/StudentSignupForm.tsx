@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { User as UserIcon, Phone, Mail, Lock, UserPlus, GraduationCap, Loader2, ChevronDown, Globe, MapPin, BookOpen } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
+import { getTranslation } from "@/lib/i18n";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 const GRADE_OPTIONS = [
@@ -70,7 +71,8 @@ interface StudentSignupFormProps {
 }
 
 export function StudentSignupForm({ onSuccess }: StudentSignupFormProps) {
-  const { addToast, registerUser } = useApp();
+  const { addToast, registerUser, locale } = useApp();
+  const authCopy = getTranslation(locale).auth;
 
   const [signupName, setSignupName] = useState("");
   const [selectedGrade, setSelectedGrade] = useState("");
@@ -138,11 +140,11 @@ useEffect(() => {
       return;
     }
 
-    if (signupPassword.trim().length < 6) {
+    if (signupPassword.length < 12 || signupPassword.length > 128 || !signupPassword.trim()) {
       addToast({
         type: "error",
         title: "Weak Password",
-        message: "Password must be at least 6 characters long."
+        message: authCopy.passwordPolicy
       });
       return;
     }
@@ -402,10 +404,13 @@ useEffect(() => {
             <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="password"
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
               required
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
-              placeholder="At least 6 chars"
+              placeholder={authCopy.passwordPolicy}
               className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
             />
           </div>
@@ -416,10 +421,13 @@ useEffect(() => {
             <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="password"
+                    minLength={12}
+                    maxLength={128}
+                    autoComplete="new-password"
               required
               value={signupConfirmPassword}
               onChange={(e) => setSignupConfirmPassword(e.target.value)}
-              placeholder="Repeat password"
+              placeholder={authCopy.confirmPassword}
               className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
             />
           </div>

@@ -247,6 +247,7 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
 
   const rawTeacherNav: NavItem[] = [
     { id: "dashboard", label: "Tutor Studio Overview", icon: Home, group: "Teaching Studio" },
+    { id: "academic_workspace", label: t.nav.classes, icon: Award, group: "Teaching Studio" },
 
     ...(isFeatureEnabled("live_broadcast_studio")
       ? [

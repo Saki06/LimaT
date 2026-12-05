@@ -175,10 +175,14 @@ export interface QuizQuestion {
   questionText: string;
   type: QuizQuestionType;
   options?: string[]; // for mcq & multi_select
-  correctAnswer: string | number | (string | number)[]; // index, string, or array
+  /** Present only in teacher/admin quiz-management responses; omitted from student APIs. */
+  correctAnswer?: string | number | (string | number)[]; // index, string, or array
   explanation?: string;
-  marks: number;
+  /** Present only in teacher/admin quiz-management responses. */
+  marks?: number;
 }
+
+export type StudentQuizQuestion = Pick<QuizQuestion, 'id' | 'questionText' | 'type' | 'options'>;
 
 export interface QuizAttemptRecord {
   id: string;
@@ -217,6 +221,20 @@ export interface Quiz {
     completedAt?: string;
   };
   attempts?: QuizAttemptRecord[];
+}
+
+/** Safe quiz read shape for a student. Contains no answer key, per-question marks, or peer attempts. */
+export interface StudentQuiz extends Omit<Quiz, 'questions' | 'attempts'> {
+  questions: StudentQuizQuestion[];
+  attempts?: never;
+}
+
+export interface QuizAttemptResult {
+  submissionId: string;
+  score: number;
+  totalMarks: number;
+  percentage: number;
+  grade: 'A' | 'B' | 'C' | 'S' | 'F';
 }
 
 export interface Sport {
@@ -263,12 +281,17 @@ export interface Tournament {
   currentRound?: string;
   champion?: string;
   runnerUp?: string;
+  winPoints: number;
+  drawPoints: number;
+  lossPoints: number;
 }
 
 export interface Fixture {
   id: string;
   teamId: string;
   tournamentId?: string | null;
+  homeTeamId?: string | null;
+  awayTeamId?: string | null;
   sportName: string;
   homeTeam: string;
   awayTeam: string;
@@ -276,7 +299,7 @@ export interface Fixture {
   time: string;
   venue: string;
   competitionName: string;
-  status: 'scheduled' | 'in_progress' | 'completed';
+  status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
   result?: {
     homeScore: string;
     awayScore: string;

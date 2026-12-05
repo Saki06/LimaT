@@ -5,6 +5,20 @@ import { Float, useAnimations, useGLTF } from "@react-three/drei";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Group, InstancedMesh, MathUtils, Object3D, PCFShadowMap } from "three";
 
+// @react-three/fiber 9 still creates THREE.Clock internally; drop only that known warning.
+const CLOCK_WARNING = "THREE.Clock: This module has been deprecated";
+if (typeof window !== "undefined") {
+  const patched = window as Window & { __newtozClockWarnFiltered?: boolean };
+  if (!patched.__newtozClockWarnFiltered) {
+    patched.__newtozClockWarnFiltered = true;
+    const warn = console.warn.bind(console);
+    console.warn = (...args: unknown[]) => {
+      if (typeof args[0] === "string" && args[0].includes(CLOCK_WARNING)) return;
+      warn(...args);
+    };
+  }
+}
+
 const subscribeMedia = (callback: () => void) => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const mobile = window.matchMedia("(max-width: 640px)");

@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../config/prisma';
 import { AuthenticatedRequest } from '../middlewares/auth.middleware';
+import { isSafePublicImageReference } from '../utils/publicImageReference';
 
 const getTenantId = (req: AuthenticatedRequest): string | null => req.user?.tenantId ?? null;
 
@@ -31,8 +32,17 @@ export const getAthleteProfile = async (
       return;
     }
 
+    if (req.user?.role === 'STUDENT' && userId !== req.user.userId) {
+      res.status(404).json({ success: false, message: 'Athlete profile not found.' });
+      return;
+    }
+    if (!['STUDENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) {
+      res.status(403).json({ success: false, message: 'Athlete profile access is not available.' });
+      return;
+    }
+
     const profile = await prisma.athleteProfile.findFirst({
-      where: { userId, tenantId },
+      where: { userId, tenantId, user: { tenantId } },
       include: {
         user: {
           select: {
@@ -49,6 +59,17 @@ export const getAthleteProfile = async (
     if (!profile) {
       res.status(404).json({ success: false, message: 'Athlete profile not found.' });
       return;
+    }
+
+    if (req.user?.role === 'TEACHER') {
+      const coachedTeamMembership = await prisma.sportsTeamMember.findFirst({
+        where: { userId, tenantId, team: { tenantId, coachId: req.user.userId } },
+        select: { id: true },
+      });
+      if (!coachedTeamMembership) {
+        res.status(404).json({ success: false, message: 'Athlete profile not found.' });
+        return;
+      }
     }
 
     res.status(200).json({ success: true, data: profile });
@@ -74,9 +95,13 @@ export const getMyAthleteProfile = async (
       res.status(401).json({ success: false, message: 'Authenticated user is required.' });
       return;
     }
+    if (user.role !== 'STUDENT') {
+      res.status(403).json({ success: false, message: 'Only students may manage their athlete profile.' });
+      return;
+    }
 
     const profile = await prisma.athleteProfile.findFirst({
-      where: { userId: user.userId, tenantId },
+      where: { userId: user.userId, tenantId, user: { tenantId } },
       include: {
         user: {
           select: {
@@ -118,6 +143,10 @@ export const upsertAthleteProfile = async (
       res.status(401).json({ success: false, message: 'Authenticated user is required.' });
       return;
     }
+    if (user.role !== 'STUDENT') {
+      res.status(403).json({ success: false, message: 'Only students may manage their athlete profile.' });
+      return;
+    }
 
     const {
       dateOfBirth,
@@ -134,6 +163,11 @@ export const upsertAthleteProfile = async (
       bio,
       profileImageUrl,
     } = req.body;
+
+    if (profileImageUrl !== undefined && !isSafePublicImageReference(profileImageUrl)) {
+      res.status(400).json({ success: false, message: 'Profile images must use an approved HTTPS image provider.' });
+      return;
+    }
 
     // Validate inputs
     if (gender && !['Boys', 'Girls', 'Mixed'].includes(gender)) {
@@ -160,9 +194,14 @@ export const upsertAthleteProfile = async (
     }
 
     // Check if profile exists
-    const existing = await prisma.athleteProfile.findUnique({
-      where: { userId: user.userId },
+    const existing = await prisma.athleteProfile.findFirst({
+      where: { userId: user.userId, tenantId, user: { tenantId } },
     });
+    const conflictingProfile = existing ? null : await prisma.athleteProfile.findUnique({ where: { userId: user.userId }, select: { id: true } });
+    if (conflictingProfile) {
+      res.status(409).json({ success: false, message: 'Athlete profile organization is inconsistent.' });
+      return;
+    }
 
     const profileData: any = {
       ...(dateOfBirth && { dateOfBirth: new Date(dateOfBirth) }),
@@ -182,20 +221,17 @@ export const upsertAthleteProfile = async (
 
     let profile;
     if (existing) {
-      profile = await prisma.athleteProfile.update({
-        where: { userId: user.userId },
+      profile = await prisma.athleteProfile.updateMany({
+        where: { userId: user.userId, tenantId, user: { tenantId } },
         data: profileData,
-        include: {
-          user: {
-            select: {
-              id: true,
-              firstName: true,
-              lastName: true,
-              email: true,
-              avatarUrl: true,
-            },
-          },
-        },
+      });
+      if (profile.count !== 1) {
+        res.status(404).json({ success: false, message: 'Athlete profile not found.' });
+        return;
+      }
+      profile = await prisma.athleteProfile.findFirst({
+        where: { userId: user.userId, tenantId },
+        include: { user: { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true } } },
       });
     } else {
       profile = await prisma.athleteProfile.create({
@@ -247,6 +283,10 @@ export const listAthletesByInterest = async (
   try {
     const tenantId = requireSportsTenant(req, res);
     if (!tenantId) return;
+    if (!['TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) {
+      res.status(403).json({ success: false, message: 'Sports management access is required.' });
+      return;
+    }
 
     const { sport, page = 1, limit = 20 } = req.query;
 
@@ -264,6 +304,9 @@ export const listAthletesByInterest = async (
         where: {
           tenantId,
           sportsInterests: { has: sport.trim() },
+          ...(req.user?.role === 'TEACHER'
+            ? { user: { teamMemberships: { some: { tenantId, team: { tenantId, coachId: req.user.userId } } } } }
+            : {}),
         },
         include: {
           user: {
@@ -284,6 +327,9 @@ export const listAthletesByInterest = async (
         where: {
           tenantId,
           sportsInterests: { has: sport.trim() },
+          ...(req.user?.role === 'TEACHER'
+            ? { user: { teamMemberships: { some: { tenantId, team: { tenantId, coachId: req.user.userId } } } } }
+            : {}),
         },
       }),
     ]);
@@ -320,6 +366,10 @@ export const addAthleteAchievement = async (
       res.status(401).json({ success: false, message: 'Authenticated user is required.' });
       return;
     }
+    if (user.role !== 'STUDENT') {
+      res.status(403).json({ success: false, message: 'Only students may manage their athlete profile.' });
+      return;
+    }
 
     const { title, description, date, category } = req.body;
 
@@ -329,7 +379,7 @@ export const addAthleteAchievement = async (
     }
 
     const profile = await prisma.athleteProfile.findFirst({
-      where: { userId: user.userId, tenantId },
+      where: { userId: user.userId, tenantId, user: { tenantId } },
     });
 
     if (!profile) {
@@ -349,21 +399,15 @@ export const addAthleteAchievement = async (
 
     achievements.push(newAchievement);
 
-    const updated = await prisma.athleteProfile.update({
-      where: { userId: user.userId },
+    const changed = await prisma.athleteProfile.updateMany({
+      where: { userId: user.userId, tenantId, user: { tenantId } },
       data: { achievements: achievements as Prisma.InputJsonValue },
-      include: {
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            avatarUrl: true,
-          },
-        },
-      },
     });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Athlete profile not found.' });
+      return;
+    }
+    const updated = await prisma.athleteProfile.findFirst({ where: { userId: user.userId, tenantId }, include: { user: { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true } } } });
 
     res.status(201).json({ success: true, data: updated });
   } catch (error: any) {
@@ -388,6 +432,10 @@ export const addParticipationRecord = async (
       res.status(401).json({ success: false, message: 'Authenticated user is required.' });
       return;
     }
+    if (user.role !== 'STUDENT') {
+      res.status(403).json({ success: false, message: 'Only students may manage their athlete profile.' });
+      return;
+    }
 
     const { eventName, sport, position, team, date, result } = req.body;
 
@@ -397,7 +445,7 @@ export const addParticipationRecord = async (
     }
 
     const profile = await prisma.athleteProfile.findFirst({
-      where: { userId: user.userId, tenantId },
+      where: { userId: user.userId, tenantId, user: { tenantId } },
     });
 
     if (!profile) {
@@ -419,21 +467,15 @@ export const addParticipationRecord = async (
 
     history.push(record);
 
-    const updated = await prisma.athleteProfile.update({
-      where: { userId: user.userId },
+    const changed = await prisma.athleteProfile.updateMany({
+      where: { userId: user.userId, tenantId, user: { tenantId } },
       data: { participationHistory: history as Prisma.InputJsonValue },
-      include: {
-        user: {
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            avatarUrl: true,
-          },
-        },
-      },
     });
+    if (changed.count !== 1) {
+      res.status(404).json({ success: false, message: 'Athlete profile not found.' });
+      return;
+    }
+    const updated = await prisma.athleteProfile.findFirst({ where: { userId: user.userId, tenantId }, include: { user: { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true } } } });
 
     res.status(201).json({ success: true, data: updated });
   } catch (error: any) {

@@ -99,6 +99,18 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    if (user.mustChangePassword) {
+      res.status(403).json({
+        success: false,
+        code: 'ACCOUNT_ACTIVATION_REQUIRED',
+        requiresActivation: true,
+        requiresEmailVerification: true,
+        email: user.email,
+        message: 'Complete account activation using the link sent to your email before signing in.',
+      });
+      return;
+    }
+
     // Reject unverified users strictly AFTER password validation to prevent email enumeration
     if (!user.emailVerified) {
       res.status(403).json({
@@ -133,6 +145,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       email: user.email,
       role: user.role,
       tenantId: user.tenantId,
+      tokenVersion: user.tokenVersion,
       firstName: user.firstName,
       lastName: user.lastName,
     });
