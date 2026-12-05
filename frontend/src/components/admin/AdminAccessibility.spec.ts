@@ -56,3 +56,36 @@ test("keyboard users can open a hub row and use its modal", async ({ page }) => 
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+test("sports banner keeps admin actions visible across screen sizes", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("lms_token", "test-token");
+    localStorage.setItem("lms_user", JSON.stringify({
+      id: "admin", role: "ADMIN", firstName: "Test", lastName: "Admin",
+      email: "admin@example.invalid", schoolId: "test-school",
+    }));
+  });
+  await page.route("**/api/**", (route) => route.fulfill({ json: { success: true, data: [] } }));
+  await page.goto(`${baseUrl}/?portal=admin&view=sports`);
+
+  const create = page.getByRole("button", { name: "Create Tournament", exact: true });
+  const banner = create.locator("xpath=ancestor::div[contains(@class, 'overflow-hidden')][1]");
+  for (const width of [320, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const name of ["Approvals Desk", "Schedule Match", "Create Tournament"]) {
+      const button = page.getByRole("button", { name, exact: true });
+      await expect(button).toBeVisible();
+      const buttonBox = await button.boundingBox();
+      const bannerBox = await banner.boundingBox();
+      expect(buttonBox).not.toBeNull();
+      expect(bannerBox).not.toBeNull();
+      expect(buttonBox!.x).toBeGreaterThanOrEqual(bannerBox!.x);
+      expect(buttonBox!.x + buttonBox!.width).toBeLessThanOrEqual(bannerBox!.x + bannerBox!.width);
+      expect(buttonBox!.x + buttonBox!.width).toBeLessThanOrEqual(width);
+      expect(buttonBox!.y).toBeGreaterThanOrEqual(bannerBox!.y);
+      expect(buttonBox!.y + buttonBox!.height).toBeLessThanOrEqual(bannerBox!.y + bannerBox!.height);
+    }
+  }
+  await create.click();
+  await expect(page.getByRole("dialog", { name: /Create Inter-School Tournament/ })).toBeVisible();
+});

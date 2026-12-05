@@ -56,7 +56,8 @@ type SportsTab =
   | "check_registration"
   | "admin_registrations"
   | "fixtures"
-  | "standings";
+  | "standings"
+  | "achievements";
 
 export function SportsView({
   initialTab = "tournaments",
@@ -110,6 +111,58 @@ export function SportsView({
   // Championship registration states
   const [adminAthleteRegistrations, setAdminAthleteRegistrations] =
     useState<StoredAthleteRegistration[]>([]);
+  const [parentAchievements, setParentAchievements] = useState<Array<{
+    childId: string;
+    studentIdNo: string;
+    name: string;
+    avatarUrl: string | null;
+    achievements: Array<Record<string, unknown>>;
+    participationHistory: Array<Record<string, unknown>>;
+    sportsInterests: string[];
+  }>>([]);
+  const [selectedChildId, setSelectedChildId] = useState("");
+  const [parentAchievementsLoading, setParentAchievementsLoading] = useState(currentRole === "parent");
+  const [parentAchievementsError, setParentAchievementsError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (currentRole !== "parent") return;
+    let cancelled = false;
+    void Promise.resolve()
+      .then(() => {
+        if (cancelled) return null;
+        setParentAchievementsLoading(true);
+        setParentAchievementsError(null);
+        return api.parents.getSportsAchievements();
+      })
+      .then((result: { success?: boolean; data?: typeof parentAchievements; message?: string }) => {
+        if (cancelled) return;
+        if (!result?.success || !Array.isArray(result.data)) {
+          throw new Error(result?.message || "Unable to load child sports achievements.");
+        }
+        setParentAchievements(result.data);
+        setSelectedChildId((previous) =>
+          result.data!.some((child) => child.childId === previous)
+            ? previous
+            : result.data![0]?.childId || ""
+        );
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setParentAchievementsError(error instanceof Error ? error.message : "Unable to load child sports achievements.");
+          addToast({
+            type: "error",
+            title: "Unable to Load Achievements",
+            message: error instanceof Error ? error.message : "Unable to load child sports achievements.",
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setParentAchievementsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentRole, addToast]);
 
   const athleteRegistrations =
     activeTab === "admin_registrations"
@@ -117,6 +170,7 @@ export function SportsView({
       : mapRegistrationRecords(sportsRegistrations);
 
   React.useEffect(() => {
+    if (currentRole === "parent") return;
     void Promise.all([
       fetchSportsEvents(),
       fetchSportsOperations(),
@@ -130,7 +184,7 @@ export function SportsView({
             : "An unexpected error occurred.",
       });
     });
-  }, [addToast, fetchSportsEvents, fetchSportsOperations]);
+  }, [addToast, currentRole, fetchSportsEvents, fetchSportsOperations]);
 
   function mapRegistrationRecords(
     records: SportsRegistration[]
@@ -689,6 +743,7 @@ export function SportsView({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
+      {currentRole !== "parent" && <>
       <SportsNotifications />
       {/* Top Banner */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0a2e26] via-[#0d5c4d] to-[#08241e] text-white p-4 sm:p-8 shadow-md">
@@ -696,8 +751,8 @@ export function SportsView({
           <Trophy className="h-72 w-72 text-white" />
         </div>
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
-          <div className="space-y-1.5 sm:space-y-2 max-w-xl">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3.5 sm:gap-6">
+          <div className="min-w-0 flex-1 basis-80 space-y-1.5 sm:space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10px] sm:text-xs font-semibold text-[#a5f3df] whitespace-nowrap">
               <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#f3b738] shrink-0" />
               <span>Athletics, Tournaments &amp; Sports Hub</span>
@@ -713,7 +768,7 @@ export function SportsView({
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+          <div className="flex min-w-0 flex-1 basis-[36rem] flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
             <div className="grid grid-cols-3 divide-x divide-white/20 bg-white/10 backdrop-blur-md rounded-xl sm:rounded-2xl py-2.5 px-2 sm:p-4 border border-white/20 text-xs shrink-0 w-full sm:w-auto">
               <div className="text-center px-2 sm:px-3">
                 <p className="text-lg sm:text-xl font-extrabold text-[#f3b738] leading-tight">
@@ -739,7 +794,7 @@ export function SportsView({
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 min-w-0">
               {isAdminOrTeacher ? (
                 <>
                   <Button
@@ -945,6 +1000,110 @@ export function SportsView({
           </>
         )}
       </div>
+
+      </>}
+      {currentRole === "parent" && (
+        <div className="space-y-5">
+          <h1 className="text-xl font-black text-[#0d2b26]">Children&apos;s Sports Achievements</h1>
+          {parentAchievementsLoading ? (
+            <Card className="border-[#e6ece8] bg-white p-10 text-center">
+              <p className="text-xs font-bold text-slate-500">Loading children&apos;s sports achievements...</p>
+            </Card>
+          ) : parentAchievementsError ? (
+            <Card className="border-rose-200 bg-white p-10 text-center">
+              <p role="alert" className="text-xs font-bold text-rose-700">{parentAchievementsError}</p>
+            </Card>
+          ) : parentAchievements.length === 0 ? (
+            <Card className="border-[#e6ece8] bg-white p-10 text-center space-y-2">
+              <Award className="mx-auto h-8 w-8 text-amber-500" />
+              <h2 className="text-base font-black text-[#0d2b26]">No linked children found</h2>
+              <p className="text-xs text-slate-500">Sports achievements are available only after a student link is approved.</p>
+            </Card>
+          ) : (
+            <>
+              {parentAchievements.length > 1 && (
+                <div className="flex items-center gap-2 overflow-x-auto pb-1">
+                  {parentAchievements.map((child) => (
+                    <button
+                      key={child.childId}
+                      type="button"
+                      onClick={() => setSelectedChildId(child.childId)}
+                      className={`shrink-0 rounded-xl border px-4 py-2 text-xs font-bold transition-all ${
+                        selectedChildId === child.childId
+                          ? "border-[#0d5c4d] bg-[#0d5c4d] text-white"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-[#0d5c4d]"
+                      }`}
+                    >
+                      {child.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {(() => {
+                const child = parentAchievements.find((item) => item.childId === selectedChildId) || parentAchievements[0];
+                return (
+                  <div className="space-y-4">
+                    <Card className="border-[#e6ece8] bg-gradient-to-r from-white to-[#f5fbf8]">
+                      <CardContent className="p-5">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0d5c4d] text-sm font-black text-white">
+                            {child.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-base font-black text-[#0d2b26]">{child.name}</p>
+                            <p className="text-[11px] font-bold text-slate-500">{child.studentIdNo}</p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {child.achievements.length === 0 ? (
+                      <Card className="border-[#e6ece8] bg-white p-10 text-center space-y-2">
+                        <Trophy className="mx-auto h-8 w-8 text-slate-300" />
+                        <h3 className="text-sm font-black text-[#0d2b26]">No achievements recorded</h3>
+                        <p className="text-xs text-slate-500">No sports achievements have been added for {child.name}.</p>
+                      </Card>
+                    ) : (
+                      <div className="grid gap-4 md:grid-cols-2">
+                        {child.achievements.map((achievement, index) => {
+                          const record = achievement as {
+                            id?: string;
+                            title?: string;
+                            description?: string | null;
+                            date?: string;
+                            category?: string;
+                          };
+                          return (
+                            <Card key={record.id || `${child.childId}-${index}`} className="border-amber-200 bg-white">
+                              <CardContent className="p-5">
+                                <div className="flex items-start gap-3">
+                                  <div className="rounded-xl bg-amber-50 p-2.5 text-amber-700">
+                                    <Trophy className="h-5 w-5" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-black text-[#0d2b26]">{record.title || "Sports Achievement"}</p>
+                                    {record.category && (
+                                      <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">{record.category}</p>
+                                    )}
+                                    {record.description && (
+                                      <p className="mt-2 text-xs leading-relaxed text-slate-600">{record.description}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </>
+          )}
+        </div>
+      )}
 
       {/* TAB 1: TOURNAMENTS */}
       {activeTab === "tournaments" && (

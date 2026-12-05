@@ -48,8 +48,25 @@ Sports notifications appear in the Sports inbox. Registrations and payment
 decisions create in-app notifications; fixtures and results notify active members
 of linked teams. Existing fixtures are not automatically linked by name: edit a
 fixture and select its teams to enable team notifications. Unlinked opponents do
-not receive them. Email and SMS delivery are not yet enabled; provider test
-endpoints only validate configuration and do not send messages.
+not receive them.
+
+## Email delivery
+
+Copy `backend/.env.example` to `backend/.env` and configure SMTP credentials:
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your-address@gmail.com
+SMTP_PASS=your-app-password
+SMTP_FROM="Newtoz LMS" <your-address@gmail.com>
+```
+
+Restart the backend after changing SMTP settings. Development mode is simulated
+when credentials are missing; production mode does not fall back to simulated
+email delivery. Verification, password reset, activation, guardian-link, and
+sports notification emails use the SMTP configuration above.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 

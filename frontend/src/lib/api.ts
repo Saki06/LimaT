@@ -2406,6 +2406,16 @@ export const api = {
       return res.json();
     },
 
+    async getSportsAchievements() {
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL}/parents/sports-achievements`, {
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+      return res.json();
+    },
+
     async linkChild(studentIdentifier: string) {
       const token = api.token.get();
       const res = await fetch(`${API_BASE_URL}/parents/link-child`, {

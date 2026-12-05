@@ -36,7 +36,29 @@ export const getAthleteProfile = async (
       res.status(404).json({ success: false, message: 'Athlete profile not found.' });
       return;
     }
-    if (!['STUDENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) {
+    if (req.user?.role === 'PARENT') {
+      const parentProfile = await prisma.parentProfile.findFirst({
+        where: { userId: req.user.userId },
+        select: { id: true },
+      });
+      if (!parentProfile) {
+        res.status(403).json({ success: false, message: 'Parent athlete profile access is not available.' });
+        return;
+      }
+      const authorizedChild = await prisma.studentProfile.findFirst({
+        where: {
+          userId,
+          user: { tenantId, role: 'STUDENT' },
+          guardianId: parentProfile.id,
+          linkRequests: { some: { parentId: parentProfile.id, tenantId, status: 'ACCEPTED' } },
+        },
+        select: { id: true },
+      });
+      if (!authorizedChild) {
+        res.status(404).json({ success: false, message: 'Athlete profile not found.' });
+        return;
+      }
+    } else if (!['STUDENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) {
       res.status(403).json({ success: false, message: 'Athlete profile access is not available.' });
       return;
     }

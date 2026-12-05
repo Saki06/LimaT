@@ -40,6 +40,24 @@ const getTransporter = () => {
   });
 };
 
+export const verifyEmailDeliveryConfiguration = async (): Promise<{ configured: boolean; ready: boolean; error?: string }> => {
+  const transporter = getTransporter();
+  if (!transporter) {
+    return { configured: false, ready: false, error: 'SMTP credentials are not configured.' };
+  }
+
+  try {
+    await transporter.verify();
+    return { configured: true, ready: true };
+  } catch (error: any) {
+    return {
+      configured: true,
+      ready: false,
+      error: error?.message || 'SMTP verification failed.',
+    };
+  }
+};
+
 /**
  * Dispatches a password reset email with the 6-digit OTP code
  */

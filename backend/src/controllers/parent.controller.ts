@@ -643,6 +643,76 @@ export const getMyChildren = async (
 };
 
 /**
+ * Read-only sports achievements for accepted children of the authenticated parent.
+ * GET /api/parents/sports-achievements
+ */
+export const getMyChildrenSportsAchievements = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const identity = await getParentIdentity(userId);
+    if (!identity) {
+      res.status(403).json({ success: false, message: 'Parent account is not authorized for this organization' });
+      return;
+    }
+
+    const children = await prisma.studentProfile.findMany({
+      where: {
+        guardianId: identity.parentId,
+        ...authorizedStudentsWhere(identity.parentId, identity.tenantId),
+        user: { tenantId: identity.tenantId, role: 'STUDENT' },
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+            athleteProfile: {
+              select: {
+                achievements: true,
+                participationHistory: true,
+                sportsInterests: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const data = children.map((child: any) => ({
+      childId: child.id,
+      studentIdNo: child.studentIdNo,
+      name: `${child.user?.firstName || 'Student'} ${child.user?.lastName || ''}`.trim(),
+      avatarUrl: child.user?.avatarUrl || null,
+      achievements: Array.isArray(child.user?.athleteProfile?.achievements)
+        ? child.user.athleteProfile.achievements
+        : [],
+      participationHistory: Array.isArray(child.user?.athleteProfile?.participationHistory)
+        ? child.user.athleteProfile.participationHistory
+        : [],
+      sportsInterests: Array.isArray(child.user?.athleteProfile?.sportsInterests)
+        ? child.user.athleteProfile.sportsInterests
+        : [],
+    }));
+
+    res.status(200).json({ success: true, data });
+  } catch (error: any) {
+    console.error('Error fetching parent sports achievements:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
  * 2. Get Parent Dashboard Overview Metrics
  * GET /api/parents/dashboard?childId=xyz
  */
@@ -1209,19 +1279,28 @@ export const linkChildStudent = async (
     const parentEmail = parentUser?.email || 'guardian@lms.edu';
     const studentName = `${matchedStudent.user.firstName} ${matchedStudent.user.lastName}`.trim();
 
+    let emailDeliveryStatus: 'sent' | 'simulated' | 'pending' = 'pending';
     if (matchedStudent.user?.email) {
-      sendGuardianLinkRequestEmail({
+      const emailDelivery = await sendGuardianLinkRequestEmail({
         to: matchedStudent.user.email,
         studentName,
         parentName,
         parentEmail,
-      }).catch((e: any) => console.warn('Guardian link email warning:', e));
+      });
+      emailDeliveryStatus = emailDelivery.success
+        ? (emailDelivery.simulated ? 'simulated' : 'sent')
+        : 'pending';
     }
 
     res.status(200).json({
       success: true,
       requiresApproval: true,
-      message: `Guardian link request sent to ${studentName}! Your child must approve this in their student portal to connect.`,
+      emailDeliveryStatus,
+      message: emailDeliveryStatus === 'sent'
+        ? `Guardian link request sent to ${studentName}! Your child must approve this in their student portal to connect.`
+        : emailDeliveryStatus === 'simulated'
+          ? `Guardian link request saved for ${studentName}. Email delivery is simulated in this environment.`
+          : `Guardian link request saved for ${studentName}, but email delivery is pending. Your child must approve it in their student portal.`,
       data: {
         id: matchedStudent.id,
         requestId: linkRequest.id,
