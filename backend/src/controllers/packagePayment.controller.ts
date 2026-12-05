@@ -129,7 +129,18 @@ export const downloadPackagePaymentEvidence = async (req: AuthenticatedRequest, 
     if (!subscription) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
     let allowed = user.role === 'SUPER_ADMIN' || user.role === 'ADMIN';
     if (user.role === 'STUDENT') allowed = subscription.student.userId === user.userId;
-    if (user.role === 'PARENT') allowed = Boolean(subscription.student.guardianId && subscription.student.linkRequests.length && await prisma.parentProfile.findFirst({ where: { userId: user.userId, id: subscription.student.guardianId }, select: { id: true } }));
+    if (user.role === 'PARENT') {
+      const parentProfile = subscription.student.guardianId
+        ? await prisma.parentProfile.findFirst({ where: { userId: user.userId, id: subscription.student.guardianId }, select: { id: true } })
+        : null;
+      if (parentProfile) {
+        const blocked = await prisma.parentStudentLinkRequest.findFirst({
+          where: { parentId: parentProfile.id, studentId: subscription.student.id, status: { in: ['PENDING', 'REJECTED'] } },
+          select: { id: true },
+        });
+        allowed = subscription.student.linkRequests.length > 0 || !blocked;
+      }
+    }
     if (user.role === 'TEACHER') allowed = Boolean(await prisma.teacherProfile.findFirst({ where: { userId: user.userId, id: subscription.package.teacherId, user: { tenantId } }, select: { id: true } }));
     if (!allowed) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
     const asset = await prisma.fileAsset.findFirst({ where: { tenantId, category: 'PACKAGE_PAYMENT_EVIDENCE', entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscription.id, status: 'AVAILABLE', deletedAt: null }, orderBy: { createdAt: 'desc' } });

@@ -250,11 +250,14 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
         if (!selectedClassId && classRows[0]) setSelectedClassId(classRows[0].id);
         if (!selectedAssessmentId && assessmentRes.data?.items?.[0]) setSelectedAssessmentId(assessmentRes.data.items[0].id);
       } else if (role === "parent") {
-        const childRes = await api.parents.getMyChildren();
-        const approved = (childRes?.data || []).filter((child: Row) => !child.isPendingApproval && !child.isRejected);
-        setChildren(approved);
-        const activeId = linkedStudentId || approved.find((child: Row) => child.id === childId)?.id || approved[0]?.id || "";
-        setChildId(activeId);
+        let activeId = linkedStudentId || "";
+        if (!activeId) {
+          const childRes = await api.parents.getMyChildren();
+          const approved = (childRes?.data || []).filter((child: Row) => !child.isPendingApproval && !child.isRejected);
+          setChildren(approved);
+          activeId = approved.find((child: Row) => child.id === childId)?.id || approved[0]?.id || "";
+          if (activeId !== childId) setChildId(activeId);
+        }
         if (activeId) {
           const [periodRes, timeRes, attendanceRes, resultRes] = await Promise.all([
             api.academic.periods(activeId),
@@ -388,11 +391,13 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-3 py-5 sm:px-6 lg:px-8">
-      <header className="flex flex-col gap-3 rounded-2xl bg-gradient-to-r from-[#0d5c4d] to-[#17856d] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-100">{labels.canonicalTitle}</p><h1 className="mt-1 text-xl font-black sm:text-2xl">{role === "admin" ? labels.academicYear : role === "teacher" ? labels.attendance : role === "parent" ? labels.assessmentResults : labels.timetable}</h1></div>
-        <button type="button" onClick={() => void refresh()} disabled={loading} aria-label={labels.academicRetry} className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl bg-white/15 px-3 text-xs font-bold text-white hover:bg-white/25 disabled:opacity-50 sm:self-auto"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{labels.academicRetry}</button>
-      </header>
+    <div className={role === "parent" ? "w-full space-y-5" : "mx-auto w-full max-w-7xl space-y-5 px-3 py-5 sm:px-6 lg:px-8"}>
+      {role !== "parent" && (
+        <header className="flex flex-col gap-3 rounded-2xl bg-gradient-to-r from-[#0d5c4d] to-[#17856d] p-5 text-white sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div><p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-100">{labels.canonicalTitle}</p><h1 className="mt-1 text-xl font-black sm:text-2xl">{role === "admin" ? labels.academicYear : role === "teacher" ? labels.attendance : labels.timetable}</h1></div>
+          <button type="button" onClick={() => void refresh()} disabled={loading} aria-label={labels.academicRetry} className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl bg-white/15 px-3 text-xs font-bold text-white hover:bg-white/25 disabled:opacity-50 sm:self-auto"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />{labels.academicRetry}</button>
+        </header>
+      )}
 
       {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
       {notice && <div role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{notice}</div>}
@@ -513,13 +518,15 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
         </>}</div>, labels.historyNavigation, <CheckCircle2 className="h-4 w-4" />)}
       </div>}
 
-      {!loading && (role === "student" || role === "parent") && role === "parent" && children.length === 0 && <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{labels.noChild}</p>}
-      {!loading && (role === "student" || role === "parent") && (role !== "parent" || children.length > 0) && <>
-        {role === "parent" && <div className="max-w-md">{select(labels.student, childId, (value) => { resetPages(); setChildId(value); setSelectedYearId(""); setSelectedTermId(""); }, children, labels.student, "id", (row) => `${row.name} · ${row.grade || ""}`)}</div>}
-        <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-2">
-          {select(labels.academicYear, selectedYearId, (value) => { setSelectedYearId(value); setSelectedTermId(""); }, academicPeriods, labels.allPeriods)}
-          {select(labels.term, selectedTermId, setSelectedTermId, academicPeriods.find((period) => period.id === selectedYearId)?.terms || [], labels.allTerms)}
-        </div>
+      {!loading && role === "parent" && !linkedStudentId && children.length === 0 && <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{labels.noChild}</p>}
+      {!loading && (role === "student" || role === "parent") && (role !== "parent" || Boolean(linkedStudentId) || children.length > 0) && <>
+        {role === "parent" && !linkedStudentId && <div className="max-w-md">{select(labels.student, childId, (value) => { resetPages(); setChildId(value); setSelectedYearId(""); setSelectedTermId(""); }, children, labels.student, "id", (row) => `${row.name} · ${row.grade || ""}`)}</div>}
+        {role !== "parent" && (
+          <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-2">
+            {select(labels.academicYear, selectedYearId, (value) => { setSelectedYearId(value); setSelectedTermId(""); }, academicPeriods, labels.allPeriods)}
+            {select(labels.term, selectedTermId, setSelectedTermId, academicPeriods.find((period) => period.id === selectedYearId)?.terms || [], labels.allTerms)}
+          </div>
+        )}
         <div className="grid gap-4 lg:grid-cols-3">
           {card(timetable.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="space-y-2">{timetable.map((entry) => <article key={entry.id} className="rounded-xl border border-slate-100 p-3"><h3 className="text-xs font-bold text-slate-900">{entry.classSubject?.subject?.name} · {entry.schoolClass?.name} / {entry.section?.name}</h3><p className="text-[10px] font-semibold">{entry.isActive ? labels.activeStatus : labels.inactiveStatus}</p><p className="mt-1 text-[11px] text-slate-500">{[new Date(2026, 0, 4 + entry.dayOfWeek).toLocaleDateString(undefined, { weekday: "long" }), `${String(Math.floor(entry.startMinute / 60)).padStart(2, "0")}:${String(entry.startMinute % 60).padStart(2, "0")}`, `${String(Math.floor(entry.endMinute / 60)).padStart(2, "0")}:${String(entry.endMinute % 60).padStart(2, "0")}`, entry.room].filter(Boolean).join(" · ")}</p></article>)}</div>, labels.timetable, <CalendarDays className="h-4 w-4" />)}
           {card(<div className="space-y-3">{Object.entries(attendanceSummary).length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{["PRESENT", "ABSENT", "LATE", "EXCUSED"].map((status) => <div key={status} className="rounded-lg bg-slate-50 p-2 text-center"><p className="text-[10px] font-semibold text-slate-500">{labels[status.toLowerCase() as keyof typeof labels]}</p><p className="text-sm font-black text-[#0d5c4d]">{attendanceSummary[status] || 0}</p></div>)}</div>}{attendance.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="max-h-80 space-y-2 overflow-auto">{attendance.map((record) => <article key={record.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div><p className="text-xs font-bold text-slate-900">{record.session?.schoolClass?.name} · {record.session?.section?.name}{record.session?.classSubject?.subject?.name ? ` · ${record.session.classSubject.subject.name}` : ""}</p><p className="mt-1 text-[11px] text-slate-500">{new Date(record.session?.attendanceDate).toLocaleDateString()}</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">{labels[record.status?.toLowerCase() as keyof typeof labels] || record.status}</span></article>)}</div>}</div>, labels.attendanceSummary, <Users className="h-4 w-4" />)}

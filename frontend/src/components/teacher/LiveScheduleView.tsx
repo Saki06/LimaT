@@ -1640,11 +1640,11 @@ export function LiveScheduleView() {
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Target Package (Access)</label>
               <CustomSelect
-                value={formData.packageId || ""}
+                value={formData.packageId || availablePackages[0]?.id || ""}
                 onChange={(e) => setFormData({ ...formData, packageId: e.target.value })}
                 className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
               >
-                <option value="">All Enrolled Students (Public)</option>
+                {availablePackages.length === 0 && <option value="" disabled>No packages available</option>}
                 {availablePackages.map((pkg) => (
                   <option key={pkg.id} value={pkg.id}>
                     🔒 {pkg.title} (Rs. {pkg.price})

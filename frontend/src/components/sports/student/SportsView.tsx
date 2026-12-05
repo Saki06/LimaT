@@ -1023,47 +1023,49 @@ export function SportsView({
                   className="border-[#e6ece8] bg-white shadow-xs hover:border-[#0d5c4d]/40 transition-all overflow-hidden flex flex-col justify-between"
                 >
                   <div>
-                    <div className="p-5 border-b border-[#f0f4f1] bg-[#fafcfb] flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3.5">
-                        <div className="w-12 h-12 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 border border-[#c4e9e0] shadow-xs">
-                          <Trophy className="h-6 w-6 text-[#b47a16]" />
-                        </div>
-
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0d5c4d] text-white">
-                              {tr.sportName}
-                            </span>
-                            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                              {tr.category}
-                            </span>
+                    <div className="p-4 sm:p-5 border-b border-[#f0f4f1] bg-[#fafcfb] space-y-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0 flex-1">
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 border border-[#c4e9e0] shadow-xs">
+                            <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-[#b47a16]" />
                           </div>
 
-                          <h3 className="text-base font-black text-[#0d2b26] leading-snug">
-                            {tr.name}
-                          </h3>
+                          <div className="min-w-0 flex-1">
+                            <h3 className="text-sm sm:text-base font-black text-[#0d2b26] leading-snug break-words">
+                              {tr.name}
+                            </h3>
 
-                          <p className="text-xs text-[#b47a16] font-bold flex items-center gap-1 mt-0.5">
-                            <Crown className="w-3.5 h-3.5" />
-                            <span>{tr.trophyTitle}</span>
-                          </p>
+                            <p className="text-xs text-[#b47a16] font-bold flex items-center gap-1 mt-0.5 min-w-0">
+                              <Crown className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{tr.trophyTitle}</span>
+                            </p>
+                          </div>
                         </div>
+
+                        <Badge
+                          variant={
+                            tr.status === "ongoing"
+                              ? "success"
+                              : tr.status === "upcoming"
+                              ? "info"
+                              : tr.status === "registration_open"
+                              ? "warning"
+                              : "secondary"
+                          }
+                          className="capitalize shrink-0 whitespace-nowrap"
+                        >
+                          {tr.status.replace("_", " ")}
+                        </Badge>
                       </div>
 
-                      <Badge
-                        variant={
-                          tr.status === "ongoing"
-                            ? "success"
-                            : tr.status === "upcoming"
-                            ? "info"
-                            : tr.status === "registration_open"
-                            ? "warning"
-                            : "secondary"
-                        }
-                        className="capitalize shrink-0"
-                      >
-                        {tr.status.replace("_", " ")}
-                      </Badge>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0d5c4d] text-white leading-tight">
+                          {tr.sportName}
+                        </span>
+                        <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">
+                          {tr.category}
+                        </span>
+                      </div>
                     </div>
 
                     <CardContent className="p-5 space-y-4 text-xs">

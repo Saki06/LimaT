@@ -2213,11 +2213,15 @@ export function ProfileView() {
         {/* Background decorative gradient */}
         <div className="absolute top-0 right-0 w-96 h-36 bg-gradient-to-l from-[#ecf8f5] via-[#f4faf7]/60 to-transparent pointer-events-none rounded-tr-3xl" />
         {currentRole !== "teacher" && currentRole !== "student" && (
-          <div className="absolute top-3 right-4 sm:top-5 sm:right-6 flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-bold">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="hidden sm:flex sm:absolute sm:top-5 sm:right-6 z-10 items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-[11px] sm:text-xs font-bold whitespace-nowrap">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               {currentRole === "super_admin"
                 ? "Platform Owner · Active"
+                : currentRole === "parent"
+                ? "Active Parent Account"
+                : currentRole === "admin"
+                ? "Institute Admin · Active"
                 : "Active Enrolled Student"}
             </span>
           </div>
@@ -2225,7 +2229,7 @@ export function ProfileView() {
 
         <div className="relative flex flex-col lg:flex-row items-start lg:items-center gap-4 sm:gap-6">
           {/* Avatar + User Details side-by-side on mobile & desktop */}
-          <div className="flex items-start sm:items-center gap-3.5 sm:gap-5 w-full lg:flex-1 min-w-0">
+          <div className={`flex ${isEditing ? "flex-col sm:flex-row" : "flex-row"} items-start sm:items-center gap-3.5 sm:gap-5 w-full lg:flex-1 min-w-0`}>
             {/* Avatar with photo preview & 6 System Presets */}
             <div className="flex flex-col items-start shrink-0">
               <div className="relative group">
@@ -2404,6 +2408,18 @@ export function ProfileView() {
                 <h2 className="text-base sm:text-2xl font-black text-[#0d2b26] leading-snug">
                   {profileData.fullName}
                 </h2>
+                {currentRole !== "teacher" && currentRole !== "student" && (
+                  <span className="sm:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-[10px] font-bold whitespace-nowrap">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                    {currentRole === "super_admin"
+                      ? "Platform Owner · Active"
+                      : currentRole === "parent"
+                      ? "Active Parent Account"
+                      : currentRole === "admin"
+                      ? "Institute Admin · Active"
+                      : "Active Enrolled Student"}
+                  </span>
+                )}
                 {currentRole !== "teacher" && currentRole !== "parent" && (
                   <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] text-[10px] sm:text-[11px] font-bold capitalize whitespace-nowrap">
                     {currentRole === "super_admin"

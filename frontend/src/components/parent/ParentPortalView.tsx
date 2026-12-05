@@ -31,7 +31,6 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
-import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 const SRI_LANKAN_BANKS = [
@@ -66,6 +65,33 @@ const SRI_LANKAN_BANKS = [
 ];
 
 type ParentTab = "overview" | "tuition_classes" | "fees" | "progress" | "assessments" | "circulars";
+
+const TAB_BANNER_COPY: Record<ParentTab, { title: string; subtitlePrefix: string }> = {
+  overview: {
+    title: "Tuition Overview",
+    subtitlePrefix: "Real-time monitoring of enrolled masterclasses, monthly bank slip clearances, and live attendance for",
+  },
+  tuition_classes: {
+    title: "Enrolled Tutors",
+    subtitlePrefix: "Active tuition classes, tutor schedules, and live meeting access for",
+  },
+  fees: {
+    title: "Fees & Bank Slips",
+    subtitlePrefix: "Monthly tuition payment ledger, bank deposit slip uploads, and tutor clearance status for",
+  },
+  progress: {
+    title: "Assignments & Marks",
+    subtitlePrefix: "Term results, graded assignments, quiz scores, and tutor feedback for",
+  },
+  assessments: {
+    title: "Assessment Schedule",
+    subtitlePrefix: "Upcoming exams, model paper timelines, and scheduled assessments for",
+  },
+  circulars: {
+    title: "Tutor Announcements",
+    subtitlePrefix: "Latest circulars, class notices, and updates from enrolled tutors for",
+  },
+};
 type ParentChildrenResponse = {
   success: boolean;
   data: Partial<ParentChildProfile>[];
@@ -125,20 +151,25 @@ const EMPTY_CHILD_PROFILE: ParentChildProfile = {
   attendanceLogs: [],
 } as unknown as ParentChildProfile;
 
+const parentChildrenCache = new Map<string, ParentChildProfile[]>();
+
 export function ParentDashboardView() {
   const { currentUser } = useAppAuth();
   const { currentView, setCurrentView, addToast } = useAppUI();
 
   const childStorageKey = `lms_parent_selected_child_${currentUser?.id || "default"}`;
+  const parentCacheKey = currentUser?.id || "default";
+  const initialCachedChildren = parentChildrenCache.get(parentCacheKey) || [];
 
   const [selectedChildId, setSelectedChildId] = useState<string>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem(`lms_parent_selected_child_${currentUser?.id || "default"}`) || "";
+      const stored = localStorage.getItem(`lms_parent_selected_child_${currentUser?.id || "default"}`) || "";
+      if (stored && initialCachedChildren.some((c) => c.id === stored)) return stored;
     }
-    return "";
+    return initialCachedChildren[0]?.id || "";
   });
-  const [childrenList, setChildrenList] = useState<ParentChildProfile[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [childrenList, setChildrenList] = useState<ParentChildProfile[]>(initialCachedChildren);
+  const [isLoading, setIsLoading] = useState<boolean>(initialCachedChildren.length === 0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const todayIsoStr = useMemo(() => new Date().toISOString().split("T")[0], []);
 
@@ -178,6 +209,7 @@ export function ParentDashboardView() {
         };
       });
 
+      parentChildrenCache.set(parentCacheKey, children);
       setChildrenList(children);
       setSelectedChildId((prev) => {
         const storedId = typeof window !== "undefined" ? localStorage.getItem(childStorageKey) || "" : "";
@@ -206,7 +238,7 @@ export function ParentDashboardView() {
     } finally {
       setIsLoading(false);
     }
-  }, [addToast, childStorageKey]);
+  }, [addToast, childStorageKey, parentCacheKey]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -581,10 +613,10 @@ export function ParentDashboardView() {
           {/* Identity & Portal Title */}
           <div className="space-y-1.5 sm:space-y-2">
             <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white leading-tight">
-              Tuition Batches &amp; Fee Tracking
+              {TAB_BANNER_COPY[activeTab].title}
             </h1>
             <p className="text-xs sm:text-sm text-emerald-100/90 max-w-xl font-medium leading-relaxed">
-              Real-time monitoring of enrolled masterclasses, monthly bank slip clearances, and live Google Meet attendance for <strong className="text-white font-bold">{activeChild.name}</strong> ({activeChild.grade}).
+              {TAB_BANNER_COPY[activeTab].subtitlePrefix} <strong className="text-white font-bold">{activeChild.name}</strong> ({activeChild.grade}).
             </p>
           </div>
 
@@ -770,37 +802,37 @@ export function ParentDashboardView() {
           {/* Key Executive KPI Cards */}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
             {/* Card 1: Active Tutors */}
-            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col justify-between">
-              <div className="flex items-start justify-between gap-1.5">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col">
+              <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider leading-snug">Active Tutors</span>
                 <span className="p-1.5 sm:p-2 rounded-xl bg-emerald-50 text-[#0d5c4d] shrink-0">
                   <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
               </div>
-              <div className="mt-2 sm:mt-3">
+              <div className="mt-2 sm:mt-3 flex-1 flex flex-col justify-between">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="text-xl sm:text-3xl font-black text-[#0d2b26] leading-none">
+                  <span className="text-lg sm:text-3xl font-black text-[#0d2b26] leading-none whitespace-nowrap">
                     {uniqueTutorsCount} {uniqueTutorsCount === 1 ? "Tutor" : "Tutors"}
                   </span>
                   <span className="text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap">
                     {activeChild.enrolments.length} {activeChild.enrolments.length === 1 ? "Package" : "Packages"}
                   </span>
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">Theory &amp; Model Paper Batches</p>
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-1.5 leading-snug">Theory &amp; Model Paper Batches</p>
               </div>
             </div>
 
             {/* Card 2: Monthly Tuition Fee */}
-            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col justify-between">
-              <div className="flex items-start justify-between gap-1.5">
+            <div className="bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col">
+              <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider leading-snug">Monthly Fee</span>
                 <span className="p-1.5 sm:p-2 rounded-xl bg-amber-50 text-amber-700 shrink-0">
                   <CreditCard className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
               </div>
-              <div className="mt-2 sm:mt-3">
+              <div className="mt-2 sm:mt-3 flex-1 flex flex-col justify-between">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="text-xl sm:text-3xl font-black text-[#0d2b26] leading-none">
+                  <span className="text-lg sm:text-3xl font-black text-[#0d2b26] leading-none whitespace-nowrap">
                     LKR {(
                       activeChild.monthlyInvestmentLkr ??
                       (activeChild.enrolments || []).reduce((sum, e) => sum + (Number(e.monthlyFeeLkr) || 0), 0)
@@ -810,7 +842,7 @@ export function ParentDashboardView() {
                     / month
                   </span>
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-500 mt-1 leading-snug">
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-1.5 leading-snug">
                   Status:{" "}
                   {(activeChild.pendingSlipsCount ?? 0) > 0
                     ? `${activeChild.pendingSlipsCount} Slip(s) Under Review`
@@ -822,27 +854,27 @@ export function ParentDashboardView() {
             </div>
 
             {/* Card 3: Assignments & Marks Performance */}
-            <div className="col-span-2 md:col-span-1 bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col justify-between">
+            <div className="col-span-2 md:col-span-1 bg-white rounded-2xl p-3.5 sm:p-5 border border-[#e6ece8] shadow-xs hover:border-[#0d5c4d]/40 transition-all flex flex-col">
               <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">Assignments &amp; Marks Average</span>
                 <span className="p-1.5 sm:p-2 rounded-xl bg-indigo-50 text-indigo-700 shrink-0">
                   <Award className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
               </div>
-              <div className="mt-2 sm:mt-3">
+              <div className="mt-2 sm:mt-3 flex-1 flex flex-col justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl sm:text-3xl font-black text-[#0d2b26] leading-none">{activeChild.overallAverage ?? 0}%</span>
+                  <span className="text-xl sm:text-3xl font-black text-[#0d2b26] leading-none whitespace-nowrap">{activeChild.overallAverage ?? 0}%</span>
                   {(activeChild.paperMarks || []).length > 0 ? (
                     <span className="text-[10px] sm:text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap">
                       {(activeChild.paperMarks || []).length} Graded
                     </span>
                   ) : (
-                    <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">
                       No Marks Yet
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-[11px] sm:text-xs text-slate-500 mt-1.5 leading-snug">
                   {(activeChild.paperMarks || []).length > 0
                     ? `Across ${(activeChild.paperMarks || []).length} graded assignments`
                     : "Marks appear once assignments are graded by the tutor"}
@@ -1260,38 +1292,21 @@ export function ParentDashboardView() {
       {/* ========================================================= */}
       {activeTab === "fees" && (
         <div className="space-y-6">
-          {/* Tuition Fee Clearance Overview Card */}
-          <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-[#0d2b26] to-[#082a24] p-4 sm:p-7 text-white shadow-lg border border-emerald-900/40 relative overflow-hidden">
-            <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-5">
-              <div className="space-y-1.5 sm:space-y-2">
-                <h2 className="text-lg sm:text-2xl font-black tracking-tight text-white leading-tight">
-                  Monthly Tuition Payment Ledger
-                </h2>
-                <p className="text-xs text-slate-300 font-medium max-w-xl leading-relaxed">
-                  Bank deposit slips uploaded by parents are verified by tutors to ensure uninterrupted access to live streams, tute couriers, and model paper grading.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setIsDepositModalOpen(true)}
-                  className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#f3b738] text-slate-950 hover:bg-[#e2a829] text-xs font-black flex items-center gap-2 shadow-md cursor-pointer transition-all"
-                >
-                  <UploadCloud className="h-4 w-4 shrink-0" />
-                  <span>Upload Bank Deposit Slip</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
           {/* Invoices & Receipts Ledger Table */}
-          <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#e6ece8] shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h3 className="text-base font-black text-[#0d2b26]">Official Invoices &amp; Verified Slips</h3>
+          <div className="bg-white rounded-3xl p-4 sm:p-7 border border-[#e6ece8] shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div className="space-y-1">
+                <h3 className="text-base sm:text-lg font-black text-[#0d2b26]">Official Invoices &amp; Verified Slips</h3>
                 <p className="text-xs text-slate-500">Historical records of bank deposits, online cards, and tutor approvals</p>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsDepositModalOpen(true)}
+                className="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#0d5c4d] text-white hover:bg-[#083e34] text-xs font-black flex items-center gap-2 shadow-sm cursor-pointer transition-all shrink-0"
+              >
+                <UploadCloud className="h-4 w-4 shrink-0" />
+                <span>Upload Bank Deposit Slip</span>
+              </button>
             </div>
 
             <div className="overflow-x-auto rounded-2xl border border-slate-200">
@@ -1379,28 +1394,12 @@ export function ParentDashboardView() {
       {/* ========================================================= */}
       {activeTab === "progress" && (
         <div className="space-y-6">
-          <AcademicWorkspace role="parent" studentId={activeChild.id || undefined} />
-          {/* Header Controls */}
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="p-2 rounded-xl bg-emerald-50 text-[#0d5c4d]">
-                  <Award className="h-5 w-5" />
-                </span>
-                <h2 className="text-xl font-black text-[#0d2b26]">Assignments &amp; Assessment Marks</h2>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Graded assignments, learning progress, scores, and tutor feedback for {activeChild.name}
-              </p>
-            </div>
-          </div>
-
           {/* Learning Progress & Mastery Summary Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Assessment Mastery</span>
-              <div className="flex items-baseline gap-2">
-                <p className="text-2xl font-black text-[#0d5c4d]">{activeChild.overallAverage ?? 0}%</p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[#e6ece8] shadow-xs space-y-1.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Assessment Mastery</span>
+              <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                <p className="text-xl sm:text-2xl font-black text-[#0d5c4d]">{activeChild.overallAverage ?? 0}%</p>
                 <span className="text-[10px] font-bold text-slate-500">Avg Score</span>
               </div>
               <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
@@ -1411,73 +1410,63 @@ export function ParentDashboardView() {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Live Attendance</span>
-              <div className="flex items-baseline gap-2">
-                <p className="text-2xl font-black text-[#0d2b26]">{activeChild.attendanceRate ?? 0}%</p>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[#e6ece8] shadow-xs space-y-1.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Live Attendance</span>
+              <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                <p className="text-xl sm:text-2xl font-black text-[#0d2b26]">{activeChild.attendanceRate ?? 0}%</p>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md whitespace-nowrap">
                   {activeChild.presentDays ?? 0}/{activeChild.totalDays ?? 0} Sessions
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500">Live class participation</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 leading-snug">Live class participation</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Graded Assessments</span>
-              <div className="flex items-baseline gap-2">
-                <p className="text-2xl font-black text-amber-600">{(activeChild.paperMarks || []).length}</p>
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[#e6ece8] shadow-xs space-y-1.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Graded Assessments</span>
+              <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                <p className="text-xl sm:text-2xl font-black text-amber-600">{(activeChild.paperMarks || []).length}</p>
                 <span className="text-[10px] font-bold text-slate-500">Evaluated</span>
               </div>
-              <p className="text-[11px] text-slate-500">Assignments &amp; online quizzes</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 leading-snug">Assignments &amp; online quizzes</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Subjects Tracked</span>
-              <div className="flex items-baseline gap-2">
-                <p className="text-2xl font-black text-[#0d2b26]">{activeChild.enrolments.length}</p>
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-[#e6ece8] shadow-xs space-y-1.5 min-w-0">
+              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block truncate">Subjects Tracked</span>
+              <div className="flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                <p className="text-xl sm:text-2xl font-black text-[#0d2b26]">{activeChild.enrolments.length}</p>
                 <span className="text-[10px] font-bold text-slate-500">Active Batches</span>
               </div>
-              <p className="text-[11px] text-slate-500">Across {uniqueTutorsCount} {uniqueTutorsCount === 1 ? "tutor" : "tutors"}</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 leading-snug">Across {uniqueTutorsCount} {uniqueTutorsCount === 1 ? "tutor" : "tutors"}</p>
             </div>
           </div>
 
-          {/* Subject Filter Pills & Quick Analytics Strip */}
-          <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            {/* Subject Filters */}
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-              <button
-                type="button"
-                onClick={() => setPaperSubjectFilter("all")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  paperSubjectFilter === "all"
-                    ? "bg-[#0d5c4d] text-white shadow-xs font-black"
-                    : "bg-[#f4f7f5] text-slate-600 hover:bg-slate-200"
-                }`}
+          {/* Subject Filter Dropdown & Quick Analytics Strip */}
+          <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            {/* Subject Filter Dropdown */}
+            <div className="w-full sm:w-80">
+              <CustomSelect
+                value={paperSubjectFilter}
+                onChange={(e) => setPaperSubjectFilter(e.target.value)}
+                aria-label="Filter by subject"
+                className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
               >
-                All Subjects ({(activeChild.paperMarks || []).length})
-              </button>
-              {availablePaperSubjects.map((sub) => {
-                const count = (activeChild.paperMarks || []).filter((p) => p.subject === sub).length;
-                return (
-                  <button
-                    key={sub}
-                    type="button"
-                    onClick={() => setPaperSubjectFilter(sub)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                      paperSubjectFilter.toLowerCase() === sub.toLowerCase()
-                        ? "bg-[#0d5c4d] text-white shadow-xs font-black"
-                        : "bg-[#f4f7f5] text-slate-600 hover:bg-slate-200"
-                    }`}
-                  >
-                    {sub} ({count})
-                  </button>
-                );
-              })}
+                <option value="all">
+                  All Subjects ({(activeChild.paperMarks || []).length})
+                </option>
+                {availablePaperSubjects.map((sub) => {
+                  const count = (activeChild.paperMarks || []).filter((p) => p.subject === sub).length;
+                  return (
+                    <option key={sub} value={sub}>
+                      {sub} ({count})
+                    </option>
+                  );
+                })}
+              </CustomSelect>
             </div>
 
             {/* Quick Metrics Tag Strip */}
-            <div className="flex items-center gap-3 text-xs self-end lg:self-auto shrink-0">
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs shrink-0">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">
                 <span className="text-slate-500 font-normal">Average Score:</span>
                 <span className="font-black text-[#0d2b26]">
                   {(
@@ -1486,7 +1475,7 @@ export function ParentDashboardView() {
                   ).toFixed(1)}%
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 font-bold">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 font-bold">
                 <span className="text-slate-500 font-normal">Graded Count:</span>
                 <span className="font-black text-amber-800">
                   {filteredPapers.length}
@@ -1587,27 +1576,8 @@ export function ParentDashboardView() {
       {/* ========================================================= */}
       {activeTab === "assessments" && (
         <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="p-2 rounded-xl bg-emerald-50 text-[#0d5c4d]">
-                  <Calendar className="h-5 w-5" />
-                </span>
-                <h2 className="text-xl font-black text-[#0d2b26]">Online Assessment Schedule</h2>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Scheduled live sessions, upcoming online quizzes, and assessment timeline for {activeChild.name}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="px-3 py-1.5 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] text-xs font-bold border border-[#c4e9e0]">
-                {activeChild.enrolments.length} Active {activeChild.enrolments.length === 1 ? "Batch" : "Batches"}
-              </span>
-            </div>
-          </div>
-
           {/* Upcoming Live & Assessment Sessions by Tutor */}
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs space-y-4">
+          <div className="bg-white rounded-3xl p-4 sm:p-6 border border-[#e6ece8] shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
                 <h3 className="text-base font-black text-[#0d2b26]">Scheduled Class &amp; Assessment Timetable</h3>
@@ -1625,59 +1595,112 @@ export function ParentDashboardView() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-slate-200">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#f4f7f5] text-slate-700 font-black uppercase text-[10px] tracking-wider">
-                    <tr>
-                      <th className="py-3 px-4">Subject &amp; Package</th>
-                      <th className="py-3 px-4">Educator</th>
-                      <th className="py-3 px-4">Next Scheduled Session / Assessment</th>
-                      <th className="py-3 px-4">Platform</th>
-                      <th className="py-3 px-4 text-right">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium">
-                    {activeChild.enrolments.map((enrol) => (
-                      <tr key={enrol.id} className="hover:bg-[#fbfdfc] transition-colors">
-                        <td className="py-3.5 px-4">
-                          <p className="font-extrabold text-[#0d2b26]">{enrol.subject}</p>
-                          <p className="text-[11px] text-slate-500">{enrol.packageName}</p>
-                        </td>
-                        <td className="py-3.5 px-4 font-bold text-slate-800">{enrol.teacherName}</td>
-                        <td className="py-3.5 px-4">
-                          <p className="font-bold text-[#0d5c4d] flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5 text-amber-600" />
-                            <span>{enrol.nextSessionDate || enrol.liveClassSchedule}</span>
-                          </p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">{enrol.nextSessionTopic}</p>
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
-                            {enrol.platform}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right">
-                          {enrol.meetingUrl && enrol.meetingUrl !== "#" ? (
-                            <a
-                              href={enrol.meetingUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-[11px] font-bold"
-                            >
-                              <span>Join</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
-                          ) : (
-                            <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">
-                              Awaiting Date
-                            </span>
+              <>
+                {/* Mobile Card Layout */}
+                <div className="md:hidden space-y-3">
+                  {activeChild.enrolments.map((enrol) => (
+                    <div
+                      key={enrol.id}
+                      className="rounded-2xl border border-slate-200 bg-[#fbfdfc] p-3.5 space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-[#0d2b26] leading-snug">{enrol.subject}</p>
+                          {enrol.packageName && enrol.packageName !== enrol.subject && (
+                            <p className="text-[11px] text-slate-500 truncate">{enrol.packageName}</p>
                           )}
-                        </td>
+                          <p className="text-[11px] font-bold text-slate-700 mt-0.5">{enrol.teacherName}</p>
+                        </div>
+                        <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] whitespace-nowrap">
+                          {enrol.platform}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#0d5c4d] flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            <span className="truncate">{enrol.nextSessionDate || enrol.liveClassSchedule}</span>
+                          </p>
+                          {enrol.nextSessionTopic && (
+                            <p className="text-[11px] text-slate-500 mt-0.5 truncate">{enrol.nextSessionTopic}</p>
+                          )}
+                        </div>
+                        {enrol.meetingUrl && enrol.meetingUrl !== "#" ? (
+                          <a
+                            href={enrol.meetingUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-[11px] font-bold whitespace-nowrap"
+                          >
+                            <span>Join</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="shrink-0 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold whitespace-nowrap">
+                            Awaiting Date
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table Layout */}
+                <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#f4f7f5] text-slate-700 font-black uppercase text-[10px] tracking-wider">
+                      <tr>
+                        <th className="py-3 px-4">Subject &amp; Package</th>
+                        <th className="py-3 px-4">Educator</th>
+                        <th className="py-3 px-4">Next Scheduled Session / Assessment</th>
+                        <th className="py-3 px-4">Platform</th>
+                        <th className="py-3 px-4 text-right">Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-medium">
+                      {activeChild.enrolments.map((enrol) => (
+                        <tr key={enrol.id} className="hover:bg-[#fbfdfc] transition-colors">
+                          <td className="py-3.5 px-4">
+                            <p className="font-extrabold text-[#0d2b26]">{enrol.subject}</p>
+                            <p className="text-[11px] text-slate-500">{enrol.packageName}</p>
+                          </td>
+                          <td className="py-3.5 px-4 font-bold text-slate-800">{enrol.teacherName}</td>
+                          <td className="py-3.5 px-4">
+                            <p className="font-bold text-[#0d5c4d] flex items-center gap-1.5">
+                              <Clock className="h-3.5 w-3.5 text-amber-600" />
+                              <span>{enrol.nextSessionDate || enrol.liveClassSchedule}</span>
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">{enrol.nextSessionTopic}</p>
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] whitespace-nowrap">
+                              {enrol.platform}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right">
+                            {enrol.meetingUrl && enrol.meetingUrl !== "#" ? (
+                              <a
+                                href={enrol.meetingUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#0d5c4d] hover:bg-[#0a483c] text-white text-[11px] font-bold whitespace-nowrap"
+                              >
+                                <span>Join</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            ) : (
+                              <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold whitespace-nowrap">
+                                Awaiting Date
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
 
@@ -1730,15 +1753,6 @@ export function ParentDashboardView() {
       {/* ========================================================= */}
       {activeTab === "circulars" && (
         <div className="space-y-6">
-          <div className="bg-white rounded-3xl p-6 border border-[#e6ece8] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-black text-[#0d2b26]">Tutor Announcements &amp; Broadcasts</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Official notices, courier dispatches, and schedule shifts dispatched by educators
-              </p>
-            </div>
-          </div>
-
           {(activeChild.announcements || []).length === 0 ? (
             <div className="bg-white rounded-3xl p-8 border border-dashed border-slate-200 text-center space-y-2">
               <p className="text-sm font-bold text-slate-700">No Announcements Posted Yet</p>

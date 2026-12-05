@@ -130,11 +130,21 @@ async function requireTeacherAssignment(classId: string, teacherId: string, tena
 }
 async function requireAcceptedParentChild(req: AuthenticatedRequest, tenantId: string, studentId: string) {
   const parentId = await tenantProfile('parentProfile', req, tenantId);
-  const link = await prisma.parentStudentLinkRequest.findFirst({
-    where: { tenantId, parentId, studentId, status: 'ACCEPTED', student: { user: { tenantId } }, parent: { user: { tenantId } } },
+  const authorizedStudent = await prisma.studentProfile.findFirst({
+    where: {
+      id: studentId,
+      guardianId: parentId,
+      OR: [
+        { linkRequests: { some: { parentId, status: 'ACCEPTED' } } },
+        {
+          user: { tenantId },
+          linkRequests: { none: { parentId, status: { in: ['PENDING', 'REJECTED'] } } },
+        },
+      ],
+    },
     select: { id: true },
   });
-  if (!link) bad(404, 'No accepted parent-child relationship exists for this student.');
+  if (!authorizedStudent) bad(404, 'No accepted parent-child relationship exists for this student.');
 }
 function onlyAdminOrSuper(req: AuthenticatedRequest) {
   if (!['ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) bad(403, 'Administrator access is required.');
