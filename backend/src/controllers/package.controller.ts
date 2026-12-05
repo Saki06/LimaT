@@ -94,6 +94,14 @@ export const createPackage = async (req: AuthenticatedRequest, res: Response): P
       return;
     }
 
+    if (Boolean(isPublished) && numericPrice > 0 && !teacherProfile.bankAccountNumber?.trim()) {
+      res.status(400).json({
+        success: false,
+        message: 'Please add your Bank Account Details in Profile before publishing a paid package. You can save it as a draft first.',
+      });
+      return;
+    }
+
 const packageSlug = slug
       ? slug.trim().toLowerCase()
       : title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-4);
@@ -590,6 +598,16 @@ export const updatePackage = async (req: AuthenticatedRequest, res: Response): P
     if (durationDays !== undefined) updateData.durationDays = parseInt(durationDays.toString(), 10) || 30;
     if (features !== undefined) updateData.features = features;
     if (isPublished !== undefined) updateData.isPublished = Boolean(isPublished);
+
+    const effectivePrice = price !== undefined ? (parseFloat(price.toString()) || 0) : Number(pkg.price || 0);
+    const effectivePublished = isPublished !== undefined ? Boolean(isPublished) : Boolean(pkg.isPublished);
+    if (effectivePublished && effectivePrice > 0 && !pkg.teacher?.bankAccountNumber?.trim()) {
+      res.status(400).json({
+        success: false,
+        message: 'Please add your Bank Account Details in Profile before publishing a paid package.',
+      });
+      return;
+    }
 
     // If courseIds were supplied, re-sync junction table
     if (Array.isArray(courseIds)) {

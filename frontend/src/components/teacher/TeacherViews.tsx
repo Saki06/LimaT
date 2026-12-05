@@ -986,6 +986,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const [searchStudent, setSearchStudent] = useState<string>("");
   const [isAnswerSheetModalOpen, setIsAnswerSheetModalOpen] = useState(false);
   const [docZoom, setDocZoom] = useState<number>(100);
+  const [privateDocPreview, setPrivateDocPreview] = useState<{ url: string; mimeType: string } | null>(null);
+  const [isLoadingDocPreview, setIsLoadingDocPreview] = useState(false);
+  const [docPreviewError, setDocPreviewError] = useState<string | null>(null);
 
   // Modals
   const [isCreateAsgModalOpen, setIsCreateAsgModalOpen] = useState(false);
@@ -1262,6 +1265,47 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
   const activeSubmission =
     submissions.find((s) => s.id === selectedSubId) || filteredSubmissions[0] || submissions[0];
 
+  useEffect(() => {
+    let cancelled = false;
+    let createdUrl: string | null = null;
+    const url = activeSubmission?.fileAttachmentUrl;
+
+    if (!isAnswerSheetModalOpen || !url || !url.startsWith("/api/")) {
+      setPrivateDocPreview(null);
+      setDocPreviewError(null);
+      setIsLoadingDocPreview(false);
+      return;
+    }
+
+    setIsLoadingDocPreview(true);
+    setDocPreviewError(null);
+
+    api.privateFiles
+      .fetchBlobUrl(url)
+      .then((res) => {
+        if (cancelled) {
+          URL.revokeObjectURL(res.url);
+          return;
+        }
+        createdUrl = res.url;
+        setPrivateDocPreview(res);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setPrivateDocPreview(null);
+          setDocPreviewError(err instanceof Error ? err.message : "Could not load file preview.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingDocPreview(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [isAnswerSheetModalOpen, activeSubmission?.fileAttachmentUrl]);
+
   // Update inputs when active submission changes
   useEffect(() => {
     let cancelled = false;
@@ -1340,14 +1384,28 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
     setIsEditAsgModalOpen(true);
   };
 
+  const requirePackageCourseForAction = (actionLabel: string): boolean => {
+    if (teacherCourses.length === 0) {
+      addToast({
+        type: "warning",
+        title: "Create a Package First",
+        message: `Please create a Package in Tutor Connect before creating ${actionLabel}.`,
+      });
+      return false;
+    }
+    return true;
+  };
+
   const handleCreateAssignmentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle) return;
-    const targetCourse = courses.find((c) => c.id === newCourseId) || courses[0];
+    if (!requirePackageCourseForAction("an assignment")) return;
+    const targetCourse = teacherCourses.find((c) => c.id === newCourseId) || teacherCourses[0];
+    if (!targetCourse) return;
     const finalTopic = newTopic === "__custom__" ? customTopic || "General Topic" : newTopic;
     createAssignment({
-      courseId: targetCourse?.id || courses[0]?.id,
-      subjectName: targetCourse?.title || teacherCourses[0]?.title || "General",
+      courseId: targetCourse.id,
+      subjectName: targetCourse.title,
       title: newTitle,
       topicName: finalTopic,
       dueDate: newDueDate,
@@ -1695,7 +1753,10 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                 {isDashboardLoading ? "Refreshing..." : "Refresh"}
               </Button>
               <Button
-                onClick={() => setIsCreateAsgModalOpen(true)}
+                onClick={() => {
+                  if (!requirePackageCourseForAction("an assignment")) return;
+                  setIsCreateAsgModalOpen(true);
+                }}
                 className="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white text-[#0d5c4d] hover:bg-emerald-50 font-bold text-[11px] sm:text-xs shadow-xs cursor-pointer"
               >
                 <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 shrink-0" /> Create Assignment
@@ -2437,36 +2498,34 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                     </Button>
                   </div>
 
-                  {/* Task 3: Upcoming Due Date */}
-                  <div className="p-3 rounded-xl bg-[#f8faf9] border border-[#e6ece8] space-y-1">
-                    <span className="text-xs font-bold text-slate-700">Upcoming Assignment Deadline</span>
-                    <p className="text-xs text-slate-500">
-                      &quot;Differential Calculus Problem Set&quot; due on Oct 18, 2026.
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
-
-
-              {/* Tutor 1-on-1 Consultation Hours Card */}
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                <CardContent className="p-5 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-[#0d5c4d]" />
-                    <h4 className="text-xs font-extrabold text-[#0d2b26]">Online 1-on-1 Consultation Hours</h4>
-                  </div>
-                  <p className="text-xs text-slate-600">
-                    <span className="font-semibold text-slate-900">Monday &amp; Thursday:</span> 04:30 PM – 06:00 PM
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Format: Virtual 1-on-1 Doubt Clearance via Google Meet &bull; Bookable via Tutor Connect.
-                  </p>
-                  <div className="pt-1">
-                    <span className="inline-block text-[11px] font-bold text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded border border-[#c4e9e0]">
-                      Active for Enrolled Subscribers
-                    </span>
-                  </div>
+                  {/* Task 3: Upcoming Due Date (real DB assignments) */}
+                  {(() => {
+                    const todayStart = new Date();
+                    todayStart.setHours(0, 0, 0, 0);
+                    const nextDeadline = assignments
+                      .filter(
+                        (a) =>
+                          a.status === "published" &&
+                          a.dueDate &&
+                          !Number.isNaN(new Date(a.dueDate).getTime()) &&
+                          new Date(a.dueDate) >= todayStart
+                      )
+                      .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())[0];
+                    return (
+                      <div className="p-3 rounded-xl bg-[#f8faf9] border border-[#e6ece8] space-y-1">
+                        <span className="text-xs font-bold text-slate-700">Upcoming Assignment Deadline</span>
+                        <p className="text-xs text-slate-500">
+                          {nextDeadline
+                            ? `"${nextDeadline.title}" due on ${new Date(nextDeadline.dueDate).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })}.`
+                            : "No upcoming assignment deadlines."}
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </CardContent>
               </Card>
             </div>
@@ -3013,7 +3072,10 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
             {courseworkSubTab === "assignments" ? (
               <Button
-                onClick={() => setIsCreateAsgModalOpen(true)}
+                onClick={() => {
+                  if (!requirePackageCourseForAction("an assignment")) return;
+                  setIsCreateAsgModalOpen(true);
+                }}
                 className="w-full sm:w-auto justify-center h-8 sm:h-9 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" /> Create Assignment
@@ -3021,6 +3083,7 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
             ) : courseworkSubTab === "quizzes" ? (
               <Button
                 onClick={() => {
+                  if (!requirePackageCourseForAction("a quiz")) return;
                   setQuizToEdit(null);
                   setIsQuizModalOpen(true);
                 }}
@@ -3125,8 +3188,29 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                             ></div>
                           </div>
                           <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 pt-1">
-                            <span className="flex items-center gap-1 text-[#b47a16] font-bold">
-                              <Clock className="h-3 w-3 shrink-0" /> Due: {asg.dueDate}
+                            <span className="flex items-center gap-1.5 text-[#b47a16] font-bold">
+                              <Clock className="h-3 w-3 shrink-0" />
+                              <span>
+                                Due:{" "}
+                                {(() => {
+                                  if (!asg.dueDate) return "No due date";
+                                  const d = new Date(asg.dueDate);
+                                  if (Number.isNaN(d.getTime())) return asg.dueDate;
+                                  const datePart = d.toLocaleDateString("en-US", {
+                                    month: "short",
+                                    day: "numeric",
+                                    year: "numeric",
+                                  });
+                                  const hasTime = asg.dueDate.includes("T");
+                                  if (!hasTime) return datePart;
+                                  const timePart = d.toLocaleTimeString("en-US", {
+                                    hour: "numeric",
+                                    minute: "2-digit",
+                                    hour12: true,
+                                  });
+                                  return `${datePart} • ${timePart}`;
+                                })()}
+                              </span>
                             </span>
                             {pendingCount > 0 && (
                               <span className="text-[#b47a16] font-bold">
@@ -5278,33 +5362,56 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
 
           {/* Actual Student Submitted Answer Sheet Viewer */}
           <div className="overflow-hidden rounded-2xl bg-slate-100 border border-slate-200">
-            {activeSubmission?.fileAttachmentUrl ? (
-              activeSubmission.fileAttachmentUrl.startsWith("/api/") ? (
-                <div className="p-12 text-center rounded-2xl bg-white space-y-3">
-                  <FileCheck className="h-12 w-12 text-[#0d5c4d] mx-auto opacity-70" />
-                  <h4 className="text-base font-bold text-slate-800">Private submission file</h4>
-                  <p className="text-xs text-slate-500 max-w-sm mx-auto">Open or download the file through the authenticated review action above.</p>
-                </div>
-              ) : activeSubmission.fileAttachmentUrl.startsWith("data:image/") ||
-              /\.(png|jpe?g|webp|gif)$/i.test(activeSubmission.fileAttachmentName || "") ? (
-                <div className="overflow-auto max-h-[72vh] flex items-center justify-center p-4 bg-slate-100">
-                  <img
-                    src={activeSubmission.fileAttachmentUrl}
-                    alt={activeSubmission.fileAttachmentName || "Candidate Script"}
-                    style={{ transform: `scale(${docZoom / 100})`, transformOrigin: "top center", transition: "transform 0.15s ease-out" }}
-                    className="max-w-full rounded-xl shadow-lg border border-slate-300 object-contain"
-                  />
-                </div>
-              ) : (
+            {activeSubmission?.fileAttachmentUrl ? (() => {
+              const isPrivateApiFile = activeSubmission.fileAttachmentUrl.startsWith("/api/");
+              if (isPrivateApiFile && isLoadingDocPreview) {
+                return (
+                  <div className="p-12 text-center rounded-2xl bg-white space-y-3">
+                    <div className="h-8 w-8 border-2 border-[#0d5c4d] border-t-transparent rounded-full animate-spin mx-auto" />
+                    <p className="text-xs font-semibold text-slate-500">Loading answer script preview...</p>
+                  </div>
+                );
+              }
+              if (isPrivateApiFile && (docPreviewError || !privateDocPreview?.url)) {
+                return (
+                  <div className="p-12 text-center rounded-2xl bg-white space-y-3">
+                    <FileCheck className="h-12 w-12 text-[#0d5c4d] mx-auto opacity-70" />
+                    <h4 className="text-base font-bold text-slate-800">Private submission file</h4>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      {docPreviewError || "Open or download the file through the authenticated review action above."}
+                    </p>
+                  </div>
+                );
+              }
+              const resolvedUrl = isPrivateApiFile ? privateDocPreview!.url : activeSubmission.fileAttachmentUrl;
+              const isImageFile =
+                (isPrivateApiFile && privateDocPreview?.mimeType.startsWith("image/")) ||
+                activeSubmission.fileAttachmentUrl.startsWith("data:image/") ||
+                /\.(png|jpe?g|webp|gif)$/i.test(activeSubmission.fileAttachmentName || "");
+
+              if (isImageFile) {
+                return (
+                  <div className="overflow-auto max-h-[72vh] flex items-center justify-center p-4 bg-slate-100">
+                    <img
+                      src={resolvedUrl}
+                      alt={activeSubmission.fileAttachmentName || "Candidate Script"}
+                      style={{ transform: `scale(${docZoom / 100})`, transformOrigin: "top center", transition: "transform 0.15s ease-out" }}
+                      className="max-w-full rounded-xl shadow-lg border border-slate-300 object-contain"
+                    />
+                  </div>
+                );
+              }
+
+              return (
                 <div className="w-full h-[72vh] bg-slate-900 rounded-2xl overflow-hidden flex flex-col">
                   <iframe
-                    src={activeSubmission.fileAttachmentUrl}
+                    src={resolvedUrl}
                     title={activeSubmission.fileAttachmentName || "Candidate Answer Script"}
                     className="w-full flex-1 border-0 rounded-2xl bg-white"
                   />
                 </div>
-              )
-            ) : (
+              );
+            })() : (
               <div className="p-12 text-center rounded-2xl bg-white space-y-3">
                 <FileCheck className="h-12 w-12 text-[#0d5c4d] mx-auto opacity-70" />
                 <h4 className="text-base font-bold text-slate-800">{activeSubmission?.fileAttachmentName || "Document Attached"}</h4>

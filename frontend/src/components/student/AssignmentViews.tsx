@@ -972,9 +972,20 @@ export function AssignmentViews() {
                             variant="ghost"
                             size="sm"
                             className="h-7 text-xs text-slate-600 hover:text-[#0d5c4d] gap-1 cursor-pointer"
-                            onClick={() => {
+                            onClick={async () => {
                               if (currentSubmission.fileAttachmentUrl) {
-                                window.open(currentSubmission.fileAttachmentUrl, "_blank");
+                                try {
+                                  await api.privateFiles.open(
+                                    currentSubmission.fileAttachmentUrl,
+                                    currentSubmission.fileAttachmentName || "submission.pdf"
+                                  );
+                                } catch (err: any) {
+                                  addToast({
+                                    type: "error",
+                                    title: "Cannot Open File",
+                                    message: err?.message || "Could not open the submitted file.",
+                                  });
+                                }
                               } else {
                                 addToast({ type: "info", title: "File Attachment", message: `Attachment: ${currentSubmission.fileAttachmentName}` });
                               }

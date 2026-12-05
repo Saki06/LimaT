@@ -21,7 +21,12 @@ import { Modal } from "@/components/ui/modal";
 import { CountdownBadge } from "@/components/shared/CountdownBadge";
 
 export function QuizViews() {
-  const { quizzes, selectedQuizId, setSelectedQuizId, submitQuizAttempt, setCurrentView, t } = useApp();
+  const { quizzes, selectedQuizId, setSelectedQuizId, submitQuizAttempt, fetchQuizzes, setCurrentView, t } = useApp();
+
+  // Always refresh quizzes on mount so completed attempts immediately show score instead of stale "Start Exam"
+  useEffect(() => {
+    void fetchQuizzes();
+  }, [fetchQuizzes]);
 
   // Once due date is finished, automatically remove from student quiz portal (results viewed in Academic Progress)
   const availableQuizzes = useMemo(() => {
@@ -89,6 +94,11 @@ export function QuizViews() {
 
   const handleStartQuiz = () => {
     if (!currentQuiz) return;
+    const alreadyAttempted =
+      currentQuiz.userAttempt?.score !== undefined ||
+      currentQuiz.userAttempt?.status === "submitted" ||
+      currentQuiz.userAttempt?.status === "result_released";
+    if (alreadyAttempted && !currentQuiz.allowRetake) return;
     setIsPlaying(true);
     setCurrentQuestionIndex(0);
     setSelectedAnswers({});
@@ -255,6 +265,15 @@ export function QuizViews() {
                       </div>
                     )}
                   </div>
+                </div>
+              ) : currentQuiz.userAttempt?.status === "submitted" || currentQuiz.userAttempt?.status === "result_released" ? (
+                <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
+                  <p className="text-xs text-amber-800 font-bold uppercase tracking-wider">
+                    Attempt Submitted
+                  </p>
+                  <p className="text-xs text-amber-700">
+                    Your quiz attempt has been recorded and is awaiting evaluation.
+                  </p>
                 </div>
               ) : (currentQuiz.dueDate && new Date(currentQuiz.dueDate).getTime() <= Date.now()) ? (
                 <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">

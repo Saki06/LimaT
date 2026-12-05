@@ -748,7 +748,7 @@ export function TimetableView() {
               <table className="w-full min-w-[800px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-slate-200 bg-[#f8faf9] text-xs font-bold text-slate-700">
-                    <th className="p-3 w-28 border-r border-slate-200">Day</th>
+                    <th className="p-3 w-36 border-r border-slate-200">Time</th>
                     {DAYS.map((day) => (
                       <th
                         key={day}
@@ -762,25 +762,40 @@ export function TimetableView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {/* Slots row: Morning, Midday, Afternoon */}
-                  {["08:30 – 10:30", "10:30 – 12:30", "13:30 – 15:30", "16:00 – 18:00"].map((slotLabel) => {
-                    const [slotStart] = slotLabel.split(" – ");
-                    const slotMins = minutesFromTime(slotStart);
+                  {(() => {
+                    const dynamicSlotMap = new Map<string, { label: string; startMins: number }>();
+                    combinedTimetable.forEach((entry) => {
+                      const s = (entry.startTime || "").trim();
+                      const e = (entry.endTime || "").trim();
+                      const label = e ? `${s} – ${e}` : s || "Scheduled";
+                      if (!dynamicSlotMap.has(label)) {
+                        dynamicSlotMap.set(label, { label, startMins: minutesFromTime(s) });
+                      }
+                    });
+                    const gridSlots =
+                      dynamicSlotMap.size > 0
+                        ? Array.from(dynamicSlotMap.values())
+                            .sort((a, b) => a.startMins - b.startMins)
+                            .map((s) => s.label)
+                        : ["08:30 – 10:30", "10:30 – 12:30", "13:30 – 15:30", "16:00 – 18:00"];
 
-                    return (
-                      <tr key={slotLabel} className="hover:bg-slate-50/50 transition-colors">
-                        <td className="p-3 font-mono font-bold text-slate-600 bg-[#fbfcfb] border-r border-slate-200 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            <Clock3 className="h-3.5 w-3.5 text-slate-400" />
-                            {slotLabel}
-                          </div>
-                        </td>
+                    return gridSlots.map((slotLabel) => {
+                      return (
+                        <tr key={slotLabel} className="hover:bg-slate-50/50 transition-colors">
+                          <td className="p-3 font-mono font-bold text-slate-600 bg-[#fbfcfb] border-r border-slate-200 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <Clock3 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                              {slotLabel}
+                            </div>
+                          </td>
 
-                        {DAYS.map((day) => {
-                          const periodsInSlot = combinedTimetable.filter((e) => {
-                            if (e.day !== day) return false;
-                            const eStart = minutesFromTime(e.startTime);
-                            return Math.abs(eStart - slotMins) <= 60; // within 1 hr of slot window
+                          {DAYS.map((day) => {
+                            const periodsInSlot = combinedTimetable.filter((e) => {
+                              if (e.day !== day) return false;
+                              const s = (e.startTime || "").trim();
+                              const end = (e.endTime || "").trim();
+                              const entryLabel = end ? `${s} – ${end}` : s || "Scheduled";
+                              return entryLabel === slotLabel;
                           });
 
                           return (
@@ -828,7 +843,8 @@ export function TimetableView() {
                         })}
                       </tr>
                     );
-                  })}
+                    });
+                  })()}
                 </tbody>
               </table>
             </div>

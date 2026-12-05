@@ -396,6 +396,16 @@ async function sportsRequest<T>(
 
 export const api = {
   privateFiles: {
+    async fetchBlobUrl(path: string): Promise<{ url: string; mimeType: string }> {
+      if (!path || !path.startsWith('/api/')) throw new Error('Unsupported private file path.');
+      const token = api.token.get();
+      const res = await fetch(`${API_BASE_URL.replace(/\/api\/?$/, '')}${path}`, {
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      });
+      if (!res.ok) throw new Error('The file is unavailable or access was denied.');
+      const blob = await res.blob();
+      return { url: URL.createObjectURL(blob), mimeType: blob.type || '' };
+    },
     async open(path: string, fileName?: string): Promise<void> {
       if (!path) throw new Error('Unsupported file reference.');
       const target = window.open('about:blank', '_blank');

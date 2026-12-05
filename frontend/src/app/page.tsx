@@ -89,7 +89,7 @@ export default function HomePage() {
         case "pastPapers":
           return <LibraryViews key="past_papers" initialTab="past_papers" />;
         case "results":
-          return <><AcademicWorkspace role="student" /><ResultsView /></>;
+          return <ResultsView />;
         case "progress":
           return <StudentProgressView />;
         case "library":
@@ -112,7 +112,7 @@ export default function HomePage() {
           return <EventsView />;
         case "timetable":
         case "student_timetable":
-          return <><AcademicWorkspace role="student" /><TimetableView /></>;
+          return <TimetableView />;
         case "live_schedule":
         case "liveSchedule":
           return <LiveScheduleView />;

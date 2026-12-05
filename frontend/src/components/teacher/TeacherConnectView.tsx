@@ -529,29 +529,22 @@ export function TeacherConnectView() {
         if (fetchCourses) fetchCourses();
         return;
       }
-    } catch (err) {
-      console.warn("Backend error creating package, falling back to local state:", err);
+      const errMsg = res?.message || "Could not create package.";
+      if (addToast) {
+        addToast({ type: "warning", title: "Cannot Create Package", message: errMsg });
+      } else {
+        showToast(errMsg);
+      }
+      return;
+    } catch (err: any) {
+      const errMsg = err?.message || "Could not create package.";
+      if (addToast) {
+        addToast({ type: "warning", title: "Cannot Create Package", message: errMsg });
+      } else {
+        showToast(errMsg);
+      }
+      return;
     }
-
-    const newPkg: TutorPackage = {
-      id: `pkg_${Date.now()}`,
-      teacherId: currentUser.id || "usr_teacher_01",
-      title: packageFormData.title.trim(),
-      subject: packageFormData.subject,
-      grade: packageFormData.grade,
-      monthlyFeeLkr: Number(packageFormData.monthlyFeeLkr) || 2500,
-      billingCycle: packageFormData.billingCycle,
-      description: packageFormData.description.trim() || "Comprehensive tuition module with live interactive classes and revision notes.",
-      features: packageFormData.features.length > 0 ? packageFormData.features : ["Live Interactive Classes / Week", "Recorded Video Access"],
-      liveClassesPerWeek: Number(packageFormData.liveClassesPerWeek) || 2,
-      status: packageFormData.status,
-      enrolledCount: 0,
-      badge: packageFormData.badge.trim() || undefined,
-      createdAt: new Date().toISOString().split("T")[0]
-    };
-    setPackages((prev) => [newPkg, ...prev]);
-    setIsCreatePackageModalOpen(false);
-    showToast(`Package "${newPkg.title}" created successfully!`);
   };
 
   const handleOpenEditPackage = (pkg: TutorPackage) => {
@@ -582,16 +575,31 @@ export function TeacherConnectView() {
 
     try {
       if (!editingPackage.id.startsWith("pkg_")) {
-        await api.packages.update(editingPackage.id, {
+        const res = await api.packages.update(editingPackage.id, {
           title: packageFormData.title.trim(),
           description: packageFormData.description.trim(),
           price: Number(packageFormData.monthlyFeeLkr),
           isPublished: packageFormData.status === "active",
           features: packageFormData.features,
         });
+        if (res && res.success === false) {
+          const errMsg = res.message || "Failed to update package.";
+          if (addToast) {
+            addToast({ type: "warning", title: "Cannot Update Package", message: errMsg });
+          } else {
+            showToast(errMsg);
+          }
+          return;
+        }
       }
-    } catch (err) {
-      console.warn("Backend error updating package:", err);
+    } catch (err: any) {
+      const errMsg = err?.message || "Failed to update package.";
+      if (addToast) {
+        addToast({ type: "warning", title: "Cannot Update Package", message: errMsg });
+      } else {
+        showToast(errMsg);
+      }
+      return;
     }
 
     setPackages((prev) =>
@@ -659,17 +667,37 @@ export function TeacherConnectView() {
     }
   };
 
-  const handleTogglePackageStatus = (pkgId: string) => {
-    setPackages((prev) =>
-      prev.map((p) => {
-        if (p.id === pkgId) {
-          const nextStatus = p.status === "active" ? "draft" : "active";
-          showToast(`Package "${p.title}" status changed to ${nextStatus.toUpperCase()}`);
-          return { ...p, status: nextStatus };
+  const handleTogglePackageStatus = async (pkgId: string) => {
+    const target = packages.find((p) => p.id === pkgId);
+    if (!target) return;
+    const nextStatus = target.status === "active" ? "draft" : "active";
+    try {
+      if (!pkgId.startsWith("pkg_")) {
+        const res = await api.packages.update(pkgId, {
+          isPublished: nextStatus === "active",
+        });
+        if (res && res.success === false) {
+          const errMsg = res.message || "Could not update package status.";
+          if (addToast) {
+            addToast({ type: "warning", title: "Cannot Publish Package", message: errMsg });
+          } else {
+            showToast(errMsg);
+          }
+          return;
         }
-        return p;
-      })
-    );
+      }
+      setPackages((prev) =>
+        prev.map((p) => (p.id === pkgId ? { ...p, status: nextStatus } : p))
+      );
+      showToast(`Package "${target.title}" status changed to ${nextStatus.toUpperCase()}`);
+    } catch (err: any) {
+      const errMsg = err?.message || "Could not update package status.";
+      if (addToast) {
+        addToast({ type: "warning", title: "Cannot Publish Package", message: errMsg });
+      } else {
+        showToast(errMsg);
+      }
+    }
   };
 
   const handleDuplicatePackage = (pkg: TutorPackage) => {
@@ -769,19 +797,19 @@ export function TeacherConnectView() {
     <div className="space-y-6 animate-in fade-in duration-300 pb-16">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 p-4 rounded-2xl bg-[#0d5c4d] text-white shadow-2xl flex items-center gap-3 border border-[#a5f3df] animate-in slide-in-from-top-4 duration-200">
-          <CheckCircle2 className="h-5 w-5 text-[#a5f3df] shrink-0" />
-          <div className="text-xs">
-            <p className="font-extrabold text-sm">Success</p>
+        <div className="fixed top-16 right-4 z-50 max-w-xs sm:max-w-sm px-3 py-2 rounded-xl bg-[#0d5c4d] text-white shadow-lg flex items-center gap-2 border border-[#a5f3df]/70 animate-in slide-in-from-top-4 duration-200">
+          <CheckCircle2 className="h-4 w-4 text-[#a5f3df] shrink-0" />
+          <div className="min-w-0 flex-1 text-[11px] leading-snug">
+            <p className="font-bold text-xs">Success</p>
             <p className="text-slate-100">{toastMessage}</p>
           </div>
           <button
             type="button"
             aria-label="Dismiss notification"
             onClick={() => setToastMessage(null)}
-            className="p-1 hover:bg-white/20 rounded-lg text-white/80 cursor-pointer ml-2"
+            className="p-0.5 hover:bg-white/20 rounded-md text-white/80 cursor-pointer shrink-0"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}

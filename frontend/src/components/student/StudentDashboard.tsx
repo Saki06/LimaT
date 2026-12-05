@@ -503,12 +503,9 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       {/* =================================================================== */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#047857] p-5 sm:p-6 lg:p-7 text-white shadow-sm border border-emerald-900/20">
         <div className="space-y-3 relative z-10">
-          {/* Top Bar: Workspace Pill + Greeting + Top-Right Refresh Button */}
+          {/* Top Bar: Greeting + Top-Right Refresh Button */}
           <div className="flex items-start sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/15 text-white backdrop-blur-xs border border-white/20 whitespace-nowrap">
-                Newtoz Learning Workspace
-              </span>
               <span className="text-xs text-emerald-100 font-semibold flex items-center gap-1.5">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 inline-block"></span>
                 {greeting}, {studentFullName}

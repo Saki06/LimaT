@@ -578,22 +578,6 @@ export function ConnectView() {
     }
   }, [hasCheckoutOpen, isCardPaymentEnabled, isBankSlipEnabled]);
 
-  const isFormValid = useMemo(() => {
-    if (paymentMethod === "card") {
-      if (!isCardPaymentEnabled) return false;
-      const rawCard = cardNumber.replace(/\s+/g, "");
-      const isCardValid = rawCard.length >= 15 && rawCard.length <= 19;
-      const isExpiryValid = /^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry.trim());
-      const isCvcValid = cardCvc.trim().length >= 3 && cardCvc.trim().length <= 4;
-      return isCardValid && isExpiryValid && isCvcValid;
-    }
-    if (paymentMethod === "bank_slip") {
-      if (!isBankSlipEnabled) return false;
-      return Boolean(uploadedSlipDataUrl) && !isCompressingSlip;
-    }
-    return false;
-  }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipDataUrl, isCompressingSlip, isCardPaymentEnabled, isBankSlipEnabled]);
-
   const activeBankDetails = useMemo(() => {
     if (selectedTeacherForSubscribe) {
       return {
@@ -615,6 +599,22 @@ export function ConnectView() {
     }
     return null;
   }, [selectedTeacherForSubscribe, selectedPackageForSubscribe, teachers]);
+
+  const isFormValid = useMemo(() => {
+    if (paymentMethod === "card") {
+      if (!isCardPaymentEnabled) return false;
+      const rawCard = cardNumber.replace(/\s+/g, "");
+      const isCardValid = rawCard.length >= 15 && rawCard.length <= 19;
+      const isExpiryValid = /^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry.trim());
+      const isCvcValid = cardCvc.trim().length >= 3 && cardCvc.trim().length <= 4;
+      return isCardValid && isExpiryValid && isCvcValid;
+    }
+    if (paymentMethod === "bank_slip") {
+      if (!isBankSlipEnabled || !activeBankDetails?.accountNumber?.trim()) return false;
+      return Boolean(uploadedSlipDataUrl) && !isCompressingSlip;
+    }
+    return false;
+  }, [paymentMethod, cardNumber, cardExpiry, cardCvc, uploadedSlipDataUrl, isCompressingSlip, isCardPaymentEnabled, isBankSlipEnabled, activeBankDetails]);
 
   // Enrollment filter for Find Teachers ("all" | "enrolled" | "unenrolled")
   const [enrollmentStatusFilter, setEnrollmentStatusFilter] = useState<"all" | "enrolled" | "unenrolled">("all");
@@ -857,6 +857,8 @@ export function ConnectView() {
         const isPending = d.status === 'pending' || d.status === 'pending_slip' || paymentMethod === 'bank_slip';
         const newPurchase: ConnectPurchase = {
           id: d.id,
+          packageId: d.packageId || item.packageId,
+          packageName: d.packageName || selectedPackageForSubscribe?.title || item.name,
           teacherId: d.teacherId || item.id,
           teacherName: d.teacherName || item.name,
           teacherInitials: item.initials,
@@ -873,6 +875,34 @@ export function ConnectView() {
         };
 
         setPurchases((prev) => [newPurchase, ...prev.filter((p) => p.id !== newPurchase.id)]);
+
+        if (currentRole === "parent" && parentActiveChild) {
+          setParentChildren((prev) =>
+            prev.map((ch) => {
+              if (ch.id !== parentActiveChild.id) return ch;
+              const existingEnrolments = ch.enrolments || [];
+              const alreadyExists = existingEnrolments.some(
+                (enr) => enr.packageId && enr.packageId === (d.packageId || item.packageId)
+              );
+              if (alreadyExists) return ch;
+              return {
+                ...ch,
+                enrolments: [
+                  ...existingEnrolments,
+                  {
+                    id: d.id,
+                    packageId: d.packageId || item.packageId,
+                    packageName: d.packageName || selectedPackageForSubscribe?.title || item.name,
+                    teacherId: d.teacherId || selectedPackageForSubscribe?.teacherId || item.id,
+                    teacherName: d.teacherName || item.name,
+                    subject: item.subject,
+                    feeStatus: isPending ? "pending_slip" : "paid",
+                  },
+                ],
+              };
+            })
+          );
+        }
 
         if (!isPending && selectedTeacherForSubscribe) {
           setTeachers((prev) =>
@@ -2164,7 +2194,7 @@ export function ConnectView() {
                         <p className="font-extrabold text-[#0d2b26] leading-snug">Direct Bank Deposit Details</p>
                         <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded whitespace-nowrap shrink-0">Tutor Account</span>
                       </div>
-                      {activeBankDetails?.accountNumber ? (
+                      {activeBankDetails?.accountNumber?.trim() ? (
                         <>
                           <p className="text-slate-600 font-mono text-xs">
                             Bank: <span className="font-bold text-slate-800">{activeBankDetails.bankName || "Commercial Bank"}</span>
@@ -2180,13 +2210,18 @@ export function ConnectView() {
                           ) : null}
                         </>
                       ) : (
-                        <p className="text-slate-500 italic text-xs py-1">
-                          Direct deposit account info will be provided by the tutor. Please upload your deposit slip or transaction reference below once paid.
-                        </p>
+                        <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-amber-900">
+                          <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                          <p className="text-xs font-medium leading-relaxed">
+                            This tutor has not added their bank account details yet. Bank slip upload is unavailable until the tutor adds their bank account.
+                          </p>
+                        </div>
                       )}
                     </div>
 
-                    <div className="space-y-1">
+                    {activeBankDetails?.accountNumber?.trim() && (
+                      <>
+                        <div className="space-y-1">
                       <label className="font-bold text-slate-700 text-[11px]">Deposit Reference No. (Optional)</label>
                       <input
                         type="text"
@@ -2274,6 +2309,8 @@ export function ConnectView() {
                         </div>
                       </div>
                     </div>
+                      </>
+                    )}
                   </div>
                 ) : null}
 

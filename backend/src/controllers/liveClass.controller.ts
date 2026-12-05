@@ -141,6 +141,14 @@ export const createLiveClass = async (req: AuthenticatedRequest, res: Response):
       }
     }
 
+    if (user.role === 'TEACHER' && !packageId && !courseId) {
+      res.status(400).json({
+        success: false,
+        message: 'Please create a Package in Tutor Connect first before scheduling a live class.',
+      });
+      return;
+    }
+
     // Generate room identifier if JITSI and no URL is provided
     let finalMeetingUrl = meetingUrl;
     let finalMeetingId = meetingId;

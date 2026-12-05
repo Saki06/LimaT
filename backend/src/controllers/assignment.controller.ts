@@ -145,6 +145,14 @@ export const createAssignment = async (req: AuthenticatedRequest, res: Response)
       if (!resolvedSubjectName) resolvedSubjectName = course.title;
     }
 
+    if (user.role === 'TEACHER' && !finalCourseId) {
+      res.status(400).json({
+        success: false,
+        message: 'Please create a Package in Tutor Connect first and select its course before creating an assignment.',
+      });
+      return;
+    }
+
     let parsedDueDate: Date | null = null;
     if (dueDate) {
       const d = new Date(dueDate);

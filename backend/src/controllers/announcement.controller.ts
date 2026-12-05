@@ -77,9 +77,9 @@ export const getAnnouncements = async (
       },
     };
 
-    const enrollmentContext =
+    const [enrollmentContext, currentTeacherUser] = await Promise.all([
       userRole === 'STUDENT' && userId
-        ? await prisma.studentProfile
+        ? prisma.studentProfile
             .findUnique({
               relationLoadStrategy: 'join',
               where: { userId },
@@ -90,7 +90,7 @@ export const getAnnouncements = async (
               return null;
             })
         : (userRole === 'PARENT' || role === 'PARENT') && userId
-          ? await prisma.parentProfile
+          ? prisma.parentProfile
               .findUnique({
                 relationLoadStrategy: 'join',
                 where: { userId },
@@ -104,7 +104,21 @@ export const getAnnouncements = async (
                 console.warn('Error fetching parent child enrollment context for announcements:', err);
                 return null;
               })
-          : null;
+          : Promise.resolve(null),
+      (userRole === 'TEACHER' || role === 'TEACHER') && userId
+        ? prisma.user
+            .findUnique({
+              where: { id: userId },
+              select: { firstName: true, lastName: true },
+            })
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+
+    const currentTeacherFullName = currentTeacherUser
+      ? `${currentTeacherUser.firstName || ''} ${currentTeacherUser.lastName || ''}`.trim().toLowerCase()
+      : '';
+    const currentTeacherFirstName = (currentTeacherUser?.firstName || '').trim().toLowerCase();
 
     const studentEnrolledTeacherNames: string[] = [];
     const studentEnrolledBatchTitles: string[] = [];
@@ -244,6 +258,27 @@ export const getAnnouncements = async (
     };
 
     const eligibleRecords = records.filter((a) => {
+      if (userRole === 'TEACHER' || role === 'TEACHER') {
+        const author = (a.authorName || '').toLowerCase().trim();
+        const isAuthoredByCurrentTeacher = Boolean(
+          author &&
+          ((currentTeacherFullName && (author === currentTeacherFullName || author.includes(currentTeacherFullName))) ||
+            (currentTeacherFirstName && author === currentTeacherFirstName))
+        );
+        if (a.targetRole === 'STUDENT') {
+          return isAuthoredByCurrentTeacher;
+        }
+        // If another teacher posted a general (targetRole: null) notice, don't leak it to other teachers
+        const authorRoleUpper = (a.authorRole || '').toUpperCase();
+        const isFromAnyTeacher =
+          authorRoleUpper === 'TEACHER' ||
+          authorRoleUpper === 'TUTOR' ||
+          authorRoleUpper.includes('TUTOR') ||
+          authorRoleUpper.includes('TEACHER');
+        if (isFromAnyTeacher && !isAuthoredByCurrentTeacher && a.targetRole !== 'TEACHER') {
+          return false;
+        }
+      }
       if (userRole === 'STUDENT' || userRole === 'PARENT' || role === 'STUDENT' || role === 'PARENT') {
         const authorRole = (a.authorRole || '').toUpperCase();
         const isFromTeacher =

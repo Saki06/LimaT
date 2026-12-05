@@ -104,11 +104,12 @@ export function TeacherNavbar() {
     [timetable]
   );
 
-  // Pending reviews count
+  // Pending reviews count (prefer live submissions state once loaded so grading/releasing immediately updates to 0)
   const pendingReviewCount = useMemo(() => {
-    const directPending = (submissions || []).filter((s) => s.status === "submitted").length;
-    const assignmentPending = (assignments || []).reduce((acc, a) => acc + (a.pendingReviewCount || 0), 0);
-    return Math.max(directPending, assignmentPending);
+    if (submissions && submissions.length > 0) {
+      return submissions.filter((s) => s.status === "submitted").length;
+    }
+    return (assignments || []).reduce((acc, a) => acc + (a.pendingReviewCount || 0), 0);
   }, [submissions, assignments]);
 
   // Close all dropdowns when Escape is pressed

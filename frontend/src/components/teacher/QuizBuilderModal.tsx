@@ -581,11 +581,11 @@ export function QuizBuilderModal({
                     }}
                     className="w-full sm:w-auto max-w-full h-9 px-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-[#0d5c4d]"
                   >
-                    <option value="mcq">🔘 Multiple Choice (Single Correct)</option>
-                    <option value="multi_select">☑️ Multiple Select (Checkboxes - Multi-Correct)</option>
-                    <option value="true_false">⚖️ True / False</option>
-                    <option value="short_answer">✍️ Short Answer / Fill in Blank</option>
-                    <option value="numerical">🔢 Numerical Value</option>
+                    <option value="mcq">Multiple Choice (Single Correct)</option>
+                    <option value="multi_select">Multiple Select (Checkboxes - Multi-Correct)</option>
+                    <option value="true_false">True / False</option>
+                    <option value="short_answer">Short Answer / Fill in Blank</option>
+                    <option value="numerical">Numerical Value</option>
                   </CustomSelect>
                 </div>
 

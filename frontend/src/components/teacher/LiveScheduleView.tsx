@@ -455,6 +455,14 @@ export function LiveScheduleView() {
 
   // Open Add Modal
   const handleOpenAdd = () => {
+    if (availablePackages.length === 0) {
+      addToast({
+        type: "warning",
+        title: "Create a Package First",
+        message: "Please create a Package in Tutor Connect before scheduling a live class."
+      });
+      return;
+    }
     setEditingSlotId(null);
     const randomSlug = `limat-live-${Math.random().toString(36).substring(2, 8)}`;
     setFormData({
@@ -518,6 +526,16 @@ export function LiveScheduleView() {
         type: "warning",
         title: "Title Required",
         message: "Please enter a class topic / title."
+      });
+      return;
+    }
+
+    const resolvedPackageId = formData.packageId || availablePackages[0]?.id || "";
+    if (!editingSlotId && !resolvedPackageId) {
+      addToast({
+        type: "warning",
+        title: "Create a Package First",
+        message: "Please create a Package in Tutor Connect before scheduling a live class."
       });
       return;
     }

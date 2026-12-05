@@ -1479,26 +1479,26 @@ export function SyllabusBuilderView() {
             </p>
           </div>
           <Button
-            onClick={() => setIsCreateCourseModalOpen(true)}
+            onClick={() => setCurrentView("connect")}
             className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-2xs h-9 px-4 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>+ New Course</span>
+            <span>Create Package</span>
           </Button>
         </div>
 
         <Card className="p-12 text-center border-dashed border-slate-200">
           <BookOpen className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-slate-700">No Courses Available</h3>
+          <h3 className="text-base font-bold text-slate-700">No Package Courses Available</h3>
           <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto mb-5">
-            You do not have any active course masterclasses yet. Create your first course to start building your syllabus and organizing lessons.
+            Courses and syllabuses are automatically linked to your Packages. Create your first package in Tutor Connect to start building syllabus units and lessons.
           </p>
           <Button
-            onClick={() => setIsCreateCourseModalOpen(true)}
+            onClick={() => setCurrentView("connect")}
             className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold rounded-xl px-5 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>Create Your First Course / Masterclass</span>
+            <span>Create Package in Tutor Connect</span>
           </Button>
         </Card>
 
@@ -2342,13 +2342,15 @@ export function SyllabusBuilderView() {
               </div>
 
               {uploadedMainFile ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
                       <Video className="h-4 w-4" />
                     </div>
-                    <div>
-                      <p className="font-bold text-slate-800">{uploadedMainFile.name}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-slate-800 truncate" title={uploadedMainFile.name}>
+                        {uploadedMainFile.name}
+                      </p>
                       <p className="text-[10px] text-slate-400 font-mono">{uploadedMainFile.size}</p>
                     </div>
                   </div>
@@ -2356,7 +2358,7 @@ export function SyllabusBuilderView() {
                     type="button"
                     aria-label="Remove uploaded file"
                     onClick={() => setUploadedMainFile(null)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

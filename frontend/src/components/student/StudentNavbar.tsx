@@ -151,6 +151,39 @@ export function StudentNavbar() {
     }).length;
   }, [assignments, submissions, currentUser?.id, authUser?.userId, authUser?.id]);
 
+  // Active / Pending online MCQ quizzes count (excluding already-submitted or past-due quizzes)
+  const pendingQuizzesCount = useMemo(() => {
+    const currentStudentId = currentUser?.id || authUser?.userId || authUser?.id;
+    return (assignments || []).filter((a) => {
+      if (a.status?.toLowerCase() === "draft") return false;
+      if (a.topicName !== "ONLINE_QUIZ") return false;
+      if (a.dueDate && new Date(a.dueDate).getTime() <= Date.now()) return false;
+
+      if (a.mySubmission) {
+        const status = String(a.mySubmission.status || "").toLowerCase();
+        if (status === "submitted" || status === "marked" || status === "result_released") {
+          return false;
+        }
+      }
+
+      if (submissions && submissions.length > 0) {
+        const sub = submissions.find(
+          (s) => s.assignmentId === a.id && (!s.studentId || s.studentId === currentStudentId)
+        );
+        if (sub) {
+          const status = String(sub.status || "").toLowerCase();
+          if (status === "submitted" || status === "marked" || status === "result_released") {
+            return false;
+          }
+        }
+      }
+
+      return true;
+    }).length;
+  }, [assignments, submissions, currentUser?.id, authUser?.userId, authUser?.id]);
+
+  const totalPendingAssessmentsCount = pendingAssignmentsCount + pendingQuizzesCount;
+
   // Close all dropdowns when Escape is pressed
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -571,9 +604,9 @@ export function StudentNavbar() {
               >
                 <GraduationCap className="h-3.5 w-3.5 shrink-0" />
                 <span>Assignments &amp; Exams</span>
-                {pendingAssignmentsCount > 0 && (
+                {totalPendingAssessmentsCount > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full text-[9.5px] font-bold bg-[#D1FAE5] text-[#064E3B]">
-                    {pendingAssignmentsCount}
+                    {totalPendingAssessmentsCount}
                   </span>
                 )}
                 <ChevronDown
@@ -607,13 +640,20 @@ export function StudentNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("quizzes")}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "quizzes"
+                    className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${currentView === "quizzes"
                         ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
                         : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
                       }`}
                   >
-                    <HelpCircle className="h-3.5 w-3.5 text-[#059669] shrink-0" />
-                    <span>Online Quizzes (MCQ)</span>
+                    <div className="flex items-center gap-2.5">
+                      <HelpCircle className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                      <span>Online Quizzes (MCQ)</span>
+                    </div>
+                    {pendingQuizzesCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#D1FAE5] text-[#064E3B]">
+                        {pendingQuizzesCount} due
+                      </span>
+                    )}
                   </button>
 
                   <button
@@ -901,7 +941,13 @@ export function StudentNavbar() {
                       <HelpCircle className="h-4 w-4 text-[#059669]" />
                       <span>Online Quizzes (MCQ)</span>
                     </div>
-                    <ChevronRight className="h-4 w-4 text-slate-300" />
+                    {pendingQuizzesCount > 0 ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#D1FAE5] text-[#064E3B]">
+                        {pendingQuizzesCount}
+                      </span>
+                    ) : (
+                      <ChevronRight className="h-4 w-4 text-slate-300" />
+                    )}
                   </button>
 
                   <button
