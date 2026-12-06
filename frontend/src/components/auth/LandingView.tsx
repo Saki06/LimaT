@@ -2096,20 +2096,23 @@ export function LandingView({
                 {/* CARD 1 (Row 1, Col 1): STUDENT */}
                 <PortalPanel
                   index={0}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-emerald-500/25" : "border-emerald-300/80"
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-emerald-500/25" : "border-emerald-300/80"
                     }`}
                 >
-                  {/* Tozy Buddy Badge */}
-                  <div
-                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                      ? "bg-emerald-950/80 text-emerald-300 border-emerald-500/30"
-                      : "bg-emerald-50 text-[#0d5c4d] border-emerald-200/80"
-                      }`}
+                  {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-4 -left-2 sm:-top-6 sm:-left-3 z-20 opacity-0 scale-50 translate-y-3 -rotate-12 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-hover:-rotate-6 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 group-focus-within:-rotate-6 group-active:opacity-100 group-active:scale-100 group-active:translate-y-0 transition-all duration-300 ease-out"
                   >
-                    <span>🐘</span>
-                    <span>Learn with Tozy</span>
-                  </div>
-
+                    <Image
+                      src="/images/tozy_peek_mascot.png"
+                      alt=""
+                      width={84}
+                      height={60}
+                      unoptimized
+                      className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(13,92,77,0.28)]"
+                    />
+                  </span>
                   {/* Brush-Splash Character Illustration */}
                   <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
                     <Image
@@ -2148,20 +2151,23 @@ export function LandingView({
                 {/* CARD 2 (Row 1, Col 2): TUTOR */}
                 <PortalPanel
                   index={1}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-amber-400/25" : "border-amber-300/80"
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-amber-400/25" : "border-amber-300/80"
                     }`}
                 >
-                  {/* Tozy Buddy Badge */}
-                  <div
-                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                      ? "bg-amber-950/80 text-amber-300 border-amber-500/30"
-                      : "bg-amber-50 text-amber-800 border-amber-200/80"
-                      }`}
+                  {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-4 -left-2 sm:-top-6 sm:-left-3 z-20 opacity-0 scale-50 translate-y-3 -rotate-12 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-hover:-rotate-6 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 group-focus-within:-rotate-6 group-active:opacity-100 group-active:scale-100 group-active:translate-y-0 transition-all duration-300 ease-out"
                   >
-                    <span>🐘</span>
-                    <span>Mentor with Tozy</span>
-                  </div>
-
+                    <Image
+                      src="/images/tozy_peek_mascot.png"
+                      alt=""
+                      width={84}
+                      height={60}
+                      unoptimized
+                      className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(180,122,22,0.3)]"
+                    />
+                  </span>
                   {/* Teacher / Educator Character Illustration */}
                   <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
                     <Image
@@ -2200,20 +2206,23 @@ export function LandingView({
                 {/* CARD 3 (Row 2, Col 1): PARENT */}
                 <PortalPanel
                   index={2}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-sky-400/25" : "border-sky-300/80"
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-sky-400/25" : "border-sky-300/80"
                     }`}
                 >
-                  {/* Tozy Buddy Badge */}
-                  <div
-                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                      ? "bg-sky-950/80 text-sky-300 border-sky-500/30"
-                      : "bg-sky-50 text-[#1e3a5f] border-sky-200/80"
-                      }`}
+                  {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-4 -left-2 sm:-top-6 sm:-left-3 z-20 opacity-0 scale-50 translate-y-3 -rotate-12 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-hover:-rotate-6 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 group-focus-within:-rotate-6 group-active:opacity-100 group-active:scale-100 group-active:translate-y-0 transition-all duration-300 ease-out"
                   >
-                    <span>🐘</span>
-                    <span>Guide with Tozy</span>
-                  </div>
-
+                    <Image
+                      src="/images/tozy_peek_mascot.png"
+                      alt=""
+                      width={84}
+                      height={60}
+                      unoptimized
+                      className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(30,58,95,0.28)]"
+                    />
+                  </span>
                   {/* Brush-Splash Character Illustration */}
                   <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
                     <Image
@@ -2252,20 +2261,23 @@ export function LandingView({
                 {/* CARD 4 (Row 2, Col 2): ADMIN */}
                 <PortalPanel
                   index={3}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative ${isDarkGateway ? "border-slate-500/30" : "border-slate-300/90"
+                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-slate-500/30" : "border-slate-300/90"
                     }`}
                 >
-                  {/* Tozy Buddy Badge */}
-                  <div
-                    className={`sm:absolute sm:top-2.5 sm:right-2.5 text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full border inline-flex items-center gap-1 self-end sm:self-auto ${isDarkGateway
-                      ? "bg-slate-800/90 text-slate-200 border-slate-600/60"
-                      : "bg-slate-100 text-slate-800 border-slate-300/80"
-                      }`}
+                  {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-4 -left-2 sm:-top-6 sm:-left-3 z-20 opacity-0 scale-50 translate-y-3 -rotate-12 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-hover:-rotate-6 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 group-focus-within:-rotate-6 group-active:opacity-100 group-active:scale-100 group-active:translate-y-0 transition-all duration-300 ease-out"
                   >
-                    <span>🐘</span>
-                    <span>Lead with Tozy</span>
-                  </div>
-
+                    <Image
+                      src="/images/tozy_peek_mascot.png"
+                      alt=""
+                      width={84}
+                      height={60}
+                      unoptimized
+                      className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.3)]"
+                    />
+                  </span>
                   {/* Administrator Character Illustration */}
                   <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
                     <Image
