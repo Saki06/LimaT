@@ -32,6 +32,7 @@ export const getAthleteProfile = async (
       return;
     }
 
+    let targetTenantId = tenantId;
     if (req.user?.role === 'STUDENT' && userId !== req.user.userId) {
       res.status(404).json({ success: false, message: 'Athlete profile not found.' });
       return;
@@ -48,23 +49,45 @@ export const getAthleteProfile = async (
       const authorizedChild = await prisma.studentProfile.findFirst({
         where: {
           userId,
-          user: { tenantId, role: 'STUDENT' },
-          guardianId: parentProfile.id,
-          linkRequests: { some: { parentId: parentProfile.id, tenantId, status: 'ACCEPTED' } },
+          user: { role: 'STUDENT' },
+          OR: [
+            {
+              linkRequests: {
+                some: {
+                  parentId: parentProfile.id,
+                  status: 'ACCEPTED',
+                },
+              },
+            },
+            {
+              guardianId: parentProfile.id,
+              user: { tenantId, role: 'STUDENT' },
+              linkRequests: {
+                none: {
+                  parentId: parentProfile.id,
+                  status: { in: ['PENDING', 'REJECTED'] },
+                },
+              },
+            },
+          ],
         },
-        select: { id: true },
+        select: {
+          id: true,
+          user: { select: { tenantId: true } },
+        },
       });
-      if (!authorizedChild) {
+      if (!authorizedChild || !authorizedChild.user?.tenantId) {
         res.status(404).json({ success: false, message: 'Athlete profile not found.' });
         return;
       }
+      targetTenantId = authorizedChild.user.tenantId;
     } else if (!['STUDENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) {
       res.status(403).json({ success: false, message: 'Athlete profile access is not available.' });
       return;
     }
 
     const profile = await prisma.athleteProfile.findFirst({
-      where: { userId, tenantId, user: { tenantId } },
+      where: { userId, tenantId: targetTenantId, user: { tenantId: targetTenantId } },
       include: {
         user: {
           select: {

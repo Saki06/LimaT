@@ -4,6 +4,7 @@ import { prisma } from '../../config/prisma';
 import { config } from '../../config';
 import { Role } from '@prisma/client';
 import { appCache } from '../../utils/memoryCache';
+import { cacheDelete, cacheGet, cacheSet } from '../../utils/redisCache';
 
 export const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
@@ -69,14 +70,17 @@ export const constantTimeHashEquals = (left: string, right: string): boolean => 
   return crypto.timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
 };
 
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
 export const validatePassword = (password: unknown): string | null => {
   if (typeof password !== 'string') return 'Password is required.';
+  if (!password.trim()) return 'Password cannot be blank.';
   if (password.length < PASSWORD_MIN_LENGTH) return `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`;
   if (password.length > PASSWORD_MAX_LENGTH) return `Password must be no more than ${PASSWORD_MAX_LENGTH} characters long.`;
-  if (!password.trim()) return 'Password cannot be blank.';
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+    return 'Password must include at least one uppercase letter, one lowercase letter, and one number.';
+  }
   return null;
 };
 
@@ -106,10 +110,12 @@ export const revokeToken = async (rawToken: string): Promise<void> => {
     }
   }
 
-  // Immediately invalidate negative cache & record fast-reject entry on this instance
+  // Immediately invalidate negative cache & record fast-reject entry across instances
   rememberRevokedDigest(digest, expiresAtMs);
+  cacheSet(`revoked:jwt:${digest}`, true, Math.max(1000, expiresAtMs - Date.now()));
   if (decoded?.userId) {
     appCache.delete(`auth:user:${decoded.userId}`);
+    cacheDelete(`auth:user:${decoded.userId}`);
   }
 
   // Opportunistic non-blocking cleanup of already-expired revocation rows
@@ -135,10 +141,17 @@ export const isTokenRevoked = async (rawToken: string): Promise<boolean> => {
     revokedTokenDigests.delete(digest);
   }
 
+  // 1b. Cross-instance Redis fast-reject check
+  const remoteRevoked = await cacheGet<boolean>(`revoked:jwt:${digest}`);
+  if (remoteRevoked === true) {
+    rememberRevokedDigest(digest, Date.now() + 60_000);
+    return true;
+  }
+
   // 2. Bounded short-TTL negative cache (avoids per-request DB round-trip on warm tokens)
   const negativeCacheKey = `${REVOKED_TOKEN_NEGATIVE_CACHE_PREFIX}${digest}`;
   if (REVOKED_TOKEN_NEGATIVE_CACHE_TTL_MS > 0) {
-    const confirmedNotRevoked = appCache.get<boolean>(negativeCacheKey);
+    const confirmedNotRevoked = await cacheGet<boolean>(negativeCacheKey);
     if (confirmedNotRevoked === true) {
       return false;
     }

@@ -310,9 +310,9 @@ export const getMyChildren = async (
       const avgScore =
         totalPaperMarks > 0
           ? Math.round(
-              paperMarks.reduce((acc: number, p: any) => acc + (p.score / (p.maxScore || 100)) * 100, 0) /
-                totalPaperMarks
-            )
+            paperMarks.reduce((acc: number, p: any) => acc + (p.score / (p.maxScore || 100)) * 100, 0) /
+            totalPaperMarks
+          )
           : 0;
 
       // 3. Build Enrolments from real CourseEnrollments + PackageSubscriptions
@@ -367,22 +367,22 @@ export const getMyChildren = async (
           paymentBank: sub?.paymentMethod === 'BANK_SLIP' ? 'Bank Deposit' : undefined,
           liveClassSchedule: nextLive?.startTime
             ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                weekday: 'short',
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              })
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            })
             : 'No upcoming session scheduled',
           platform: (nextLive?.platform === 'ZOOM' ? 'Zoom' : 'Google Meet') as 'Google Meet' | 'Zoom',
           meetingUrl: nextLive?.meetingUrl || '#',
           nextSessionDate: nextLive?.startTime
             ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              })
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            })
             : 'Not scheduled yet',
           nextSessionTopic: nextLive?.title || 'No live session scheduled',
           attendanceRate: overallAttendanceRate,
@@ -437,22 +437,22 @@ export const getMyChildren = async (
             paymentBank: sub.paymentMethod === 'BANK_SLIP' ? 'Bank Deposit' : undefined,
             liveClassSchedule: nextLive?.startTime
               ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  hour: 'numeric',
-                  minute: '2-digit',
-                })
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              })
               : 'No upcoming session scheduled',
             platform: (nextLive?.platform === 'ZOOM' ? 'Zoom' : 'Google Meet') as 'Google Meet' | 'Zoom',
             meetingUrl: nextLive?.meetingUrl || '#',
             nextSessionDate: nextLive?.startTime
               ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: 'numeric',
-                  minute: '2-digit',
-                })
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              })
               : 'Not scheduled yet',
             nextSessionTopic: nextLive?.title || 'No live session scheduled',
             attendanceRate: overallAttendanceRate,
@@ -665,9 +665,27 @@ export const getMyChildrenSportsAchievements = async (
 
     const children = await prisma.studentProfile.findMany({
       where: {
-        guardianId: identity.parentId,
-        ...authorizedStudentsWhere(identity.parentId, identity.tenantId),
-        user: { tenantId: identity.tenantId, role: 'STUDENT' },
+        user: { role: 'STUDENT' },
+        OR: [
+          {
+            linkRequests: {
+              some: {
+                parentId: identity.parentId,
+                status: 'ACCEPTED',
+              },
+            },
+          },
+          {
+            guardianId: identity.parentId,
+            user: { tenantId: identity.tenantId, role: 'STUDENT' },
+            linkRequests: {
+              none: {
+                parentId: identity.parentId,
+                status: { in: ['PENDING', 'REJECTED'] },
+              },
+            },
+          },
+        ],
       },
       include: {
         user: {
@@ -884,7 +902,7 @@ export const submitDepositSlip = async (
     const normalizedReference = typeof slipRefNumber === 'string' ? slipRefNumber.trim().toUpperCase() : '';
     const suppliedAmount = Number(amountLkr);
     if (!isRecordId(cleanChildId) || !isRecordId(cleanPackageId) || !normalizedReference ||
-        !Number.isFinite(suppliedAmount) || suppliedAmount <= 0) {
+      !Number.isFinite(suppliedAmount) || suppliedAmount <= 0) {
       res.status(400).json({ success: false, message: 'Child, package, payment reference, and amount are required' });
       return;
     }
@@ -900,12 +918,12 @@ export const submitDepositSlip = async (
       ? new Date(`${depositedDate}T00:00:00Z`)
       : null;
     if (!parsedDepositDate || Number.isNaN(parsedDepositDate.getTime()) ||
-        parsedDepositDate.toISOString().slice(0, 10) !== depositedDate || parsedDepositDate > new Date()) {
+      parsedDepositDate.toISOString().slice(0, 10) !== depositedDate || parsedDepositDate > new Date()) {
       res.status(400).json({ success: false, message: 'A valid non-future deposit date is required' });
       return;
     }
     if (bankName !== undefined && (typeof bankName !== 'string' || bankName.length > 120) ||
-        branchName !== undefined && (typeof branchName !== 'string' || branchName.length > 120)) {
+      branchName !== undefined && (typeof branchName !== 'string' || branchName.length > 120)) {
       res.status(400).json({ success: false, message: 'Invalid bank or branch details' });
       return;
     }

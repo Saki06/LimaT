@@ -795,7 +795,7 @@ export function StudentNavbar() {
       {/* MOBILE NAVIGATION DRAWER                                 */}
       {/* ========================================================= */}
       {isMobileMenuOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
+        <div className="fixed inset-0 z-[70] lg:hidden">
           {/* Backdrop */}
           <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
@@ -803,7 +803,7 @@ export function StudentNavbar() {
           />
 
           {/* Drawer Menu Panel */}
-          <div className="fixed inset-y-0 right-0 w-80 max-w-[85vw] bg-white shadow-2xl flex flex-col z-[60] animate-in slide-in-from-right duration-200">
+          <div className="fixed inset-y-0 right-0 w-[260px] max-w-[76vw] bg-white shadow-2xl flex flex-col z-[70] animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
             <div className="p-4 bg-[#064E3B] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">

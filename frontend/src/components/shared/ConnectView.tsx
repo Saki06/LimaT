@@ -18,6 +18,7 @@ import {
 } from "@/types/lms";
 import {
   Users,
+  BookOpen,
   GraduationCap,
   Users2,
   Receipt,
@@ -507,6 +508,7 @@ export function ConnectView() {
   // Modals
   const [selectedTeacherForSubscribe, setSelectedTeacherForSubscribe] = useState<MarketplaceTeacher | null>(null);
   const [selectedPackageForSubscribe, setSelectedPackageForSubscribe] = useState<MarketplacePackage | null>(null);
+  const [selectedPackageForDetails, setSelectedPackageForDetails] = useState<MarketplacePackage | null>(null);
   const [activeChatTeacher, setActiveChatTeacher] = useState<MarketplaceTeacher | null>(null);
   const [selectedPurchaseForReceipt, setSelectedPurchaseForReceipt] = useState<ConnectPurchase | null>(null);
   const [paymentSuccessToast, setPaymentSuccessToast] = useState<{
@@ -1486,11 +1488,20 @@ export function ConnectView() {
                             return (
                               <div
                                 key={plan.id}
-                                className={`rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all ${isPlanActive
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => setSelectedPackageForDetails(plan)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === " ") {
+                                    e.preventDefault();
+                                    setSelectedPackageForDetails(plan);
+                                  }
+                                }}
+                                className={`rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all cursor-pointer ${isPlanActive
                                   ? "border-2 border-emerald-500/40 bg-emerald-50/20 shadow-xs"
                                   : isPending
                                     ? "border-2 border-amber-400/50 bg-amber-50/20 shadow-xs"
-                                    : "border border-slate-200 bg-[#f8faf9] hover:border-slate-300 hover:bg-white hover:shadow-xs"
+                                    : "border border-slate-200 bg-[#f8faf9] hover:border-emerald-300 hover:bg-white hover:shadow-xs"
                                   }`}
                               >
                                 <div className="space-y-2">
@@ -1551,7 +1562,10 @@ export function ConnectView() {
                                 ) : (
                                   <button
                                     type="button"
-                                    onClick={() => setSelectedPackageForSubscribe(plan)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setSelectedPackageForSubscribe(plan);
+                                    }}
                                     className="w-full py-2.5 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-extrabold text-xs shadow-2xs transition-all hover:scale-[1.01] flex items-center justify-center gap-1.5 cursor-pointer"
                                   >
                                     <CreditCard className="h-3.5 w-3.5 text-[#f3b738]" />
@@ -2000,6 +2014,163 @@ export function ConnectView() {
           )}
         </div>
       )}
+
+      {/* =================================================================== */}
+      {/* PACKAGE FULL DETAILS MODAL                                          */}
+      {/* =================================================================== */}
+      {selectedPackageForDetails && (() => {
+        const pkg = selectedPackageForDetails;
+        const isPlanActive = isPlanEnrolled(pkg);
+        const isPending = isPlanPending(pkg);
+        const includedCourses: any[] = Array.isArray((pkg as any).courses) ? (pkg as any).courses : [];
+        const tutorObj = (pkg.teacher as any)?.user;
+        const tutorDisplay = tutorObj
+          ? `${tutorObj.firstName || ""} ${tutorObj.lastName || ""}`.trim()
+          : (pkg as any).teacherName || "";
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150"
+            onClick={() => setSelectedPackageForDetails(null)}
+          >
+            <div
+              className="bg-white rounded-3xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden my-6 flex flex-col max-h-[88vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between gap-3 bg-[#fbfcfb]">
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {pkg.subject && (
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                        {pkg.subject}
+                      </span>
+                    )}
+                    {pkg.grade && (
+                      <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
+                        {pkg.grade}
+                      </span>
+                    )}
+                    {isPlanActive ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black uppercase">
+                        Enrolled ✓
+                      </span>
+                    ) : isPending ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black uppercase">
+                        Slip In Review ⏳
+                      </span>
+                    ) : null}
+                  </div>
+                  <h3 className="font-black text-base sm:text-lg text-[#0d2b26] leading-snug">
+                    {pkg.title}
+                  </h3>
+                  {tutorDisplay && (
+                    <p className="text-xs font-semibold text-slate-500">
+                      Tutor: <span className="text-[#0d5c4d] font-bold">{tutorDisplay}</span>
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPackageForDetails(null)}
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+                  aria-label="Close package details"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+                <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Plan Fee</p>
+                    <p className="text-xl font-black text-[#0d5c4d]">
+                      LKR {(pkg.monthlyFeeLkr ?? pkg.monthlyFee ?? 0).toLocaleString()}
+                      <span className="text-xs font-semibold text-slate-500"> / {(pkg.billingCycle || "Monthly").toLowerCase()}</span>
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-xl border border-slate-200">
+                      {(pkg.liveClassesPerWeek ?? 2)} Meets / wk
+                    </span>
+                    {(pkg as any).durationDays && (
+                      <span className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-xl border border-slate-200">
+                        {(pkg as any).durationDays} Days Access
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {pkg.description && (
+                  <div className="space-y-1">
+                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">About This Package</h4>
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                      {pkg.description}
+                    </p>
+                  </div>
+                )}
+
+                {includedCourses.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                      Included Courses ({includedCourses.length})
+                    </h4>
+                    <div className="space-y-1.5">
+                      {includedCourses.map((item: any, i: number) => {
+                        const courseObj = item.course || item;
+                        return (
+                          <div key={courseObj.id || i} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-[#0d2b26] flex items-center gap-2">
+                            <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                            <span>{courseObj.title || "Included Course"}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {Array.isArray(pkg.features) && pkg.features.length > 0 && (
+                  <div className="space-y-1.5">
+                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                      What&apos;s Included
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {pkg.features.map((feat, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-xs text-slate-700">
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0 mt-0.5" />
+                          <span>{feat}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="p-4 sm:px-6 border-t border-slate-100 bg-[#fbfcfb] flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPackageForDetails(null)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+                {!isPlanActive && !isPending && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPackageForDetails(null);
+                      setSelectedPackageForSubscribe(pkg);
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-extrabold text-xs shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <CreditCard className="h-3.5 w-3.5 text-[#f3b738]" />
+                    <span>{currentRole === "parent" ? "Enroll Child in Plan" : "Enroll in Plan"}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* =================================================================== */}
       {/* CHECKOUT / SUBSCRIPTION MODAL                                       */}

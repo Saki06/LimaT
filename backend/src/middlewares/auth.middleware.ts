@@ -4,6 +4,7 @@ import { config } from '../config';
 import { prisma } from '../config/prisma';
 import { isTokenRevoked } from '../controllers/auth/auth.utils';
 import { appCache } from '../utils/memoryCache';
+import { cacheDelete } from '../utils/redisCache';
 
 interface CachedAuthUser {
   id: string;
@@ -54,6 +55,7 @@ export interface AuthUserPayload {
 
 export const invalidateCachedAuthUser = (userId: string): void => {
   appCache.delete(`auth:user:${userId}`);
+  cacheDelete(`auth:user:${userId}`);
 };
 
 export interface AuthenticatedRequest extends Request {

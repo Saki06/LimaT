@@ -52,6 +52,21 @@ interface DashboardLiveClassItem {
   teacher?: { user?: DashboardTeacherUser | null } | null;
 }
 
+function renderFormattedNoticeText(text: string): React.ReactNode {
+  if (!text) return null;
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-bold text-[#0F172A]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 function getLivePlatformInfo(session?: DashboardLiveClassItem | null) {
   if (!session) {
     return {
@@ -356,6 +371,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
 
   // Learning Feed State
   const [activeFeedFilter, setActiveFeedFilter] = useState<string>("all");
+  const [selectedNotice, setSelectedNotice] = useState<any | null>(null);
 
   // Split quizzes into uncompleted vs completed for this student (auto-hide expired quizzes)
   const uncompletedQuizzes = useMemo(() => {
@@ -501,17 +517,42 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       {/* =================================================================== */}
       {/* 1. WELCOME COCKPIT SECTION (Premium Emerald Treatment)              */}
       {/* =================================================================== */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#047857] p-5 sm:p-6 lg:p-7 text-white shadow-sm border border-emerald-900/20">
-        <div className="space-y-3 relative z-10">
-          {/* Top Bar: Greeting + Top-Right Refresh Button */}
-          <div className="flex items-start sm:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-emerald-100 font-semibold flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 inline-block"></span>
-                {greeting}, {studentFullName}
-              </span>
-            </div>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#047857] p-4 sm:p-5 lg:p-6 text-white shadow-sm border border-emerald-900/20">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          {/* Greeting + Title + Subtitle */}
+          <div>
+            <span className="text-xs text-emerald-100 font-semibold inline-flex items-center gap-1.5 mb-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 inline-block"></span>
+              {greeting}, {studentFullName}
+            </span>
+            <h1 className="text-xl sm:text-2xl lg:text-[26px] font-black text-white tracking-tight leading-tight">
+              Track Your Curriculum &amp; Excel in Your Studies
+            </h1>
+            <p className="text-xs sm:text-sm text-emerald-100/90 max-w-xl mt-1 leading-relaxed">
+              Stay on track with today&apos;s live lectures, test your skills in the quiz arena, and complete assignments on time.
+            </p>
+          </div>
 
+          {/* Single-Line Quick Actions + Refresh Button */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
+            <Button
+              onClick={() => setCurrentView("courses")}
+              className="bg-white text-[#064E3B] hover:bg-emerald-50 font-extrabold text-xs shadow-xs cursor-pointer h-9 px-3.5 rounded-xl transition-all active:scale-[0.98] flex-1 sm:flex-none justify-center"
+            >
+              <BookOpen className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Continue Learning
+            </Button>
+            <Button
+              onClick={() => setCurrentView("live_schedule")}
+              className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
+            >
+              <Video className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Live Schedule
+            </Button>
+            <Button
+              onClick={() => setCurrentView("quizzes")}
+              className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
+            >
+              <Sparkles className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Quiz Arena
+            </Button>
             <Button
               onClick={() => fetchDashboard(true)}
               disabled={isLoadingDashboard}
@@ -521,40 +562,6 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
             >
               <RefreshCw className={`h-4 w-4 ${isLoadingDashboard ? "animate-spin" : ""}`} />
             </Button>
-          </div>
-
-          {/* Main Content Row: Title + Quick Actions */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight leading-tight">
-                Track Your Curriculum &amp; Excel in Your Studies
-              </h1>
-              <p className="text-xs sm:text-sm text-emerald-100/90 max-w-xl mt-1 leading-relaxed">
-                Stay on track with today&apos;s live lectures, test your skills in the quiz arena, and complete assignments on time.
-              </p>
-            </div>
-
-            {/* Quick Actions Cluster */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
-              <Button
-                onClick={() => setCurrentView("courses")}
-                className="bg-white text-[#064E3B] hover:bg-emerald-50 font-extrabold text-xs shadow-xs cursor-pointer h-9 px-3.5 rounded-xl transition-all active:scale-[0.98] flex-1 sm:flex-none justify-center"
-              >
-                <BookOpen className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Continue Learning
-              </Button>
-              <Button
-                onClick={() => setCurrentView("live_schedule")}
-                className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
-              >
-                <Video className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Live Schedule
-              </Button>
-              <Button
-                onClick={() => setCurrentView("quizzes")}
-                className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
-              >
-                <Sparkles className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Quiz Arena
-              </Button>
-            </div>
           </div>
         </div>
       </div>
@@ -618,8 +625,6 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
         <EmeraldKpiCard
           title="Enrolled Subjects"
           value={enrolledCoursesCount}
-          badgeLabel="Active"
-          badgeVariant="emeraldSoft"
           icon={<BookOpen className="h-5 w-5" />}
           actionText="View My Courses"
           onClick={() => setCurrentView("courses")}
@@ -630,8 +635,6 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
         <EmeraldKpiCard
           title="Live Masterclasses"
           value={upcomingLiveCount}
-          badgeLabel="Scheduled"
-          badgeVariant="emeraldSoft"
           icon={<Video className="h-5 w-5" />}
           actionText="Open Live Studio"
           onClick={() => setCurrentView("live_schedule")}
@@ -642,8 +645,6 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
         <EmeraldKpiCard
           title="Pending Homework"
           value={pendingAssignmentsCount}
-          badgeLabel="To Submit"
-          badgeVariant="warning"
           icon={<FileText className="h-5 w-5" />}
           actionText="View Due Dates"
           onClick={() => setCurrentView("assignments")}
@@ -821,82 +822,77 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               </div>
             </div>
 
-            {/* Announcements List */}
-            <div className="space-y-3.5">
+            {/* Announcements List (Compact Date + Heading + Author Rows) */}
+            <div className="space-y-2.5">
               {feedPosts.length > 0 ? (
-                feedPosts.map((post) => {
-                  const postAuthor = post.authorName || tutorName;
-                  const authorInitials =
-                    postAuthor
-                      .split(" ")
-                      .filter(Boolean)
-                      .map((n: string) => n[0])
-                      .slice(0, 2)
-                      .join("")
-                      .toUpperCase() || "T";
+                <>
+                  {feedPosts.slice(0, 5).map((post) => {
+                    const postAuthor = post.authorName || tutorName;
+                    const isImportant =
+                      post.priority === "high" || post.priority === "urgent";
+                    const formattedDate = post.publishedAt
+                      ? new Date(post.publishedAt).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })
+                      : "Recent";
 
-                  const isImportant =
-                    post.priority === "high" || post.priority === "urgent";
-
-                  return (
-                    <div
-                      key={post.id}
-                      className="rounded-xl bg-[#F8FAFC] hover:bg-white border border-[#E2E8F0] hover:border-[#059669]/40 p-4 sm:p-5 space-y-3 shadow-2xs hover:shadow-xs transition-all duration-200"
-                    >
-                      {/* Author Header */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-xl bg-[#064E3B] flex items-center justify-center text-white font-black text-sm shrink-0 shadow-2xs">
-                            {authorInitials}
-                          </div>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h3 className="font-extrabold text-sm text-[#0F172A]">
-                                {postAuthor}
-                              </h3>
-                              {isImportant && (
-                                <Badge variant="destructive" className="text-[10px] font-black uppercase tracking-wider">
-                                  Important
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-[11px] text-[#64748B] font-medium mt-0.5">
-                              {post.authorRole || "Tutor"} &bull; {post.publishedAt || "Recently"}
-                            </p>
-                          </div>
+                    return (
+                      <button
+                        key={post.id}
+                        type="button"
+                        onClick={() => setSelectedNotice(post)}
+                        className="w-full text-left flex items-stretch gap-2.5 group cursor-pointer"
+                      >
+                        {/* Left Date Box */}
+                        <div
+                          className={`w-20 sm:w-24 shrink-0 rounded-xl px-2 py-2 flex flex-col items-center justify-center text-center font-extrabold text-[11px] sm:text-xs leading-tight shadow-2xs transition-colors ${isImportant
+                            ? "bg-amber-500 group-hover:bg-amber-600 text-white"
+                            : "bg-[#064E3B] group-hover:bg-[#059669] text-white"
+                            }`}
+                        >
+                          <span>{formattedDate}</span>
                         </div>
 
-                        {post.targetAudience && (
-                          <span className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200 shrink-0">
-                            {post.targetAudience}
-                          </span>
-                        )}
-                      </div>
+                        {/* Right Heading + Author Card */}
+                        <div className="flex-1 min-w-0 rounded-xl border border-[#E2E8F0] group-hover:border-[#059669]/50 bg-[#F8FAFC] group-hover:bg-white overflow-hidden shadow-2xs transition-all">
+                          <div className="bg-slate-700 group-hover:bg-[#0F172A] text-white px-3 py-1.5 flex items-center justify-between gap-2 transition-colors">
+                            <h4 className="font-bold text-xs sm:text-[13px] truncate">
+                              {post.title}
+                            </h4>
+                            {isImportant && (
+                              <span className="px-1.5 py-0.5 rounded bg-amber-400 text-[#0F172A] text-[9px] font-black uppercase tracking-wider shrink-0">
+                                Important
+                              </span>
+                            )}
+                          </div>
+                          <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-[#64748B] font-medium">
+                            <span className="truncate">
+                              {postAuthor}
+                              {post.authorRole ? ` • ${post.authorRole}` : ""}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#064E3B] shrink-0">
+                              View
+                              <ChevronRight className="h-3 w-3" />
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
 
-                      {/* Body Content */}
-                      <div className="space-y-1">
-                        <h4 className="font-extrabold text-xs sm:text-sm text-[#0F172A]">
-                          {post.title}
-                        </h4>
-                        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                          {post.message}
-                        </p>
-                      </div>
-
-                      {/* Audience Tags */}
-                      <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/60">
-                        <span className="px-2 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-bold">
-                          {post.authorRole || "Notice"}
-                        </span>
-                        {post.targetAudience && (
-                          <span className="sm:hidden px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold border border-slate-200">
-                            {post.targetAudience}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
+                  <div className="pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentView("announcements")}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-extrabold text-[#064E3B] transition-colors cursor-pointer"
+                    >
+                      <span>Show all notices ({feedPosts.length})</span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </>
               ) : (
                 <EmeraldEmptyState
                   icon={<Sparkles className="h-5 w-5" />}
@@ -1075,7 +1071,6 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           <Card className="border-[#E2E8F0] bg-white rounded-2xl shadow-2xs">
             <CardHeader className="p-4 sm:p-5 pb-2 flex flex-row items-center justify-between border-b border-[#E2E8F0]">
               <CardTitle className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#059669]" />
                 Evaluation &amp; Quiz Arena
               </CardTitle>
               <Badge variant="emeraldOutline" className="text-[10px] font-bold">
@@ -1222,6 +1217,69 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                 className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer transition-colors"
               >
                 Close Window
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full Notice Reader Modal */}
+      {selectedNotice && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+          onClick={() => setSelectedNotice(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl bg-white border border-[#E2E8F0] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-extrabold text-sm text-[#0F172A]">
+                    {selectedNotice.authorName || tutorName}
+                  </span>
+                  {(selectedNotice.priority === "high" || selectedNotice.priority === "urgent") && (
+                    <Badge variant="destructive" className="text-[10px] font-black uppercase tracking-wider">
+                      Important
+                    </Badge>
+                  )}
+                  {selectedNotice.targetAudience && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-bold">
+                      {selectedNotice.targetAudience}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-[#64748B] font-medium mt-0.5">
+                  {selectedNotice.authorRole || "Tutor"} &bull; {selectedNotice.publishedAt || "Recently"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedNotice(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
+                aria-label="Close notice"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-3">
+              <h3 className="text-base sm:text-lg font-black text-[#0F172A]">
+                {selectedNotice.title}
+              </h3>
+              <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                {renderFormattedNoticeText(String(selectedNotice.message || ""))}
+              </div>
+            </div>
+
+            <div className="px-5 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedNotice(null)}
+                className="px-4 py-2 rounded-xl bg-[#064E3B] hover:bg-[#059669] text-white text-xs font-extrabold transition-colors cursor-pointer"
+              >
+                Close
               </button>
             </div>
           </div>

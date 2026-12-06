@@ -5,6 +5,7 @@ import { User as UserIcon, Phone, Mail, Lock, Sparkles, BookOpen, Loader2 } from
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { getTranslation } from "@/lib/i18n";
+import { isValidPasswordPolicy } from "@/lib/utils";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 interface TutorSignupFormProps {
@@ -29,7 +30,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (signupPassword.length < 12 || signupPassword.length > 128 || !signupPassword.trim()) {
+    if (!isValidPasswordPolicy(signupPassword)) {
       addToast({ type: "error", title: "Weak Password", message: authCopy.passwordPolicy });
       return;
     }
@@ -199,7 +200,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="password"
-                      minLength={12}
+                      minLength={8}
                       maxLength={128}
                       autoComplete="new-password"
               required
@@ -217,7 +218,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="password"
-                      minLength={12}
+                      minLength={8}
                       maxLength={128}
                       autoComplete="new-password"
               required

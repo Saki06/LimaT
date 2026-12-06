@@ -6,6 +6,7 @@ import { CheckCircle2, KeyRound, Loader2, Mail, ShieldCheck } from "lucide-react
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
 import { getTranslation } from "@/lib/i18n";
+import { isValidPasswordPolicy } from "@/lib/utils";
 
 function ActivateAccountForm() {
   const searchParams = useSearchParams();
@@ -24,7 +25,7 @@ function ActivateAccountForm() {
   const activate = async (event: React.FormEvent) => {
     event.preventDefault();
     setNotice("");
-    if (password.length < 12 || password.length > 128) {
+    if (!isValidPasswordPolicy(password)) {
       setNotice(copy.passwordPolicy);
       return;
     }
@@ -98,7 +99,7 @@ function ActivateAccountForm() {
                   id="activation-password"
                   type="password"
                   autoComplete="new-password"
-                  minLength={12}
+                  minLength={8}
                   maxLength={128}
                   required
                   value={password}
@@ -115,7 +116,7 @@ function ActivateAccountForm() {
                 id="activation-confirm-password"
                 type="password"
                 autoComplete="new-password"
-                minLength={12}
+                minLength={8}
                 maxLength={128}
                 required
                 value={confirmPassword}
