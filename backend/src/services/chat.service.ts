@@ -1,5 +1,5 @@
 import { prisma } from '../config/prisma';
-import { appCache } from '../utils/memoryCache';
+import { cacheGet, cacheSet } from '../utils/redisCache';
 
 const CANONICAL_ID_TTL_MS = 5 * 60_000; // 5 minutes (profile -> user ID mapping is immutable)
 const ENROLLMENT_CACHE_TTL_MS = 30_000; // 30 seconds (invalidated on package/course mutations)
@@ -12,7 +12,7 @@ export async function resolveCanonicalUserId(targetId: string): Promise<string> 
   if (!targetId || typeof targetId !== 'string') return targetId;
 
   const cacheKey = `chat:canonical:${targetId}`;
-  const cached = appCache.get<string>(cacheKey);
+  const cached = await cacheGet<string>(cacheKey);
   if (cached) return cached;
 
   const user = await prisma.user.findFirst({
@@ -28,7 +28,7 @@ export async function resolveCanonicalUserId(targetId: string): Promise<string> 
 
   const resolved = user?.id || targetId;
   if (user?.id) {
-    appCache.set(cacheKey, resolved, CANONICAL_ID_TTL_MS);
+    cacheSet(cacheKey, resolved, CANONICAL_ID_TTL_MS);
   }
   return resolved;
 }
@@ -46,7 +46,7 @@ export async function verifyEnrollmentBetween(
   const cacheKey = `chat:enrollment:${studentUserId}:${teacherUserId}`;
 
   if (!bypassCache) {
-    const cached = appCache.get<{ isEnrolled: boolean; packageName?: string }>(cacheKey);
+    const cached = await cacheGet<{ isEnrolled: boolean; packageName?: string }>(cacheKey);
     if (cached !== undefined) {
       return cached;
     }
@@ -93,7 +93,7 @@ export async function verifyEnrollmentBetween(
           }
         : { isEnrolled: false };
 
-    appCache.set(cacheKey, result, ENROLLMENT_CACHE_TTL_MS);
+    cacheSet(cacheKey, result, ENROLLMENT_CACHE_TTL_MS);
     return result;
   } catch (error) {
     console.error('Error verifying chat enrollment:', error);
