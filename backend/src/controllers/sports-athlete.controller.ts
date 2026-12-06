@@ -32,17 +32,62 @@ export const getAthleteProfile = async (
       return;
     }
 
+    let targetTenantId = tenantId;
     if (req.user?.role === 'STUDENT' && userId !== req.user.userId) {
       res.status(404).json({ success: false, message: 'Athlete profile not found.' });
       return;
     }
-    if (!['STUDENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) {
+    if (req.user?.role === 'PARENT') {
+      const parentProfile = await prisma.parentProfile.findFirst({
+        where: { userId: req.user.userId },
+        select: { id: true },
+      });
+      if (!parentProfile) {
+        res.status(403).json({ success: false, message: 'Parent athlete profile access is not available.' });
+        return;
+      }
+      const authorizedChild = await prisma.studentProfile.findFirst({
+        where: {
+          userId,
+          user: { role: 'STUDENT' },
+          OR: [
+            {
+              linkRequests: {
+                some: {
+                  parentId: parentProfile.id,
+                  status: 'ACCEPTED',
+                },
+              },
+            },
+            {
+              guardianId: parentProfile.id,
+              user: { tenantId, role: 'STUDENT' },
+              linkRequests: {
+                none: {
+                  parentId: parentProfile.id,
+                  status: { in: ['PENDING', 'REJECTED'] },
+                },
+              },
+            },
+          ],
+        },
+        select: {
+          id: true,
+          user: { select: { tenantId: true } },
+        },
+      });
+      if (!authorizedChild || !authorizedChild.user?.tenantId) {
+        res.status(404).json({ success: false, message: 'Athlete profile not found.' });
+        return;
+      }
+      targetTenantId = authorizedChild.user.tenantId;
+    } else if (!['STUDENT', 'TEACHER', 'ADMIN', 'SUPER_ADMIN'].includes(req.user?.role || '')) {
       res.status(403).json({ success: false, message: 'Athlete profile access is not available.' });
       return;
     }
 
     const profile = await prisma.athleteProfile.findFirst({
-      where: { userId, tenantId, user: { tenantId } },
+      where: { userId, tenantId: targetTenantId, user: { tenantId: targetTenantId } },
       include: {
         user: {
           select: {

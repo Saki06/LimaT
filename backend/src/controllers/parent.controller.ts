@@ -7,7 +7,6 @@ import { MAX_PAYMENT_EVIDENCE_SIZE } from '../middlewares/privateFileUpload.midd
 import { markPrivateFileForDeletion, PrivateFileError, storePrivateFile } from '../services/privateFileAssets.service';
 import { isSafePublicImageReference } from '../utils/publicImageReference';
 import { safeLegacyFileReference } from '../utils/legacyFileReference';
-import { findEligibleStudentForParentLink } from '../utils/tenantAccess';
 
 const getParentIdentity = async (userId: string): Promise<{ parentId: string; tenantId: string } | null> => {
   const user = await prisma.user.findUnique({
@@ -64,7 +63,6 @@ export const getOrCreateParentProfileSummary = async (userId: string): Promise<a
       },
       linkRequests: {
         where: {
-          tenantId: identity.tenantId,
           status: { in: ['PENDING', 'REJECTED'] },
         },
         include: {
@@ -121,7 +119,6 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
       },
       linkRequests: {
         where: {
-          tenantId: identity.tenantId,
           status: { in: ['PENDING', 'REJECTED'] },
         },
         include: {
@@ -161,7 +158,11 @@ export const getMyChildren = async (
         [
           reqTenantId,
           parent.user?.tenantId,
-          ...(parent.students || []).map((s: any) => s.user?.tenantId),
+          ...(parent.students || []).flatMap((s: any) => [
+            s.user?.tenantId,
+            ...(s.enrollments || []).map((e: any) => e.course?.tenantId),
+            ...(s.packageSubscriptions || []).map((sub: any) => sub.package?.tenantId),
+          ]),
         ].filter((id): id is string => typeof id === 'string' && id.length > 0)
       )
     );
@@ -309,9 +310,9 @@ export const getMyChildren = async (
       const avgScore =
         totalPaperMarks > 0
           ? Math.round(
-              paperMarks.reduce((acc: number, p: any) => acc + (p.score / (p.maxScore || 100)) * 100, 0) /
-                totalPaperMarks
-            )
+            paperMarks.reduce((acc: number, p: any) => acc + (p.score / (p.maxScore || 100)) * 100, 0) /
+            totalPaperMarks
+          )
           : 0;
 
       // 3. Build Enrolments from real CourseEnrollments + PackageSubscriptions
@@ -366,22 +367,22 @@ export const getMyChildren = async (
           paymentBank: sub?.paymentMethod === 'BANK_SLIP' ? 'Bank Deposit' : undefined,
           liveClassSchedule: nextLive?.startTime
             ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                weekday: 'short',
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              })
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            })
             : 'No upcoming session scheduled',
           platform: (nextLive?.platform === 'ZOOM' ? 'Zoom' : 'Google Meet') as 'Google Meet' | 'Zoom',
           meetingUrl: nextLive?.meetingUrl || '#',
           nextSessionDate: nextLive?.startTime
             ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              })
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            })
             : 'Not scheduled yet',
           nextSessionTopic: nextLive?.title || 'No live session scheduled',
           attendanceRate: overallAttendanceRate,
@@ -436,22 +437,22 @@ export const getMyChildren = async (
             paymentBank: sub.paymentMethod === 'BANK_SLIP' ? 'Bank Deposit' : undefined,
             liveClassSchedule: nextLive?.startTime
               ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  hour: 'numeric',
-                  minute: '2-digit',
-                })
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              })
               : 'No upcoming session scheduled',
             platform: (nextLive?.platform === 'ZOOM' ? 'Zoom' : 'Google Meet') as 'Google Meet' | 'Zoom',
             meetingUrl: nextLive?.meetingUrl || '#',
             nextSessionDate: nextLive?.startTime
               ? new Date(nextLive.startTime).toLocaleString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: 'numeric',
-                  minute: '2-digit',
-                })
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              })
               : 'Not scheduled yet',
             nextSessionTopic: nextLive?.title || 'No live session scheduled',
             attendanceRate: overallAttendanceRate,
@@ -642,6 +643,94 @@ export const getMyChildren = async (
 };
 
 /**
+ * Read-only sports achievements for accepted children of the authenticated parent.
+ * GET /api/parents/sports-achievements
+ */
+export const getMyChildrenSportsAchievements = async (
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Authentication required' });
+      return;
+    }
+
+    const identity = await getParentIdentity(userId);
+    if (!identity) {
+      res.status(403).json({ success: false, message: 'Parent account is not authorized for this organization' });
+      return;
+    }
+
+    const children = await prisma.studentProfile.findMany({
+      where: {
+        user: { role: 'STUDENT' },
+        OR: [
+          {
+            linkRequests: {
+              some: {
+                parentId: identity.parentId,
+                status: 'ACCEPTED',
+              },
+            },
+          },
+          {
+            guardianId: identity.parentId,
+            user: { tenantId: identity.tenantId, role: 'STUDENT' },
+            linkRequests: {
+              none: {
+                parentId: identity.parentId,
+                status: { in: ['PENDING', 'REJECTED'] },
+              },
+            },
+          },
+        ],
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            avatarUrl: true,
+            athleteProfile: {
+              select: {
+                achievements: true,
+                participationHistory: true,
+                sportsInterests: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const data = children.map((child: any) => ({
+      childId: child.id,
+      studentIdNo: child.studentIdNo,
+      name: `${child.user?.firstName || 'Student'} ${child.user?.lastName || ''}`.trim(),
+      avatarUrl: child.user?.avatarUrl || null,
+      achievements: Array.isArray(child.user?.athleteProfile?.achievements)
+        ? child.user.athleteProfile.achievements
+        : [],
+      participationHistory: Array.isArray(child.user?.athleteProfile?.participationHistory)
+        ? child.user.athleteProfile.participationHistory
+        : [],
+      sportsInterests: Array.isArray(child.user?.athleteProfile?.sportsInterests)
+        ? child.user.athleteProfile.sportsInterests
+        : [],
+    }));
+
+    res.status(200).json({ success: true, data });
+  } catch (error: any) {
+    console.error('Error fetching parent sports achievements:', error);
+    res.status(500).json({ success: false, message: error.message || 'Server error' });
+  }
+};
+
+/**
  * 2. Get Parent Dashboard Overview Metrics
  * GET /api/parents/dashboard?childId=xyz
  */
@@ -675,13 +764,25 @@ export const getParentDashboardOverview = async (
       return;
     }
 
-    const tenantId = parent.user?.tenantId;
+    const relevantTenantIds = Array.from(
+      new Set(
+        [
+          parent.user?.tenantId,
+          ...(parent.students || []).flatMap((s: any) => [
+            s.user?.tenantId,
+            ...(s.enrollments || []).map((e: any) => e.course?.tenantId),
+            ...(s.packageSubscriptions || []).map((sub: any) => sub.package?.tenantId),
+          ]),
+        ].filter((id): id is string => typeof id === 'string' && id.length > 0)
+      )
+    );
+    const tenantFilter = relevantTenantIds.length > 0 ? { tenantId: { in: relevantTenantIds } } : {};
 
     // Parallelize upcoming live sessions and parent announcements (BOTTLENECK-03/04 fix)
     const [upcomingLive, announcements] = await Promise.all([
       prisma.liveClassSession.findMany({
         where: {
-          ...(tenantId ? { tenantId } : {}),
+          ...tenantFilter,
           status: { in: ['SCHEDULED', 'LIVE'] },
           startTime: { gte: new Date(Date.now() - 3600000) },
         },
@@ -697,7 +798,7 @@ export const getParentDashboardOverview = async (
       }),
       prisma.announcement.findMany({
         where: {
-          ...(tenantId ? { tenantId } : {}),
+          ...tenantFilter,
           targetAudience: { in: ['ALL', 'PARENTS', 'STUDENTS', 'Everyone'] },
         },
         orderBy: { createdAt: 'desc' },
@@ -801,7 +902,7 @@ export const submitDepositSlip = async (
     const normalizedReference = typeof slipRefNumber === 'string' ? slipRefNumber.trim().toUpperCase() : '';
     const suppliedAmount = Number(amountLkr);
     if (!isRecordId(cleanChildId) || !isRecordId(cleanPackageId) || !normalizedReference ||
-        !Number.isFinite(suppliedAmount) || suppliedAmount <= 0) {
+      !Number.isFinite(suppliedAmount) || suppliedAmount <= 0) {
       res.status(400).json({ success: false, message: 'Child, package, payment reference, and amount are required' });
       return;
     }
@@ -817,12 +918,12 @@ export const submitDepositSlip = async (
       ? new Date(`${depositedDate}T00:00:00Z`)
       : null;
     if (!parsedDepositDate || Number.isNaN(parsedDepositDate.getTime()) ||
-        parsedDepositDate.toISOString().slice(0, 10) !== depositedDate || parsedDepositDate > new Date()) {
+      parsedDepositDate.toISOString().slice(0, 10) !== depositedDate || parsedDepositDate > new Date()) {
       res.status(400).json({ success: false, message: 'A valid non-future deposit date is required' });
       return;
     }
     if (bankName !== undefined && (typeof bankName !== 'string' || bankName.length > 120) ||
-        branchName !== undefined && (typeof branchName !== 'string' || branchName.length > 120)) {
+      branchName !== undefined && (typeof branchName !== 'string' || branchName.length > 120)) {
       res.status(400).json({ success: false, message: 'Invalid bank or branch details' });
       return;
     }
@@ -838,10 +939,10 @@ export const submitDepositSlip = async (
       return;
     }
     const pkg: any = await prisma.package.findFirst({
-      where: { id: cleanPackageId, tenantId: identity.tenantId, isPublished: true },
+      where: { id: cleanPackageId, isPublished: true },
       include: { courses: { include: { course: { select: { tenantId: true } } } } },
     });
-    if (!pkg || pkg.courses?.some((item: any) => item.course?.tenantId !== identity.tenantId)) {
+    if (!pkg || pkg.courses?.some((item: any) => item.course?.tenantId !== pkg.tenantId)) {
       res.status(404).json({ success: false, message: 'Package is not available' });
       return;
     }
@@ -855,11 +956,11 @@ export const submitDepositSlip = async (
     }
 
     const subscriptionId = file?.buffer ? randomUUID() : undefined;
-    uploadTenantId = identity.tenantId;
+    uploadTenantId = pkg.tenantId;
     const stored = file?.buffer ? await storePrivateFile({
-      file, tenantId: identity.tenantId, uploaderId: userId, category: 'PACKAGE_PAYMENT_EVIDENCE',
+      file, tenantId: pkg.tenantId, uploaderId: userId, category: 'PACKAGE_PAYMENT_EVIDENCE',
       entityType: 'PACKAGE_SUBSCRIPTION', entityId: subscriptionId!,
-      keyPrefix: `tenants/${identity.tenantId}/package-payments/${subscriptionId}`,
+      keyPrefix: `tenants/${pkg.tenantId}/package-payments/${subscriptionId}`,
       maxBytes: MAX_PAYMENT_EVIDENCE_SIZE, allowedMimeTypes: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
     }) : null;
     uploadedAssetId = stored?.assetId;
@@ -875,10 +976,10 @@ export const submitDepositSlip = async (
       if (!currentChild) throw Object.assign(new Error('Child is no longer authorized'), { statusCode: 404 });
 
       const currentPackage = await tx.package.findFirst({
-        where: { id: cleanPackageId, tenantId: identity.tenantId, isPublished: true },
+        where: { id: cleanPackageId, isPublished: true },
         include: { courses: { include: { course: { select: { tenantId: true } } } } },
       });
-      if (!currentPackage || currentPackage.courses?.some((item: any) => item.course?.tenantId !== identity.tenantId)) {
+      if (!currentPackage || currentPackage.courses?.some((item: any) => item.course?.tenantId !== currentPackage.tenantId)) {
         throw Object.assign(new Error('Package is no longer available'), { statusCode: 404 });
       }
       if (!(Number(currentPackage.price) > 0) || Math.abs(Number(amountLkr) - Number(currentPackage.price)) > 0.01) {
@@ -1102,22 +1203,45 @@ export const linkChildStudent = async (
       return;
     }
 
-    const lookup = await findEligibleStudentForParentLink(rawLookup, parentTenantId, parent.id);
-    if (lookup.status === 'ALREADY_LINKED') {
-      res.status(409).json({ success: false, message: 'This student already has an assigned parent' });
-      return;
-    }
-    if (lookup.status === 'CROSS_TENANT_BLOCKED' || lookup.status === 'NOT_FOUND' || !lookup.student) {
+    const normalizedDigits = rawLookup.replace(/[\s\-()]/g, '');
+    const matchedStudent = await prisma.studentProfile.findFirst({
+      where: {
+        OR: [
+          { studentIdNo: { equals: rawLookup, mode: 'insensitive' } },
+          { phoneNumber: { equals: rawLookup } },
+          ...(normalizedDigits.length >= 9
+            ? [{ phoneNumber: { contains: normalizedDigits.slice(-9) } }]
+            : []),
+          { user: { email: { equals: rawLookup, mode: 'insensitive' } } },
+        ],
+      },
+      include: {
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            tenantId: true,
+          },
+        },
+      },
+    });
+
+    if (!matchedStudent) {
       res.status(404).json({
         success: false,
-        message: 'No eligible student found for this organization',
+        message: 'No eligible student found',
       });
       return;
     }
-    const matchedStudent = lookup.student;
+
+    if (matchedStudent.guardianId && matchedStudent.guardianId !== parent.id) {
+      res.status(409).json({ success: false, message: 'This student already has an assigned parent' });
+      return;
+    }
 
     const acceptedRelationship = await prisma.parentStudentLinkRequest.findFirst({
-      where: { parentId: parent.id, studentId: matchedStudent.id, tenantId: parentTenantId, status: 'ACCEPTED' },
+      where: { parentId: parent.id, studentId: matchedStudent.id, status: 'ACCEPTED' },
     });
     if (matchedStudent.guardianId === parent.id && acceptedRelationship) {
       res.status(400).json({
@@ -1173,19 +1297,28 @@ export const linkChildStudent = async (
     const parentEmail = parentUser?.email || 'guardian@lms.edu';
     const studentName = `${matchedStudent.user.firstName} ${matchedStudent.user.lastName}`.trim();
 
+    let emailDeliveryStatus: 'sent' | 'simulated' | 'pending' = 'pending';
     if (matchedStudent.user?.email) {
-      sendGuardianLinkRequestEmail({
+      const emailDelivery = await sendGuardianLinkRequestEmail({
         to: matchedStudent.user.email,
         studentName,
         parentName,
         parentEmail,
-      }).catch((e: any) => console.warn('Guardian link email warning:', e));
+      });
+      emailDeliveryStatus = emailDelivery.success
+        ? (emailDelivery.simulated ? 'simulated' : 'sent')
+        : 'pending';
     }
 
     res.status(200).json({
       success: true,
       requiresApproval: true,
-      message: `Guardian link request sent to ${studentName}! Your child must approve this in their student portal to connect.`,
+      emailDeliveryStatus,
+      message: emailDeliveryStatus === 'sent'
+        ? `Guardian link request sent to ${studentName}! Your child must approve this in their student portal to connect.`
+        : emailDeliveryStatus === 'simulated'
+          ? `Guardian link request saved for ${studentName}. Email delivery is simulated in this environment.`
+          : `Guardian link request saved for ${studentName}, but email delivery is pending. Your child must approve it in their student portal.`,
       data: {
         id: matchedStudent.id,
         requestId: linkRequest.id,
@@ -1274,7 +1407,6 @@ export const unlinkChildStudent = async (
     const deletedRequests = await prisma.parentStudentLinkRequest.deleteMany({
       where: {
         parentId: parent.id,
-        tenantId: identity.tenantId,
         status: { in: ['PENDING', 'REJECTED'] },
         OR: [{ studentId: targetId }, { id: targetId }],
       },

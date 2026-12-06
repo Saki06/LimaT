@@ -15,6 +15,7 @@
     "storage:cleanup": "ts-node scripts/cleanup-file-assets.ts",
     "storage:migrate-local-resources": "ts-node scripts/migrate-local-resource-files.ts",
     "sports:secrets:migrate": "ts-node scripts/migrate-sports-provider-secrets.ts",
+    "email:verify": "ts-node scripts/verify-email-smtp.ts",
     "seed": "ts-node prisma/seed.ts"
   },
   "prisma": {

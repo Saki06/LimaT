@@ -190,17 +190,12 @@ export default function HomePage() {
         case "school_life":
         case "sports":
         case "sports_tournaments":
-          return <SportsView key="tournaments" initialTab="tournaments" />;
         case "sports_teams":
-          return <SportsView key="teams" initialTab="teams" />;
         case "sports_registration":
-          return <SportsView key="registration" initialTab="registration" />;
         case "sports_check":
-          return <SportsView key="check_registration" initialTab="check_registration" />;
         case "sports_fixtures":
-          return <SportsView key="fixtures" initialTab="fixtures" />;
         case "sports_standings":
-          return <SportsView key="standings" initialTab="standings" />;
+          return <SportsView key="achievements" initialTab="achievements" />;
         default:
           return <ParentDashboardView />;
       }

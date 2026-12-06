@@ -214,7 +214,7 @@ export const submitPaymentRequest = async (
 
     const paymentMethod =
       typeof req.body?.paymentMethod === 'string' &&
-      req.body.paymentMethod.toUpperCase() === 'CARD'
+        req.body.paymentMethod.toUpperCase() === 'CARD'
         ? 'CARD'
         : 'BANK_SLIP';
 
@@ -345,12 +345,18 @@ export const submitPaymentRequest = async (
     await prisma.$transaction(async (tx) => {
       const current = await tx.tenant.findFirst({ where: { id: tenantId, deletedAt: null } });
       if (!current) throw new Error('Tenant not found.');
-      await tx.tenant.update({ where: { id: tenantId }, data: { settings: {
-        ...getSettings(current.settings), lastPaymentDecision: null,
-        pendingPlanRequest: { plan: plan.id, planName: plan.name, amount: plan.monthlyFeeLkr, reference,
-          transferDate: transferDateRaw, note, slipImage: `/api/subscription/requests/${tenantId}/slip`,
-          requestedAt: new Date().toISOString(), requestedBy: req.user?.email ?? null },
-      } } });
+      await tx.tenant.update({
+        where: { id: tenantId }, data: {
+          settings: {
+            ...getSettings(current.settings), lastPaymentDecision: null,
+            pendingPlanRequest: {
+              plan: plan.id, planName: plan.name, amount: plan.monthlyFeeLkr, reference,
+              transferDate: transferDateRaw, note, slipImage: `/api/subscription/requests/${tenantId}/slip`,
+              requestedAt: new Date().toISOString(), requestedBy: req.user?.email ?? null
+            },
+          }
+        }
+      });
       await tx.fileAsset.updateMany({ where: { tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId, category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE' }, data: { status: 'DELETE_PENDING' } });
       await tx.fileAsset.update({ where: { id: stored.assetId }, data: { status: 'AVAILABLE' } });
     });
@@ -431,19 +437,20 @@ export const listPaymentRequests = async (
         const settings = getSettings(t.settings);
         const request = settings.pendingPlanRequest;
         if (!request) return null;
-        const asset = await prisma.fileAsset.findFirst({ where: {
-          tenantId: t.id, entityType: 'TENANT_PLAN_REQUEST', entityId: t.id,
-          category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE', deletedAt: null,
-        }, select: { id: true } });
+        const asset = await prisma.fileAsset.findFirst({
+          where: {
+            tenantId: t.id, entityType: 'TENANT_PLAN_REQUEST', entityId: t.id,
+            category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE', deletedAt: null,
+          }, select: { id: true }
+        });
         return {
           tenantId: t.id,
           tenantName: t.name,
           tenantCode: t.slug,
           currentPlan: t.plan,
           adminEmail: settings.adminEmail ?? '',
-          ...request,
-          hasSlip: Boolean(request.slipImage),
-          slipImage: asset ? `/api/subscription/requests/${t.id}/slip` : safeLegacyFileReference(request.slipImage),
+          ...stripSlip(request),
+          hasSlip: Boolean(asset || safeLegacyFileReference(request.slipImage)),
         };
       })
     )).filter(Boolean)
@@ -514,10 +521,12 @@ export const downloadTenantPlanPaymentEvidence = async (req: AuthenticatedReques
     const request = tenant ? getSettings(tenant.settings).pendingPlanRequest : null;
     const expectedPath = `/api/subscription/requests/${tenantId}/slip`;
     if (!tenant || !request || request.slipImage !== expectedPath) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
-    const asset = await prisma.fileAsset.findFirst({ where: {
-      tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId,
-      category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE', deletedAt: null,
-    } });
+    const asset = await prisma.fileAsset.findFirst({
+      where: {
+        tenantId, entityType: 'TENANT_PLAN_REQUEST', entityId: tenantId,
+        category: 'TENANT_PLAN_PAYMENT_EVIDENCE', status: 'AVAILABLE', deletedAt: null,
+      }
+    });
     if (!asset) { res.status(404).json({ success: false, message: 'File not found.' }); return; }
     const stream = await getPrivateObject(asset.storageKey);
     for (const [header, value] of Object.entries(privateFileResponseHeaders(asset.originalFilename, asset.verifiedMimeType))) res.setHeader(header, value);
@@ -584,7 +593,7 @@ export const getPaymentRequestSlip = async (
       success: true,
       data: {
         tenantId: tenant.id,
-        slipImage: typeof pending.slipImage === 'string' && pending.slipImage.trim() ? pending.slipImage : null,
+        slipImage: safeLegacyFileReference(pending.slipImage),
         reference: pending.reference || null,
       },
     });

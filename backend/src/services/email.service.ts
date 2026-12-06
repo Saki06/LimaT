@@ -40,6 +40,47 @@ const getTransporter = () => {
   });
 };
 
+export const verifyEmailDeliveryConfiguration = async (): Promise<{
+  configured: boolean;
+  ready: boolean;
+  smtpConnected: boolean;
+  deliveryVerified: false;
+  note: string;
+  error?: string;
+}> => {
+  const transporter = getTransporter();
+  if (!transporter) {
+    return {
+      configured: false,
+      ready: false,
+      smtpConnected: false,
+      deliveryVerified: false,
+      note: 'SMTP credentials are not configured; neither server connectivity nor inbox delivery was verified.',
+      error: 'SMTP credentials are not configured.',
+    };
+  }
+
+  try {
+    await transporter.verify();
+    return {
+      configured: true,
+      ready: true,
+      smtpConnected: true,
+      deliveryVerified: false,
+      note: 'SMTP configuration and server connectivity verified. Actual recipient inbox delivery is not tested by transporter.verify().',
+    };
+  } catch (error: any) {
+    return {
+      configured: true,
+      ready: false,
+      smtpConnected: false,
+      deliveryVerified: false,
+      note: 'SMTP server connectivity/authentication verification failed.',
+      error: error?.message || 'SMTP verification failed.',
+    };
+  }
+};
+
 /**
  * Dispatches a password reset email with the 6-digit OTP code
  */
@@ -155,8 +196,8 @@ export const sendEmailVerificationLink = async ({
     role === 'TEACHER'
       ? 'Tutor / Educator'
       : role === 'PARENT'
-      ? 'Parent / Guardian'
-      : 'Student';
+        ? 'Parent / Guardian'
+        : 'Student';
   const transporter = getTransporter();
 
   if (!transporter) {
