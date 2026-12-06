@@ -43,6 +43,7 @@ import { PortalPanel } from "./gateway/PortalPanel";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { getTranslation } from "@/lib/i18n";
+import { isValidPasswordPolicy } from "@/lib/utils";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 type SupportedRole = "student" | "parent" | "teacher" | "admin" | "super_admin";
@@ -450,7 +451,7 @@ export function LandingView({
       return;
     }
 
-    if (signupPassword.length < 12 || signupPassword.length > 128 || !signupPassword.trim()) {
+    if (!isValidPasswordPolicy(signupPassword)) {
       addToast({ type: "error", title: "Weak Password", message: authCopy.passwordPolicy });
       return;
     }
@@ -837,8 +838,8 @@ export function LandingView({
                   )}
                 </button>
 
-                {/* GOOGLE SIGN IN BUTTON FOR STUDENT / TUTOR / PARENT / ADMIN (NEVER FOR SUPER ADMIN) */}
-                {selectedRole !== "super_admin" && (
+                {/* GOOGLE SIGN IN BUTTON FOR STUDENT / TUTOR / PARENT (NEVER FOR ADMIN / SUPER ADMIN) */}
+                {selectedRole !== "super_admin" && selectedRole !== "admin" && (
                   <div className="pt-2">
                     <div className="relative flex py-1.5 items-center">
                       <div className="flex-grow border-t border-slate-200"></div>
@@ -905,7 +906,8 @@ export function LandingView({
                       <CustomSelect
                         value={parentTitle}
                         onChange={(e) => setParentTitle(e.target.value)}
-                        className="w-24 h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1e3a5f] cursor-pointer shrink-0"
+                        containerClassName="w-24 shrink-0"
+                        className="w-full h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1e3a5f] cursor-pointer"
                       >
                         <option value="Mrs.">Mrs.</option>
                         <option value="Mr.">Mr.</option>
@@ -1027,14 +1029,22 @@ export function LandingView({
                         <input
                           type={showPassword ? "text" : "password"}
                           required
-                          minLength={12}
+                          minLength={8}
                           maxLength={128}
                           autoComplete="new-password"
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
                           placeholder={authCopy.passwordPolicy}
-                          className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                         />
+                        <button
+                          type="button"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
                       </div>
                     </div>
 
@@ -1047,14 +1057,22 @@ export function LandingView({
                         <input
                           type={showPassword ? "text" : "password"}
                           required
-                          minLength={12}
+                          minLength={8}
                           maxLength={128}
                           autoComplete="new-password"
                           value={signupConfirmPassword}
                           onChange={(e) => setSignupConfirmPassword(e.target.value)}
                           placeholder={authCopy.confirmPassword}
-                          className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                         />
+                        <button
+                          type="button"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1336,14 +1354,22 @@ export function LandingView({
                       <input
                         type={showPassword ? "text" : "password"}
                         required
-                        minLength={12}
+                        minLength={8}
                         maxLength={128}
                         autoComplete="new-password"
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
                         placeholder={authCopy.passwordPolicy}
-                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
                       />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
                     </div>
                   </div>
 
@@ -1356,14 +1382,22 @@ export function LandingView({
                       <input
                         type={showPassword ? "text" : "password"}
                         required
-                        minLength={12}
+                        minLength={8}
                         maxLength={128}
                         autoComplete="new-password"
                         value={signupConfirmPassword}
                         onChange={(e) => setSignupConfirmPassword(e.target.value)}
                         placeholder={authCopy.confirmPassword}
-                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
                       />
+                      <button
+                        type="button"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
                     </div>
                   </div>
                 </div>

@@ -21,7 +21,7 @@ export const translations = {
       goToSignIn: "Go to sign in",
       activationFailure: "We could not activate your account. Please try again.",
       passwordMismatch: "The passwords do not match.",
-      passwordPolicy: "Use a password with 12 to 128 characters.",
+      passwordPolicy: "Use 8–128 chars with uppercase, lowercase, and a number.",
       resendActivationPrompt: "Need a new activation link? Enter your account email.",
       emailAddress: "Email address",
       emailLabel: "Email address",
@@ -208,7 +208,8 @@ export const translations = {
       attendanceSummary: "Attendance summary",
       correctMarks: "Correct marks",
       attendanceDate: "Attendance date",
-      subjectMarks: "Subject marks",
+      subjectMarks: "Subject marks"
+      ,
       pagination: "Pagination",
       page: "Page",
       of: "of",
@@ -288,7 +289,7 @@ export const translations = {
       goToSignIn: "உள்நுழைவுக்குச் செல்லவும்",
       activationFailure: "உங்கள் கணக்கைச் செயல்படுத்த முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
       passwordMismatch: "கடவுச்சொற்கள் பொருந்தவில்லை.",
-      passwordPolicy: "12 முதல் 128 எழுத்துகள் கொண்ட கடவுச்சொல்லைப் பயன்படுத்தவும்.",
+      passwordPolicy: "8–128 எழுத்துகள் (பெரிய எழுத்து, சிறிய எழுத்து, எண்) கொண்ட கடவுச்சொல்லைப் பயன்படுத்தவும்.",
       resendActivationPrompt: "புதிய செயல்படுத்தல் இணைப்பு வேண்டுமா? உங்கள் கணக்கு மின்னஞ்சலை உள்ளிடவும்.",
       emailAddress: "மின்னஞ்சல் முகவரி",
       emailLabel: "மின்னஞ்சல் முகவரி",
@@ -481,7 +482,8 @@ export const translations = {
       attendanceSummary: "வருகைச் சுருக்கம்",
       correctMarks: "மதிப்பெண்களைத் திருத்து",
       attendanceDate: "வருகை தேதி",
-      subjectMarks: "பாட மதிப்பெண்கள்",
+      subjectMarks: "பாட மதிப்பெண்கள்"
+      ,
       pagination: "பக்க வழிசெலுத்தல்",
       page: "பக்கம்",
       of: "இல்",
@@ -561,7 +563,7 @@ export const translations = {
       goToSignIn: "පුරනය වීමට යන්න",
       activationFailure: "ගිණුම සක්‍රිය කළ නොහැකි විය. නැවත උත්සාහ කරන්න.",
       passwordMismatch: "මුරපද ගැළපෙන්නේ නැත.",
-      passwordPolicy: "අක්ෂර 12ත් 128ත් අතර මුරපදයක් භාවිත කරන්න.",
+      passwordPolicy: "අක්ෂර 8–128ක් (කැපිටල්, සිම්පල් අකුරු සහ අංකයක්) සහිත මුරපදයක් භාවිත කරන්න.",
       resendActivationPrompt: "නව සක්‍රිය කිරීමේ සබැඳියක් අවශ්‍යද? ඔබගේ ගිණුමේ විද්‍යුත් තැපෑල ඇතුළත් කරන්න.",
       emailAddress: "විද්‍යුත් තැපැල් ලිපිනය",
       emailLabel: "විද්‍යුත් තැපැල් ලිපිනය",
@@ -754,7 +756,8 @@ export const translations = {
       attendanceSummary: "පැමිණීමේ සාරාංශය",
       correctMarks: "ලකුණු නිවැරදි කරන්න",
       attendanceDate: "පැමිණීමේ දිනය",
-      subjectMarks: "විෂය ලකුණු",
+      subjectMarks: "විෂය ලකුණු"
+      ,
       pagination: "පිටු සංචාලනය",
       page: "පිටුව",
       of: "න්",

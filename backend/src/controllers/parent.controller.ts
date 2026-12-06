@@ -7,6 +7,7 @@ import { MAX_PAYMENT_EVIDENCE_SIZE } from '../middlewares/privateFileUpload.midd
 import { markPrivateFileForDeletion, PrivateFileError, storePrivateFile } from '../services/privateFileAssets.service';
 import { isSafePublicImageReference } from '../utils/publicImageReference';
 import { safeLegacyFileReference } from '../utils/legacyFileReference';
+import { findEligibleStudentForParentLink } from '../utils/tenantAccess';
 
 const getParentIdentity = async (userId: string): Promise<{ parentId: string; tenantId: string } | null> => {
   const user = await prisma.user.findUnique({
@@ -65,7 +66,6 @@ export const getOrCreateParentProfileSummary = async (userId: string): Promise<a
         where: {
           tenantId: identity.tenantId,
           status: { in: ['PENDING', 'REJECTED'] },
-          student: { user: { tenantId: identity.tenantId } },
         },
         include: {
           student: {
@@ -123,7 +123,6 @@ export const getOrCreateParentProfile = async (userId: string): Promise<any> => 
         where: {
           tenantId: identity.tenantId,
           status: { in: ['PENDING', 'REJECTED'] },
-          student: { user: { tenantId: identity.tenantId } },
         },
         include: {
           student: { include: { user: { select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true } } } },
@@ -1103,48 +1102,19 @@ export const linkChildStudent = async (
       return;
     }
 
-    const normalizedDigits = rawLookup.replace(/[\s\-()]/g, '');
-    const matchedStudent = await prisma.studentProfile.findFirst({
-      where: {
-        user: { tenantId: parentTenantId },
-        OR: [
-          { studentIdNo: { equals: rawLookup, mode: 'insensitive' } },
-          { phoneNumber: { equals: rawLookup } },
-          ...(normalizedDigits.length >= 9
-            ? [{ phoneNumber: { contains: normalizedDigits.slice(-9) } }]
-            : []),
-          { user: { email: { equals: rawLookup, mode: 'insensitive' } } },
-        ],
-      },
-      include: {
-        user: {
-          select: {
-            firstName: true,
-            lastName: true,
-            email: true,
-            tenantId: true,
-          },
-        },
-      },
-    });
-
-    if (!matchedStudent) {
+    const lookup = await findEligibleStudentForParentLink(rawLookup, parentTenantId, parent.id);
+    if (lookup.status === 'ALREADY_LINKED') {
+      res.status(409).json({ success: false, message: 'This student already has an assigned parent' });
+      return;
+    }
+    if (lookup.status === 'CROSS_TENANT_BLOCKED' || lookup.status === 'NOT_FOUND' || !lookup.student) {
       res.status(404).json({
         success: false,
         message: 'No eligible student found for this organization',
       });
       return;
     }
-
-    if (matchedStudent.user?.tenantId !== parentTenantId) {
-      res.status(404).json({ success: false, message: 'No eligible student found for this organization' });
-      return;
-    }
-
-    if (matchedStudent.guardianId && matchedStudent.guardianId !== parent.id) {
-      res.status(409).json({ success: false, message: 'This student already has an assigned parent' });
-      return;
-    }
+    const matchedStudent = lookup.student;
 
     const acceptedRelationship = await prisma.parentStudentLinkRequest.findFirst({
       where: { parentId: parent.id, studentId: matchedStudent.id, tenantId: parentTenantId, status: 'ACCEPTED' },

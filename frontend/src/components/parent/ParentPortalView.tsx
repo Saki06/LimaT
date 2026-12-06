@@ -576,16 +576,16 @@ export function ParentDashboardView() {
     }
   };
 
-  if (childrenList.length === 0) {
+  if (childrenList.length === 0 && (isLoading || loadError)) {
     return (
       <div className="rounded-3xl border border-[#e6ece8] bg-white p-8 text-center shadow-xs">
         <h1 className="text-xl font-black text-[#0d2b26]">Parent &amp; Guardian Portal</h1>
         <p className="mt-2 text-sm text-slate-600" role={loadError ? "alert" : "status"}>
           {isLoading
             ? "Loading linked student records..."
-            : loadError || "No linked students were found for this parent account."}
+            : loadError}
         </p>
-        {!isLoading && (
+        {!isLoading && loadError && (
           <button
             type="button"
             onClick={() => fetchParentData(true)}

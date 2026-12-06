@@ -70,14 +70,17 @@ export const constantTimeHashEquals = (left: string, right: string): boolean => 
   return crypto.timingSafeEqual(Buffer.from(left, 'hex'), Buffer.from(right, 'hex'));
 };
 
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
 export const validatePassword = (password: unknown): string | null => {
   if (typeof password !== 'string') return 'Password is required.';
+  if (!password.trim()) return 'Password cannot be blank.';
   if (password.length < PASSWORD_MIN_LENGTH) return `Password must be at least ${PASSWORD_MIN_LENGTH} characters long.`;
   if (password.length > PASSWORD_MAX_LENGTH) return `Password must be no more than ${PASSWORD_MAX_LENGTH} characters long.`;
-  if (!password.trim()) return 'Password cannot be blank.';
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+    return 'Password must include at least one uppercase letter, one lowercase letter, and one number.';
+  }
   return null;
 };
 

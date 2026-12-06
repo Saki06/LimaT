@@ -5,6 +5,7 @@ import { X, Mail, KeyRound, Lock, Eye, EyeOff, CheckCircle2, ArrowRight, Loader2
 import { api } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import { getTranslation } from "@/lib/i18n";
+import { isValidPasswordPolicy } from "@/lib/utils";
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -72,7 +73,7 @@ export function ForgotPasswordModal({
       setErrorMsg(copy.resetCodeRequired);
       return;
     }
-    if (newPassword.length < 12 || newPassword.length > 128) {
+    if (!isValidPasswordPolicy(newPassword)) {
       setErrorMsg(copy.passwordPolicy);
       return;
     }
@@ -234,7 +235,7 @@ export function ForgotPasswordModal({
                     <input
                       type={showPassword ? "text" : "password"}
                       required
-                      minLength={12}
+                      minLength={8}
                       maxLength={128}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -264,7 +265,7 @@ export function ForgotPasswordModal({
                     <input
                       type={showPassword ? "text" : "password"}
                       required
-                      minLength={12}
+                      minLength={8}
                       maxLength={128}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}

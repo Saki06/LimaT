@@ -13,6 +13,10 @@ import {
   validatePassword,
 } from './auth.utils';
 import { sendEmailVerificationLink } from '../../services/email.service';
+import {
+  findEligibleStudentForParentLink,
+  resolveDefaultCommonTenant,
+} from '../../utils/tenantAccess';
 
 export const registerStudent = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -83,16 +87,9 @@ if (typeof referralCode === 'string' && referralCode.trim()) {
   }
 }
 
-// Default to first active tenant if none specified
+// Deterministically resolve shared/common tenant if none specified
 if (!selectedTenantId) {
-  const defaultTenant = await prisma.tenant.findFirst({
-    where: {
-      deletedAt: null,
-      status: { notIn: ['SUSPENDED', 'INACTIVE'] },
-    },
-  });
-
-  selectedTenantId = defaultTenant?.id;
+  selectedTenantId = (await resolveDefaultCommonTenant()) || undefined;
 }
 
     if (!selectedTenantId) {
@@ -416,13 +413,7 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
 
     let selectedTenantId = tenantId;
     if (!selectedTenantId) {
-      const defaultTenant = await prisma.tenant.findFirst({
-        where: {
-          deletedAt: null,
-          status: { notIn: ['SUSPENDED', 'INACTIVE'] },
-        },
-      });
-      selectedTenantId = defaultTenant?.id;
+      selectedTenantId = (await resolveDefaultCommonTenant()) || undefined;
     }
 
     if (!selectedTenantId) {
@@ -440,6 +431,27 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
         message: tenantCheck.message || 'Registration is unavailable for this organization.',
       });
       return;
+    }
+
+    // Validate optional child student identifier BEFORE creating Parent account (prevents orphan parents)
+    let verifiedChildStudentId: string | null = null;
+    if (typeof childStudentId === 'string' && childStudentId.trim()) {
+      const lookup = await findEligibleStudentForParentLink(childStudentId.trim(), selectedTenantId);
+      if (lookup.status === 'ALREADY_LINKED') {
+        res.status(400).json({
+          success: false,
+          message: 'This student already has a linked parent or guardian.',
+        });
+        return;
+      }
+      if (lookup.status === 'CROSS_TENANT_BLOCKED' || lookup.status === 'NOT_FOUND' || !lookup.student) {
+        res.status(400).json({
+          success: false,
+          message: 'No eligible student found matching that Student ID or WhatsApp number.',
+        });
+        return;
+      }
+      verifiedChildStudentId = lookup.student.id;
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
@@ -468,44 +480,15 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
         },
       });
 
-      if (user.parentProfile && typeof childStudentId === 'string' && childStudentId.trim()) {
-        const cleanRef = childStudentId.trim();
-        const digitsOnly = cleanRef.replace(/\D/g, '');
-        const matchedStudent = await tx.studentProfile.findFirst({
-          where: {
-            OR: [
-              { studentIdNo: { equals: cleanRef, mode: 'insensitive' } },
-              ...(digitsOnly.length >= 7
-                ? [
-                    { phoneNumber: { contains: digitsOnly.slice(-9) } },
-                    { phoneNumber: { equals: cleanRef } },
-                  ]
-                : []),
-              { user: { email: { equals: cleanRef, mode: 'insensitive' } } },
-            ],
+      if (user.parentProfile && verifiedChildStudentId) {
+        await tx.parentStudentLinkRequest.create({
+          data: {
+            tenantId: selectedTenantId!,
+            parentId: user.parentProfile.id,
+            studentId: verifiedChildStudentId,
+            status: 'PENDING',
           },
-          select: { id: true, guardianId: true, user: { select: { tenantId: true } } },
         });
-
-        if (matchedStudent && !matchedStudent.guardianId) {
-          const existingRequest = await tx.parentStudentLinkRequest.findFirst({
-            where: {
-              parentId: user.parentProfile.id,
-              studentId: matchedStudent.id,
-              status: { in: ['PENDING', 'ACCEPTED'] },
-            },
-          });
-          if (!existingRequest) {
-            await tx.parentStudentLinkRequest.create({
-              data: {
-                tenantId: selectedTenantId!,
-                parentId: user.parentProfile.id,
-                studentId: matchedStudent.id,
-                status: 'PENDING',
-              },
-            });
-          }
-        }
       }
 
       return user;

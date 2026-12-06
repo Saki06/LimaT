@@ -802,8 +802,8 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
             {/* Header with Modern Filter Pills */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-[#E2E8F0]">
               <EmeraldSectionHeader
-                title="Notices & Announcements"
-                subtitle="Latest announcements and updates from your tutors"
+                title="Learning Feed"
+                subtitle="Curriculum announcements and updates from your teachers"
               />
 
               {/* Modern Filter Pills */}
