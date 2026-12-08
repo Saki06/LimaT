@@ -826,6 +826,16 @@ export const enrollInCourse = async (
     const course = await prisma.course.findFirst({
       where: { id: courseId },
       include: {
+        tenant: {
+          select: { id: true, status: true, deletedAt: true, settings: true },
+        },
+        packageCourses: {
+          include: {
+            package: {
+              select: { id: true, price: true, isPublished: true },
+            },
+          },
+        },
         teacher: {
           include: {
             user: { select: { firstName: true, lastName: true } },
@@ -834,8 +844,13 @@ export const enrollInCourse = async (
       },
     });
 
-    if (!course) {
+    if (!course || course.tenant?.deletedAt) {
       res.status(404).json({ success: false, message: 'Course not found' });
+      return;
+    }
+
+    if (course.tenant?.status === 'SUSPENDED') {
+      res.status(403).json({ success: false, message: 'This tutor workspace is currently unavailable.' });
       return;
     }
 
@@ -856,6 +871,49 @@ export const enrollInCourse = async (
         data: existing,
       });
       return;
+    }
+
+    // Enforce paywall / authorization before creating Enrollment (BUG-CRIT-02 fix):
+    // Require an active PackageSubscription unless the course is explicitly offered via a published free package
+    // (or belongs to the student's own non-solo tenant with no paid packages attached).
+    const now = new Date();
+    const linkedPackages = (course.packageCourses || [])
+      .map((pc) => pc.package)
+      .filter((pkg): pkg is { id: string; price: number; isPublished: boolean } => Boolean(pkg));
+
+    const hasPublishedFreePackage = linkedPackages.some((pkg) => pkg.isPublished && Number(pkg.price) <= 0);
+    const hasPaidPackage = linkedPackages.some((pkg) => Number(pkg.price) > 0);
+    const tenantSettings =
+      course.tenant?.settings && typeof course.tenant.settings === 'object' && !Array.isArray(course.tenant.settings)
+        ? (course.tenant.settings as Record<string, any>)
+        : {};
+    const isSoloTutorCourse = tenantSettings.type === 'individual_teacher';
+    const isCrossTenant = course.tenantId !== tenantId;
+
+    const requiresActiveSubscription =
+      !hasPublishedFreePackage && (hasPaidPackage || isSoloTutorCourse || isCrossTenant);
+
+    if (requiresActiveSubscription) {
+      const activeSubscription = await prisma.packageSubscription.findFirst({
+        where: {
+          studentId: profile.id,
+          status: 'ACTIVE',
+          endDate: { gt: now },
+          package: linkedPackages.length > 0
+            ? { courses: { some: { courseId } } }
+            : { teacherId: course.teacherId, tenantId: course.tenantId },
+        },
+        select: { id: true },
+      });
+
+      if (!activeSubscription) {
+        res.status(403).json({
+          success: false,
+          code: 'SUBSCRIPTION_REQUIRED',
+          message: 'An active package subscription is required to enroll in this course.',
+        });
+        return;
+      }
     }
 
     const enrollment = await prisma.enrollment.create({

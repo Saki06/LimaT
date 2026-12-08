@@ -270,26 +270,24 @@ useEffect(() => {
                 <option key={g} value={g}>{g}</option>
               ))}
             </CustomSelect>
-            <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
 
         <div>
           <label className="text-xs font-bold text-slate-700 block mb-1">Gender *</label>
           <div className="relative">
-            <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <CustomSelect
               required
               value={selectedGender}
               onChange={(e) => setSelectedGender(e.target.value)}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="" disabled>Select Gender</option>
               {GENDER_OPTIONS.map((gender) => (
                 <option key={gender} value={gender}>{gender}</option>
               ))}
             </CustomSelect>
-            <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </div>
@@ -298,18 +296,17 @@ useEffect(() => {
         <div>
           <label className="text-xs font-bold text-slate-700 block mb-1">A/L Subject Stream *</label>
           <div className="relative">
-            <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <CustomSelect
               required
               value={selectedStream}
               onChange={(e) => setSelectedStream(e.target.value)}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
             >
               {STREAM_OPTIONS.map((stream) => (
                 <option key={stream} value={stream}>{stream}</option>
               ))}
             </CustomSelect>
-            <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       )}
@@ -318,36 +315,34 @@ useEffect(() => {
         <div>
           <label className="text-xs font-bold text-slate-700 block mb-1">Medium of Study *</label>
           <div className="relative">
-            <Globe className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Globe className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <CustomSelect
               required
               value={selectedMedium}
               onChange={(e) => setSelectedMedium(e.target.value)}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
             >
               {MEDIUM_OPTIONS.map((m) => (
                 <option key={m} value={m}>{m}</option>
               ))}
             </CustomSelect>
-            <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
 
         <div>
           <label className="text-xs font-bold text-slate-700 block mb-1">District / City *</label>
           <div className="relative">
-            <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <CustomSelect
               required
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
             >
               {DISTRICT_OPTIONS.map((d) => (
                 <option key={d} value={d}>{d}</option>
               ))}
             </CustomSelect>
-            <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </div>
@@ -411,7 +406,7 @@ useEffect(() => {
               required
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
-              placeholder={authCopy.passwordPolicy}
+              placeholder="Min. 8 chars (A-z, 0-9)"
               className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
             />
           </div>

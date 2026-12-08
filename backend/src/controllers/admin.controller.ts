@@ -516,7 +516,14 @@ export const updateStaffStatus = async (
 ): Promise<void> => {
   try {
     const id = String(req.params.id);
-    const { status } = req.body; // 'active' | 'inactive' | 'suspended'
+    const rawStatus = typeof req.body?.status === 'string' ? req.body.status.trim().toLowerCase() : '';
+    if (!['active', 'inactive', 'suspended'].includes(rawStatus)) {
+      res.status(400).json({
+        success: false,
+        message: 'Invalid status. Must be active, inactive, or suspended.',
+      });
+      return;
+    }
 
     const user = await prisma.user.findFirst({ where: { id, role: { in: ['TEACHER', 'ADMIN'] } } });
     if (!user) {
@@ -524,16 +531,33 @@ export const updateStaffStatus = async (
       return;
     }
 
-    const isActive = status === 'active';
+    // BUG-CRIT-01 fix: Central ADMIN must not modify or deactivate peer ADMIN accounts.
+    if (user.role === 'ADMIN' && req.user?.role !== 'SUPER_ADMIN') {
+      res.status(403).json({
+        success: false,
+        message: 'Forbidden: Only Super Admins can manage Admin accounts.',
+      });
+      return;
+    }
+
+    const isActive = rawStatus === 'active';
+    if (id === req.user?.userId && !isActive) {
+      res.status(400).json({
+        success: false,
+        message: 'You cannot deactivate your own account.',
+      });
+      return;
+    }
+
     await prisma.user.updateMany({
-      where: { id, role: { in: ['TEACHER', 'ADMIN'] } },
+      where: { id, role: user.role },
       data: { isActive },
     });
 
     res.status(200).json({
       success: true,
-      message: `Staff status updated to ${status}.`,
-      data: { id, status },
+      message: `Staff status updated to ${rawStatus}.`,
+      data: { id, status: rawStatus },
     });
   } catch (error: any) {
     console.error('Error updating staff status:', error);
@@ -885,6 +909,25 @@ export const deleteUser = async (
     if (!user) {
       res.status(404).json({ success: false, message: 'User not found.' });
       return;
+    }
+
+    // BUG-CRIT-01 fix: Prevent destructive hard-deletion of Solo Tutors who have active paying subscribers.
+    if (user.role === 'TEACHER') {
+      const activeSubscriberCount = await prisma.packageSubscription.count({
+        where: {
+          status: 'ACTIVE',
+          endDate: { gt: new Date() },
+          package: { teacher: { userId: id } },
+        },
+      });
+      if (activeSubscriberCount > 0) {
+        res.status(409).json({
+          success: false,
+          code: 'TUTOR_HAS_ACTIVE_SUBSCRIBERS',
+          message: 'Cannot permanently delete a tutor with active paying subscribers. Deactivate or suspend the tutor account instead.',
+        });
+        return;
+      }
     }
 
     await prisma.$transaction([

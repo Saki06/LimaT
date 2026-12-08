@@ -1810,20 +1810,20 @@ export function ParentDashboardView() {
         isOpen={isLinkChildModalOpen}
         onClose={() => setIsLinkChildModalOpen(false)}
         title="Link Your Child's Student Account"
-        description="Enter your child's Student ID (e.g. STU-1234), registered mobile number, or email address. For security and student privacy, an approval request will be sent to the student's portal before access is granted."
+        description="Enter your child's Student ID (e.g. STU-2026-042). For security and student privacy, an approval request will be sent to the student's portal before access is granted."
       >
         <form onSubmit={handleLinkChildSubmit} className="space-y-4 text-xs">
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
-              Child&apos;s Student ID, Mobile Number, or Email *
+              Child&apos;s Student ID *
             </label>
             <input
               type="text"
               value={linkStudentInput}
               onChange={(e) => setLinkStudentInput(e.target.value)}
-              placeholder="e.g. STU-1234 or 0771234567"
+              placeholder="e.g. STU-2026-042"
               required
-              className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
             />
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">

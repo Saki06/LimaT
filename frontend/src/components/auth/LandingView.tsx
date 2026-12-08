@@ -462,7 +462,7 @@ export function LandingView({
         addToast({
           type: "error",
           title: "Missing Required Details",
-          message: "Please fill in Guardian Name, Email Address, Mobile Number, and Student WhatsApp/ID."
+          message: "Please fill in Guardian Name, Email Address, Mobile Number, and Student ID."
         });
         return;
       }
@@ -715,36 +715,32 @@ export function LandingView({
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     {selectedRole === "student"
-                      ? "Student Mobile No or Email"
+                      ? "Student Email Address"
                       : selectedRole === "parent"
-                        ? "Parent Mobile No or Email Address"
+                        ? "Parent Email Address"
                         : selectedRole === "admin"
                           ? "Admin Email Address"
                           : selectedRole === "super_admin"
                             ? "Super Admin Master Email"
-                            : "Tutor Email or Mobile Number"}
+                            : "Tutor Email Address"}
                   </label>
                   <div className="relative">
-                    {selectedRole === "parent" ? (
-                      <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    ) : (
-                      <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    )}
+                    <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
-                      type="text"
+                      type="email"
                       required
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder={
                         selectedRole === "student"
-                          ? "e.g. 077 123 4567 or student@apex.edu"
+                          ? "e.g. student@gmail.com"
                           : selectedRole === "parent"
-                            ? "e.g. 077 123 4567 or parent@apex.edu"
+                            ? "e.g. parent@gmail.com"
                             : selectedRole === "admin"
                               ? "e.g. admin@apex.edu"
                               : selectedRole === "super_admin"
                                 ? "e.g. superadmin@apex.edu"
-                                : "e.g. teacher@apex.edu or 077 987 6543"
+                                : "e.g. tutor@gmail.com"
                       }
                       className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
                     />
@@ -997,22 +993,25 @@ export function LandingView({
 
                 {/* SECTION 2: STUDENT / CHILD TUITION RECORD LINKING */}
                 <div className="space-y-3 pt-3 border-t border-slate-100">
-                  {/* Student WhatsApp No / Student ID */}
+                  {/* Student ID */}
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Student WhatsApp No / Student ID *
+                      Student ID *
                     </label>
                     <div className="relative">
-                      <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         required
                         value={childPhoneOrId}
                         onChange={(e) => setChildPhoneOrId(e.target.value)}
-                        placeholder="e.g. 077 987 6543 or STU-2026-042"
+                        placeholder="e.g. STU-2026-042"
                         className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                       />
                     </div>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Enter the exact Student ID shown in your child&apos;s Student Portal profile.
+                    </p>
                   </div>
                 </div>
 
@@ -1034,7 +1033,7 @@ export function LandingView({
                           autoComplete="new-password"
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
-                          placeholder={authCopy.passwordPolicy}
+                          placeholder="Min. 8 chars (A-z, 0-9)"
                           className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                         />
                         <button
@@ -1167,7 +1166,6 @@ export function LandingView({
                               <option key={g} value={g}>{g}</option>
                             ))}
                           </CustomSelect>
-                          <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
 
@@ -1176,18 +1174,17 @@ export function LandingView({
                           Gender *
                         </label>
                         <div className="relative">
-                          <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                           <CustomSelect
                             required
                             value={studentGender}
                             onChange={(e) => setStudentGender(e.target.value)}
-                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             <option value="" disabled>Select Gender</option>
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
                           </CustomSelect>
-                          <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
                     </div>
@@ -1198,7 +1195,7 @@ export function LandingView({
                           A/L Subject Stream *
                         </label>
                         <div className="relative">
-                          <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                           <CustomSelect
                             required
                             value={studentStream}
@@ -1216,7 +1213,6 @@ export function LandingView({
                               <option key={stream} value={stream}>{stream}</option>
                             ))}
                           </CustomSelect>
-                          <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
                     )}
@@ -1227,12 +1223,12 @@ export function LandingView({
                           Medium of Study *
                         </label>
                         <div className="relative">
-                          <Globe className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <Globe className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                           <CustomSelect
                             required
                             value={studentMedium}
                             onChange={(e) => setStudentMedium(e.target.value)}
-                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             {[
                               "Tamil Medium",
@@ -1242,7 +1238,6 @@ export function LandingView({
                               <option key={m} value={m}>{m}</option>
                             ))}
                           </CustomSelect>
-                          <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
 
@@ -1251,12 +1246,12 @@ export function LandingView({
                           District / City *
                         </label>
                         <div className="relative">
-                          <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
                           <CustomSelect
                             required
                             value={studentDistrict}
                             onChange={(e) => setStudentDistrict(e.target.value)}
-                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             {[
                               "Jaffna",
@@ -1288,7 +1283,6 @@ export function LandingView({
                               <option key={d} value={d}>{d}</option>
                             ))}
                           </CustomSelect>
-                          <ChevronDown className="h-4 w-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                         </div>
                       </div>
                     </div>
@@ -1359,7 +1353,7 @@ export function LandingView({
                         autoComplete="new-password"
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
-                        placeholder={authCopy.passwordPolicy}
+                        placeholder="Min. 8 chars (A-z, 0-9)"
                         className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
                       />
                       <button

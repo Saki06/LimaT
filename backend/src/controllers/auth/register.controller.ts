@@ -33,7 +33,6 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
       district,
       city,
       studentIdNo,
-      tenantId,
       referralCode,
     } = req.body;
 
@@ -67,30 +66,9 @@ export const registerStudent = async (req: Request, res: Response): Promise<void
       return;
     }
 
- // Resolve tenant from referral code first
-let selectedTenantId = tenantId;
-
-if (typeof referralCode === 'string' && referralCode.trim()) {
-  const referralOwner = await prisma.studentProfile.findUnique({
-    where: { referralCode: referralCode.trim() },
-    include: {
-      user: {
-        select: {
-          tenantId: true,
-        },
-      },
-    },
-  });
-
-  if (referralOwner?.user?.tenantId) {
-    selectedTenantId = referralOwner.user.tenantId;
-  }
-}
-
-// Deterministically resolve shared/common tenant if none specified
-if (!selectedTenantId) {
-  selectedTenantId = (await resolveDefaultCommonTenant()) || undefined;
-}
+    // Never trust client-supplied tenantId on public student registration (BUG-CRIT-03 fix).
+    // Always place independent students in the server-resolved default common tenant.
+    const selectedTenantId = (await resolveDefaultCommonTenant()) || undefined;
 
     if (!selectedTenantId) {
       res.status(400).json({ success: false, message: 'No valid tenant found to register student' });
@@ -223,7 +201,7 @@ if (typeof referralCode === 'string' && referralCode.trim() && newUser.studentPr
 
 export const registerTutor = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { firstName, lastName, email, password, phoneNumber, specialization, employeeNo, tenantId } = req.body;
+    const { firstName, lastName, email, password, phoneNumber, specialization, employeeNo } = req.body;
 
     if (!email || !password || !firstName) {
       res.status(400).json({ success: false, message: 'Missing required tutor fields' });
@@ -275,33 +253,32 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
         throw err;
       }
 
-      let selectedTenantId = tenantId;
-      if (!selectedTenantId) {
-        let candidateSlug = baseSlug;
-        const existingSlug = await tx.tenant.findUnique({ where: { slug: candidateSlug } });
-        if (existingSlug) {
-          candidateSlug = `${baseSlug}-${Math.floor(1000 + Math.random() * 9000)}`;
-        }
-
-        const createdStudioTenant = await tx.tenant.create({
-          data: {
-            name: fullTutorName,
-            slug: candidateSlug,
-            domain: `${candidateSlug}.newtoz.com`,
-            plan: 'PRO',
-            status: 'ACTIVE',
-            settings: {
-              adminName: fullTutorName,
-              adminEmail: normalizedEmail,
-              contactPhone: typeof phoneNumber === 'string' ? phoneNumber.trim() : '',
-              type: 'individual_teacher',
-              tagline: `${specialization || 'Science & Mathematics'} Educator Studio`,
-              subjects: [specialization || 'Science & Mathematics'],
-            },
-          },
-        });
-        selectedTenantId = createdStudioTenant.id;
+      // Never trust client-supplied tenantId on public tutor registration (BUG-CRIT-03 fix).
+      // Every Solo Tutor signup must always provision its own isolated studio tenant.
+      let candidateSlug = baseSlug;
+      const existingSlug = await tx.tenant.findUnique({ where: { slug: candidateSlug } });
+      if (existingSlug) {
+        candidateSlug = `${baseSlug}-${Math.floor(1000 + Math.random() * 9000)}`;
       }
+
+      const createdStudioTenant = await tx.tenant.create({
+        data: {
+          name: fullTutorName,
+          slug: candidateSlug,
+          domain: `${candidateSlug}.newtoz.com`,
+          plan: 'PRO',
+          status: 'ACTIVE',
+          settings: {
+            adminName: fullTutorName,
+            adminEmail: normalizedEmail,
+            contactPhone: typeof phoneNumber === 'string' ? phoneNumber.trim() : '',
+            type: 'individual_teacher',
+            tagline: `${specialization || 'Science & Mathematics'} Educator Studio`,
+            subjects: [specialization || 'Science & Mathematics'],
+          },
+        },
+      });
+      const selectedTenantId = createdStudioTenant.id;
 
       if (!selectedTenantId) {
         const err: any = new Error('No valid tenant found to register teacher.');
@@ -379,7 +356,7 @@ export const registerTutor = async (req: Request, res: Response): Promise<void> 
 
 export const registerParent = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { firstName, lastName, email, password, phoneNumber, childStudentId, tenantId } = req.body;
+    const { firstName, lastName, email, password, phoneNumber, childStudentId } = req.body;
 
     if (!email || !password || !firstName) {
       res.status(400).json({ success: false, message: 'Missing required parent fields' });
@@ -411,10 +388,8 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
       return;
     }
 
-    let selectedTenantId = tenantId;
-    if (!selectedTenantId) {
-      selectedTenantId = (await resolveDefaultCommonTenant()) || undefined;
-    }
+    // Never trust client-supplied tenantId on public parent registration (BUG-CRIT-03 fix).
+    const selectedTenantId = (await resolveDefaultCommonTenant()) || undefined;
 
     if (!selectedTenantId) {
       res.status(400).json({
@@ -447,7 +422,7 @@ export const registerParent = async (req: Request, res: Response): Promise<void>
       if (lookup.status === 'CROSS_TENANT_BLOCKED' || lookup.status === 'NOT_FOUND' || !lookup.student) {
         res.status(400).json({
           success: false,
-          message: 'No eligible student found matching that Student ID or WhatsApp number.',
+          message: 'No eligible student found matching that Student ID. Please check the Student ID (e.g. STU-2026-042) and try again.',
         });
         return;
       }

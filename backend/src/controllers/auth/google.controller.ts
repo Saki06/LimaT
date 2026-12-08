@@ -15,12 +15,13 @@ import {
   buildAccountActivationUrl,
 } from './auth.utils';
 import { sendAccountActivationLink } from '../../services/email.service';
+import { resolveDefaultCommonTenant } from '../../utils/tenantAccess';
 
 const googleClient = new OAuth2Client(config.googleClientId);
 
 export const googleAuth = async (req: Request, res: Response): Promise<void> => {
   try {
-    const { credential, requestedRole, tenantId } = req.body;
+    const { credential, requestedRole } = req.body;
 
     if (!credential) {
       res.status(400).json({ success: false, message: 'Google credential token is required' });
@@ -188,14 +189,11 @@ export const googleAuth = async (req: Request, res: Response): Promise<void> => 
       return;
     }
 
-    // Resolve and validate tenantId
-    let selectedTenantId = tenantId;
-    if (!selectedTenantId && targetRole !== 'TEACHER') {
-      const defaultTenant = await prisma.tenant.findFirst({
-        where: { deletedAt: null, status: 'ACTIVE' },
-        orderBy: { createdAt: 'asc' },
-      });
-      selectedTenantId = defaultTenant?.id || null;
+    // Never trust client-supplied tenantId on public Google registration (BUG-CRIT-03 fix).
+    // Solo Tutors always get a fresh isolated tenant below; Students & Parents use the default common tenant.
+    let selectedTenantId: string | null = null;
+    if (targetRole !== 'TEACHER') {
+      selectedTenantId = (await resolveDefaultCommonTenant()) || null;
     }
 
     if (selectedTenantId) {

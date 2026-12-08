@@ -206,7 +206,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
               required
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
-                  placeholder={authCopy.passwordPolicy}
+                  placeholder="Min. 8 chars (A-z, 0-9)"
               className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
             />
           </div>
