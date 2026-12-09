@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { queryKeys } from '@/lib/queryKeys';
 import {
   UserRole,
@@ -48,6 +49,15 @@ import { getTranslation } from '@/lib/i18n';
 import { api, AuthResponse, StoredUser } from '@/lib/api';
 import { clearStudentCaches } from '@/lib/studentCache';
 import { mapBackendTenant } from '@/lib/tenantMapper';
+import { updateNavigation } from '@/lib/navigation';
+
+const roleMap: Record<string, UserRole> = {
+  STUDENT: 'student',
+  TEACHER: 'teacher',
+  PARENT: 'parent',
+  ADMIN: 'admin',
+  SUPER_ADMIN: 'super_admin',
+};
 
 interface ToastMessage {
   id: string;
@@ -549,7 +559,13 @@ const mapLiveClassToTimetableEntry = (session: BackendLiveClassSession): Timetab
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [currentRole, setCurrentRole] = useState<UserRole>('student');
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [selectedRole, setCurrentRole] = useState<UserRole>('student');
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
+  const authenticatedRole = authToken && authUser?.role ? roleMap[authUser.role] : undefined;
+  const currentRole = authenticatedRole || selectedRole;
   const [locale, setLocale] = useState<LocaleCode>('en');
   const [theme, setThemeState] = useState<'dark' | 'light'>('light');
 
@@ -572,10 +588,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch { }
   }, []);
   const [deviceMode, setDeviceMode] = useState<DeviceViewMode>('responsive');
-  const [currentView, setCurrentView] = useState<string>('dashboard');
-  const [isLanding, setIsLanding] = useState<boolean>(true);
   const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
-  const [landingPortal, setLandingPortal] = useState<'gateway' | 'student' | 'parent' | 'staff'>('gateway');
+  const currentView = searchParams.get('view') || 'dashboard';
+  const requestedRole = searchParams.get('portal');
+  const isLanding = pathname !== '/' || !authenticatedRole || requestedRole !== authenticatedRole;
+  const landingParam = searchParams.get('landing');
+  const landingPortal: 'gateway' | 'student' | 'parent' | 'staff' =
+    landingParam === 'gateway' || landingParam === 'student' || landingParam === 'parent' || landingParam === 'staff'
+      ? landingParam
+      : pathname === '/student' ? 'student' : pathname === '/faculty' ? 'staff' : 'gateway';
+
+  const setCurrentView = useCallback((view: string) => {
+    if (window.location.pathname !== '/' || !api.token.get()) return;
+    updateNavigation((url) => {
+      if ((url.searchParams.get('view') || 'dashboard') === view) return;
+      if (view === 'dashboard') url.searchParams.delete('view');
+      else url.searchParams.set('view', view);
+    });
+  }, []);
+
+  const setIsLanding = useCallback((landing: boolean) => {
+    if (window.location.pathname !== '/') return;
+    const user = api.user.get();
+    const role = api.token.get() && user?.role ? roleMap[user.role] : undefined;
+    if (!landing && !role) return;
+    updateNavigation((url) => {
+      if (landing) {
+        url.searchParams.delete('portal');
+        url.searchParams.delete('view');
+        url.searchParams.delete('landing');
+      } else if (role) {
+        url.searchParams.set('portal', role);
+        url.searchParams.delete('view');
+        url.searchParams.delete('landing');
+      }
+      url.searchParams.delete('auth');
+      url.searchParams.delete('authTab');
+      url.searchParams.delete('authRole');
+    });
+  }, []);
+
+  const setLandingPortal = useCallback((portal: 'gateway' | 'student' | 'parent' | 'staff') => {
+    updateNavigation((url) => {
+      const defaultPortal = url.pathname === '/student' ? 'student' : url.pathname === '/faculty' ? 'staff' : 'gateway';
+      if (portal === defaultPortal) url.searchParams.delete('landing');
+      else url.searchParams.set('landing', portal);
+      url.searchParams.delete('auth');
+      url.searchParams.delete('authTab');
+      url.searchParams.delete('authRole');
+    });
+  }, []);
 
   const [schools, setSchools] = useState<School[]>([]);
   const [grades] = useState<GradeLevel[]>([]);
@@ -767,8 +829,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const [authToken, setAuthToken] = useState<string | null>(null);
-  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
   const authUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || '';
   const authUserRole = authUser?.role || '';
 
@@ -1013,41 +1073,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isSuperAdminActive, superAdminProfileQuery.data, superAdminAvatarVersion]);
 
-  // Restore session & navigation state from URL query or localStorage on initial load
+  // Restore the authenticated session; the URL owns navigation state.
   useEffect(() => {
     let cancelled = false;
 
     Promise.resolve().then(() => {
       if (cancelled) return;
-
-      let resolvedRole: UserRole | null = null;
-      let resolvedView: string | null = null;
-      let resolvedIsLanding: boolean = true;
-
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        const urlPortal = params.get('portal');
-        const urlView = params.get('view');
-
-        const savedIsLanding = localStorage.getItem('lms_is_landing');
-        const savedRole = localStorage.getItem('lms_current_role') as UserRole | null;
-        const savedView = localStorage.getItem('lms_current_view');
-
-        const validRoles: UserRole[] = ['student', 'teacher', 'parent', 'admin', 'super_admin'];
-
-        if (urlPortal && validRoles.includes(urlPortal as UserRole)) {
-          resolvedRole = urlPortal as UserRole;
-          resolvedView = urlView || savedView || 'dashboard';
-          resolvedIsLanding = false;
-        } else if (savedIsLanding === 'false' && savedRole && validRoles.includes(savedRole)) {
-          resolvedRole = savedRole;
-          resolvedView = urlView || savedView || 'dashboard';
-          resolvedIsLanding = false;
-        } else if (urlView || savedView) {
-          resolvedView = urlView || savedView;
-        }
-      }
-
       const token = api.token.get();
       const user = api.user.get();
       if (token && user) {
@@ -1060,30 +1091,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (restoredTenantId) {
           setActiveTenantId(restoredTenantId);
         }
-        const roleMap: Record<string, UserRole> = {
-          STUDENT: 'student',
-          TEACHER: 'teacher',
-          PARENT: 'parent',
-          ADMIN: 'admin',
-          SUPER_ADMIN: 'super_admin'
-        };
-        if (!resolvedRole && user.role && roleMap[user.role]) {
-          resolvedRole = roleMap[user.role];
-        }
-        if (!resolvedView) {
-          const savedView = typeof window !== 'undefined' ? localStorage.getItem('lms_current_view') : null;
-          resolvedView = savedView || 'dashboard';
-        }
-        resolvedIsLanding = false;
+        if (user.role && roleMap[user.role]) setCurrentRole(roleMap[user.role]);
       }
-
-      if (resolvedRole) {
-        setCurrentRole(resolvedRole);
-      }
-      if (resolvedView) {
-        setCurrentView(resolvedView);
-      }
-      setIsLanding(resolvedIsLanding);
       setIsSessionLoaded(true);
     });
 
@@ -1091,36 +1100,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, []);
-
-  // Synchronize active portal & view to localStorage and URL search params seamlessly
-  useEffect(() => {
-    if (!isSessionLoaded || typeof window === 'undefined') return;
-
-    if (isLanding) {
-      localStorage.setItem('lms_is_landing', 'true');
-      const url = new URL(window.location.href);
-      url.searchParams.delete('portal');
-      url.searchParams.delete('view');
-      const newSearch = url.searchParams.toString();
-      const newUrl = url.pathname + (newSearch ? `?${newSearch}` : '');
-      window.history.replaceState({}, '', newUrl);
-    } else {
-      localStorage.setItem('lms_is_landing', 'false');
-      localStorage.setItem('lms_current_role', currentRole);
-      localStorage.setItem('lms_current_view', currentView);
-
-      const url = new URL(window.location.href);
-      url.searchParams.set('portal', currentRole);
-      if (currentView && currentView !== 'dashboard') {
-        url.searchParams.set('view', currentView);
-      } else {
-        url.searchParams.delete('view');
-      }
-      const newSearch = url.searchParams.toString();
-      const newUrl = url.pathname + (newSearch ? `?${newSearch}` : '');
-      window.history.replaceState({}, '', newUrl);
-    }
-  }, [isLanding, currentRole, currentView, isSessionLoaded]);
 
   const fetchAssignments = useCallback(async () => {
     const token = api.token.get();
@@ -1963,11 +1942,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('lms_is_landing', 'true');
       localStorage.removeItem('lms_current_role');
       localStorage.removeItem('lms_current_view');
-      const url = new URL(window.location.href);
-      url.searchParams.delete('portal');
-      url.searchParams.delete('view');
-      const newSearch = url.searchParams.toString();
-      window.history.replaceState({}, '', url.pathname + (newSearch ? `?${newSearch}` : ''));
+      updateNavigation((url) => {
+        url.searchParams.delete('portal');
+        url.searchParams.delete('view');
+        url.searchParams.delete('landing');
+        url.searchParams.delete('auth');
+        url.searchParams.delete('authTab');
+        url.searchParams.delete('authRole');
+      }, true);
     }
     setIsLanding(true);
     addToast({

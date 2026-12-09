@@ -22,6 +22,15 @@ The portal gateway uses a lazy-loaded React Three Fiber scene with an image-base
 
 The scene reduces work on small screens and honors reduced-motion preferences. If WebGL cannot initialize, the gateway remains usable with its static background. Production builds require `NEXT_PUBLIC_API_URL` as described in `frontend/src/lib/api.ts`.
 
+## Navigation
+
+The gateway and workspace use URL query parameters for navigation. `landing`
+selects a gateway portal, `auth`, `authTab`, and `authRole` identify the open
+authentication screen, and `portal` and `view` identify a workspace section.
+Other query parameters and URL fragments are retained. A workspace is shown
+only when the stored session's role matches `portal`; backend authorization
+continues to enforce access to application data.
+
 ## Sports standings and team invitations
 
 Apply the backend Prisma migrations before deploying the sports changes. Tournament

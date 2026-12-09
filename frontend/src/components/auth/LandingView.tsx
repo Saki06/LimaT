@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
+import { updateNavigation } from "@/lib/navigation";
 import {
   GraduationCap,
   Shield,
@@ -104,13 +106,12 @@ const BANNER_SLIDES = [
 ];
 
 export function LandingView({
-  onEnterApp,
-  initialPortal
+  onEnterApp
 }: {
   onEnterApp: (role: SupportedRole) => void;
-  initialPortal?: PortalType;
 }) {
   const { setCurrentRole, addToast, landingPortal, setLandingPortal, loginUser, loginWithGoogle, registerUser, theme, setTheme, locale } = useApp();
+  const searchParams = useSearchParams();
   const authCopy = getTranslation(locale).auth;
   const isDarkGateway = theme === "dark";
 
@@ -125,19 +126,41 @@ export function LandingView({
     return () => clearInterval(timer);
   }, []);
 
-  // Sync initialPortal prop if explicitly passed (e.g. from direct URL routes)
-  React.useEffect(() => {
-    if (initialPortal) {
-      setLandingPortal(initialPortal);
-    }
-  }, [initialPortal, setLandingPortal]);
-
   const portalType = landingPortal;
 
-  // Auth Display Mode: "closed", "drawer" (slide in from side), or "fullpage" (dedicated new page)
-  const [authMode, setAuthMode] = useState<AuthDisplayMode>("closed");
-  const [authTab, setAuthTab] = useState<"login" | "signup">("login");
-  const [selectedRole, setSelectedRole] = useState<SupportedRole>("student");
+  const authParam = searchParams.get("auth");
+  const authMode: AuthDisplayMode = authParam === "drawer" || authParam === "fullpage" ? authParam : "closed";
+  const authTab = searchParams.get("authTab") === "signup" ? "signup" : "login";
+  const [fallbackRole, setFallbackRole] = useState<SupportedRole>("student");
+  const roleParam = searchParams.get("authRole");
+  const selectedRole: SupportedRole =
+    roleParam === "student" || roleParam === "parent" || roleParam === "teacher" ||
+    roleParam === "admin" || roleParam === "super_admin" ? roleParam : fallbackRole;
+
+  const setAuthMode = (mode: AuthDisplayMode) => {
+    updateNavigation((url) => {
+      if (mode === "closed") {
+        url.searchParams.delete("auth");
+        url.searchParams.delete("authTab");
+        url.searchParams.delete("authRole");
+      } else {
+        url.searchParams.set("auth", mode);
+        url.searchParams.set("authRole", selectedRole);
+      }
+    });
+  };
+  const setAuthTab = (tab: "login" | "signup") => {
+    updateNavigation((url) => {
+      if (tab === "login") url.searchParams.delete("authTab");
+      else url.searchParams.set("authTab", tab);
+    });
+  };
+  const setSelectedRole = (role: SupportedRole) => {
+    setFallbackRole(role);
+    if (new URL(window.location.href).searchParams.has("auth")) {
+      updateNavigation((url) => url.searchParams.set("authRole", role));
+    }
+  };
 
   // Sign In Form State (Empty by default for a clean, generic portal)
   const [loginEmail, setLoginEmail] = useState("");
@@ -194,7 +217,6 @@ export function LandingView({
                           : "student";
                   const res = await currentProps.loginWithGoogle(response.credential, targetRole);
                   if (res.success) {
-                    currentProps.setAuthMode("closed");
                     currentProps.onEnterApp(targetRole);
                   } else {
                     currentProps.addToast({
@@ -270,9 +292,7 @@ export function LandingView({
     superAdminTapRef.current = { count: nextCount, lastAt: now };
     if (nextCount >= 5) {
       superAdminTapRef.current = { count: 0, lastAt: 0 };
-      setSelectedRole("super_admin");
-      setAuthTab("login");
-      setAuthMode("drawer");
+      openAuth("login", "super_admin");
     }
   };
 
@@ -280,9 +300,7 @@ export function LandingView({
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        setSelectedRole("super_admin");
-        setAuthTab("login");
-        setAuthMode("drawer");
+        openAuth("login", "super_admin");
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -368,12 +386,16 @@ export function LandingView({
     setPendingVerification(null);
   };
 
-  const openAuth = (tab: "login" | "signup", role: SupportedRole = "student", mode: "drawer" | "fullpage" = "drawer") => {
+  function openAuth(tab: "login" | "signup", role: SupportedRole = "student", mode: "drawer" | "fullpage" = "drawer") {
     setPendingVerification(null);
-    setAuthTab(tab);
-    handleRoleSelect(role);
-    setAuthMode(mode);
-  };
+    setFallbackRole(role);
+    updateNavigation((url) => {
+      url.searchParams.set("auth", mode);
+      url.searchParams.set("authRole", role);
+      if (tab === "signup") url.searchParams.set("authTab", tab);
+      else url.searchParams.delete("authTab");
+    });
+  }
 
   const handlePortalSwitch = (type: PortalType) => {
     setLandingPortal(type);
@@ -403,7 +425,6 @@ export function LandingView({
     try {
       const res = await loginUser(loginEmail.trim().toLowerCase(), loginPassword, backendRoleMap[selectedRole]);
       if (res.success) {
-        setAuthMode("closed");
         onEnterApp(selectedRole);
         return;
       } else {
@@ -522,7 +543,6 @@ export function LandingView({
           return;
         }
         if (res.success) {
-          setAuthMode("closed");
           onEnterApp("parent");
           return;
         } else {
@@ -609,7 +629,6 @@ export function LandingView({
           return;
         }
         if (res.success) {
-          setAuthMode("closed");
           onEnterApp(selectedRole);
           return;
         } else {
@@ -640,7 +659,6 @@ export function LandingView({
     }
 
     setCurrentRole(selectedRole);
-    setAuthMode("closed");
     addToast({
       type: "success",
       title: "Account Created Successfully!",
