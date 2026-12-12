@@ -99,6 +99,8 @@ interface ParentChildItem {
   admissionNo?: string;
   grade?: string;
   enrolments?: ParentChildEnrolmentItem[];
+  isPendingApproval?: boolean;
+  isRejected?: boolean;
 }
 
 interface BackendQualificationItem {
@@ -177,7 +179,11 @@ export function ConnectView() {
   const hasAnyTabEnabled = isFindTeachersTabEnabled || isSubscriptionsTabEnabled || isStudyGroupsTabEnabled;
 
   // Granular Payment Options (Controlled by Super Admin & Feature Matrix)
-  const isCardPaymentEnabled = isFeatureEnabled("sub_tuition_online_pay") && (paymentSettings?.enableCardPayment ?? true);
+  // Parent checkout uses verified bank deposit slip submission (POST /api/parents/deposit-slip).
+  const isCardPaymentEnabled =
+    currentRole !== "parent" &&
+    isFeatureEnabled("sub_tuition_online_pay") &&
+    (paymentSettings?.enableCardPayment ?? true);
   const isBankSlipEnabled = isFeatureEnabled("sub_tuition_slips") && (paymentSettings?.enableBankSlip ?? true);
 
   // Active sub-tab
@@ -477,13 +483,8 @@ export function ConnectView() {
           return;
         }
 
-        const res = await api.students.getMyPurchases();
-        if (!isMounted) return;
-        if (res?.success && Array.isArray(res.data)) {
-          setPurchases(res.data);
-        } else {
-          setPurchases([]);
-        }
+        // Only student role may call /api/students/my-purchases
+        setPurchases([]);
       } catch (err) {
         console.warn("Could not load student purchases:", err);
         if (isMounted) setPurchases([]);
@@ -841,21 +842,60 @@ export function ConnectView() {
         : null;
 
     if (!item) return;
+
+    // Parent checkout requires an approved linked child
+    if (currentRole === "parent") {
+      if (!parentActiveChild || parentActiveChild.isPendingApproval || parentActiveChild.isRejected) {
+        setCheckoutError("Please link and obtain approval from your child before purchasing a package.");
+        return;
+      }
+    }
+
     setIsProcessing(true);
 
     try {
       const targetPackageId = item.packageId || item.id;
-      const res = await api.students.checkoutPackage(targetPackageId, {
-        paymentMethod: paymentMethod === 'card' ? 'CARD' : 'BANK_SLIP',
-        cardNumber: paymentMethod === 'card' ? cardNumber : undefined,
-        cardExpiry: paymentMethod === 'card' ? cardExpiry : undefined,
-        cardCvc: paymentMethod === 'card' ? cardCvc : undefined,
-        bankRefNo: paymentMethod === 'bank_slip' ? (bankRefNo || undefined) : `TXN-CARD-${Date.now().toString().slice(-6)}`,
-        file: paymentMethod === 'bank_slip' ? uploadedSlipFile || undefined : undefined,
-      });
+      let res: any;
+      if (currentRole === "parent" && parentActiveChild) {
+        const cleanRef = (bankRefNo || "")
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9\-/]/g, "");
+        const slipRefNumber = /^[A-Z0-9][A-Z0-9\-/]{2,79}$/.test(cleanRef)
+          ? cleanRef
+          : `SLIP-${Date.now().toString().slice(-6)}`;
+        res = await api.parents.submitDepositSlip({
+          childId: parentActiveChild.id,
+          packageId: targetPackageId,
+          slipRefNumber,
+          bankName: activeBankDetails?.bankName || undefined,
+          branchName: activeBankDetails?.branch || undefined,
+          depositedDate: new Date().toISOString().slice(0, 10),
+          amountLkr: Number(item.amount),
+          file: uploadedSlipFile || undefined,
+        });
+      } else {
+        res = await api.students.checkoutPackage(targetPackageId, {
+          paymentMethod: paymentMethod === 'card' ? 'CARD' : 'BANK_SLIP',
+          cardNumber: paymentMethod === 'card' ? cardNumber : undefined,
+          cardExpiry: paymentMethod === 'card' ? cardExpiry : undefined,
+          cardCvc: paymentMethod === 'card' ? cardCvc : undefined,
+          bankRefNo: paymentMethod === 'bank_slip' ? (bankRefNo || undefined) : `TXN-CARD-${Date.now().toString().slice(-6)}`,
+          file: paymentMethod === 'bank_slip' ? uploadedSlipFile || undefined : undefined,
+        });
+      }
 
       if (res?.success && res.data) {
-        const d = res.data;
+        const d = res.data.subscription
+          ? {
+            id: res.data.subscription.id,
+            packageId: res.data.subscription.packageId || targetPackageId,
+            status: 'pending_slip',
+            amount: res.data.subscription.paidAmount ?? item.amount,
+            paymentMethod: 'Bank Deposit',
+            receiptNo: res.data.evidence?.reference,
+          }
+          : res.data;
         const isPending = d.status === 'pending' || d.status === 'pending_slip' || paymentMethod === 'bank_slip';
         const newPurchase: ConnectPurchase = {
           id: d.id,
@@ -2393,93 +2433,93 @@ export function ConnectView() {
                     {activeBankDetails?.accountNumber?.trim() && (
                       <>
                         <div className="space-y-1">
-                      <label className="font-bold text-slate-700 text-[11px]">Deposit Reference No. (Optional)</label>
-                      <input
-                        type="text"
-                        value={bankRefNo}
-                        onChange={(e) => {
-                          setBankRefNo(e.target.value);
-                          if (checkoutError) setCheckoutError(null);
-                        }}
-                        placeholder="e.g. BOC-TXN-882190"
-                        className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white font-mono text-xs focus:outline-none focus:border-[#0d5c4d]"
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="font-bold text-slate-700 text-[11px]">
-                          Upload Bank Deposit Slip / Receipt <span className="text-rose-500">*</span>
-                        </label>
-                        {uploadedSlipName && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setUploadedSlipName("");
-                              setUploadedSlipFile(null);
-                              setUploadedSlipDataUrl(null);
-                              if (fileInputRef.current) fileInputRef.current.value = "";
+                          <label className="font-bold text-slate-700 text-[11px]">Deposit Reference No. (Optional)</label>
+                          <input
+                            type="text"
+                            value={bankRefNo}
+                            onChange={(e) => {
+                              setBankRefNo(e.target.value);
+                              if (checkoutError) setCheckoutError(null);
                             }}
-                            className="text-[10px] text-rose-600 hover:underline font-bold"
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,.pdf"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setCheckoutError(null);
-                          setIsCompressingSlip(true);
-                          try {
-                            const prepared = await preparePaymentSlipFile(file);
-                            setUploadedSlipName(prepared.fileName);
-                            setUploadedSlipFile(file);
-                            setUploadedSlipDataUrl(prepared.dataUrl);
-                          } catch (err: unknown) {
-                            setUploadedSlipName("");
-                            setUploadedSlipFile(null);
-                            setUploadedSlipDataUrl(null);
-                            if (fileInputRef.current) fileInputRef.current.value = "";
-                            setCheckoutError(
-                              err instanceof Error
-                                ? err.message
-                                : "Could not process the selected payment slip."
-                            );
-                          } finally {
-                            setIsCompressingSlip(false);
-                          }
-                        }}
-                      />
-                      <div
-                        onClick={() => !isCompressingSlip && fileInputRef.current?.click()}
-                        className={`border-2 border-dashed rounded-xl p-3.5 text-center flex items-center justify-center gap-2.5 font-bold cursor-pointer transition-all shadow-2xs ${uploadedSlipName
-                          ? "border-emerald-500 bg-emerald-50/70 text-emerald-900"
-                          : "border-slate-300 hover:border-emerald-600 bg-white hover:bg-emerald-50/40 text-slate-700"
-                          }`}
-                      >
-                        <FileCheck className={`h-5 w-5 shrink-0 ${uploadedSlipName ? "text-emerald-600" : "text-slate-400"}`} />
-                        <div className="text-left flex-1 min-w-0">
-                          <p className="text-xs font-black truncate">
-                            {isCompressingSlip
-                              ? "Optimizing payment slip..."
-                              : uploadedSlipName || "Attach Bank Slip (Required)"}
-                          </p>
-                          <p className="text-[10px] text-slate-400 font-normal">
-                            {isCompressingSlip
-                              ? "Compressing image for fast upload"
-                              : uploadedSlipName
-                                ? "Click to change attached file"
-                                : "Upload JPEG, PNG receipt or PDF (max 2.5 MB PDF)"}
-                          </p>
+                            placeholder="e.g. BOC-TXN-882190"
+                            className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white font-mono text-xs focus:outline-none focus:border-[#0d5c4d]"
+                          />
                         </div>
-                      </div>
-                    </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <label className="font-bold text-slate-700 text-[11px]">
+                              Upload Bank Deposit Slip / Receipt <span className="text-rose-500">*</span>
+                            </label>
+                            {uploadedSlipName && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setUploadedSlipName("");
+                                  setUploadedSlipFile(null);
+                                  setUploadedSlipDataUrl(null);
+                                  if (fileInputRef.current) fileInputRef.current.value = "";
+                                }}
+                                className="text-[10px] text-rose-600 hover:underline font-bold"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,.pdf"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setCheckoutError(null);
+                              setIsCompressingSlip(true);
+                              try {
+                                const prepared = await preparePaymentSlipFile(file);
+                                setUploadedSlipName(prepared.fileName);
+                                setUploadedSlipFile(file);
+                                setUploadedSlipDataUrl(prepared.dataUrl);
+                              } catch (err: unknown) {
+                                setUploadedSlipName("");
+                                setUploadedSlipFile(null);
+                                setUploadedSlipDataUrl(null);
+                                if (fileInputRef.current) fileInputRef.current.value = "";
+                                setCheckoutError(
+                                  err instanceof Error
+                                    ? err.message
+                                    : "Could not process the selected payment slip."
+                                );
+                              } finally {
+                                setIsCompressingSlip(false);
+                              }
+                            }}
+                          />
+                          <div
+                            onClick={() => !isCompressingSlip && fileInputRef.current?.click()}
+                            className={`border-2 border-dashed rounded-xl p-3.5 text-center flex items-center justify-center gap-2.5 font-bold cursor-pointer transition-all shadow-2xs ${uploadedSlipName
+                              ? "border-emerald-500 bg-emerald-50/70 text-emerald-900"
+                              : "border-slate-300 hover:border-emerald-600 bg-white hover:bg-emerald-50/40 text-slate-700"
+                              }`}
+                          >
+                            <FileCheck className={`h-5 w-5 shrink-0 ${uploadedSlipName ? "text-emerald-600" : "text-slate-400"}`} />
+                            <div className="text-left flex-1 min-w-0">
+                              <p className="text-xs font-black truncate">
+                                {isCompressingSlip
+                                  ? "Optimizing payment slip..."
+                                  : uploadedSlipName || "Attach Bank Slip (Required)"}
+                              </p>
+                              <p className="text-[10px] text-slate-400 font-normal">
+                                {isCompressingSlip
+                                  ? "Compressing image for fast upload"
+                                  : uploadedSlipName
+                                    ? "Click to change attached file"
+                                    : "Upload JPEG, PNG receipt or PDF (max 2.5 MB PDF)"}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
                       </>
                     )}
                   </div>
