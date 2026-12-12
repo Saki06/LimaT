@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { Users, User as UserIcon, Phone, Mail, GraduationCap, Lock, UserPlus, Loader2 } from "lucide-react";
+import { Users, User as UserIcon, Phone, Mail, GraduationCap, Lock, UserPlus, Loader2, Eye, EyeOff } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { getTranslation } from "@/lib/i18n";
 import { CustomSelect } from "@/components/ui/custom-select";
+import { isValidPasswordPolicy } from "@/lib/utils";
 
 interface ParentSignupFormProps {
   onSuccess: () => void;
@@ -24,6 +25,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
   const [childPhoneOrId, setChildPhoneOrId] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [signupConfirmPassword, setSignupConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [parentConsent, setParentConsent] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
@@ -35,12 +37,12 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (signupPassword.length < 12 || signupPassword.length > 128 || !signupPassword.trim()) {
+    if (!isValidPasswordPolicy(signupPassword)) {
       addToast({ type: "error", title: "Weak Password", message: authCopy.passwordPolicy });
       return;
     }
 
-    if (signupPassword && signupConfirmPassword && signupPassword !== signupConfirmPassword) {
+    if (signupPassword !== signupConfirmPassword) {
       addToast({
         type: "error",
         title: "Password Mismatch",
@@ -267,7 +269,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
               <div className="relative">
                 <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   minLength={8}
                   maxLength={128}
                   autoComplete="new-password"
@@ -275,8 +277,16 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
                   placeholder="Min. 8 chars (A-z, 0-9)"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                 />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
 
@@ -285,7 +295,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
               <div className="relative">
                 <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   minLength={8}
                   maxLength={128}
                   autoComplete="new-password"
@@ -293,8 +303,16 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                   value={signupConfirmPassword}
                   onChange={(e) => setSignupConfirmPassword(e.target.value)}
                   placeholder={authCopy.confirmPassword}
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
                 />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
           </div>
