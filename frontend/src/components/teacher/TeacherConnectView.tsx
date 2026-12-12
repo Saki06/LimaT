@@ -2,9 +2,11 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { TeacherSubscriber, TutorPackage } from "@/types/lms";
 import { api } from "@/lib/api";
+import { updateNavigation } from "@/lib/navigation";
 import {
   Users,
   CreditCard,
@@ -211,10 +213,11 @@ interface BackendPackageItem {
 
 export function TeacherConnectView() {
   const { currentUser, authUser, fetchCourses, isFeatureEnabled, addToast } = useApp();
+  const searchParams = useSearchParams();
 
   // Active tab inside Teacher Connect Hub - Default to Packages or restore from URL/localStorage
   const [activeTab, setActiveTab] = useState<TeacherConnectTab>("packages");
-  const hasManualTabChangeRef = useRef(false);
+  const initialTabRef = useRef<TeacherConnectTab | null>(null);
 
   // Fall back to first available enabled tab if active tab is disabled by admin
   useEffect(() => {
@@ -231,35 +234,24 @@ export function TeacherConnectView() {
     let cancelled = false;
 
     Promise.resolve().then(() => {
-      if (cancelled || hasManualTabChangeRef.current) return;
-      if (typeof window !== "undefined") {
-        const params = new URLSearchParams(window.location.search);
-        const urlTab = params.get("tab") as TeacherConnectTab;
-        if (urlTab && ["packages", "subscribers", "slips"].includes(urlTab)) {
-          setActiveTab(urlTab);
-        } else {
-          const savedTab = localStorage.getItem("lms_teacher_connect_tab") as TeacherConnectTab;
-          if (savedTab && ["packages", "subscribers", "slips"].includes(savedTab)) {
-            setActiveTab(savedTab);
-          }
-        }
+      if (cancelled) return;
+      if (!initialTabRef.current) {
+        const savedTab = localStorage.getItem("lms_teacher_connect_tab");
+        initialTabRef.current = savedTab === "subscribers" || savedTab === "slips" ? savedTab : "packages";
       }
+      const urlTab = searchParams.get("tab");
+      setActiveTab(urlTab === "packages" || urlTab === "subscribers" || urlTab === "slips"
+        ? urlTab : initialTabRef.current);
     });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [searchParams]);
 
   const handleTabChange = (tab: TeacherConnectTab) => {
-    hasManualTabChangeRef.current = true;
-    setActiveTab(tab);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("lms_teacher_connect_tab", tab);
-      const url = new URL(window.location.href);
-      url.searchParams.set("tab", tab);
-      window.history.replaceState({}, "", url.pathname + "?" + url.searchParams.toString());
-    }
+    localStorage.setItem("lms_teacher_connect_tab", tab);
+    updateNavigation((url) => url.searchParams.set("tab", tab));
   };
 
   const mapBackendPackageToFrontend = (pkg: BackendPackageItem): TutorPackage => ({

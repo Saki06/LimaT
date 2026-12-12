@@ -232,6 +232,16 @@ npm install
 
 Open another terminal:
 
+## Navigation
+
+The gateway and workspace use URL query parameters for navigation. `landing`
+selects a gateway portal, `auth`, `authTab`, and `authRole` identify the open
+authentication screen, and `portal` and `view` identify a workspace section.
+Other query parameters and URL fragments are retained. A workspace is shown
+only when the stored session's role matches `portal`; backend authorization
+continues to enforce access to application data.
+
+## Sports standings and team invitations
 ```bash
 cd backend
 npm install

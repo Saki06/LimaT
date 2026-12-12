@@ -1,0 +1,185 @@
+{
+  "planHash": "644f7507812d7b67d494175a3256ffe97d7763c424d1f8dbfc6448ca2b52608c",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-09T18:01:27.5455983Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "tsc-no-emit",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "",
+        "durationMs": 51044
+      },
+      {
+        "name": "frontend-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": false,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 1,
+        "outputSample": "\r\n\u003E lms@0.1.0 lint\r\n\u003E eslint\r\n\r\n\r\nC:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend\\src\\app\\page.tsx\r\n  15:3  warning  \u0027ExamViews\u0027 is defined but never used  @typescript-eslint/no-unused-vars\r\n\r\nC:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend\\src\\app\\verify-email\\page.tsx\r\n  59:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders\r\n\r\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\r\n* Update external systems with the latest state from React.\r\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\r\n\r\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\r\n\r\nC:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend\\src\\app\\verify-email\\page.tsx:59:5\r\n  57 |\r\n  58 |   useEffect(() =\u003E {\r\n\u003E 59 |     setUiState(isTokenSyntacticallyValid ? \u0022ready\u0022 : \u0022invalid\u0022);\r\n     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect\r\n  60 |     setStatusMessage(\r\n  61 |       isTokenSyntacticallyValid\r\n  62 |         ? \u0022Click the button below to confirm your email address and activate your Newtoz LMS account.\u0022  react-hooks/set-state-in-effect\r\n\r\nC:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend\\src\\components\\academic\\AcademicWorkspace.tsx\r\n    9:27  error    Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    @typescript-eslint/no-explicit-any\r\n   61:7   error    Error: Calling setState synchronously within an effect can trigger cascading renders\r\n\r\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\r\n* Update external systems with the latest state from React.\r\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\r\n\r\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\r\n\r\nC:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend\\src\\components\\academic\\AcademicWorkspace.tsx:61:7\r\n  59 |     let active = true;\r\n  60 |     if (useDirectoryPage \u0026\u0026 yearId === directoryYearId) {\r\n\u003E 61 |       setClassOptions(initialClasses);\r\n     |       ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\r\n  62 |       setClassPage(initialPage);\r\n  63 |       setClassPageSize(initialPageSize);\r\n  64 |       setClassTotal(initialTotal);  react-hooks/set-state-in-effect\r\n  304:6   warning  React Hook useCallback has a missing dependency: \u0027pageParams\u0027. Either i\n\u2026[truncated]",
+        "durationMs": 146399
+      },
+      {
+        "name": "home-serves",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022en\u0022 class=\u0022h-full antialiased plus_jakarta_sans_da51cf28-module__zK9SZW__variable\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\u003Clink rel=\u0022stylesheet\u0022 href=\u0022/_next/static/chunks/%5Broot-of-the-server%5D__1jcy76_xawdf1._.css\u0022 data-precedence=\u0022next_static/chunks/[root-of-the-server]__1jcy76_xawdf1._.css\u0022/\u003E\u003Clink rel=\u0022preload\u0022 as=\u0022script\u0022 fetchPriority=\u0022low\u0022 href=\u0022/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_0fb9-gqu7_t97._.js\u0022/\u003E\u003Cscript src=\u0022/_next/static/chunks/1daa_next_dist_compiled_react-dom_cjs_react-dom-client_development_0mp0cp_t-ezj9.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/1q96_modules_next_dist_compiled_react-dom_cjs_react-dom_development_1sqry0_53krp4.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-dom_0grqycjrj6mju._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_react-server-dom-turbopack_164kp-67asdr9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_next-devtools_index_090k2jmam7qwg.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_compiled_1amofcmz--cdp._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_client_1165-soo5tfpf._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_next_dist_05y3oi5z9mc_3._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_%40swc_helpers_cjs_1r9vbqwj2323d._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_1anvha4rlo79g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/turbopack-_11q0wbt2n0d9y._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/_219uq1sj0q91c._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_1ssg-g5i6_0y7._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/node_modules_0s9zqsen14jf0._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_auth_gateway_LearningScene_tsx_07rl7xp5826fs._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_layout_0pb--vkgss10a._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_auth_0t6wkt24tt198._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_shared_AnnouncementsView_tsx_0ox9x6nu4bxo0._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_shared_LibraryViews_tsx_1s4h39hbfzm0t._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_shared_ProfileView_tsx_0-2o_cc8vvh6f._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_shared_ConnectView_tsx_1023xa1drp3y6._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_shared_1tj2yr0pc2ilm._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_chat_0_-zyt5rpg29o._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_StudentDashboard_tsx_1uvxef1-9olwm._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_StudentProgressView_tsx_16ad2y9gdy9l9._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_CourseViews_tsx_0i8w5p5ry12eo._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_AssignmentViews_tsx_0y-pi2f1rxvlw._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_ExamViews_tsx_07j7sjazco93i._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_TimetableView_tsx_1d-3w1n053iwz._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_StudentNavbar_tsx_0yrj8x44-1_yh._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_student_1idbxjjf4_75g._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_teacher_QuizBuilderModal_tsx_1hd7_swa4z88x._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_teacher_TeacherViews_tsx_1za760tv-ybp-._.js\u0022 async=\u0022\u0022\u003E\u003C/script\u003E\u003Cscript src=\u0022/_next/static/chunks/src_components_teacher\n\u2026[truncated]",
+        "durationMs": 24955
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E lms@0.1.0 test:e2e\r\n\u003E playwright test --config .tsupgrader\\runtime-validation\\playwright.config.ts --workers=2\r\n\r\n\r\nRunning 29 tests using 2 workers\r\n\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] Read more: https://nextjs.org/docs/app/api-reference/components/image#loading\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] Read more: https://nextjs.org/docs/app/api-reference/components/image#loading\r\n  ok  1 src\\components\\admin\\AdminAccessibility.spec.ts:7:1 \u203A mascot is keyboard operable and respects reduced motion (5.1s)\r\n[WebServer] [browser] You have Reduced Motion enabled on your device. Animations may not appear as expected.. For more information and steps for solving, visit https://motion.dev/troubleshooting/reduced-motion-disabled (src/components/auth/gateway/PortalPanel.tsx:16:41)\r\n  ok  2 src\\components\\auth\\gateway\\Gateway.spec.ts:5:1 \u203A gateway renders the 3D scene (7.4s)\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] Read more: https://nextjs.org/docs/app/api-reference/components/image#loading (src/components/auth/gateway/LearningScene.tsx:17:7)\r\n  ok  3 src\\components\\admin\\AdminAccessibility.spec.ts:23:1 \u203A keyboard users can open a hub row and use its modal (7.2s)\r\n  ok  4 src\\components\\auth\\gateway\\Gateway.spec.ts:21:1 \u203A gateway remains usable on a narrow screen (6.0s)\r\n  ok  5 src\\components\\admin\\AdminAccessibility.spec.ts:60:1 \u203A sports banner keeps admin actions visible across screen sizes (6.0s)\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] Read more: https://nextjs.org/docs/app/api-reference/components/image#loading (src/components/auth/gateway/LearningScene.tsx:17:7)\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] Read more: https://nextjs.org/docs/app/api-reference/components/image#loading (src/components/auth/gateway/LearningScene.tsx:17:7)\r\n  ok  6 src\\components\\auth\\gateway\\Gateway.spec.ts:34:1 \u203A leaving the gateway does not report renderer cleanup as WebGL context loss (8.6s)\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] Read more: https://nextjs.org/docs/app/api-reference/components/image#loading (src/components/auth/gateway/LearningScene.tsx:17:7)\r\n[WebServer] [browser] Newtoz 3D scene lost its WebGL context; waiting for the browser to restore it. (src/components/auth/gateway/LearningScene.tsx:17:7)\r\n  ok  8 src\\components\\auth\\gateway\\Gateway.spec.ts:49:1 \u203A unexpected WebGL context loss requests recovery and is reported (4.5s)\r\n  ok  7 src\\components\\auth\\HistoryNavigation.spec.ts:7:1 \u203A gateway, login and registration follow browser history (9.0s)\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] Read more: https://nextjs.org/docs/app/api-reference/components/image#loading (src/components/auth/gateway/LearningScene.tsx:17:7)\r\n  ok  9 src\\components\\auth\\gateway\\Gateway.spec.ts:71:3 \u203A Student gateway entry remains usable (5.9s)\r\n[WebServer] [browser] Image with src \u0022/images/tozy_icon.jpg\u0022 was detected as the Largest Contentful Paint (LCP). Please add the \u0060loading=\u0022eager\u0022\u0060 property if this image is above the fold.\r\n[WebServer] R\n\u2026[truncated]",
+        "durationMs": 122383,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      }
+    ],
+    "executions": [
+      {
+        "source": "tsc-no-emit",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "exec",
+          "--",
+          "tsc",
+          "--noEmit",
+          "--incremental",
+          "false"
+        ],
+        "cwd": "C:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.1.0",
+        "cleanup": {
+          "RootProcessId": 12488,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 0,
+          "Failure": null
+        }
+      },
+      {
+        "source": "frontend-lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "C:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.1.0",
+        "cleanup": {
+          "RootProcessId": 7468,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "home-serves",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "-p",
+          "3320",
+          "-H",
+          "127.0.0.1"
+        ],
+        "cwd": "C:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.1.0",
+        "cleanup": {
+          "RootProcessId": 11816,
+          "Completed": true,
+          "ProcessesObserved": 13,
+          "ProcessesTerminated": 7,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "test:e2e",
+          "--",
+          "--config",
+          ".tsupgrader\\runtime-validation\\playwright.config.ts",
+          "--workers=2"
+        ],
+        "cwd": "C:\\Users\\abiam\\OneDrive\\Desktop\\Lima_T\\LimaT\\frontend",
+        "env": {
+          "TEST_BASE_URL": "http://127.0.0.1:3320"
+        },
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v22.14.0",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.1.0",
+        "cleanup": {
+          "RootProcessId": 21396,
+          "Completed": true,
+          "ProcessesObserved": 58,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}
