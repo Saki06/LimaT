@@ -217,7 +217,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
           aria-label={role === "student" ? "Enrolled Tutor Messages" : "Enrolled Student Messages"}
         >
           {/* Inbox Header */}
-          <div className="px-4 py-3.5 bg-gradient-to-r from-[#0d5c4d] to-emerald-700 text-white flex items-center justify-between">
+          <div className="px-4 py-3.5 bg-gradient-to-r from-primary to-emerald-700 text-white flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center">
                 <MessageSquare className="h-4.5 w-4.5 text-white" />
@@ -228,7 +228,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
                     {role === "student" ? "Tutor Chat" : "Student Chat"}
                   </h3>
                   {totalUnread > 0 && (
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-[#06201a] text-[10px] font-black">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-foreground text-[10px] font-black">
                       {totalUnread} new
                     </span>
                   )}
@@ -311,7 +311,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
                       initials={getInitials(contact.name)}
                       fallbackClassName={
                         role === "student"
-                          ? "bg-gradient-to-br from-[#0d5c4d] to-emerald-600"
+                          ? "bg-gradient-to-br from-primary to-emerald-600"
                           : "bg-gradient-to-br from-blue-600 to-indigo-600"
                       }
                       className="h-11 w-11 rounded-2xl shadow-xs"
@@ -327,7 +327,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-black text-slate-900 truncate group-hover:text-[#0d5c4d] transition-colors">
+                      <p className="text-xs font-black text-slate-900 truncate group-hover:text-primary transition-colors">
                         {contact.name}
                       </p>
                       {contact.lastMessageAt && (
@@ -382,7 +382,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
                     setIsInboxOpen(false);
                     setCurrentView("connect");
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-emerald-800 text-white text-xs font-black transition-all shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-emerald-800 text-white text-xs font-black transition-all shadow-xs cursor-pointer"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>{role === "student" ? "Find Tutors & Plans" : "View Tuition Plans"}</span>
@@ -408,7 +408,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
                   setIsInboxOpen(false);
                   setCurrentView("connect");
                 }}
-                className="font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                className="font-bold text-primary hover:underline cursor-pointer"
               >
                 {role === "student" ? "Find More Tutors →" : "All Subscribers →"}
               </button>
@@ -421,7 +421,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
       <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5 group/launcher">
         {/* Sleek Floating Hover Label Pill (Desktop) */}
         {!isInboxOpen && (
-          <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#0b2e26]/95 backdrop-blur-md text-white text-xs font-bold shadow-lg shadow-emerald-950/20 border border-emerald-400/20 opacity-0 translate-x-2 pointer-events-none group-hover/launcher:opacity-100 group-hover/launcher:translate-x-0 transition-all duration-200">
+          <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-foreground/95 backdrop-blur-md text-white text-xs font-bold shadow-lg shadow-emerald-950/20 border border-emerald-400/20 opacity-0 translate-x-2 pointer-events-none group-hover/launcher:opacity-100 group-hover/launcher:translate-x-0 transition-all duration-200">
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>{role === "student" ? "Tutor Chat" : "Student Chat"}</span>
           </div>
@@ -430,7 +430,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
         <button
           type="button"
           onClick={() => setIsInboxOpen((prev) => !prev)}
-          className="relative h-14 w-14 rounded-[20px] bg-gradient-to-br from-[#0a4f42] via-[#0f766e] to-[#10b981] text-white shadow-[0_14px_30px_-6px_rgba(13,92,77,0.5)] hover:shadow-[0_18px_36px_-6px_rgba(16,185,129,0.55)] border border-white/25 flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-95 cursor-pointer group"
+          className="relative h-14 w-14 rounded-[20px] bg-gradient-to-br from-primary via-primary to-secondary text-white shadow-[0_14px_30px_-6px_rgba(23,55,101,0.5)] hover:shadow-[0_18px_36px_-6px_rgba(101,185,242,0.55)] border border-white/25 flex items-center justify-center transition-all duration-300 hover:-translate-y-0.5 hover:scale-105 active:scale-95 cursor-pointer group"
           title={role === "student" ? "Chat with Enrolled Tutors" : "Chat with Enrolled Students"}
           aria-label="Open Chat"
         >
@@ -462,9 +462,9 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
                 d="M14 3C7.925 3 3 7.365 3 12.75C3 15.61 4.39 18.18 6.6 19.95C6.87 20.17 7.01 20.51 6.96 20.85L6.42 24.16C6.33 24.72 6.91 25.13 7.41 24.87L10.89 23.04C11.17 22.89 11.49 22.85 11.8 22.91C12.51 23.04 13.25 23.11 14 23.11C20.075 23.11 25 18.745 25 13.36C25 7.975 20.075 3 14 3Z"
                 fill="white"
               />
-              <circle cx="10" cy="13.1" r="1.45" fill="#0d5c4d" className="transition-transform duration-300 group-hover:-translate-y-0.5" />
-              <circle cx="14" cy="13.1" r="1.45" fill="#0f766e" className="transition-transform duration-300 delay-75 group-hover:-translate-y-0.5" />
-              <circle cx="18" cy="13.1" r="1.45" fill="#10b981" className="transition-transform duration-300 delay-150 group-hover:-translate-y-0.5" />
+              <circle cx="10" cy="13.1" r="1.45" fill="var(--color-primary)" className="transition-transform duration-300 group-hover:-translate-y-0.5" />
+              <circle cx="14" cy="13.1" r="1.45" fill="var(--color-secondary-hover)" className="transition-transform duration-300 delay-75 group-hover:-translate-y-0.5" />
+              <circle cx="18" cy="13.1" r="1.45" fill="var(--color-secondary)" className="transition-transform duration-300 delay-150 group-hover:-translate-y-0.5" />
             </svg>
           )}
 

@@ -12,7 +12,7 @@ export default function StudentPortalPage() {
   const { theme } = useAppUI();
 
   return (
-    <div className={theme === "dark" ? "dark bg-slate-950" : "bg-[#fbfcfb]"}>
+    <div className={theme === "dark" ? "dark bg-slate-950" : "bg-background"}>
       <LandingView onEnterApp={(role) => {
         router.push(workspaceHref(role));
       }} />

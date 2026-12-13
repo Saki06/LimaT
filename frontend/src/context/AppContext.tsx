@@ -1330,7 +1330,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       teacherName,
       gradeName: 'Active Batch',
       className: 'Online Cohort',
-      bannerColor: '#0d5c4d',
+      bannerColor: '#173765',
       units,
       totalLessons,
       completedLessons,

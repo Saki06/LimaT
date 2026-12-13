@@ -92,7 +92,7 @@ setIsSubmitting(true);
             placeholder="e.g. Masterclass Studio / Eng. K. Thanushan"
             value={newTenantData.name}
             onChange={(e) => setNewTenantData({ ...newTenantData, name: e.target.value })}
-            className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+            className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
           />
         </div>
 
@@ -107,7 +107,7 @@ setIsSubmitting(true);
               placeholder="e.g. TUTOR-MATHS"
               value={newTenantData.code}
               onChange={(e) => setNewTenantData({ ...newTenantData, code: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
 
@@ -118,7 +118,7 @@ setIsSubmitting(true);
               placeholder="e.g. Combined Mathematics"
               value={newTenantData.tagline}
               onChange={(e) => setNewTenantData({ ...newTenantData, tagline: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
         </div>
@@ -131,7 +131,7 @@ setIsSubmitting(true);
               placeholder="e.g. Lead Instructor / Master Tutor"
               value={newTenantData.adminName}
               onChange={(e) => setNewTenantData({ ...newTenantData, adminName: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
 
@@ -141,7 +141,7 @@ setIsSubmitting(true);
               type="number"
               value={newTenantData.monthlyFeeLkr}
               onChange={(e) => setNewTenantData({ ...newTenantData, monthlyFeeLkr: Number(e.target.value) })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
         </div>
@@ -154,7 +154,7 @@ setIsSubmitting(true);
               placeholder="admin@school.lk"
               value={newTenantData.contactEmail}
               onChange={(e) => setNewTenantData({ ...newTenantData, contactEmail: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
 
@@ -165,7 +165,7 @@ setIsSubmitting(true);
               placeholder="+94 11 200 0000"
               value={newTenantData.contactPhone}
               onChange={(e) => setNewTenantData({ ...newTenantData, contactPhone: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
         </div>
@@ -182,7 +182,7 @@ setIsSubmitting(true);
           <Button
   type="submit"
   disabled={isSubmitting}
-  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
 >
   {isSubmitting ? "Creating..." : "Save Changes"}
 </Button>
@@ -328,7 +328,7 @@ onChange={(e) =>
           <Button
   type="submit"
   disabled={isSaving}
-  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
 >
   {isSaving ? "Saving..." : "Save Changes"}
 </Button>

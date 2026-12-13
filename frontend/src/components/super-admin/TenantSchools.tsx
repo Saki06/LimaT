@@ -64,9 +64,9 @@ export function TenantSchools({
   return (
     <div className="space-y-4">
       {/* Search & Overview Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-border shadow-2xs">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#0d5c4d] text-white shadow-xs">
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-primary text-white shadow-xs">
             👨‍🏫 All Tutors
             <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-black text-white">
               {tenants.length}
@@ -82,7 +82,7 @@ export function TenantSchools({
             aria-label="Search institution, code, admin, subject"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-[#0d5c4d] focus:bg-white transition-all"
+            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-primary focus:bg-white transition-all"
           />
         </div>
       </div>
@@ -130,7 +130,7 @@ export function TenantSchools({
             <Card
               key={tenant.id}
               className={`border transition-all bg-white shadow-2xs rounded-2xl overflow-hidden flex flex-col justify-between ${
-                isSimulated ? "border-2 border-[#0d5c4d] ring-2 ring-[#0d5c4d]/20" : "border-[#e6ece8] hover:border-[#a5f3df]"
+                isSimulated ? "border-2 border-primary ring-2 ring-primary/20" : "border-border hover:border-primary-soft-border"
               }`}
             >
               <div>
@@ -157,13 +157,13 @@ export function TenantSchools({
                         </Badge>
 
                         {isSimulated && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#0d5c4d] text-white text-[10px] font-black animate-pulse">
+                          <span className="px-2 py-0.5 rounded-full bg-primary text-white text-[10px] font-black animate-pulse">
                             Live In Workspace
                           </span>
                         )}
                       </div>
 
-                      <h2 className="text-base font-black text-[#0d2b26] mt-1">{tenant.name}</h2>
+                      <h2 className="text-base font-black text-foreground mt-1">{tenant.name}</h2>
                       {tenant.tagline && <p className="text-xs text-slate-500 italic">&ldquo;{tenant.tagline}&rdquo;</p>}
 
                       {tenant.subjects && tenant.subjects.length > 0 && (
@@ -185,7 +185,7 @@ export function TenantSchools({
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => onEditTenant(tenant)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-primary-soft transition-colors cursor-pointer"
                         title="Edit Tenant"
                       >
                         <Edit2 className="h-4 w-4" />
@@ -216,7 +216,7 @@ export function TenantSchools({
                     </div>
                     <div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase">Monthly SaaS Fee</p>
-                      <p className="text-sm font-black text-[#0d5c4d] mt-0.5">
+                      <p className="text-sm font-black text-primary mt-0.5">
                         LKR {tenant.monthlyFeeLkr.toLocaleString()}
                       </p>
                     </div>
@@ -235,9 +235,9 @@ export function TenantSchools({
                   {/* Active Feature Summary Bar */}
                   <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-700 flex items-center gap-1.5">
-                      <Sliders className="h-3.5 w-3.5 text-[#0d5c4d]" /> Active Modules:
+                      <Sliders className="h-3.5 w-3.5 text-primary" /> Active Modules:
                     </span>
-                    <span className="font-bold text-[#0d5c4d]">
+                    <span className="font-bold text-primary">
                       {enabledModulesCount} of {HIERARCHICAL_MODULES.length} Modules Active
                     </span>
                   </div>
@@ -250,7 +250,7 @@ export function TenantSchools({
                   size="sm"
                   variant="outline"
                   onClick={() => onConfigureFeatures(tenant.id)}
-                  className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold cursor-pointer"
+                  className="border-primary-soft-border text-primary hover:bg-primary-soft text-xs font-bold cursor-pointer"
                 >
                   <Sliders className="h-3.5 w-3.5 mr-1" /> Configure Sub-Features
                 </Button>
@@ -261,7 +261,7 @@ export function TenantSchools({
                   className={`text-xs font-extrabold cursor-pointer shadow-xs ${
                     isSimulated
                       ? "bg-slate-200 text-slate-800 hover:bg-slate-300"
-                      : "bg-[#0d5c4d] hover:bg-[#083e34] text-white"
+                      : "bg-primary hover:bg-primary-hover text-white"
                   }`}
                 >
                   {isSimulated ? (
@@ -289,7 +289,7 @@ export function TenantSchools({
             size="sm"
             disabled={isLoadingMore}
             onClick={onLoadMore}
-            className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+            className="border-primary-soft-border text-primary hover:bg-primary-soft text-xs font-bold rounded-xl cursor-pointer"
           >
             {isLoadingMore ? "Loading more tutors..." : "Load More Tutors"}
           </Button>

@@ -356,7 +356,7 @@ export function TimetableView() {
       </div>
 
       {/* Hero Header Cockpit */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#082a24] via-[#0d4a3e] to-[#0a3830] p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-emerald-950/20 print:hidden">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary-hover via-primary to-primary-hover p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-primary/20 print:hidden">
         {/* Ambient subtle glow background */}
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />
@@ -438,7 +438,7 @@ export function TimetableView() {
             {isAdmin && (
               <Button
                 onClick={openCreate}
-                className="w-full lg:w-auto justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs"
+                className="w-full lg:w-auto justify-center bg-secondary hover:bg-primary-soft-border text-primary font-black gap-2 rounded-xl shadow-lg shadow-primary/20 text-xs"
               >
                 <Plus className="h-4 w-4" /> Add Period
               </Button>
@@ -501,8 +501,8 @@ export function TimetableView() {
       </div>
 
       {/* Main Schedule Container */}
-      <Card className="rounded-3xl border border-[#e6ece8] shadow-sm bg-white overflow-hidden print:border-none print:shadow-none">
-        <CardHeader className="border-b border-[#e6ece8] bg-[#fbfcfb] p-5 sm:p-6 print:hidden">
+      <Card className="rounded-3xl border border-border shadow-sm bg-white overflow-hidden print:border-none print:shadow-none">
+        <CardHeader className="border-b border-border bg-background p-5 sm:p-6 print:hidden">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             {/* Day Selector Pills */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
@@ -511,8 +511,8 @@ export function TimetableView() {
                 onClick={() => setSelectedDay("All")}
                 className={`rounded-2xl px-3.5 py-2 text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
                   selectedDay === "All"
-                    ? "bg-[#0d5c4d] text-white shadow-md shadow-emerald-900/10"
-                    : "bg-[#f4f7f5] text-slate-600 hover:bg-[#e6ece8]"
+                    ? "bg-primary text-white shadow-md shadow-emerald-900/10"
+                    : "bg-background text-slate-600 hover:bg-border"
                 }`}
               >
                 <span>All Days</span>
@@ -533,10 +533,10 @@ export function TimetableView() {
                     onClick={() => setSelectedDay(day)}
                     className={`relative rounded-2xl px-3.5 py-2 text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
                       isSelected
-                        ? "bg-[#0d5c4d] text-white shadow-md shadow-emerald-900/10"
+                        ? "bg-primary text-white shadow-md shadow-emerald-900/10"
                         : isToday
                         ? "bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100/70"
-                        : "bg-[#f4f7f5] text-slate-600 hover:bg-[#e6ece8]"
+                        : "bg-background text-slate-600 hover:bg-border"
                     }`}
                   >
                     <span>{day.slice(0, 3)}</span>
@@ -564,16 +564,16 @@ export function TimetableView() {
                   placeholder="Filter subjects, tutors..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-9 w-full lg:w-56 rounded-xl border border-slate-200 pl-8 pr-3 text-xs focus:border-[#0d5c4d] focus:outline-none focus:ring-1 focus:ring-[#0d5c4d]"
+                  className="h-9 w-full lg:w-56 rounded-xl border border-slate-200 pl-8 pr-3 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
 
-              <div className="flex items-center h-9 rounded-xl bg-[#f4f7f5] p-1 border border-slate-200 shrink-0">
+              <div className="flex items-center h-9 rounded-xl bg-background p-1 border border-slate-200 shrink-0">
                 <button
                   type="button"
                   onClick={() => setViewMode("cards")}
                   className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    viewMode === "cards" ? "bg-white text-[#0d5c4d] shadow-sm" : "text-slate-500 hover:text-slate-800"
+                    viewMode === "cards" ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-800"
                   }`}
                   title="Card list view"
                 >
@@ -583,7 +583,7 @@ export function TimetableView() {
                   type="button"
                   onClick={() => setViewMode("grid")}
                   className={`p-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    viewMode === "grid" ? "bg-white text-[#0d5c4d] shadow-sm" : "text-slate-500 hover:text-slate-800"
+                    viewMode === "grid" ? "bg-white text-primary shadow-sm" : "text-slate-500 hover:text-slate-800"
                   }`}
                   title="Full week time-grid"
                 >
@@ -598,7 +598,7 @@ export function TimetableView() {
           {/* Active Day Banner */}
           <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h2 className="text-base font-black text-[#0d2b26] flex items-center gap-2">
+              <h2 className="text-base font-black text-foreground flex items-center gap-2">
                 {selectedDay === "All" ? "All Weekly Scheduled Periods" : selectedDay}
                 {selectedDay === todayName && (
                   <span className="rounded-full bg-emerald-100 text-emerald-800 text-[9.5px] sm:text-[11px] font-bold px-1.5 sm:px-2 py-0.5 leading-none border border-emerald-300">
@@ -623,7 +623,7 @@ export function TimetableView() {
                 No classes match your current filter. Enjoy your study review and revision hours!
               </p>
               {isAdmin && (
-                <Button onClick={openCreate} size="sm" className="mt-4 gap-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#094237] text-white">
+                <Button onClick={openCreate} size="sm" className="mt-4 gap-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white">
                   <Plus className="h-3.5 w-3.5" /> Schedule Period
                 </Button>
               )}
@@ -642,13 +642,13 @@ export function TimetableView() {
                     className={`group relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border p-4 sm:p-5 transition-all hover:shadow-md ${
                       isEntryLive
                         ? "border-emerald-300 bg-gradient-to-r from-emerald-50/60 to-white ring-1 ring-emerald-300"
-                        : "border-[#e6ece8] bg-white hover:border-[#0d5c4d]/30"
+                        : "border-border bg-white hover:border-primary/30"
                     }`}
                   >
                     {/* Time Slot Badge & Day Info */}
                     <div className="flex items-start gap-4">
-                      <div className="flex min-w-[110px] flex-col items-center justify-center rounded-2xl bg-[#f4f7f5] p-3 text-center border border-slate-200/80 group-hover:bg-[#ecf8f5] group-hover:border-emerald-200 transition-colors">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#0d5c4d]">
+                      <div className="flex min-w-[110px] flex-col items-center justify-center rounded-2xl bg-background p-3 text-center border border-slate-200/80 group-hover:bg-primary-soft group-hover:border-emerald-200 transition-colors">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-primary">
                           {entry.day}
                         </span>
                         <div className="mt-1 flex items-center gap-1 text-xs font-black text-slate-800">
@@ -677,7 +677,7 @@ export function TimetableView() {
                           )}
                         </div>
 
-                        <h3 className="mt-1.5 text-base font-black text-[#0d2b26] tracking-tight">
+                        <h3 className="mt-1.5 text-base font-black text-foreground tracking-tight">
                           {entry.subjectName}
                         </h3>
 
@@ -705,7 +705,7 @@ export function TimetableView() {
                           href={entry.meetingUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a463b] text-white px-3.5 py-2 text-xs font-bold transition-all shadow-sm"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white px-3.5 py-2 text-xs font-bold transition-all shadow-sm"
                         >
                           <Video className="h-3.5 w-3.5 text-emerald-200" />
                           <span>Join Session</span>
@@ -747,7 +747,7 @@ export function TimetableView() {
             <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
               <table className="w-full min-w-[800px] border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-[#f8faf9] text-xs font-bold text-slate-700">
+                  <tr className="border-b border-slate-200 bg-background text-xs font-bold text-slate-700">
                     <th className="p-3 w-36 border-r border-slate-200">Time</th>
                     {DAYS.map((day) => (
                       <th
@@ -782,7 +782,7 @@ export function TimetableView() {
                     return gridSlots.map((slotLabel) => {
                       return (
                         <tr key={slotLabel} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="p-3 font-mono font-bold text-slate-600 bg-[#fbfcfb] border-r border-slate-200 whitespace-nowrap">
+                          <td className="p-3 font-mono font-bold text-slate-600 bg-background border-r border-slate-200 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
                               <Clock3 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                               {slotLabel}
@@ -820,7 +820,7 @@ export function TimetableView() {
                                             <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping" />
                                           )}
                                         </div>
-                                        <p className="font-bold text-[#0d2b26] text-[11px] mt-1 line-clamp-1">
+                                        <p className="font-bold text-foreground text-[11px] mt-1 line-clamp-1">
                                           {p.subjectName}
                                         </p>
                                         <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
@@ -966,7 +966,7 @@ export function TimetableView() {
             <Button type="button" variant="outline" onClick={() => setIsEditorOpen(false)} className="rounded-xl">
               Cancel
             </Button>
-            <Button type="submit" className="rounded-xl bg-[#0d5c4d] hover:bg-[#0a463b] text-white">
+            <Button type="submit" className="rounded-xl bg-primary hover:bg-primary-hover text-white">
               {editingEntry ? "Save Changes" : "Add Period"}
             </Button>
           </div>

@@ -22,6 +22,14 @@ The portal gateway uses a lazy-loaded React Three Fiber scene with an image-base
 
 The scene reduces work on small screens and honors reduced-motion preferences. If WebGL cannot initialize, the gateway remains usable with its static background. Production builds require `NEXT_PUBLIC_API_URL` as described in `frontend/src/lib/api.ts`.
 
+## Frontend colors
+
+Shared Tailwind color tokens are defined in `frontend/src/app/globals.css`.
+Use `primary` (navy) for prominent actions and text, `secondary` (sky blue)
+for interactive accents, `surface` for white surfaces, and `accent` (gold)
+sparingly. Use the darker `primary-hover` and `accent-hover` tokens when
+contrast requires them; keep success, warning, and error states distinguishable.
+
 ## Navigation
 
 The gateway and workspace use URL query parameters for navigation. `landing`

@@ -348,7 +348,7 @@ export function QuizBuilderModal({
       onClose={onClose}
       title={
         <div>
-          <h2 className="text-base sm:text-lg font-black text-[#0d2b26]">
+          <h2 className="text-base sm:text-lg font-black text-foreground">
             {isEditing ? "Edit MCQ Quiz & Questions" : "Interactive MCQ Quiz Builder"}
           </h2>
           <p className="text-xs text-slate-500 font-normal mt-0.5">
@@ -368,7 +368,7 @@ export function QuizBuilderModal({
         )}
 
         {/* SECTION 1: QUIZ METADATA */}
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] space-y-4 shadow-2xs">
+        <div className="p-4 rounded-2xl bg-white border border-border space-y-4 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2 space-y-1.5">
               <label className="text-xs font-bold text-slate-700">
@@ -380,7 +380,7 @@ export function QuizBuilderModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Speed Quiz: Quadratic Discriminant & Root Theorems"
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-semibold text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-semibold text-slate-800"
               />
             </div>
 
@@ -393,7 +393,7 @@ export function QuizBuilderModal({
                   const found = courses.find((c) => c.id === e.target.value);
                   if (found) setSubjectName(found.title);
                 }}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white text-slate-800 font-semibold"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white text-slate-800 font-semibold"
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -413,7 +413,7 @@ export function QuizBuilderModal({
                 <CustomSelect
                   value={topicName}
                   onChange={(e) => setTopicName(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white text-slate-800 font-semibold"
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white text-slate-800 font-semibold"
                 >
                   <option value="">🎯 General Course Quiz (All Units)</option>
                   {quizAvailableTopics.map((topStr) => (
@@ -440,7 +440,7 @@ export function QuizBuilderModal({
                 value={topicName}
                 onChange={(e) => setTopicName(e.target.value)}
                 placeholder="e.g. Unit 1: Quadratic Functions"
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-semibold text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-semibold text-slate-800"
               />
             )}
           </div>
@@ -448,7 +448,7 @@ export function QuizBuilderModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 text-[#0d5c4d]" /> Time Limit (Minutes)
+                <Clock className="h-3.5 w-3.5 text-primary" /> Time Limit (Minutes)
               </label>
               <input
                 type="number"
@@ -456,7 +456,7 @@ export function QuizBuilderModal({
                 max={180}
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Math.max(1, Number(e.target.value)))}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-mono text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-mono text-slate-800"
               />
             </div>
 
@@ -466,7 +466,7 @@ export function QuizBuilderModal({
                 type="datetime-local"
                 value={toDatetimeLocalValue(dueDate)}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-mono text-slate-800 bg-white cursor-pointer"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-mono text-slate-800 bg-white cursor-pointer"
               />
             </div>
 
@@ -475,7 +475,7 @@ export function QuizBuilderModal({
               <CustomSelect
                 value={allowRetake ? "allowed" : "disallowed"}
                 onChange={(e) => setAllowRetake(e.target.value === "allowed")}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white text-slate-800 font-semibold"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white text-slate-800 font-semibold"
               >
                 <option value="disallowed">🔒 Single Attempt Only</option>
                 <option value="allowed">🔄 Allow Student Retakes</option>
@@ -487,7 +487,7 @@ export function QuizBuilderModal({
               <CustomSelect
                 value={status}
                 onChange={(e) => setStatus(e.target.value as "draft" | "published")}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white text-slate-800 font-semibold"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white text-slate-800 font-semibold"
               >
                 <option value="published">🟢 Published (Live for Students)</option>
                 <option value="draft">🟡 Draft (Hidden from Students)</option>
@@ -502,13 +502,13 @@ export function QuizBuilderModal({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="e.g. 15-minute speed evaluation. 3 Questions covering Δ rules and real-valued polynomials."
-              className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] text-slate-800"
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary text-slate-800"
             />
           </div>
         </div>
 
         {/* SECTION 2: QUESTIONS BUILDER TABS */}
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] space-y-4 shadow-2xs">
+        <div className="p-4 rounded-2xl bg-white border border-border space-y-4 shadow-2xs">
           <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
               {questions.map((q, idx) => (
@@ -517,8 +517,8 @@ export function QuizBuilderModal({
                   type="button"
                   onClick={() => setActiveQuestionIdx(idx)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${activeQuestionIdx === idx
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
-                    : "bg-[#f8faf9] text-slate-600 hover:bg-slate-200 border border-slate-200"
+                    ? "bg-primary text-white shadow-xs"
+                    : "bg-background text-slate-600 hover:bg-slate-200 border border-slate-200"
                     }`}
                 >
                   <span>Q{idx + 1}</span>
@@ -531,7 +531,7 @@ export function QuizBuilderModal({
               type="button"
               size="sm"
               onClick={handleAddQuestion}
-              className="bg-[#ecf8f5] text-[#0d5c4d] hover:bg-[#d6f2eb] border border-[#c4e9e0] font-bold text-xs gap-1 cursor-pointer"
+              className="bg-primary-soft text-primary hover:bg-primary-soft-border border border-primary-soft-border font-bold text-xs gap-1 cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" /> Add Question
             </Button>
@@ -542,7 +542,7 @@ export function QuizBuilderModal({
             <div className="space-y-4 pt-1">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto min-w-0">
-                  <span className="w-fit whitespace-nowrap shrink-0 text-xs font-black text-[#0d5c4d] bg-[#ecf8f5] px-2.5 py-1 rounded-full">
+                  <span className="w-fit whitespace-nowrap shrink-0 text-xs font-black text-primary bg-primary-soft px-2.5 py-1 rounded-full">
                     Question {activeQuestionIdx + 1} of {questions.length}
                   </span>
 
@@ -579,7 +579,7 @@ export function QuizBuilderModal({
                         handleUpdateCurrentQuestion("correctAnswer", 0);
                       }
                     }}
-                    className="w-full sm:w-auto max-w-full h-9 px-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full sm:w-auto max-w-full h-9 px-2.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-primary"
                   >
                     <option value="mcq">Multiple Choice (Single Correct)</option>
                     <option value="multi_select">Multiple Select (Checkboxes - Multi-Correct)</option>
@@ -640,7 +640,7 @@ export function QuizBuilderModal({
                   value={currentQ.questionText}
                   onChange={(e) => handleUpdateCurrentQuestion("questionText", e.target.value)}
                   placeholder="Enter the mathematical or conceptual question here..."
-                  className="w-full text-xs p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-semibold text-slate-800"
+                  className="w-full text-xs p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-semibold text-slate-800"
                 />
               </div>
 
@@ -674,7 +674,7 @@ export function QuizBuilderModal({
                           <div
                             key={optIdx}
                             className={`flex items-center gap-2 p-2.5 rounded-xl border transition-all ${isCorrect
-                              ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs"
+                              ? "bg-primary-soft border-primary shadow-2xs"
                               : "bg-white border-slate-200 hover:border-slate-300"
                               }`}
                           >
@@ -684,11 +684,11 @@ export function QuizBuilderModal({
                                 name={`correct_answer_${currentQ.id}`}
                                 checked={isCorrect}
                                 onChange={() => handleUpdateCurrentQuestion("correctAnswer", optIdx)}
-                                className="h-4 w-4 text-[#0d5c4d] focus:ring-[#0d5c4d] cursor-pointer"
+                                className="h-4 w-4 text-primary focus:ring-primary cursor-pointer"
                               />
                               <span
                                 className={`text-xs font-black px-2 py-0.5 rounded-lg ${isCorrect
-                                  ? "bg-[#0d5c4d] text-white"
+                                  ? "bg-primary text-white"
                                   : "bg-slate-100 text-slate-600"
                                   }`}
                               >
@@ -701,11 +701,11 @@ export function QuizBuilderModal({
                               value={opt}
                               onChange={(e) => handleOptionChange(optIdx, e.target.value)}
                               placeholder={`Option ${String.fromCharCode(65 + optIdx)} choice...`}
-                              className="flex-1 min-w-0 text-xs p-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0d5c4d] bg-white font-medium text-slate-800"
+                              className="flex-1 min-w-0 text-xs p-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-primary bg-white font-medium text-slate-800"
                             />
 
                             {isCorrect && (
-                              <span className="text-[11px] font-bold text-[#0d5c4d] shrink-0 flex items-center gap-1" title="Correct Answer">
+                              <span className="text-[11px] font-bold text-primary shrink-0 flex items-center gap-1" title="Correct Answer">
                                 <CheckCircle2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
                                 <span className="hidden sm:inline">Correct</span>
                               </span>
@@ -730,7 +730,7 @@ export function QuizBuilderModal({
                           <button
                             type="button"
                             onClick={handleAddOptionToCurrentQuestion}
-                            className="w-fit inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-[#0d5c4d]/40 hover:border-[#0d5c4d] bg-[#ecf8f5]/50 hover:bg-[#ecf8f5] text-[#0d5c4d] text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+                            className="w-fit inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-primary/40 hover:border-primary bg-primary-soft/50 hover:bg-primary-soft text-primary text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
                           >
                             <Plus className="h-3.5 w-3.5 shrink-0" />
                             <span>
@@ -759,7 +759,7 @@ export function QuizBuilderModal({
                           <div
                             key={optIdx}
                             className={`flex items-center gap-2 p-2.5 rounded-xl border transition-all ${isChecked
-                              ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs"
+                              ? "bg-primary-soft border-primary shadow-2xs"
                               : "bg-white border-slate-200 hover:border-slate-300"
                               }`}
                           >
@@ -776,11 +776,11 @@ export function QuizBuilderModal({
                                   }
                                   handleUpdateCurrentQuestion("correctAnswer", nextArr);
                                 }}
-                                className="h-4 w-4 rounded text-[#0d5c4d] focus:ring-[#0d5c4d] cursor-pointer"
+                                className="h-4 w-4 rounded text-primary focus:ring-primary cursor-pointer"
                               />
                               <span
                                 className={`text-xs font-black px-2 py-0.5 rounded-lg ${isChecked
-                                  ? "bg-[#0d5c4d] text-white"
+                                  ? "bg-primary text-white"
                                   : "bg-slate-100 text-slate-600"
                                   }`}
                               >
@@ -793,11 +793,11 @@ export function QuizBuilderModal({
                               value={opt}
                               onChange={(e) => handleOptionChange(optIdx, e.target.value)}
                               placeholder={`Option ${String.fromCharCode(65 + optIdx)} choice...`}
-                              className="flex-1 min-w-0 text-xs p-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0d5c4d] bg-white font-medium text-slate-800"
+                              className="flex-1 min-w-0 text-xs p-1.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-primary bg-white font-medium text-slate-800"
                             />
 
                             {isChecked && (
-                              <span className="text-[11px] font-bold text-[#0d5c4d] shrink-0 flex items-center gap-1" title="Correct Choice">
+                              <span className="text-[11px] font-bold text-primary shrink-0 flex items-center gap-1" title="Correct Choice">
                                 <CheckCircle2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
                                 <span className="hidden sm:inline">Correct Choice</span>
                               </span>
@@ -822,7 +822,7 @@ export function QuizBuilderModal({
                           <button
                             type="button"
                             onClick={handleAddOptionToCurrentQuestion}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-[#0d5c4d]/40 hover:border-[#0d5c4d] bg-[#ecf8f5]/50 hover:bg-[#ecf8f5] text-[#0d5c4d] text-xs font-bold transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-primary/40 hover:border-primary bg-primary-soft/50 hover:bg-primary-soft text-primary text-xs font-bold transition-all cursor-pointer"
                           >
                             <Plus className="h-3.5 w-3.5" />
                             <span>
@@ -846,12 +846,12 @@ export function QuizBuilderModal({
                             type="button"
                             onClick={() => handleUpdateCurrentQuestion("correctAnswer", tfIdx)}
                             className={`p-3 rounded-xl border font-bold text-xs flex items-center justify-between cursor-pointer transition-all ${isCorrect
-                              ? "bg-[#ecf8f5] border-[#0d5c4d] text-[#0d5c4d] ring-2 ring-[#0d5c4d]"
+                              ? "bg-primary-soft border-primary text-primary ring-2 ring-primary"
                               : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                               }`}
                           >
                             <span>{optText}</span>
-                            {isCorrect && <CheckCircle2 className="h-4 w-4 text-[#0d5c4d]" />}
+                            {isCorrect && <CheckCircle2 className="h-4 w-4 text-primary" />}
                           </button>
                         );
                       })}
@@ -860,7 +860,7 @@ export function QuizBuilderModal({
 
                   {/* TYPE 4: Short Answer / Fill in Blank */}
                   {currentQ.type === "short_answer" && (
-                    <div className="p-3.5 rounded-xl bg-[#f8faf9] border border-[#e6ece8] space-y-2">
+                    <div className="p-3.5 rounded-xl bg-background border border-border space-y-2">
                       <p className="text-[11px] text-slate-500">
                         Type the exact keyword or short phrase students must write. Letter casing is ignored during automated grading.
                       </p>
@@ -869,14 +869,14 @@ export function QuizBuilderModal({
                         value={String(currentQ.correctAnswer || "")}
                         onChange={(e) => handleUpdateCurrentQuestion("correctAnswer", e.target.value)}
                         placeholder="e.g. Parabola, 3i + 4j, Newton"
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-bold text-slate-800 bg-white"
+                        className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-bold text-slate-800 bg-white"
                       />
                     </div>
                   )}
 
                   {/* TYPE 5: Numerical Value */}
                   {currentQ.type === "numerical" && (
-                    <div className="p-3.5 rounded-xl bg-[#f8faf9] border border-[#e6ece8] space-y-2">
+                    <div className="p-3.5 rounded-xl bg-background border border-border space-y-2">
                       <p className="text-[11px] text-slate-500">
                         Enter the numerical number answer (integer or decimal).
                       </p>
@@ -885,7 +885,7 @@ export function QuizBuilderModal({
                         value={String(currentQ.correctAnswer || "")}
                         onChange={(e) => handleUpdateCurrentQuestion("correctAnswer", e.target.value)}
                         placeholder="e.g. 42, 9.8, -15"
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-mono font-bold text-slate-800 bg-white"
+                        className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-mono font-bold text-slate-800 bg-white"
                       />
                     </div>
                   )}
@@ -895,7 +895,7 @@ export function QuizBuilderModal({
               {/* Rationale / Explanation */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5 leading-snug">
-                  <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                  <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>Explanation &amp; Solution</span>
                 </label>
                 <textarea
@@ -903,7 +903,7 @@ export function QuizBuilderModal({
                   value={currentQ.explanation || ""}
                   onChange={(e) => handleUpdateCurrentQuestion("explanation", e.target.value)}
                   placeholder="e.g. By Vieta's formulas, sum of roots = -b / a = -(-12) / 3 = 4."
-                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] text-slate-800"
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary text-slate-800"
                 />
               </div>
             </div>
@@ -926,7 +926,7 @@ export function QuizBuilderModal({
             <Button
               type="submit"
               size="sm"
-              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-[11px] sm:text-xs gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-[11px] sm:text-xs gap-1.5 shadow-sm cursor-pointer whitespace-nowrap"
             >
               <Save className="h-3.5 w-3.5 shrink-0" />
               {isEditing ? "Save Quiz Changes" : "Publish Quiz"}

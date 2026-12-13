@@ -18,16 +18,16 @@ interface DataTableProps<T extends { id: string }> {
 }
 
 export function DataTable<T extends { id: string }>({ columns, rows, loading = false, error, emptyTitle, emptyDescription, onRowClick }: DataTableProps<T>) {
-  if (loading) return <div className="rounded-2xl border border-[#e6ece8] bg-white p-8 text-center text-sm text-slate-500">Loading...</div>;
+  if (loading) return <div className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-slate-500">Loading...</div>;
   if (error) return <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-sm text-rose-700">{error}</div>;
   if (!rows.length) return <EmptyState title={emptyTitle} description={emptyDescription} />;
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[#e6ece8] bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-2xl border border-border bg-white shadow-sm">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="sticky top-0 z-10 border-b border-[#e6ece8] bg-white text-xs uppercase tracking-wide text-slate-500">
+        <thead className="sticky top-0 z-10 border-b border-border bg-white text-xs uppercase tracking-wide text-slate-500">
           <tr>{columns.map((column) => <th key={column.key} className="px-5 py-4 font-bold">{column.header}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-[#eef2ef]">
+        <tbody className="divide-y divide-border">
           {rows.map((row) => (
             <tr
               key={row.id}
@@ -51,5 +51,5 @@ export function DataTable<T extends { id: string }>({ columns, rows, loading = f
 }
 
 function cnRow(clickable: boolean) {
-  return clickable ? 'cursor-pointer transition-colors hover:bg-[#f7fbf9] focus-within:bg-[#f7fbf9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-700' : 'transition-colors hover:bg-[#f7fbf9]';
+  return clickable ? 'cursor-pointer transition-colors hover:bg-background focus-within:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-700' : 'transition-colors hover:bg-background';
 }

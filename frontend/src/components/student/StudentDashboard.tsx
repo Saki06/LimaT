@@ -58,7 +58,7 @@ function renderFormattedNoticeText(text: string): React.ReactNode {
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={idx} className="font-bold text-[#0F172A]">
+        <strong key={idx} className="font-bold text-foreground">
           {part.slice(2, -2)}
         </strong>
       );
@@ -517,7 +517,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       {/* =================================================================== */}
       {/* 1. WELCOME COCKPIT SECTION (Premium Emerald Treatment)              */}
       {/* =================================================================== */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#047857] p-4 sm:p-5 lg:p-6 text-white shadow-sm border border-emerald-900/20">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary via-primary to-primary-hover p-4 sm:p-5 lg:p-6 text-white shadow-sm border border-emerald-900/20">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Greeting + Title + Subtitle */}
           <div>
@@ -537,7 +537,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           <div className="flex flex-wrap items-center gap-2 shrink-0 w-full md:w-auto">
             <Button
               onClick={() => setCurrentView("courses")}
-              className="bg-white text-[#064E3B] hover:bg-emerald-50 font-extrabold text-xs shadow-xs cursor-pointer h-9 px-3.5 rounded-xl transition-all active:scale-[0.98] flex-1 sm:flex-none justify-center"
+              className="bg-white text-primary hover:bg-emerald-50 font-extrabold text-xs shadow-xs cursor-pointer h-9 px-3.5 rounded-xl transition-all active:scale-[0.98] flex-1 sm:flex-none justify-center"
             >
               <BookOpen className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Continue Learning
             </Button>
@@ -572,10 +572,10 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           {guardianRequests.map((req) => (
             <div
               key={req.id}
-              className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-[#064E3B]/10 border-2 border-amber-400/80 p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+              className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-primary/10 border-2 border-amber-400/80 p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
             >
               <div className="flex items-start sm:items-center gap-3.5">
-                <div className="h-12 w-12 rounded-2xl bg-[#064E3B] text-white flex items-center justify-center font-black text-xl shrink-0 shadow-xs">
+                <div className="h-12 w-12 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shrink-0 shadow-xs">
                   👨‍👩‍👧
                 </div>
                 <div>
@@ -585,7 +585,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     </span>
                     <span className="text-xs text-amber-900 font-bold">Needs Your Approval</span>
                   </div>
-                  <h2 className="text-base font-black text-[#0d2b26] mt-1">
+                  <h2 className="text-base font-black text-foreground mt-1">
                     {req.parentName} <span className="text-xs font-semibold text-slate-600">({req.parentEmail})</span>
                   </h2>
                   <p className="text-xs text-slate-600 font-medium">
@@ -598,7 +598,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                 <Button
                   onClick={() => handleGuardianResponse(req.id, "ACCEPT")}
                   disabled={isRespondingGuardian === req.id}
-                  className="flex-1 md:flex-none bg-[#064E3B] hover:bg-[#047857] text-white font-black text-xs h-10 px-4 rounded-xl cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
+                  className="flex-1 md:flex-none bg-primary hover:bg-primary-hover text-white font-black text-xs h-10 px-4 rounded-xl cursor-pointer shadow-xs flex items-center justify-center gap-1.5"
                 >
                   <CheckCircle2 className="h-4 w-4 text-emerald-300" />
                   <span>{isRespondingGuardian === req.id ? "Connecting..." : "Accept & Link"}</span>
@@ -679,12 +679,12 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                   </div>
 
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#0F172A] tracking-tight">
+                    <h2 className="text-base sm:text-lg font-black text-foreground tracking-tight">
                       {activeLiveNow.title || activeLiveNow.course?.title || "Live Lecture Masterclass"}
                     </h2>
-                    <p className="text-xs text-[#64748B] font-medium">
+                    <p className="text-xs text-muted font-medium">
                       Tutor:{" "}
-                      <span className="font-bold text-[#0F172A]">
+                      <span className="font-bold text-foreground">
                         {activeLiveNow.teacher?.user
                           ? `${activeLiveNow.teacher.user.firstName} ${activeLiveNow.teacher.user.lastName}`
                           : tutorName}
@@ -709,18 +709,18 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               </div>
             </div>
           ) : nextUpcomingLive ? (
-            <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-all hover:border-[#059669]/40">
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-white p-5 shadow-2xs transition-all hover:border-primary/40">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">
+                    <span className="px-2.5 py-0.5 rounded-full bg-primary-soft text-primary border border-primary-soft-border text-[10px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">
                       NEXT UP
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold whitespace-nowrap shrink-0">
                       {getLivePlatformInfo(nextUpcomingLive).label}
                     </span>
-                    <span className="text-xs text-[#64748B] font-semibold flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-[#059669]" />
+                    <span className="text-xs text-muted font-semibold flex items-center gap-1">
+                      <Clock className="h-3 w-3 text-primary" />
                       {nextUpcomingLive.startTime
                         ? new Date(nextUpcomingLive.startTime).toLocaleString([], {
                           weekday: "short",
@@ -734,12 +734,12 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                   </div>
 
                   <div>
-                    <h2 className="text-base sm:text-lg font-black text-[#0F172A] tracking-tight">
+                    <h2 className="text-base sm:text-lg font-black text-foreground tracking-tight">
                       {nextUpcomingLive.title || nextUpcomingLive.course?.title || "Curriculum Masterclass"}
                     </h2>
-                    <p className="text-xs text-[#64748B] font-medium">
+                    <p className="text-xs text-muted font-medium">
                       Tutor:{" "}
-                      <span className="font-bold text-[#0F172A]">
+                      <span className="font-bold text-foreground">
                         {nextUpcomingLive.teacher?.user
                           ? `${nextUpcomingLive.teacher.user.firstName} ${nextUpcomingLive.teacher.user.lastName}`
                           : tutorName}
@@ -751,7 +751,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
 
                 <Button
                   onClick={() => setCurrentView("live_schedule")}
-                  className="bg-[#064E3B] hover:bg-[#047857] text-white font-bold text-xs h-9 px-4 rounded-xl shrink-0 w-full sm:w-auto cursor-pointer justify-center"
+                  className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-9 px-4 rounded-xl shrink-0 w-full sm:w-auto cursor-pointer justify-center"
                 >
                   <span>View Schedule</span>
                   <ChevronRight className="h-3.5 w-3.5 ml-1" />
@@ -759,18 +759,18 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               </div>
             </div>
           ) : (
-            <div className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-5 shadow-2xs">
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-white p-4 sm:p-5 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-[#64748B] font-medium">
+                    <span className="text-xs text-muted font-medium">
                       No live lectures currently broadcasting
                     </span>
                   </div>
-                  <h2 className="text-base font-extrabold text-[#0F172A]">
+                  <h2 className="text-base font-extrabold text-foreground">
                     Interactive Live Lectures &amp; Masterclasses
                   </h2>
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-muted">
                     Check your timetable for scheduled revision batches and live masterclasses.
                   </p>
                 </div>
@@ -779,7 +779,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                   variant="emeraldOutline"
                   className="h-9 px-4 rounded-xl text-xs font-bold shrink-0 w-full sm:w-auto cursor-pointer justify-center"
                 >
-                  <Video className="h-3.5 w-3.5 mr-1.5 text-[#059669]" />
+                  <Video className="h-3.5 w-3.5 mr-1.5 text-primary" />
                   <span>Live Timetable</span>
                 </Button>
               </div>
@@ -789,22 +789,22 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           {/* --------------------------------------------------------------- */}
           {/* 5. LEARNING FEED & TUTOR ANNOUNCEMENTS SECTION                   */}
           {/* --------------------------------------------------------------- */}
-          <div className="rounded-2xl bg-white border border-[#E2E8F0] p-5 sm:p-6 space-y-4 shadow-2xs">
+          <div className="rounded-2xl bg-white border border-border p-5 sm:p-6 space-y-4 shadow-2xs">
             {/* Header with Modern Filter Pills */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-[#E2E8F0]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-border">
               <EmeraldSectionHeader
                 title="Learning Feed"
                 subtitle="Curriculum announcements and updates from your teachers"
               />
 
               {/* Modern Filter Pills */}
-              <div className="flex items-center gap-1.5 bg-[#F8FAFC] p-1 rounded-xl border border-[#E2E8F0] shrink-0 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-background p-1 rounded-xl border border-border shrink-0 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setActiveFeedFilter("all")}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-1 sm:flex-none text-center ${activeFeedFilter === "all"
-                    ? "bg-[#064E3B] text-white shadow-2xs"
-                    : "text-[#64748B] hover:text-[#0F172A]"
+                    ? "bg-primary text-white shadow-2xs"
+                    : "text-muted hover:text-foreground"
                     }`}
                 >
                   All Updates
@@ -813,8 +813,8 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                   type="button"
                   onClick={() => setActiveFeedFilter("tutor")}
                   className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex-1 sm:flex-none text-center ${activeFeedFilter === "tutor"
-                    ? "bg-[#064E3B] text-white shadow-2xs"
-                    : "text-[#64748B] hover:text-[#0F172A]"
+                    ? "bg-primary text-white shadow-2xs"
+                    : "text-muted hover:text-foreground"
                     }`}
                 >
                   Tutor Notices
@@ -849,30 +849,30 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                         <div
                           className={`w-20 sm:w-24 shrink-0 rounded-xl px-2 py-2 flex flex-col items-center justify-center text-center font-extrabold text-[11px] sm:text-xs leading-tight shadow-2xs transition-colors ${isImportant
                             ? "bg-amber-500 group-hover:bg-amber-600 text-white"
-                            : "bg-[#064E3B] group-hover:bg-[#059669] text-white"
+                            : "bg-primary group-hover:bg-primary text-white"
                             }`}
                         >
                           <span>{formattedDate}</span>
                         </div>
 
                         {/* Right Heading + Author Card */}
-                        <div className="flex-1 min-w-0 rounded-xl border border-[#E2E8F0] group-hover:border-[#059669]/50 bg-[#F8FAFC] group-hover:bg-white overflow-hidden shadow-2xs transition-all">
-                          <div className="bg-slate-700 group-hover:bg-[#0F172A] text-white px-3 py-1.5 flex items-center justify-between gap-2 transition-colors">
+                        <div className="flex-1 min-w-0 rounded-xl border border-border group-hover:border-primary/50 bg-background group-hover:bg-white overflow-hidden shadow-2xs transition-all">
+                          <div className="bg-slate-700 group-hover:bg-foreground text-white px-3 py-1.5 flex items-center justify-between gap-2 transition-colors">
                             <h4 className="font-bold text-xs sm:text-[13px] truncate">
                               {post.title}
                             </h4>
                             {isImportant && (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-400 text-[#0F172A] text-[9px] font-black uppercase tracking-wider shrink-0">
+                              <span className="px-1.5 py-0.5 rounded bg-amber-400 text-foreground text-[9px] font-black uppercase tracking-wider shrink-0">
                                 Important
                               </span>
                             )}
                           </div>
-                          <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-[#64748B] font-medium">
+                          <div className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-muted font-medium">
                             <span className="truncate">
                               {postAuthor}
                               {post.authorRole ? ` • ${post.authorRole}` : ""}
                             </span>
-                            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#064E3B] shrink-0">
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-primary shrink-0">
                               View
                               <ChevronRight className="h-3 w-3" />
                             </span>
@@ -886,7 +886,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     <button
                       type="button"
                       onClick={() => setCurrentView("announcements")}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-extrabold text-[#064E3B] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-background text-xs font-extrabold text-primary transition-colors cursor-pointer"
                     >
                       <span>Show all notices ({feedPosts.length})</span>
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -911,10 +911,10 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           {/* --------------------------------------------------------------- */}
           {/* 6. PENDING ASSIGNMENTS / HOMEWORK SECTION                         */}
           {/* --------------------------------------------------------------- */}
-          <Card className="border-[#E2E8F0] bg-white rounded-2xl shadow-2xs">
-            <CardHeader className="p-4 sm:p-5 pb-2 flex flex-row items-center justify-between border-b border-[#E2E8F0]">
-              <CardTitle className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
-                <FileText className="h-4 w-4 text-[#059669]" />
+          <Card className="border-border bg-white rounded-2xl shadow-2xs">
+            <CardHeader className="p-4 sm:p-5 pb-2 flex flex-row items-center justify-between border-b border-border">
+              <CardTitle className="text-sm font-extrabold text-foreground flex items-center gap-2">
+                <FileText className="h-4 w-4 text-primary" />
                 Pending Assignments
               </CardTitle>
               <Badge variant={filteredPendingAssignments.length > 0 ? "warning" : "emeraldOutline"} className="text-[10px] font-black">
@@ -947,27 +947,27 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                             setCurrentView("assignments");
                           }
                         }}
-                        className="p-3 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#059669]/50 hover:bg-emerald-50/20 cursor-pointer transition-all duration-200 group"
+                        className="p-3 rounded-xl bg-background border border-border hover:border-primary/50 hover:bg-emerald-50/20 cursor-pointer transition-all duration-200 group"
                       >
                         <div className="flex items-center justify-between text-xs mb-1">
-                          <span className="font-bold text-[#064E3B] group-hover:text-[#047857] truncate max-w-[150px]">
+                          <span className="font-bold text-primary group-hover:text-primary-hover truncate max-w-[150px]">
                             {("course" in asg ? asg.course?.title : undefined) ||
                               asg.subjectName ||
                               "Assignment"}
                           </span>
                           <CountdownBadge dueDate={asg.dueDate} />
                         </div>
-                        <p className="text-xs font-semibold text-[#0F172A] line-clamp-1 group-hover:underline">
+                        <p className="text-xs font-semibold text-foreground line-clamp-1 group-hover:underline">
                           {asg.title}
                         </p>
                       </div>
                     );
                   })
               ) : (
-                <div className="p-5 text-center rounded-xl bg-[#F8FAFC] border border-dashed border-[#E2E8F0]">
+                <div className="p-5 text-center rounded-xl bg-background border border-dashed border-border">
                   <CheckCircle2 className="h-6 w-6 text-emerald-600 mx-auto mb-1.5" />
-                  <p className="text-xs font-bold text-[#0F172A]">All Homework Submitted!</p>
-                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                  <p className="text-xs font-bold text-foreground">All Homework Submitted!</p>
+                  <p className="text-[11px] text-muted mt-0.5">
                     No pending assignments at this time.
                   </p>
                 </div>
@@ -988,10 +988,10 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           {/* --------------------------------------------------------------- */}
           {/* NEXT LIVE MASTERCLASS CARD                                       */}
           {/* --------------------------------------------------------------- */}
-          <Card className="border-[#E2E8F0] bg-white rounded-2xl shadow-2xs">
-            <CardHeader className="p-4 sm:p-5 pb-2 flex flex-row items-center justify-between border-b border-[#E2E8F0]">
-              <CardTitle className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
-                <Video className="h-4 w-4 text-[#064E3B]" />
+          <Card className="border-border bg-white rounded-2xl shadow-2xs">
+            <CardHeader className="p-4 sm:p-5 pb-2 flex flex-row items-center justify-between border-b border-border">
+              <CardTitle className="text-sm font-extrabold text-foreground flex items-center gap-2">
+                <Video className="h-4 w-4 text-primary" />
                 Next Live Masterclass
               </CardTitle>
               <Badge
@@ -1007,14 +1007,14 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
 
             <CardContent className="p-4 sm:p-5 pt-3">
               {nextUpcomingLive ? (
-                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-2">
+                <div className="p-3.5 rounded-xl bg-background border border-border space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#064E3B] truncate max-w-[150px]">
+                    <span className="font-bold text-primary truncate max-w-[150px]">
                       {nextUpcomingLive.course?.title ||
                         nextUpcomingLive.package?.title ||
                         "Masterclass"}
                     </span>
-                    <span className="text-[#059669] font-mono font-bold text-[11px] shrink-0">
+                    <span className="text-primary font-mono font-bold text-[11px] shrink-0">
                       {nextUpcomingLive.startTime
                         ? new Date(nextUpcomingLive.startTime).toLocaleTimeString([], {
                           hour: "2-digit",
@@ -1024,11 +1024,11 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     </span>
                   </div>
 
-                  <p className="text-xs font-bold text-[#0F172A]">
+                  <p className="text-xs font-bold text-foreground">
                     {nextUpcomingLive.title || "Curriculum Lecture"}
                   </p>
 
-                  <p className="text-[11px] text-[#64748B]">
+                  <p className="text-[11px] text-muted">
                     Tutor:{" "}
                     {nextUpcomingLive.teacher?.user
                       ? `${nextUpcomingLive.teacher.user.firstName} ${nextUpcomingLive.teacher.user.lastName}`
@@ -1041,15 +1041,15 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                       if (nextUpcomingLive.meetingUrl) window.open(nextUpcomingLive.meetingUrl, "_blank");
                       else setIsLiveClassModalOpen(true);
                     }}
-                    className="w-full mt-2 h-8 text-xs bg-[#064E3B] hover:bg-[#047857] text-white font-bold cursor-pointer rounded-xl"
+                    className="w-full mt-2 h-8 text-xs bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer rounded-xl"
                   >
                     {nextUpcomingLive.meetingUrl ? `Join on ${getLivePlatformInfo(nextUpcomingLive).label}` : "Join Live Stream"}
                   </Button>
                 </div>
               ) : (
-                <div className="p-4 text-center rounded-xl bg-[#F8FAFC] border border-dashed border-[#E2E8F0] space-y-2">
-                  <p className="text-xs font-bold text-[#0F172A]">No Upcoming Live Sessions</p>
-                  <p className="text-[11px] text-[#64748B]">
+                <div className="p-4 text-center rounded-xl bg-background border border-dashed border-border space-y-2">
+                  <p className="text-xs font-bold text-foreground">No Upcoming Live Sessions</p>
+                  <p className="text-[11px] text-muted">
                     Scheduled video sessions will appear here.
                   </p>
                   <Button
@@ -1068,9 +1068,9 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           {/* --------------------------------------------------------------- */}
           {/* MODEL EXAM / QUIZ ARENA COUNTDOWN CARD                          */}
           {/* --------------------------------------------------------------- */}
-          <Card className="border-[#E2E8F0] bg-white rounded-2xl shadow-2xs">
-            <CardHeader className="p-4 sm:p-5 pb-2 flex flex-row items-center justify-between border-b border-[#E2E8F0]">
-              <CardTitle className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
+          <Card className="border-border bg-white rounded-2xl shadow-2xs">
+            <CardHeader className="p-4 sm:p-5 pb-2 flex flex-row items-center justify-between border-b border-border">
+              <CardTitle className="text-sm font-extrabold text-foreground flex items-center gap-2">
                 Evaluation &amp; Quiz Arena
               </CardTitle>
               <Badge variant="emeraldOutline" className="text-[10px] font-bold">
@@ -1080,30 +1080,30 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
 
             <CardContent className="p-4 sm:p-5 pt-3">
               {uncompletedQuizzes.length > 0 ? (
-                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1.5">
-                  <span className="text-[10px] font-bold text-[#059669] uppercase tracking-wider">
+                <div className="p-3.5 rounded-xl bg-background border border-border space-y-1.5">
+                  <span className="text-[10px] font-bold text-primary uppercase tracking-wider">
                     Chapter Knowledge Check
                   </span>
-                  <p className="text-xs font-bold text-[#0F172A]">{uncompletedQuizzes[0].title}</p>
-                  <p className="text-[11px] text-[#64748B] leading-relaxed">
+                  <p className="text-xs font-bold text-foreground">{uncompletedQuizzes[0].title}</p>
+                  <p className="text-[11px] text-muted leading-relaxed">
                     {uncompletedQuizzes[0].subjectName ? `${uncompletedQuizzes[0].subjectName} • ` : ""}
                     Timed diagnostic test with immediate analytics.
                   </p>
                   <Button
                     size="sm"
                     onClick={() => setCurrentView("quizzes")}
-                    className="w-full mt-2 h-8 text-xs bg-[#064E3B] hover:bg-[#047857] text-white font-bold cursor-pointer rounded-xl"
+                    className="w-full mt-2 h-8 text-xs bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer rounded-xl"
                   >
                     Go to Quiz Arena
                   </Button>
                 </div>
               ) : completedQuizzes.length > 0 ? (
                 <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2 text-center">
-                  <div className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-emerald-100 text-[#059669] mx-auto">
+                  <div className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-emerald-100 text-primary mx-auto">
                     <CheckCircle2 className="h-4 w-4" />
                   </div>
-                  <p className="text-xs font-bold text-[#0F172A]">All Quizzes Completed!</p>
-                  <p className="text-[11px] text-[#64748B] leading-relaxed">
+                  <p className="text-xs font-bold text-foreground">All Quizzes Completed!</p>
+                  <p className="text-[11px] text-muted leading-relaxed">
                     You have successfully completed your chapter quizzes. Review your performance and scores anytime.
                   </p>
                   <Button
@@ -1116,10 +1116,10 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                   </Button>
                 </div>
               ) : (
-                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-dashed border-[#E2E8F0] space-y-1.5 text-center">
-                  <Award className="h-5 w-5 text-[#059669] mx-auto mb-1" />
-                  <p className="text-xs font-bold text-[#0F172A]">Quiz &amp; Mock Exams</p>
-                  <p className="text-[11px] text-[#64748B] leading-relaxed">
+                <div className="p-3.5 rounded-xl bg-background border border-dashed border-border space-y-1.5 text-center">
+                  <Award className="h-5 w-5 text-primary mx-auto mb-1" />
+                  <p className="text-xs font-bold text-foreground">Quiz &amp; Mock Exams</p>
+                  <p className="text-[11px] text-muted leading-relaxed">
                     Take chapter quizzes to evaluate your progress.
                   </p>
                   <Button
@@ -1142,7 +1142,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       {/* =================================================================== */}
       {isLiveClassModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-[#0f172a] text-white rounded-3xl max-w-3xl w-full border border-slate-800 shadow-2xl overflow-hidden my-auto max-h-[calc(100dvh-2rem)] flex flex-col">
+          <div className="bg-foreground text-white rounded-3xl max-w-3xl w-full border border-slate-800 shadow-2xl overflow-hidden my-auto max-h-[calc(100dvh-2rem)] flex flex-col">
             <div className="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90 shrink-0">
               <div className="flex items-center gap-2.5">
                 <span className="relative flex h-2.5 w-2.5">
@@ -1179,7 +1179,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                 </div>
 
                 <div className="text-center space-y-2 py-6 sm:py-10">
-                  <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-[#064E3B] text-white font-black text-xl sm:text-2xl flex items-center justify-center mx-auto shadow-lg ring-4 ring-[#059669]/30">
+                  <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-primary text-white font-black text-xl sm:text-2xl flex items-center justify-center mx-auto shadow-lg ring-4 ring-primary/30">
                     {tutorInitials}
                   </div>
                   <div>
@@ -1230,13 +1230,13 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           onClick={() => setSelectedNotice(null)}
         >
           <div
-            className="w-full max-w-2xl rounded-2xl bg-white border border-[#E2E8F0] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+            className="w-full max-w-2xl rounded-2xl bg-white border border-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-start justify-between gap-3">
+            <div className="px-5 py-4 border-b border-border bg-background flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-extrabold text-sm text-[#0F172A]">
+                  <span className="font-extrabold text-sm text-foreground">
                     {selectedNotice.authorName || tutorName}
                   </span>
                   {(selectedNotice.priority === "high" || selectedNotice.priority === "urgent") && (
@@ -1245,12 +1245,12 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     </Badge>
                   )}
                   {selectedNotice.targetAudience && (
-                    <span className="px-2 py-0.5 rounded-full bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-primary-soft text-primary border border-primary-soft-border text-[10px] font-bold">
                       {selectedNotice.targetAudience}
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#64748B] font-medium mt-0.5">
+                <p className="text-[11px] text-muted font-medium mt-0.5">
                   {selectedNotice.authorRole || "Tutor"} &bull; {selectedNotice.publishedAt || "Recently"}
                 </p>
               </div>
@@ -1265,7 +1265,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
             </div>
 
             <div className="p-5 sm:p-6 overflow-y-auto space-y-3">
-              <h3 className="text-base sm:text-lg font-black text-[#0F172A]">
+              <h3 className="text-base sm:text-lg font-black text-foreground">
                 {selectedNotice.title}
               </h3>
               <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
@@ -1273,11 +1273,11 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC] flex justify-end">
+            <div className="px-5 py-3 border-t border-border bg-background flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedNotice(null)}
-                className="px-4 py-2 rounded-xl bg-[#064E3B] hover:bg-[#059669] text-white text-xs font-extrabold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-primary hover:bg-primary text-white text-xs font-extrabold transition-colors cursor-pointer"
               >
                 Close
               </button>

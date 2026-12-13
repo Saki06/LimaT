@@ -129,7 +129,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
             }}
             className={`py-1.5 rounded-lg transition-all cursor-pointer ${
               parentLoginMethod === "password"
-                ? "bg-white text-[#1e3a5f] shadow-2xs font-black"
+                ? "bg-white text-foreground shadow-2xs font-black"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -140,7 +140,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
             onClick={() => setParentLoginMethod("otp")}
             className={`py-1.5 rounded-lg transition-all cursor-pointer ${
               parentLoginMethod === "otp"
-                ? "bg-white text-[#1e3a5f] shadow-2xs font-black"
+                ? "bg-white text-foreground shadow-2xs font-black"
                 : "text-slate-500 hover:text-slate-800"
             }`}
           >
@@ -164,7 +164,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
                   placeholder="e.g. 077 123 4567 or 071 987 6543"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10 transition-all font-medium"
                 />
               </div>
               <p className="text-[10px] text-slate-500 mt-1">
@@ -184,7 +184,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                   value={parentOtpCode}
                   onChange={(e) => setParentOtpCode(e.target.value)}
                   placeholder="e.g. 849201"
-                  className="w-full h-11 text-center font-mono text-base tracking-widest font-black rounded-xl bg-white border border-[#cfdeea] text-slate-900 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/15"
+                  className="w-full h-11 text-center font-mono text-base tracking-widest font-black rounded-xl bg-white border border-[#cfdeea] text-slate-900 focus:outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/15"
                 />
                 <div className="flex justify-between items-center text-[11px] pt-1">
                   <span className="text-slate-500">Didn&apos;t receive code?</span>
@@ -197,7 +197,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                         message: `New OTP sent to ${loginEmail}.`
                       });
                     }}
-                    className="font-bold text-[#1e3a5f] hover:underline cursor-pointer"
+                    className="font-bold text-foreground hover:underline cursor-pointer"
                   >
                     Resend SMS OTP
                   </button>
@@ -207,7 +207,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
 
             <button
               type="submit"
-              className="w-full bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-2"
+              className="w-full bg-foreground hover:bg-foreground text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-2"
             >
               <LogIn className="h-4 w-4" />
               <span>{parentOtpSent ? "Verify Code & Sign In" : "Send SMS Verification OTP"}</span>
@@ -249,7 +249,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                       ? "e.g. admin@apex.edu"
                       : "e.g. teacher@apex.edu or 077 987 6543"
                   }
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
                 />
               </div>
             </div>
@@ -260,7 +260,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                 <button
                   type="button"
                   onClick={() => setIsForgotModalOpen(true)}
-                  className="text-[11px] font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                  className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
                 >
                   Forgot password?
                 </button>
@@ -273,7 +273,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full h-10 pl-9 pr-10 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
+                  className="w-full h-10 pl-9 pr-10 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
                 />
                 <button
                   type="button"
@@ -292,7 +292,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded text-[#0d5c4d] focus:ring-0"
+                  className="rounded text-primary focus:ring-0"
                 />
                 <span>Remember me on this device</span>
               </label>
@@ -305,14 +305,14 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                 isLoading ? "opacity-75 cursor-not-allowed" : ""
               } ${
                 selectedRole === "parent"
-                  ? "bg-[#1e3a5f] hover:bg-[#152a45]"
+                  ? "bg-foreground hover:bg-foreground"
                   : selectedRole === "teacher"
-                  ? "bg-[#b47a16] hover:bg-[#96640f]"
+                  ? "bg-accent-hover hover:bg-accent-hover"
                   : selectedRole === "admin"
                   ? "bg-slate-800 hover:bg-slate-900"
                   : selectedRole === "super_admin"
                   ? "bg-slate-900 hover:bg-black text-amber-300 border border-amber-400/40"
-                  : "bg-[#0d5c4d] hover:bg-[#083e34]"
+                  : "bg-primary hover:bg-primary-hover"
               }`}
             >
               {isLoading ? (

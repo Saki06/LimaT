@@ -64,7 +64,7 @@ function Pencil({ position, rotation }: {
     <group position={position} rotation={rotation}>
       <mesh castShadow>
         <cylinderGeometry args={[0.075, 0.075, 1.15, 6]} />
-        <meshStandardMaterial color="#45c7b3" roughness={0.45} />
+        <meshStandardMaterial color="#65B9F2" roughness={0.45} />
       </mesh>
       <mesh position={[0, 0.68, 0]} castShadow>
         <coneGeometry args={[0.075, 0.22, 6]} />
@@ -99,7 +99,7 @@ function Particles({ count }: { count: number }) {
   return (
     <instancedMesh key={count} ref={mesh} args={[undefined, undefined, count]}>
       <sphereGeometry args={[0.04, 6, 6]} />
-      <meshBasicMaterial color="#68cfc0" />
+      <meshBasicMaterial color="#65B9F2" />
     </instancedMesh>
   );
 }
@@ -127,12 +127,12 @@ function SideObjects({ reduced }: { reduced: boolean }) {
     <>
       <Float speed={reduced ? 0 : 0.8} floatIntensity={0.25} rotationIntensity={0.15}>
         <group position={[-side, -0.3, -0.5]}>
-          <Book color="#173c5c" position={[0, -0.65, 0]} rotation={[0, 0.15, 0.08]} />
-          <Book color="#76cdbb" position={[0.05, -0.35, 0]} rotation={[0, -0.18, -0.08]} />
+          <Book color="#173765" position={[0, -0.65, 0]} rotation={[0, 0.15, 0.08]} />
+          <Book color="#65B9F2" position={[0.05, -0.35, 0]} rotation={[0, -0.18, -0.08]} />
           <Pencil position={[-0.7, 0.35, 0]} rotation={[0, 0, -0.55]} />
           <mesh position={[0.45, 0.65, -0.2]} rotation={[0.2, 0.4, 0]} castShadow>
             <octahedronGeometry args={[0.32]} />
-            <meshStandardMaterial color="#9adfd2" metalness={0.2} roughness={0.3} />
+            <meshStandardMaterial color="#C4E4F8" metalness={0.2} roughness={0.3} />
           </mesh>
         </group>
       </Float>
@@ -140,20 +140,20 @@ function SideObjects({ reduced }: { reduced: boolean }) {
         <group position={[side, 0, -0.5]}>
           <mesh castShadow>
             <sphereGeometry args={[0.48, 24, 16]} />
-            <meshStandardMaterial color="#8ad6cb" metalness={0.15} roughness={0.3} />
+            <meshStandardMaterial color="#65B9F2" metalness={0.15} roughness={0.3} />
           </mesh>
           <mesh rotation={[0.8, 0.25, 0.3]}>
             <torusGeometry args={[0.7, 0.035, 8, 48]} />
-            <meshStandardMaterial color="#2a7180" metalness={0.4} roughness={0.3} />
+            <meshStandardMaterial color="#173765" metalness={0.4} roughness={0.3} />
           </mesh>
           <mesh rotation={[0.1, 0.9, 0.4]}>
             <torusGeometry args={[0.7, 0.025, 8, 48]} />
-            <meshStandardMaterial color="#d5aa62" metalness={0.45} roughness={0.3} />
+            <meshStandardMaterial color="#F4C15D" metalness={0.45} roughness={0.3} />
           </mesh>
-          <Book color="#173c5c" position={[0.15, -1.05, 0]} rotation={[0.15, -0.35, -0.12]} />
+          <Book color="#173765" position={[0.15, -1.05, 0]} rotation={[0.15, -0.35, -0.12]} />
           <mesh position={[-0.8, 0.85, 0]} rotation={[0.2, 0.5, 0]}>
             <icosahedronGeometry args={[0.2, 0]} />
-            <meshStandardMaterial color="#f0c77d" metalness={0.2} roughness={0.4} />
+            <meshStandardMaterial color="#F4C15D" metalness={0.2} roughness={0.4} />
           </mesh>
         </group>
       </Float>
@@ -219,28 +219,28 @@ function World({ reduced, mobile, tozyModelUrl }: {
     <>
       <ambientLight intensity={1.4} />
       <directionalLight position={[4, 7, 5]} intensity={2.2} castShadow={!mobile} shadow-mapSize={[512, 512]} />
-      <pointLight position={[-3, 2, 2]} color="#77e9d1" intensity={18} distance={10} />
+      <pointLight position={[-3, 2, 2]} color="#65B9F2" intensity={18} distance={10} />
       <group ref={world}>
         <mesh position={[0, -1.38, 0]} receiveShadow>
           <cylinderGeometry args={[1.45, 1.6, 0.15, 48]} />
-          <meshStandardMaterial color="#d9f3ed" metalness={0.12} roughness={0.28} />
+          <meshStandardMaterial color="#EDF6FC" metalness={0.12} roughness={0.28} />
         </mesh>
         <mesh position={[0, -1.47, 0]} receiveShadow>
           <cylinderGeometry args={[1.6, 1.7, 0.08, 48]} />
-          <meshStandardMaterial color="#77cbbb" metalness={0.25} roughness={0.35} />
+          <meshStandardMaterial color="#65B9F2" metalness={0.25} roughness={0.35} />
         </mesh>
         <Float speed={reduced ? 0 : 1.2} floatIntensity={0.35} rotationIntensity={0.25}>
-          <Book color="#173c5c" position={[-2.2, 0.4, 0]} rotation={[0.2, 0.5, 0.32]} />
-          <Book color="#68cbb7" position={[2.1, -0.25, 0]} rotation={[-0.2, -0.4, -0.24]} />
+          <Book color="#173765" position={[-2.2, 0.4, 0]} rotation={[0.2, 0.5, 0.32]} />
+          <Book color="#65B9F2" position={[2.1, -0.25, 0]} rotation={[-0.2, -0.4, -0.24]} />
           <Pencil position={[2.3, 1, -0.3]} rotation={[0.1, 0, -0.8]} />
           <Pencil position={[-2.65, -0.65, -0.2]} rotation={[0, 0.1, 0.95]} />
           <mesh position={[-1.55, 1.25, -0.3]} rotation={[0.3, 0.3, 0]} castShadow>
             <icosahedronGeometry args={[0.24, 0]} />
-            <meshStandardMaterial color="#8cdacb" metalness={0.25} roughness={0.3} />
+            <meshStandardMaterial color="#C4E4F8" metalness={0.25} roughness={0.3} />
           </mesh>
           <mesh position={[1.55, 1.4, -0.4]} rotation={[0.5, 0.2, 0]} castShadow>
             <torusGeometry args={[0.25, 0.07, 12, 32]} />
-            <meshStandardMaterial color="#a6d9e3" metalness={0.35} roughness={0.25} />
+            <meshStandardMaterial color="#C4E4F8" metalness={0.35} roughness={0.25} />
           </mesh>
         </Float>
         <SideObjects reduced={reduced} />

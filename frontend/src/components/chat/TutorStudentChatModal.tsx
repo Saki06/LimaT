@@ -617,10 +617,10 @@ export function TutorStudentChatModal({
                 href={teacher.meetUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-bold transition-all shadow-2xs"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-primary text-xs font-bold transition-all shadow-2xs"
                 title="Join Live Class Room"
               >
-                <Video className="h-3.5 w-3.5 text-[#059669]" />
+                <Video className="h-3.5 w-3.5 text-primary" />
                 <span>Live Room</span>
               </a>
             )}
@@ -718,7 +718,7 @@ export function TutorStudentChatModal({
                     key={idx}
                     type="button"
                     onClick={() => handleSendMessage(chip)}
-                    className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-[#064E3B] hover:border-emerald-300 border border-slate-200/70 text-slate-600 shrink-0 transition-all cursor-pointer"
+                    className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-primary hover:border-emerald-300 border border-slate-200/70 text-slate-600 shrink-0 transition-all cursor-pointer"
                   >
                     {chip}
                   </button>

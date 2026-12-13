@@ -477,7 +477,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             id: s.id,
             name: s.name,
             initials: s.name.split(" ").map((w) => w[0]).join("").toUpperCase().substring(0, 2),
-            avatarColor: "bg-[#0d5c4d]",
+            avatarColor: "bg-primary",
             verified: s.verified ?? true,
             status: s.status === "active" ? "active" : "suspended",
             title: s.qualification || "Subject Specialist",
@@ -580,7 +580,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       id: `ct_${Date.now()}`,
       name: newTutorForm.name.trim(),
       initials: newTutorForm.name.split(" ").map((w) => w[0]).join("").toUpperCase().substring(0, 2),
-      avatarColor: "bg-[#0d5c4d]",
+      avatarColor: "bg-primary",
       verified: newTutorForm.verified,
       title: newTutorForm.title,
       subject: newTutorForm.subject,
@@ -903,15 +903,15 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Legacy admin header remains for the non-staff administration screens. */}
-      {!["staff", "subjects", "users", "settings", "connect", "referrals"].includes(activeAdminTab) && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+      {!["staff", "subjects", "users", "settings", "connect", "referrals"].includes(activeAdminTab) && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#f3b738]"></span>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#b47a16]">
+            <span className="h-2 w-2 rounded-full bg-accent"></span>
+            <span className="text-xs font-bold uppercase tracking-wider text-accent-hover">
               Multi-School Administration
             </span>
           </div>
-          <h1 className="text-2xl font-black text-[#0d2b26] mt-1">Administrator Control Center</h1>
+          <h1 className="text-2xl font-black text-foreground mt-1">Administrator Control Center</h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Configure schools, academic curricula, grade streams, faculty allocations, and system permissions.
           </p>
@@ -922,7 +922,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             variant="outline"
             onClick={() => refreshAdminData()}
             disabled={isAdminLoading}
-            className="border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/5 font-semibold text-xs"
+            className="border-primary/30 text-primary hover:bg-primary/5 font-semibold text-xs"
           >
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isAdminLoading ? 'animate-spin' : ''}`} />
             Sync Cloud Data
@@ -936,10 +936,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           {/* SaaS Operational Quick-Action Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Tutors Card */}
-            <Card className="border-[#c4e9e0] bg-linear-to-br from-[#f2fbf8] to-white shadow-2xs hover:shadow-xs transition-shadow">
+            <Card className="border-primary-soft-border bg-linear-to-br from-primary-soft to-white shadow-2xs hover:shadow-xs transition-shadow">
               <CardContent className="p-5 flex flex-col justify-between h-full space-y-4">
                 <div className="flex items-start justify-between">
-                  <div className="h-10 w-10 rounded-xl bg-[#0d5c4d] text-white flex items-center justify-center shadow-xs">
+                  <div className="h-10 w-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-xs">
                     <BookOpen className="h-5 w-5" />
                   </div>
                   <Badge variant="success" className="text-[10px] font-bold">
@@ -947,20 +947,20 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#0d2b26]">{soloTutors.length}</p>
-                  <p className="text-xs font-bold text-[#0d5c4d] mt-0.5">Tutors Hub (Individual Tutors)</p>
+                  <p className="text-2xl font-black text-foreground">{soloTutors.length}</p>
+                  <p className="text-xs font-bold text-primary mt-0.5">Tutors Hub (Individual Tutors)</p>
                   <p className="text-[11px] text-slate-500 mt-1">
                     Manage tutor verification, fee packages, Google Meet classroom links, and subscriber counts.
                   </p>
                 </div>
-                <div className="pt-2 border-t border-[#e2eae5]">
+                <div className="pt-2 border-t border-border">
                   <Button
                     size="sm"
                     onClick={() => {
                       setCurrentView("staff_teachers");
                       setStaffSubTab("solo_tutors");
                     }}
-                    className="w-full bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
+                    className="w-full bg-primary hover:bg-primary-hover text-white text-xs font-bold"
                   >
                     Manage Tutors →
                   </Button>
@@ -972,7 +972,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Card className="border-[#f3e5c8] bg-linear-to-br from-[#fefbf2] to-white shadow-2xs hover:shadow-xs transition-shadow">
               <CardContent className="p-5 flex flex-col justify-between h-full space-y-4">
                 <div className="flex items-start justify-between">
-                  <div className="h-10 w-10 rounded-xl bg-[#b47a16] text-white flex items-center justify-center shadow-xs">
+                  <div className="h-10 w-10 rounded-xl bg-accent-hover text-white flex items-center justify-center shadow-xs">
                     <GraduationCap className="h-5 w-5" />
                   </div>
                   <Badge variant="warning" className="text-[10px] font-bold">
@@ -980,10 +980,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#0d2b26]">
+                  <p className="text-2xl font-black text-foreground">
                     {platformUsers.filter((u) => u.role === "student").length}
                   </p>
-                  <p className="text-xs font-bold text-[#b47a16] mt-0.5">Student Directory (Students & Subscriptions)</p>
+                  <p className="text-xs font-bold text-accent-hover mt-0.5">Student Directory (Students & Subscriptions)</p>
                   <p className="text-[11px] text-slate-500 mt-1">
                     Oversee student tutor enrollments, activate/suspend access, and manage subscriptions.
                   </p>
@@ -995,7 +995,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       setCurrentView("users");
                       setUserRoleFilter("student");
                     }}
-                    className="w-full bg-[#b47a16] hover:bg-[#8f6010] text-white text-xs font-bold"
+                    className="w-full bg-accent-hover hover:bg-[#8f6010] text-white text-xs font-bold"
                   >
                     Manage Students →
                   </Button>
@@ -1015,7 +1015,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   </Badge>
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#0d2b26]">Sports Hub</p>
+                  <p className="text-2xl font-black text-foreground">Sports Hub</p>
                   <p className="text-xs font-bold text-[#1d6fa5] mt-0.5">Tournaments & Scores (Sports Hub)</p>
                   <p className="text-[11px] text-slate-500 mt-1">
                     Create inter-school tournaments, fixtures, record live match scores, and track standings.
@@ -1038,40 +1038,40 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             {/* KPI Cards */}
             <div className="order-3 grid grid-cols-1 gap-3 lg:col-start-2 lg:row-start-1">
 
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
+              <Card className="border-border bg-white shadow-2xs">
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 font-semibold">Active Classes</p>
-                    <p className="text-2xl font-black text-[#0d5c4d] mt-1">{overviewData?.kpis.totalClasses ?? classes.length}</p>
+                    <p className="text-2xl font-black text-primary mt-1">{overviewData?.kpis.totalClasses ?? classes.length}</p>
                     <p className="text-[10px] text-slate-400 font-bold mt-0.5">Across {grades.length} grade levels</p>
                   </div>
-                  <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+                  <div className="h-11 w-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
                     <School className="h-5 w-5" />
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
+              <Card className="border-border bg-white shadow-2xs">
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 font-semibold">Total Students</p>
-                    <p className="text-2xl font-black text-[#b47a16] mt-1">{overviewData?.kpis.totalStudents ?? totalStudents}</p>
-                    <p className="text-[10px] text-[#b47a16] font-bold mt-0.5">Enrolled across all streams</p>
+                    <p className="text-2xl font-black text-accent-hover mt-1">{overviewData?.kpis.totalStudents ?? totalStudents}</p>
+                    <p className="text-[10px] text-accent-hover font-bold mt-0.5">Enrolled across all streams</p>
                   </div>
-                  <div className="h-11 w-11 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center">
+                  <div className="h-11 w-11 rounded-xl bg-accent-soft text-accent-hover flex items-center justify-center">
                     <GraduationCap className="h-5 w-5" />
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
+              <Card className="border-border bg-white shadow-2xs">
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 font-semibold">Tutors & Faculty</p>
-                    <p className="text-2xl font-black text-[#0d5c4d] mt-1">{overviewData?.kpis.totalTeachers ?? soloTutors.length}</p>
+                    <p className="text-2xl font-black text-primary mt-1">{overviewData?.kpis.totalTeachers ?? soloTutors.length}</p>
                     <p className="text-[10px] text-slate-400 font-bold mt-0.5">Active teaching faculty in database</p>
                   </div>
-                  <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+                  <div className="h-11 w-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
                     <UserCheck className="h-5 w-5" />
                   </div>
                 </CardContent>
@@ -1080,25 +1080,25 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
             {/* Platform Health Summary */}
             <div className="order-1 grid grid-cols-1 gap-6 lg:col-start-1 lg:row-start-1">
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
+              <Card className="border-border bg-white shadow-2xs">
                 <CardHeader className="p-6 pb-2">
-                  <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26]">
+                  <h2 className="text-sm font-black leading-tight tracking-tight text-foreground">
                     Platform Operational Status
                   </h2>
                 </CardHeader>
                 <CardContent className="p-6 space-y-3.5">
-                  <div className="p-3.5 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] flex items-center justify-between">
+                  <div className="p-3.5 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <Activity className="h-4 w-4 text-[#0d5c4d]" />
+                      <Activity className="h-4 w-4 text-primary" />
                       <div>
-                        <p className="text-xs font-bold text-[#0d5c4d]">System Uptime</p>
+                        <p className="text-xs font-bold text-primary">System Uptime</p>
                         <p className="text-[10px] text-slate-500">SLA: 99.9% compliance</p>
                       </div>
                     </div>
                     <Badge variant="success">99.97%</Badge>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#f8faf9] border border-[#e6ece8] flex items-center justify-between">
+                  <div className="p-3.5 rounded-xl bg-background border border-border flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <Database className="h-4 w-4 text-slate-600" />
                       <div>
@@ -1109,7 +1109,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     <Badge variant="outline" className="font-mono">{courses.length}</Badge>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#f8faf9] border border-[#e6ece8] flex items-center justify-between">
+                  <div className="p-3.5 rounded-xl bg-background border border-border flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <Calendar className="h-4 w-4 text-slate-600" />
                       <div>
@@ -1128,10 +1128,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             {/* Quick Summary Tables Row */}
             <div className="order-2 grid grid-cols-1 gap-6 md:grid-cols-2 lg:col-start-1 lg:row-start-2">
               {/* Recent Announcements */}
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                <CardHeader className="p-5 pb-3 border-b border-[#e6ece8]">
-                  <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26] flex items-center gap-2">
-                    <Bell className="h-4 w-4 text-[#0d5c4d]" />
+              <Card className="border-border bg-white shadow-2xs">
+                <CardHeader className="p-5 pb-3 border-b border-border">
+                  <h2 className="text-sm font-black leading-tight tracking-tight text-foreground flex items-center gap-2">
+                    <Bell className="h-4 w-4 text-primary" />
                     Recent Announcements ({announcements.length})
                   </h2>
                 </CardHeader>
@@ -1139,8 +1139,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   {announcements.slice(0, 3).map((ann, i) => (
                     <div
                       key={ann.id}
-                      className={`flex items-center justify-between p-4 text-xs ${i < 2 ? "border-b border-[#e6ece8]" : ""
-                        } hover:bg-[#f8faf9]`}
+                      className={`flex items-center justify-between p-4 text-xs ${i < 2 ? "border-b border-border" : ""
+                        } hover:bg-background`}
                     >
                       <div>
                         <p className="font-bold text-slate-900">{ann.title}</p>
@@ -1155,10 +1155,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               </Card>
 
               {/* Sports Teams Summary */}
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
-                <CardHeader className="p-5 pb-3 border-b border-[#e6ece8]">
-                  <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26] flex items-center gap-2">
-                    <Activity className="h-4 w-4 text-[#0d5c4d]" />
+              <Card className="border-border bg-white shadow-2xs">
+                <CardHeader className="p-5 pb-3 border-b border-border">
+                  <h2 className="text-sm font-black leading-tight tracking-tight text-foreground flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-primary" />
                     Active Sports Teams ({teams.length})
                   </h2>
                 </CardHeader>
@@ -1166,8 +1166,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   {teams.slice(0, 3).map((team, i) => (
                     <div
                       key={team.id}
-                      className={`flex items-center justify-between p-4 text-xs ${i < 2 ? "border-b border-[#e6ece8]" : ""
-                        } hover:bg-[#f8faf9]`}
+                      className={`flex items-center justify-between p-4 text-xs ${i < 2 ? "border-b border-border" : ""
+                        } hover:bg-background`}
                     >
                       <div>
                         <p className="font-bold text-slate-900">{team.name}</p>
@@ -1190,8 +1190,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-[#0d2b26] flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-[#0d5c4d]" />
+              <h2 className="text-base font-extrabold text-foreground flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" />
                 Registered School Campuses
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1200,7 +1200,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             </div>
             <Button
               onClick={() => setIsSchoolModalOpen(true)}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-xs"
+              className="bg-primary hover:bg-primary-hover text-white font-bold gap-2 text-xs shadow-xs"
             >
               <Plus className="h-3.5 w-3.5" /> Add School
             </Button>
@@ -1208,7 +1208,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {schools.map((sch) => (
-              <Card key={sch.id} className="border-[#e6ece8] bg-white shadow-2xs hover:shadow-xs transition-shadow">
+              <Card key={sch.id} className="border-border bg-white shadow-2xs hover:shadow-xs transition-shadow">
                 <CardContent className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <Badge variant="success" className="text-[10px] font-bold">{sch.code}</Badge>
@@ -1218,19 +1218,19 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     </div>
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-[#0d2b26]">{sch.name}</h3>
+                    <h3 className="text-lg font-black text-foreground">{sch.name}</h3>
                     <p className="text-xs text-slate-500 mt-0.5">Principal: {sch.principal}</p>
                   </div>
-                  <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[#f0f4f1]">
-                    <div className="text-center p-2 rounded-xl bg-[#ecf8f5]">
-                      <p className="text-lg font-black text-[#0d5c4d]">{sch.studentCount}</p>
+                  <div className="grid grid-cols-3 gap-3 pt-3 border-t border-border">
+                    <div className="text-center p-2 rounded-xl bg-primary-soft">
+                      <p className="text-lg font-black text-primary">{sch.studentCount}</p>
                       <p className="text-[10px] text-slate-500 font-semibold">Students</p>
                     </div>
-                    <div className="text-center p-2 rounded-xl bg-[#fef7e6]">
-                      <p className="text-lg font-black text-[#b47a16]">{sch.teacherCount}</p>
+                    <div className="text-center p-2 rounded-xl bg-accent-soft">
+                      <p className="text-lg font-black text-accent-hover">{sch.teacherCount}</p>
                       <p className="text-[10px] text-slate-500 font-semibold">Teachers</p>
                     </div>
-                    <div className="text-center p-2 rounded-xl bg-[#f8faf9]">
+                    <div className="text-center p-2 rounded-xl bg-background">
                       <p className="text-lg font-black text-slate-700">
                         {classes.filter((c) => c.gradeName.includes("12")).length}
                       </p>
@@ -1238,7 +1238,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     </div>
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-2">
-                    <Button variant="outline" className="text-xs font-bold border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] h-8">
+                    <Button variant="outline" className="text-xs font-bold border-primary-soft-border text-primary hover:bg-primary-soft h-8">
                       <Eye className="h-3 w-3 mr-1" /> View Details
                     </Button>
                     <Button variant="outline" className="text-xs font-bold h-8">
@@ -1258,8 +1258,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           <AcademicWorkspace role="admin" />
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-extrabold text-[#0d2b26] flex items-center gap-2">
-                <School className="h-5 w-5 text-[#0d5c4d]" />
+              <h2 className="text-base font-extrabold text-foreground flex items-center gap-2">
+                <School className="h-5 w-5 text-primary" />
                 Academic Streams & Classes
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1268,7 +1268,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             </div>
             <Button
               onClick={() => setIsClassModalOpen(true)}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-xs"
+              className="bg-primary hover:bg-primary-hover text-white font-bold gap-2 text-xs shadow-xs"
             >
               <Plus className="h-3.5 w-3.5" /> Create Class
             </Button>
@@ -1281,15 +1281,15 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               const totalStudentsInGrade = gradeClasses.reduce((sum, c) => sum + c.studentCount, 0);
 
               return (
-                <Card key={g.id} className="border-[#e6ece8] bg-white shadow-2xs">
+                <Card key={g.id} className="border-border bg-white shadow-2xs">
                   <CardContent className="p-5">
                     <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="font-mono text-[#0d5c4d] bg-[#ecf8f5] border-[#c4e9e0] text-xs">
+                      <Badge variant="outline" className="font-mono text-primary bg-primary-soft border-primary-soft-border text-xs">
                         {g.code}
                       </Badge>
                       <span className="text-xs text-slate-400">{gradeClasses.length} classes</span>
                     </div>
-                    <h3 className="text-sm font-black text-[#0d2b26] mt-2">{g.name}</h3>
+                    <h3 className="text-sm font-black text-foreground mt-2">{g.name}</h3>
                     <p className="text-xs text-slate-500 mt-1">{totalStudentsInGrade} enrolled students</p>
                   </CardContent>
                 </Card>
@@ -1298,11 +1298,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </div>
 
           {/* Classes Table */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
+          <Card className="border-border bg-white shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#e6ece8] bg-[#f8faf9] text-slate-500 uppercase text-[10px] font-bold tracking-wider">
+                  <tr className="border-b border-border bg-background text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                     <th className="p-4">Class Name</th>
                     <th className="p-4">Grade Level</th>
                     <th className="p-4">Class Teacher</th>
@@ -1311,20 +1311,20 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     <th className="p-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e6ece8] text-slate-700">
+                <tbody className="divide-y divide-border text-slate-700">
                   {classes.map((cls) => (
-                    <tr key={cls.id} className="hover:bg-[#fbfcfb] transition-colors">
-                      <td className="p-4 font-bold text-[#0d2b26]">{cls.name}</td>
+                    <tr key={cls.id} className="hover:bg-background transition-colors">
+                      <td className="p-4 font-bold text-foreground">{cls.name}</td>
                       <td className="p-4">
                         <Badge variant="outline" className="text-[10px] font-mono">{cls.gradeName}</Badge>
                       </td>
-                      <td className="p-4 text-[#0d5c4d] font-bold">{cls.classTeacherName}</td>
+                      <td className="p-4 text-primary font-bold">{cls.classTeacherName}</td>
                       <td className="p-4">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold">{cls.studentCount}</span>
                           <div className="w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-[#0d5c4d] rounded-full"
+                              className="h-full bg-primary rounded-full"
                               style={{ width: `${Math.min((cls.studentCount / 50) * 100, 100)}%` }}
                             />
                           </div>
@@ -1369,8 +1369,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-base font-extrabold text-[#0d2b26] flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-[#0d5c4d]" />
+              <h1 className="text-base font-extrabold text-foreground flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-primary" />
                 Curriculum & Academic Subjects
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1379,18 +1379,18 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             </div>
             <Button
               onClick={() => setIsSubjectModalOpen(true)}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-xs"
+              className="bg-primary hover:bg-primary-hover text-white font-bold gap-2 text-xs shadow-xs"
             >
               <Plus className="h-3.5 w-3.5" /> Add Subject
             </Button>
           </div>
 
           {/* Subjects Table */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
+          <Card className="border-border bg-white shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#e6ece8] bg-[#f8faf9] text-slate-500 uppercase text-[10px] font-bold tracking-wider">
+                  <tr className="border-b border-border bg-background text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                     <th className="p-4">Subject Name</th>
                     <th className="p-4">Subject Code</th>
                     <th className="p-4">Grade Stream</th>
@@ -1398,12 +1398,12 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     <th className="p-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e6ece8] text-slate-700">
+                <tbody className="divide-y divide-border text-slate-700">
                   {subjects.map((sub) => (
-                    <tr key={sub.id} className="hover:bg-[#fbfcfb] transition-colors">
-                      <td className="p-4 font-bold text-[#0d2b26]">{sub.name}</td>
+                    <tr key={sub.id} className="hover:bg-background transition-colors">
+                      <td className="p-4 font-bold text-foreground">{sub.name}</td>
                       <td className="p-4">
-                        <Badge variant="outline" className="text-[10px] font-mono text-[#0d5c4d] bg-[#ecf8f5] border-[#c4e9e0]">
+                        <Badge variant="outline" className="text-[10px] font-mono text-primary bg-primary-soft border-primary-soft-border">
                           {sub.code}
                         </Badge>
                       </td>
@@ -1448,12 +1448,12 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       {/* TAB: Manage Tutors & Sports Coaches */}
       {activeAdminTab === "staff" && (
         <div className="space-y-4">
-          <div className="flex flex-col gap-4 border-b border-[#e6ece8] pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#b47a16]">
+              <p className="text-xs font-bold uppercase tracking-wider text-accent-hover">
                 {staffSubTab === "solo_tutors" ? (currentUser.schoolName ? `${currentUser.schoolName} Tutor Network` : "Independent Tutor Network") : (currentUser.schoolName ? `${currentUser.schoolName} Sports Coaching` : "Athletics & Sports Coaching")}
               </p>
-              <h1 className="mt-1 text-2xl font-black text-[#0d2b26]">
+              <h1 className="mt-1 text-2xl font-black text-foreground">
                 {staffSubTab === "solo_tutors" ? "Tutors Management (Individual Tutors)" : "Sports Coaches Management (Athletic Coaches)"}
               </h1>
               <p className="mt-1 text-sm text-slate-500">
@@ -1466,7 +1466,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               {staffSubTab === "solo_tutors" ? (
                 <Button
                   onClick={() => setIsAddTutorModalOpen(true)}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-2 text-xs shadow-xs"
+                  className="bg-primary hover:bg-primary-hover text-white font-bold gap-2 text-xs shadow-xs"
                 >
                   <Plus className="h-4 w-4" /> Enroll New Tutor
                 </Button>
@@ -1489,8 +1489,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               type="button"
               onClick={() => setStaffSubTab("solo_tutors")}
               className={`min-h-[44px] md:min-h-0 rounded-full px-4 py-2 text-xs font-bold transition flex items-center gap-1.5 ${staffSubTab === "solo_tutors"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft border border-slate-200"
                 }`}
             >
               <Sparkles className="h-3.5 w-3.5" /> Tutors ({soloTutors.length})
@@ -1503,8 +1503,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 setStaffPage(1);
               }}
               className={`min-h-[44px] md:min-h-0 rounded-full px-4 py-2 text-xs font-bold transition flex items-center gap-1.5 ${staffSubTab === "coaches"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft border border-slate-200"
                 }`}
             >
               <Trophy className="h-3.5 w-3.5" /> Sports Coaches ({staff.filter((m) => m.role === "coach").length})
@@ -1516,26 +1516,26 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <div className="space-y-4">
               {/* Quick KPI Strip */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Card className="border-[#e6ece8] bg-white p-3.5 shadow-2xs">
+                <Card className="border-border bg-white p-3.5 shadow-2xs">
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Active Tutors</p>
-                  <p className="text-xl font-black text-[#0d2b26] mt-0.5">{soloTutors.length}</p>
+                  <p className="text-xl font-black text-foreground mt-0.5">{soloTutors.length}</p>
                 </Card>
-                <Card className="border-[#e6ece8] bg-white p-3.5 shadow-2xs">
+                <Card className="border-border bg-white p-3.5 shadow-2xs">
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Verified Badges</p>
-                  <p className="text-xl font-black text-[#0d5c4d] mt-0.5">
+                  <p className="text-xl font-black text-primary mt-0.5">
                     {soloTutors.filter((t) => t.verified).length}
                   </p>
                 </Card>
-                <Card className="border-[#e6ece8] bg-white p-3.5 shadow-2xs">
+                <Card className="border-border bg-white p-3.5 shadow-2xs">
                   <p className="text-[10px] font-bold text-slate-400 uppercase">Total Subscribers</p>
-                  <p className="text-xl font-black text-[#b47a16] mt-0.5">
+                  <p className="text-xl font-black text-accent-hover mt-0.5">
                     {soloTutors.reduce((acc, t) => acc + t.studentsCount, 0)}
                   </p>
                 </Card>
               </div>
 
               {/* Filters Bar */}
-              <Card className="border-[#e6ece8] bg-white shadow-2xs">
+              <Card className="border-border bg-white shadow-2xs">
                 <div className="p-3.5 flex flex-col md:flex-row gap-3 items-center justify-between">
                   <div className="relative w-full md:w-80">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -1544,7 +1544,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       value={tutorSearch}
                       onChange={(e) => tutorSearch !== e.target.value && setTutorSearch(e.target.value)}
                       placeholder="Search tutor name, subject, degree..."
-                      className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-[#f8faf9] text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 bg-background text-xs text-slate-900 focus:outline-none focus:border-primary"
                     />
                   </div>
 
@@ -1552,7 +1552,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     <CustomSelect
                       value={tutorSubjectFilter}
                       onChange={(e) => setTutorSubjectFilter(e.target.value)}
-                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[#0d5c4d]"
+                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary"
                     >
                       <option value="all">All Subjects</option>
                       <option value="Combined Mathematics">Combined Mathematics</option>
@@ -1565,7 +1565,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     <CustomSelect
                       value={tutorStatusFilter}
                       onChange={(e) => setTutorStatusFilter(e.target.value as "all" | "active" | "suspended")}
-                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-[#0d5c4d]"
+                      className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-primary"
                     >
                       <option value="all">All Statuses</option>
                       <option value="active">Verified Badged Only</option>
@@ -1575,9 +1575,9 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 </div>
 
                 {/* Tutors Table */}
-                <div className="overflow-x-auto border-t border-[#e6ece8]">
+                <div className="overflow-x-auto border-t border-border">
                   <table className="w-full min-w-[840px] text-left text-xs">
-                    <thead className="bg-[#f8faf9] text-slate-500 uppercase text-[10px] font-bold tracking-wider">
+                    <thead className="bg-background text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                       <tr>
                         <th className="p-3.5">Tutor Profile</th>
                         <th className="p-3.5">Subject & Bio</th>
@@ -1587,11 +1587,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                         <th className="p-3.5 text-right">Admin Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e6ece8] text-slate-700">
+                    <tbody className="divide-y divide-border text-slate-700">
                       {filteredSoloTutors.map((tutor) => {
                         const isSuspended = tutor.status === "suspended";
                         return (
-                          <tr key={tutor.id} className="hover:bg-[#fbfcfb] transition-colors">
+                          <tr key={tutor.id} className="hover:bg-background transition-colors">
                             <td className="p-3.5">
                               <div className="flex items-center gap-3">
                                 <div
@@ -1603,7 +1603,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                   <div className="flex items-center gap-1.5 font-bold text-slate-900">
                                     <span>{tutor.name}</span>
                                     {tutor.verified && (
-                                      <CheckCircle2 className="h-3.5 w-3.5 text-[#0d5c4d] fill-[#ecf8f5]" />
+                                      <CheckCircle2 className="h-3.5 w-3.5 text-primary fill-primary-soft" />
                                     )}
                                   </div>
                                   <p className="text-[11px] text-slate-500 line-clamp-1">{tutor.title}</p>
@@ -1613,7 +1613,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                             </td>
 
                             <td className="p-3.5">
-                              <Badge variant="outline" className="text-[10px] font-bold text-[#0d5c4d] border-[#c4e9e0] bg-[#ecf8f5]">
+                              <Badge variant="outline" className="text-[10px] font-bold text-primary border-primary-soft-border bg-primary-soft">
                                 {tutor.subject}
                               </Badge>
                               <p className="text-[11px] text-slate-500 mt-1 line-clamp-1 max-w-xs">{tutor.bio}</p>
@@ -1621,7 +1621,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
                             <td className="p-3.5">
                               {tutor.monthlyFee > 0 ? (
-                                <p className="font-extrabold text-[#0d2b26] text-xs">
+                                <p className="font-extrabold text-foreground text-xs">
                                   LKR {tutor.monthlyFee.toLocaleString()}
                                   <span className="text-[10px] text-slate-400 font-normal"> / month</span>
                                 </p>
@@ -1653,7 +1653,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                               <div className="space-y-1">
                                 <span
                                   className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${tutor.verified
-                                      ? "bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]"
+                                      ? "bg-primary-soft text-primary border border-primary-soft-border"
                                       : "bg-slate-100 text-slate-500"
                                     }`}
                                 >
@@ -1676,14 +1676,14 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                   className="h-7 px-2 text-[11px] font-bold text-slate-700"
                                   title="View Packages & Subscribers"
                                 >
-                                  <Package className="h-3 w-3 mr-1 text-[#0d5c4d]" /> Packages
+                                  <Package className="h-3 w-3 mr-1 text-primary" /> Packages
                                 </Button>
 
                                 <Button
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handleToggleTutorVerification(tutor.id)}
-                                  className={`h-7 px-2 text-[11px] font-bold ${tutor.verified ? "text-amber-700 hover:text-amber-800" : "text-[#0d5c4d] hover:text-[#083e34]"
+                                  className={`h-7 px-2 text-[11px] font-bold ${tutor.verified ? "text-amber-700 hover:text-amber-800" : "text-primary hover:text-primary-hover"
                                     }`}
                                   title={tutor.verified ? "Remove Verification Badge" : "Grant Verified Badge"}
                                 >
@@ -1695,7 +1695,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                   variant="outline"
                                   size="sm"
                                   onClick={() => handleToggleTutorSuspension(tutor.id)}
-                                  className={`h-7 px-2 text-[11px] font-bold ${isSuspended ? "text-[#0d5c4d]" : "text-rose-600"
+                                  className={`h-7 px-2 text-[11px] font-bold ${isSuspended ? "text-primary" : "text-rose-600"
                                     }`}
                                   title={isSuspended ? "Re-activate Tutor" : "Suspend Tutor"}
                                 >
@@ -1733,8 +1733,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
           {/* SUBTAB 2 & 3: INSTITUTIONAL STAFF (TEACHERS & COACHES) */}
           {staffSubTab !== "solo_tutors" && (
-            <Card className="overflow-visible border-[#e6ece8] bg-white shadow-sm">
-              <div className="flex flex-col gap-3 border-b border-[#e6ece8] p-4 lg:flex-row">
+            <Card className="overflow-visible border-border bg-white shadow-sm">
+              <div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -1744,7 +1744,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       setStaffPage(1);
                     }}
                     placeholder="Search name, email or staff ID..."
-                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/20"
+                    className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
                 <CustomSelect
@@ -1753,7 +1753,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     setStaffStatusFilter(event.target.value as "all" | AdminRecordStatus);
                     setStaffPage(1);
                   }}
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#0d5c4d]"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-primary"
                 >
                   <option value="all">All statuses</option>
                   <option value="active">Active</option>
@@ -1766,7 +1766,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     setStaffSubjectFilter(event.target.value);
                     setStaffPage(1);
                   }}
-                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#0d5c4d]"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-primary"
                 >
                   <option value="all">All sports</option>
                   {staffSports.map((option) => (
@@ -1785,7 +1785,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] text-left text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-[#e6ece8] bg-[#f8faf9] text-xs uppercase tracking-wide text-slate-500">
+                  <thead className="sticky top-0 z-10 border-b border-border bg-background text-xs uppercase tracking-wide text-slate-500">
                     <tr>
                       <th className="px-5 py-4 font-bold">Coach Name</th>
                       <th className="px-5 py-4 font-bold">Sport Discipline</th>
@@ -1794,7 +1794,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       <th className="px-5 py-4 text-right font-bold">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#eef2ef]">
+                  <tbody className="divide-y divide-border">
                     {pagedStaff.map((member: AdminStaffRecord) => (
                       <tr
                         key={member.id}
@@ -1810,11 +1810,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                             setStaffDrawerTab("profile");
                           }
                         }}
-                        className="cursor-pointer transition-colors hover:bg-[#f8faf9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-700"
+                        className="cursor-pointer transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emerald-700"
                       >
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ecf8f5] font-black text-[#0d5c4d]">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft font-black text-primary">
                               {member.name.charAt(0)}
                             </div>
                             <div>
@@ -1827,7 +1827,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                         <td className="px-5 py-4">
                           <div className="flex flex-wrap gap-1">
                             {member.sport && (
-                              <span className="rounded-full bg-[#ecf8f5] px-2 py-1 text-xs font-semibold text-[#0d5c4d]">
+                              <span className="rounded-full bg-primary-soft px-2 py-1 text-xs font-semibold text-primary">
                                 {member.sport}
                               </span>
                             )}
@@ -1872,7 +1872,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                             <MoreHorizontal className="h-4 w-4" />
                           </button>
                           {staffMenuId === member.id && (
-                            <div className="absolute right-5 top-12 z-20 w-36 rounded-xl border border-[#e6ece8] bg-white p-1 text-left shadow-lg">
+                            <div className="absolute right-5 top-12 z-20 w-36 rounded-xl border border-border bg-white p-1 text-left shadow-lg">
                               <button
                                 className="block w-full rounded-lg px-3 py-2 text-xs hover:bg-slate-50"
                                 onClick={() => {
@@ -1927,7 +1927,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   </tbody>
                 </table>
               </div>
-              <div className="flex items-center justify-between border-t border-[#e6ece8] px-5 py-3 text-xs text-slate-500">
+              <div className="flex items-center justify-between border-t border-border px-5 py-3 text-xs text-slate-500">
                 <span>{filteredStaff.length} sports coaches</span>
                 <div className="flex items-center gap-2">
                   <button
@@ -1957,10 +1957,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       {/* TAB: Admin Connect Hub */}
       {activeAdminTab === "connect" && (
         <div className="space-y-5">
-          <div className="flex flex-col gap-3 border-b border-[#e6ece8] pb-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#b47a16]">{currentUser.schoolName || "Tuition & Billing"}</p>
-              <h1 className="mt-1 text-2xl font-black text-[#0d2b26]">Tuition Hubs &amp; Subscriptions</h1>
+              <p className="text-xs font-bold uppercase tracking-wider text-accent-hover">{currentUser.schoolName || "Tuition & Billing"}</p>
+              <h1 className="mt-1 text-2xl font-black text-foreground">Tuition Hubs &amp; Subscriptions</h1>
               <p className="mt-1 text-sm text-slate-500">Oversee teacher hubs, student enrollments, and tuition fee subscriptions.</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1969,7 +1969,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   key={tab}
                   type="button"
                   onClick={() => setHubTab(tab)}
-                  className={`min-h-[44px] md:min-h-0 rounded-full px-4 py-2 text-xs font-bold capitalize ${hubTab === tab ? "bg-[#0d5c4d] text-white" : "bg-white text-slate-600 hover:bg-[#ecf8f5]"}`}
+                  className={`min-h-[44px] md:min-h-0 rounded-full px-4 py-2 text-xs font-bold capitalize ${hubTab === tab ? "bg-primary text-white" : "bg-white text-slate-600 hover:bg-primary-soft"}`}
                 >
                   {tab === "hubs" ? "Teacher hubs" : "Overview"}
                 </button>
@@ -1984,15 +1984,15 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 ["Total subscriptions", subscriptions.filter((item) => item.status === "active").length],
                 ["New this week", subscriptions.filter((item) => now - new Date(item.subscribedDate).getTime() < 7 * 86400000).length],
                 ["Pending verification", subscriptions.filter((item) => item.status === "pending").length]
-              ].map(([label, value]) => <Card key={label as string} className="p-5"><p className="text-xs font-bold text-slate-500">{label}</p><p className="mt-3 text-3xl font-black text-[#0d2b26]">{value}</p></Card>)}
+              ].map(([label, value]) => <Card key={label as string} className="p-5"><p className="text-xs font-bold text-slate-500">{label}</p><p className="mt-3 text-3xl font-black text-foreground">{value}</p></Card>)}
             </div>
             <div className="grid gap-5 lg:grid-cols-2">
-              <Card className="p-5 flex flex-col justify-between border-[#e6ece8] bg-white shadow-2xs">
+              <Card className="p-5 flex flex-col justify-between border-border bg-white shadow-2xs">
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <div>
-                      <h2 className="text-sm font-black text-[#0d2b26] flex items-center gap-2">
-                        <Activity className="h-4 w-4 text-[#0d5c4d]" />
+                      <h2 className="text-sm font-black text-foreground flex items-center gap-2">
+                        <Activity className="h-4 w-4 text-primary" />
                         Subscriptions Over Time
                       </h2>
                       <p className="text-[11px] text-slate-500 font-medium">Daily student enrollment &amp; tuition activations</p>
@@ -2006,11 +2006,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     {isChartMounted ? (
                       <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={subscriptionChartData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
-                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f4f2" />
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
                           <XAxis
                             dataKey="label"
                             tick={{ fontSize: 10, fill: '#64748b', fontWeight: 600 }}
-                            axisLine={{ stroke: '#e2eae5' }}
+                            axisLine={{ stroke: 'var(--color-border)' }}
                             tickLine={false}
                           />
                           <YAxis
@@ -2025,7 +2025,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                               if (active && payload && payload.length) {
                                 const item = payload[0].payload as { dayName: string; label: string; count: number };
                                 return (
-                                  <div className="rounded-xl bg-[#0d2b26] text-white p-2.5 shadow-lg text-xs space-y-0.5 border border-[#1d5c4f]">
+                                  <div className="rounded-xl bg-foreground text-white p-2.5 shadow-lg text-xs space-y-0.5 border border-primary">
                                     <p className="font-bold text-emerald-300">{item.dayName}, {item.label}</p>
                                     <p className="text-[11px] font-medium">{item.count} student subscription{item.count !== 1 ? 's' : ''}</p>
                                   </div>
@@ -2036,9 +2036,9 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                           />
                           <Bar
                             dataKey="count"
-                            fill="#0d8b71"
+                            fill="var(--color-primary)"
                             radius={[6, 6, 0, 0]}
-                            className="hover:fill-[#0d5c4d] transition-colors cursor-pointer"
+                            className="hover:fill-primary transition-colors cursor-pointer"
                           />
                         </BarChart>
                       </ResponsiveContainer>
@@ -2050,17 +2050,17 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   </div>
                 </div>
 
-                <div className="mt-2 pt-3 border-t border-[#f0f4f1] flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+                <div className="mt-2 pt-3 border-t border-border flex items-center justify-between text-[11px] text-slate-500 font-semibold">
                   <span>Range: {subscriptionChartData[0]?.label} – {subscriptionChartData[subscriptionChartData.length - 1]?.label}</span>
-                  <span className="text-[#0d5c4d]">Daily Peak: {Math.max(...subscriptionChartData.map(d => d.count), 0)} Subscriptions</span>
+                  <span className="text-primary">Daily Peak: {Math.max(...subscriptionChartData.map(d => d.count), 0)} Subscriptions</span>
                 </div>
               </Card>
-              <Card className="p-5"><h2 className="text-sm font-black text-[#0d2b26]">Top teachers by subscribers</h2><div className="mt-4 space-y-3">{[...teacherHubs].sort((a, b) => b.subscriberCount - a.subscriberCount).slice(0, 4).map((hub) => <div key={hub.id} className="flex items-center justify-between rounded-xl bg-[#f8faf9] p-3"><span className="text-sm font-bold text-slate-700">{hub.teacherName}</span><Badge variant="success">{hub.subscriberCount}</Badge></div>)}</div></Card>
+              <Card className="p-5"><h2 className="text-sm font-black text-foreground">Top teachers by subscribers</h2><div className="mt-4 space-y-3">{[...teacherHubs].sort((a, b) => b.subscriberCount - a.subscriberCount).slice(0, 4).map((hub) => <div key={hub.id} className="flex items-center justify-between rounded-xl bg-background p-3"><span className="text-sm font-bold text-slate-700">{hub.teacherName}</span><Badge variant="success">{hub.subscriberCount}</Badge></div>)}</div></Card>
             </div>
           </div>}
 
           {hubTab === "hubs" && <Card className="overflow-visible">
-            <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-[#e6ece8] bg-[#f8faf9] text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Teacher</th><th className="px-5 py-4">Subjects</th><th className="px-5 py-4">Subscribers</th><th className="px-5 py-4">Posts this month</th><th className="px-5 py-4">Status</th><th className="px-5 py-4">Actions</th></tr></thead><tbody className="divide-y divide-[#eef2ef]">{teacherHubs.length === 0 ? (<tr><td colSpan={6} className="py-8 text-center text-sm text-slate-500">No teacher hubs registered yet.</td></tr>) : teacherHubs.map((hub) => <tr key={hub.id} onClick={() => setSelectedHubId(hub.id)} className="cursor-pointer hover:bg-[#f8faf9]"><td className="px-5 py-4 font-bold"><button type="button" aria-label={`View ${hub.teacherName} subscribers`} onClick={(event) => { event.stopPropagation(); setSelectedHubId(hub.id); }} className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">{hub.teacherName}</button></td><td className="px-5 py-4">{hub.subjects.join(", ")}</td><td className="px-5 py-4">{hub.subscriberCount}</td><td className="px-5 py-4">{hub.postsThisMonth}</td><td className="px-5 py-4"><Badge variant={hub.status === "active" ? "success" : hub.status === "paused" ? "warning" : "destructive"}>{hub.status}</Badge></td><td className="px-5 py-4" onClick={(event) => event.stopPropagation()}><div className="flex gap-2"><button type="button" className="text-xs font-bold text-[#0d5c4d]" onClick={() => { setSelectedHubId(hub.id); setHubAction(hub.status === "active" ? "pause" : "suspend"); }}> {hub.status === "active" ? "Pause" : "Suspend"} </button><button type="button" className="text-xs font-bold text-rose-600" onClick={() => { setSelectedHubId(hub.id); setHubAction("suspend"); }}>Suspend</button></div></td></tr>)}</tbody></table></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="border-b border-border bg-background text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-4">Teacher</th><th className="px-5 py-4">Subjects</th><th className="px-5 py-4">Subscribers</th><th className="px-5 py-4">Posts this month</th><th className="px-5 py-4">Status</th><th className="px-5 py-4">Actions</th></tr></thead><tbody className="divide-y divide-border">{teacherHubs.length === 0 ? (<tr><td colSpan={6} className="py-8 text-center text-sm text-slate-500">No teacher hubs registered yet.</td></tr>) : teacherHubs.map((hub) => <tr key={hub.id} onClick={() => setSelectedHubId(hub.id)} className="cursor-pointer hover:bg-background"><td className="px-5 py-4 font-bold"><button type="button" aria-label={`View ${hub.teacherName} subscribers`} onClick={(event) => { event.stopPropagation(); setSelectedHubId(hub.id); }} className="text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">{hub.teacherName}</button></td><td className="px-5 py-4">{hub.subjects.join(", ")}</td><td className="px-5 py-4">{hub.subscriberCount}</td><td className="px-5 py-4">{hub.postsThisMonth}</td><td className="px-5 py-4"><Badge variant={hub.status === "active" ? "success" : hub.status === "paused" ? "warning" : "destructive"}>{hub.status}</Badge></td><td className="px-5 py-4" onClick={(event) => event.stopPropagation()}><div className="flex gap-2"><button type="button" className="text-xs font-bold text-primary" onClick={() => { setSelectedHubId(hub.id); setHubAction(hub.status === "active" ? "pause" : "suspend"); }}> {hub.status === "active" ? "Pause" : "Suspend"} </button><button type="button" className="text-xs font-bold text-rose-600" onClick={() => { setSelectedHubId(hub.id); setHubAction("suspend"); }}>Suspend</button></div></td></tr>)}</tbody></table></div>
           </Card>}
         </div>
       )}
@@ -2070,8 +2070,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="text-base font-extrabold text-[#0d2b26] flex items-center gap-2">
-                <Users className="h-5 w-5 text-[#0d5c4d]" />
+              <h1 className="text-base font-extrabold text-foreground flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" />
                 Platform User & Student Directory
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -2088,20 +2088,20 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                   placeholder="Search users..."
-                  className="h-8 pl-8 pr-3 rounded-xl bg-white border border-[#e6ece8] text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d] w-48"
+                  className="h-8 pl-8 pr-3 rounded-xl bg-white border border-border text-xs text-slate-900 focus:outline-none focus:border-primary w-48"
                 />
               </div>
 
               {/* Role Filter */}
-              <div className="flex items-center bg-white border border-[#e6ece8] rounded-xl p-0.5 shadow-2xs">
+              <div className="flex items-center bg-white border border-border rounded-xl p-0.5 shadow-2xs">
                 {(["all", "student", "teacher", "admin"] as const).map((role) => (
                   <button
                     key={role}
                     type="button"
                     onClick={() => setUserRoleFilter(role)}
                     className={`min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center md:min-h-0 md:min-w-0 md:px-2.5 md:py-1 rounded-lg text-xs font-bold transition-all capitalize ${userRoleFilter === role
-                        ? "bg-[#0d5c4d] text-white shadow-xs"
-                        : "text-slate-600 hover:text-[#0d5c4d]"
+                        ? "bg-primary text-white shadow-xs"
+                        : "text-slate-600 hover:text-primary"
                       }`}
                   >
                     {role === "teacher" ? "Tutors" : role}
@@ -2113,7 +2113,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <Button
                 size="sm"
                 onClick={() => setIsAddStudentModalOpen(true)}
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1 text-xs shadow-xs"
+                className="bg-primary hover:bg-primary-hover text-white font-bold gap-1 text-xs shadow-xs"
               >
                 <Plus className="h-3.5 w-3.5" /> Register Student
               </Button>
@@ -2122,39 +2122,39 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
           {/* Role Summary Cards */}
           <div className="grid grid-cols-3 gap-4">
-            <Card className="border-[#e6ece8] bg-white shadow-2xs">
+            <Card className="border-border bg-white shadow-2xs">
               <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+                <div className="h-10 w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
                   <GraduationCap className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xl font-black text-[#0d2b26]">
+                  <p className="text-xl font-black text-foreground">
                     {platformUsers.filter((u) => u.role === "student").length}
                   </p>
                   <p className="text-[10px] text-slate-500 font-bold">Students Registered</p>
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-[#e6ece8] bg-white shadow-2xs">
+            <Card className="border-border bg-white shadow-2xs">
               <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center">
+                <div className="h-10 w-10 rounded-xl bg-accent-soft text-accent-hover flex items-center justify-center">
                   <UserCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xl font-black text-[#0d2b26]">
+                  <p className="text-xl font-black text-foreground">
                     {platformUsers.filter((u) => u.role === "teacher").length}
                   </p>
                   <p className="text-[10px] text-slate-500 font-bold">Tutors</p>
                 </div>
               </CardContent>
             </Card>
-            <Card className="border-[#e6ece8] bg-white shadow-2xs">
+            <Card className="border-border bg-white shadow-2xs">
               <CardContent className="p-4 flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-[#f8faf9] text-slate-700 flex items-center justify-center">
+                <div className="h-10 w-10 rounded-xl bg-background text-slate-700 flex items-center justify-center">
                   <Shield className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xl font-black text-[#0d2b26]">
+                  <p className="text-xl font-black text-foreground">
                     {platformUsers.filter((u) => u.role === "admin").length}
                   </p>
                   <p className="text-[10px] text-slate-500 font-bold">Administrators</p>
@@ -2164,11 +2164,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </div>
 
           {/* Users Table */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
+          <Card className="border-border bg-white shadow-2xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs min-w-[840px]">
                 <thead>
-                  <tr className="border-b border-[#e6ece8] bg-[#f8faf9] text-slate-500 uppercase text-[10px] font-bold tracking-wider">
+                  <tr className="border-b border-border bg-background text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                     <th className="p-4">User Profile</th>
                     <th className="p-4">Stream & District / City</th>
                     <th className="p-4">Role & Subscription</th>
@@ -2177,7 +2177,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     <th className="p-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e6ece8]">
+                <tbody className="divide-y divide-border">
                   {filteredUsers.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="p-12 text-center text-slate-400 font-medium">
@@ -2186,10 +2186,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                     </tr>
                   ) : (
                     filteredUsers.map((user) => (
-                      <tr key={user.id} className="hover:bg-[#fbfcfb] transition-colors">
+                      <tr key={user.id} className="hover:bg-background transition-colors">
                         <td className="p-4">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-8 w-8 rounded-full bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-bold text-xs shrink-0">
+                            <div className="h-8 w-8 rounded-full bg-primary-soft text-primary flex items-center justify-center font-bold text-xs shrink-0">
                               {user.name.charAt(0)}
                             </div>
                             <div>
@@ -2201,8 +2201,8 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
                         <td className="p-4">
                           <p className="font-semibold text-slate-800">{user.grade || "General Stream"}</p>
-                          <p className="text-[11px] text-[#0d5c4d] font-semibold flex items-center gap-1 mt-0.5">
-                            <MapPin className="h-3 w-3 text-[#0d5c4d] shrink-0" />
+                          <p className="text-[11px] text-primary font-semibold flex items-center gap-1 mt-0.5">
+                            <MapPin className="h-3 w-3 text-primary shrink-0" />
                             <span>{user.district || "Jaffna"}</span>
                           </p>
                         </td>
@@ -2224,7 +2224,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                             {user.subscriptionStatus && (
                               <span
                                 className={`block text-[10px] font-bold ${user.subscriptionStatus.includes("Active Paid")
-                                    ? "text-[#0d5c4d]"
+                                    ? "text-primary"
                                     : "text-slate-500"
                                   }`}
                               >
@@ -2242,7 +2242,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                   <Badge
                                     key={idx}
                                     variant="outline"
-                                    className="text-[10px] border-[#c4e9e0] bg-[#ecf8f5] text-[#0d5c4d] font-semibold"
+                                    className="text-[10px] border-primary-soft-border bg-primary-soft text-primary font-semibold"
                                   >
                                     {tName}
                                   </Badge>
@@ -2258,11 +2258,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
                         <td className="p-4">
                           <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-bold ${user.status === "Active" ? "text-[#0d5c4d]" : "text-slate-400"
+                            className={`inline-flex items-center gap-1 text-[10px] font-bold ${user.status === "Active" ? "text-primary" : "text-slate-400"
                               }`}
                           >
                             <span
-                              className={`h-1.5 w-1.5 rounded-full ${user.status === "Active" ? "bg-[#0d5c4d]" : "bg-slate-300"
+                              className={`h-1.5 w-1.5 rounded-full ${user.status === "Active" ? "bg-primary" : "bg-slate-300"
                                 }`}
                             ></span>
                             {user.status}
@@ -2278,7 +2278,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                   size="sm"
                                   variant="outline"
                                   onClick={() => setSelectedStudentForEnroll(user)}
-                                  className="h-7 px-2 text-[11px] font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-[#ecf8f5]"
+                                  className="h-7 px-2 text-[11px] font-bold text-primary border-primary-soft-border hover:bg-primary-soft"
                                   title="Enroll student in Tutor class"
                                 >
                                   <Plus className="h-3 w-3 mr-1" /> Enroll
@@ -2317,7 +2317,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                     onClick={() => setOpenUserMenuId(null)}
                                   />
 
-                                  <div className="absolute right-0 top-8 z-30 w-36 rounded-xl bg-white border border-[#e2eae5] shadow-lg py-1.5 animate-in fade-in zoom-in-95 duration-150 text-left">
+                                  <div className="absolute right-0 top-8 z-30 w-36 rounded-xl bg-white border border-border shadow-lg py-1.5 animate-in fade-in zoom-in-95 duration-150 text-left">
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -2328,9 +2328,9 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                           setViewingUser(user);
                                         }
                                       }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 hover:text-primary hover:bg-primary-soft transition-colors cursor-pointer"
                                     >
-                                      <Eye className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                                      <Eye className="h-3.5 w-3.5 text-primary" />
                                       <span>View Profile</span>
                                     </button>
 
@@ -2340,9 +2340,9 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                         setOpenUserMenuId(null);
                                         handleOpenEditUser(user);
                                       }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 hover:text-primary hover:bg-primary-soft transition-colors cursor-pointer"
                                     >
-                                      <Edit className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                                      <Edit className="h-3.5 w-3.5 text-primary" />
                                       <span>Edit</span>
                                     </button>
 
@@ -2378,10 +2378,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       {activeAdminTab === "settings" && (
         <div className="space-y-6 max-w-4xl">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
             <div>
-              <h1 className="text-xl font-black text-[#0d2b26] flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-[#0d5c4d] text-white flex items-center justify-center shadow-xs">
+              <h1 className="text-xl font-black text-foreground flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-primary text-white flex items-center justify-center shadow-xs">
                   <CreditCard className="h-5 w-5" />
                 </div>
                 Platform Monetization & Settings
@@ -2399,19 +2399,19 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   message: "Monetization rates and marketplace configuration updated successfully."
                 });
               }}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold h-9 px-4 rounded-xl text-xs gap-2 shadow-xs cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white font-bold h-9 px-4 rounded-xl text-xs gap-2 shadow-xs cursor-pointer"
             >
               <Check className="h-4 w-4" /> Save Configuration
             </Button>
           </div>
 
           {/* Section 1: Monetization & Revenue Commission Rules */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
-            <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] bg-[#fbfdfc] rounded-t-xl">
+          <Card className="border-border bg-white shadow-2xs">
+            <CardHeader className="p-5 pb-3 border-b border-border bg-background rounded-t-xl">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26] flex items-center gap-2">
-                    <DollarSign className="h-4 w-4 text-[#0d5c4d]" />
+                  <h2 className="text-sm font-black leading-tight tracking-tight text-foreground flex items-center gap-2">
+                    <DollarSign className="h-4 w-4 text-primary" />
                     Tutor Package Monetization & Revenue Split
                   </h2>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -2440,19 +2440,19 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       max={50}
                       value={platformCommissionRate}
                       onChange={(e) => setPlatformCommissionRate(Math.max(0, Math.min(50, Number(e.target.value))))}
-                      className="h-10 w-28 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm font-black text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                      className="h-10 w-28 px-3 rounded-xl bg-background border border-slate-300 text-sm font-black text-slate-900 focus:outline-none focus:border-primary"
                     />
-                    <span className="text-sm font-black text-[#0d5c4d]">% Platform Fee</span>
+                    <span className="text-sm font-black text-primary">% Platform Fee</span>
                     <span className="text-xs text-slate-400 font-bold">({100 - platformCommissionRate}% to Tutor)</span>
                   </div>
                 </div>
 
                 {/* Live Split Calculation Preview Card */}
-                <div className="p-3.5 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] space-y-1.5">
-                  <p className="text-[11px] font-bold text-[#0d5c4d] uppercase tracking-wider">Revenue Split Preview (Rs. 5,000 Package):</p>
+                <div className="p-3.5 rounded-xl bg-primary-soft border border-primary-soft-border space-y-1.5">
+                  <p className="text-[11px] font-bold text-primary uppercase tracking-wider">Revenue Split Preview (Rs. 5,000 Package):</p>
                   <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                     <span>Tutor Payout:</span>
-                    <span className="text-[#0d5c4d] font-black font-mono">
+                    <span className="text-primary font-black font-mono">
                       Rs. {(5000 * ((100 - platformCommissionRate) / 100)).toLocaleString()} ({100 - platformCommissionRate}%)
                     </span>
                   </div>
@@ -2465,7 +2465,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 </div>
               </div>
 
-              <div className="h-px bg-[#e6ece8]" />
+              <div className="h-px bg-border" />
 
               {/* Payout Schedule & Threshold Row */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -2477,7 +2477,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <CustomSelect
                     value={tutorPayoutCycle}
                     onChange={(e) => setTutorPayoutCycle(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
                   >
                     <option value="weekly">Weekly (Every Monday)</option>
                     <option value="biweekly">Bi-Weekly (Every 14 Days)</option>
@@ -2499,7 +2499,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       step={500}
                       value={minPayoutThreshold}
                       onChange={(e) => setMinPayoutThreshold(Number(e.target.value))}
-                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-background border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
                     />
                   </div>
                   <p className="text-[10px] text-slate-400 mt-1">Min balance needed for bank transfer</p>
@@ -2513,7 +2513,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <CustomSelect
                     value={currencySymbol}
                     onChange={(e) => setCurrencySymbol(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
                   >
                     <option value="LKR">LKR (Sri Lankan Rupee - Rs.)</option>
                     <option value="USD">USD (US Dollar - $)</option>
@@ -2525,16 +2525,16 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </Card>
 
           {/* Section 2: Student Payment Methods & Package Limits */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
-            <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] bg-[#fbfdfc] rounded-t-xl">
-              <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26] flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-[#0d5c4d]" />
+          <Card className="border-border bg-white shadow-2xs">
+            <CardHeader className="p-5 pb-3 border-b border-border bg-background rounded-t-xl">
+              <h2 className="text-sm font-black leading-tight tracking-tight text-foreground flex items-center gap-2">
+                <CreditCard className="h-4 w-4 text-primary" />
                 Student Checkout & Payment Methods
               </h2>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               {/* Online Card Payment Toggle */}
-              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#e6ece8] bg-[#fbfcfb]">
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-background">
                 <div>
                   <p className="text-xs font-bold text-slate-800">Online Card & Mobile Payments (Instant Activation)</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -2550,7 +2550,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   className="shrink-0 min-h-[44px] min-w-[52px] inline-flex items-center justify-center p-2 -my-2 cursor-pointer md:min-h-0 md:p-0 md:my-0"
                 >
                   <span
-                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${allowOnlineCardPayment ? "bg-[#0d5c4d]" : "bg-slate-300"
+                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${allowOnlineCardPayment ? "bg-primary" : "bg-slate-300"
                       }`}
                   >
                     <span
@@ -2562,7 +2562,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               </div>
 
               {/* Direct Bank Deposit Slip Upload Toggle */}
-              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#e6ece8] bg-[#fbfcfb]">
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-background">
                 <div>
                   <p className="text-xs font-bold text-slate-800">Bank Transfer & ATM Deposit Slip Verification</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -2578,7 +2578,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   className="shrink-0 min-h-[44px] min-w-[52px] inline-flex items-center justify-center p-2 -my-2 cursor-pointer md:min-h-0 md:p-0 md:my-0"
                 >
                   <span
-                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${allowDirectBankSlip ? "bg-[#0d5c4d]" : "bg-slate-300"
+                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${allowDirectBankSlip ? "bg-primary" : "bg-slate-300"
                       }`}
                   >
                     <span
@@ -2603,7 +2603,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       step={500}
                       value={minPackagePrice}
                       onChange={(e) => setMinPackagePrice(Number(e.target.value))}
-                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-background border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
                     />
                   </div>
                   <p className="text-[10px] text-slate-400 mt-1">Prevents low spam pricing</p>
@@ -2621,7 +2621,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       step={1000}
                       value={maxPackagePrice}
                       onChange={(e) => setMaxPackagePrice(Number(e.target.value))}
-                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-background border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:border-primary"
                     />
                   </div>
                   <p className="text-[10px] text-slate-400 mt-1">Upper limit for monthly package plans</p>
@@ -2631,16 +2631,16 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </Card>
 
           {/* Section 3: Tutor Onboarding & Studio Policies */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
-            <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] bg-[#fbfdfc] rounded-t-xl">
-              <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26] flex items-center gap-2">
-                <GraduationCap className="h-4 w-4 text-[#0d5c4d]" />
+          <Card className="border-border bg-white shadow-2xs">
+            <CardHeader className="p-5 pb-3 border-b border-border bg-background rounded-t-xl">
+              <h2 className="text-sm font-black leading-tight tracking-tight text-foreground flex items-center gap-2">
+                <GraduationCap className="h-4 w-4 text-primary" />
                 Tutor Studio & Marketplace Governance
               </h2>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
               {/* Tutor Self-Registration Toggle */}
-              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#e6ece8] bg-[#fbfcfb]">
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-background">
                 <div>
                   <p className="text-xs font-bold text-slate-800">Tutor Self-Registration & Profile Creation</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -2656,7 +2656,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   className="shrink-0 min-h-[44px] min-w-[52px] inline-flex items-center justify-center p-2 -my-2 cursor-pointer md:min-h-0 md:p-0 md:my-0"
                 >
                   <span
-                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${allowTutorSelfRegistration ? "bg-[#0d5c4d]" : "bg-slate-300"
+                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${allowTutorSelfRegistration ? "bg-primary" : "bg-slate-300"
                       }`}
                   >
                     <span
@@ -2668,7 +2668,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               </div>
 
               {/* Package Approval Toggle */}
-              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-[#e6ece8] bg-[#fbfcfb]">
+              <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-background">
                 <div>
                   <p className="text-xs font-bold text-slate-800">Require Admin Approval for New Packages</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
@@ -2686,7 +2686,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   className="shrink-0 min-h-[44px] min-w-[52px] inline-flex items-center justify-center p-2 -my-2 cursor-pointer md:min-h-0 md:p-0 md:my-0"
                 >
                   <span
-                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${requirePackageApproval ? "bg-[#0d5c4d]" : "bg-slate-300"
+                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${requirePackageApproval ? "bg-primary" : "bg-slate-300"
                       }`}
                   >
                     <span
@@ -2700,10 +2700,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </Card>
 
           {/* Section 4: General Platform Controls */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
-            <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] bg-[#fbfdfc] rounded-t-xl">
-              <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26] flex items-center gap-2">
-                <Settings className="h-4 w-4 text-[#0d5c4d]" />
+          <Card className="border-border bg-white shadow-2xs">
+            <CardHeader className="p-5 pb-3 border-b border-border bg-background rounded-t-xl">
+              <h2 className="text-sm font-black leading-tight tracking-tight text-foreground flex items-center gap-2">
+                <Settings className="h-4 w-4 text-primary" />
                 General Platform Controls
               </h2>
             </CardHeader>
@@ -2715,12 +2715,12 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   <p className="text-[10px] text-slate-500">The branded marketplace name visible across all portals</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-black text-[#0d5c4d]">EduPlatform SaaS · Tutor Network</span>
+                  <span className="text-xs font-black text-primary">EduPlatform SaaS · Tutor Network</span>
                   <Badge variant="outline" className="text-[10px] font-bold">Production</Badge>
                 </div>
               </div>
 
-              <div className="h-px bg-[#e6ece8]" />
+              <div className="h-px bg-border" />
 
               {/* Default Language */}
               <div className="flex items-center justify-between">
@@ -2731,7 +2731,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CustomSelect
                   value={defaultLocale}
                   onChange={(e) => setDefaultLocale(e.target.value)}
-                  className="h-8 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="h-8 px-3 rounded-xl bg-background border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                 >
                   <option value="en">English</option>
                   <option value="ta">தமிழ் (Tamil)</option>
@@ -2739,7 +2739,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 </CustomSelect>
               </div>
 
-              <div className="h-px bg-[#e6ece8]" />
+              <div className="h-px bg-border" />
 
               {/* Student Enrollment Status */}
               <div className="flex items-center justify-between gap-3">
@@ -2756,7 +2756,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   className="shrink-0 min-h-[44px] min-w-[52px] inline-flex items-center justify-center p-2 -my-2 cursor-pointer md:min-h-0 md:p-0 md:my-0"
                 >
                   <span
-                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${enrollmentOpen ? "bg-[#0d5c4d]" : "bg-slate-300"
+                    className={`block h-7 w-13 rounded-full p-1 transition-colors ${enrollmentOpen ? "bg-primary" : "bg-slate-300"
                       }`}
                   >
                     <span
@@ -2767,7 +2767,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 </button>
               </div>
 
-              <div className="h-px bg-[#e6ece8]" />
+              <div className="h-px bg-border" />
 
               {/* Maintenance Mode */}
               <div className="flex items-center justify-between gap-3">
@@ -2798,10 +2798,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           </Card>
 
           {/* Section 5: Cloud Security & Data Protection */}
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
-            <CardHeader className="p-5 pb-3 border-b border-[#e6ece8] bg-[#fbfdfc] rounded-t-xl">
-              <h2 className="text-sm font-black leading-tight tracking-tight text-[#0d2b26] flex items-center gap-2">
-                <Shield className="h-4 w-4 text-[#0d5c4d]" />
+          <Card className="border-border bg-white shadow-2xs">
+            <CardHeader className="p-5 pb-3 border-b border-border bg-background rounded-t-xl">
+              <h2 className="text-sm font-black leading-tight tracking-tight text-foreground flex items-center gap-2">
+                <Shield className="h-4 w-4 text-primary" />
                 Cloud Security & Infrastructure
               </h2>
             </CardHeader>
@@ -2814,7 +2814,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <Badge variant="success" className="text-[10px]">Active &bull; TLS 1.3</Badge>
               </div>
 
-              <div className="h-px bg-[#e6ece8]" />
+              <div className="h-px bg-border" />
 
               <div className="flex items-center justify-between">
                 <div>
@@ -2824,7 +2824,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <Badge variant="success" className="text-[10px]">Daily at 02:00 AM UTC</Badge>
               </div>
 
-              <div className="h-px bg-[#e6ece8]" />
+              <div className="h-px bg-border" />
 
               <div className="flex items-center justify-between">
                 <div>
@@ -2858,7 +2858,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               value={schoolName}
               onChange={(e) => setSchoolName(e.target.value)}
               placeholder="e.g. Colombo Central College"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -2873,7 +2873,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 value={schoolCode}
                 onChange={(e) => setSchoolCode(e.target.value)}
                 placeholder="CCC-08"
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -2884,7 +2884,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 type="text"
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -2897,7 +2897,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <CustomSelect
                 value={province}
                 onChange={(e) => setProvince(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-primary"
               >
                 <option value="Western">Western</option>
                 <option value="Central">Central</option>
@@ -2919,7 +2919,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 value={principal}
                 onChange={(e) => setPrincipal(e.target.value)}
                 placeholder="Mr. / Mrs. / Dr."
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -2928,7 +2928,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Button type="button" variant="outline" onClick={() => setIsSchoolModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Register School
             </Button>
           </div>
@@ -2953,7 +2953,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               value={className}
               onChange={(e) => setClassName(e.target.value)}
               placeholder="e.g. 12-Commerce"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -2965,7 +2965,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <CustomSelect
                 value={gradeId}
                 onChange={(e) => setGradeId(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               >
                 {grades.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -2983,7 +2983,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 value={classTeacher}
                 onChange={(e) => setClassTeacher(e.target.value)}
                 placeholder="Teacher name"
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -2992,7 +2992,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Button type="button" variant="outline" onClick={() => setIsClassModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Save Class
             </Button>
           </div>
@@ -3020,7 +3020,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               value={editClassName}
               onChange={(e) => setEditClassName(e.target.value)}
               placeholder="e.g. 12-Commerce"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -3032,7 +3032,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <CustomSelect
                 value={editClassGradeId}
                 onChange={(e) => setEditClassGradeId(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               >
                 {grades.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -3050,7 +3050,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 value={editClassTeacher}
                 onChange={(e) => setEditClassTeacher(e.target.value)}
                 placeholder="Teacher name"
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -3064,7 +3064,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               min={0}
               value={editClassStudentCount}
               onChange={(e) => setEditClassStudentCount(Number(e.target.value))}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -3079,7 +3079,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Save Changes
             </Button>
           </div>
@@ -3095,7 +3095,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       >
         <div className="space-y-4">
           <p className="text-sm text-slate-700">
-            You are about to remove <span className="font-bold text-[#0d2b26]">{deletingClass?.name}</span>.
+            You are about to remove <span className="font-bold text-foreground">{deletingClass?.name}</span>.
           </p>
           <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
             <Button variant="outline" onClick={() => setDeletingClass(null)}>
@@ -3126,7 +3126,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               value={subjectName}
               onChange={(e) => setSubjectName(e.target.value)}
               placeholder="e.g. Combined Mathematics"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -3141,7 +3141,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 value={subjectCode}
                 onChange={(e) => setSubjectCode(e.target.value)}
                 placeholder="e.g. CMATH-12"
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -3151,7 +3151,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <CustomSelect
                 value={subjectGradeId}
                 onChange={(e) => setSubjectGradeId(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               >
                 {grades.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -3166,7 +3166,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Button type="button" variant="outline" onClick={() => setIsSubjectModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Save Subject
             </Button>
           </div>
@@ -3193,7 +3193,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               required
               value={editSubjectName}
               onChange={(e) => setEditSubjectName(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -3207,7 +3207,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 required
                 value={editSubjectCode}
                 onChange={(e) => setEditSubjectCode(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -3217,7 +3217,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <CustomSelect
                 value={editSubjectGradeId}
                 onChange={(e) => setEditSubjectGradeId(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               >
                 {grades.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -3239,7 +3239,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Save Changes
             </Button>
           </div>
@@ -3255,7 +3255,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       >
         <div className="space-y-4">
           <p className="text-sm text-slate-700">
-            You are about to remove <span className="font-bold text-[#0d2b26]">{deletingSubject?.name}</span> ({deletingSubject?.code}).
+            You are about to remove <span className="font-bold text-foreground">{deletingSubject?.name}</span> ({deletingSubject?.code}).
           </p>
           <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
             <Button variant="outline" onClick={() => setDeletingSubject(null)}>
@@ -3273,17 +3273,17 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             {([
               ["name", "Name", "text"], ["staffId", "Staff ID", "text"], ["email", "Email", "email"], ["phone", "Phone", "tel"], ["dateOfBirth", "Date of birth", "date"], ["joiningDate", "Joining date", "date"]
-            ] as const).map(([name, label, type]) => <div key={name}><label className="mb-1 block text-xs font-bold text-slate-700">{label}</label><input type={type} {...staffForm.register(name)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-[#0d5c4d]" />{staffForm.formState.errors[name] && <p className="mt-1 text-xs text-rose-600">{staffForm.formState.errors[name]?.message}</p>}</div>)}
+            ] as const).map(([name, label, type]) => <div key={name}><label className="mb-1 block text-xs font-bold text-slate-700">{label}</label><input type={type} {...staffForm.register(name)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none focus:border-primary" />{staffForm.formState.errors[name] && <p className="mt-1 text-xs text-rose-600">{staffForm.formState.errors[name]?.message}</p>}</div>)}
             <div><label className="mb-1 block text-xs font-bold text-slate-700">Gender</label><select {...staffForm.register("gender")} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></div>
             <div><label className="mb-1 block text-xs font-bold text-slate-700">Status</label><select {...staffForm.register("status")} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"><option value="active">Active</option><option value="on_leave">On leave</option><option value="resigned">Resigned</option></select></div>
           </div>
-          <div className="rounded-xl bg-[#f8faf9] p-4"><p className="mb-3 text-xs font-black uppercase tracking-wide text-[#0d5c4d]">{staffRoleFilter === "coach" ? "Sports & teams" : "Subjects & classes"}</p><div className="grid gap-4 sm:grid-cols-2"><div><label className="mb-1 block text-xs font-bold text-slate-700">{staffRoleFilter === "coach" ? "Sports" : "Subjects"} <span className="font-normal text-slate-400">(comma separated)</span></label><input {...staffForm.register(staffRoleFilter === "coach" ? "sports" : "subjects")} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" /></div>{staffRoleFilter === "coach" ? <div><label className="mb-1 block text-xs font-bold text-slate-700">Assigned sports teams</label><select multiple value={watchedTeamIds} onChange={(event) => staffForm.setValue("teamIds", Array.from(event.currentTarget.selectedOptions, (option) => option.value), { shouldDirty: true })} className="min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" aria-label="Assigned sports teams">{teams.map((team) => <option key={team.id} value={team.id}>{team.name} - {team.sportName}</option>)}</select>{teams.length === 0 && <p className="mt-1 text-xs text-slate-500">Create a sports team before assigning one to this coach.</p>}</div> : <div><label className="mb-1 block text-xs font-bold text-slate-700">Classes <span className="font-normal text-slate-400">(comma separated)</span></label><input {...staffForm.register("classes")} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" /></div>}</div></div>
+          <div className="rounded-xl bg-background p-4"><p className="mb-3 text-xs font-black uppercase tracking-wide text-primary">{staffRoleFilter === "coach" ? "Sports & teams" : "Subjects & classes"}</p><div className="grid gap-4 sm:grid-cols-2"><div><label className="mb-1 block text-xs font-bold text-slate-700">{staffRoleFilter === "coach" ? "Sports" : "Subjects"} <span className="font-normal text-slate-400">(comma separated)</span></label><input {...staffForm.register(staffRoleFilter === "coach" ? "sports" : "subjects")} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" /></div>{staffRoleFilter === "coach" ? <div><label className="mb-1 block text-xs font-bold text-slate-700">Assigned sports teams</label><select multiple value={watchedTeamIds} onChange={(event) => staffForm.setValue("teamIds", Array.from(event.currentTarget.selectedOptions, (option) => option.value), { shouldDirty: true })} className="min-h-24 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" aria-label="Assigned sports teams">{teams.map((team) => <option key={team.id} value={team.id}>{team.name} - {team.sportName}</option>)}</select>{teams.length === 0 && <p className="mt-1 text-xs text-slate-500">Create a sports team before assigning one to this coach.</p>}</div> : <div><label className="mb-1 block text-xs font-bold text-slate-700">Classes <span className="font-normal text-slate-400">(comma separated)</span></label><input {...staffForm.register("classes")} className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm" /></div>}</div></div>
           <div className="grid gap-4 sm:grid-cols-2"><div><label className="mb-1 block text-xs font-bold text-slate-700">{staffRoleFilter === "coach" ? "Certification" : "Qualification"}</label><input {...staffForm.register(staffRoleFilter === "coach" ? "certification" : "qualification")} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /></div><div><label className="mb-1 block text-xs font-bold text-slate-700">{staffRoleFilter === "coach" ? "Availability" : "Medium"}</label>{staffRoleFilter === "coach" ? <input {...staffForm.register("availability")} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm" /> : <select {...staffForm.register("medium")} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm"><option value="english">English</option><option value="tamil">Tamil</option><option value="sinhala">Sinhala</option></select>}</div></div>
           <div className="flex justify-end gap-3 border-t border-slate-100 pt-4"><Button type="button" variant="outline" onClick={() => setIsStaffModalOpen(false)}>Cancel</Button><Button type="submit">{editingStaff ? "Save changes" : "Add staff"}</Button></div>
         </form>
       </Modal>
 
-      {selectedStaff && <div className="fixed inset-0 z-50"><button type="button" aria-label="Close staff drawer" onClick={() => setSelectedStaff(null)} className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" /><aside className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl sm:p-8"><div className="flex items-start justify-between border-b border-[#e6ece8] pb-5"><div><p className="text-xs font-bold uppercase tracking-wide text-[#b47a16]">{selectedStaff.role === "coach" ? "Coach" : "Teacher"}</p><h2 className="mt-1 text-xl font-black text-[#0d2b26]">{selectedStaff.name}</h2><p className="text-sm text-slate-500">{selectedStaff.email}</p></div><button type="button" aria-label="Close staff details drawer" onClick={() => setSelectedStaff(null)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div><div className="mt-5 flex gap-2">{(selectedStaff.role === "coach" ? ["profile", "sports", "schedule", "connect"] : ["profile", "subjects", "workload", "connect"]).map((tab) => <button key={tab} type="button" onClick={() => setStaffDrawerTab(tab)} className={`rounded-full px-3 py-2 text-xs font-bold capitalize ${staffDrawerTab === tab ? "bg-[#0d5c4d] text-white" : "bg-slate-100 text-slate-600"}`}>{tab === "subjects" ? "Subjects & Classes" : tab === "sports" ? "Sports & Teams" : tab}</button>)}</div><div className="mt-6 space-y-4">{staffDrawerTab === "profile" && <div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Staff ID</p><p className="font-bold">{selectedStaff.staffId}</p></div><div><p className="text-xs text-slate-500">Phone</p><p className="font-bold">{selectedStaff.phone || "Not provided"}</p></div><div><p className="text-xs text-slate-500">Joining date</p><p className="font-bold">{selectedStaff.joiningDate || "Not provided"}</p></div><div><p className="text-xs text-slate-500">Status</p><Badge variant={selectedStaff.status === "active" ? "success" : "warning"}>{selectedStaff.status.replace("_", " ")}</Badge></div></div>}{staffDrawerTab === "subjects" && <div><p className="mb-2 text-sm font-black">Subjects & Classes</p><p className="text-sm text-slate-600">{selectedStaff.subjects?.join(", ") || "No subjects assigned"}</p><p className="mt-4 text-sm text-slate-600">{selectedStaff.classes?.join(", ") || "No classes assigned"}</p></div>}{staffDrawerTab === "sports" && <div><p className="mb-2 text-sm font-black">Sports & Teams</p><p className="text-sm text-slate-600">{selectedStaff.sport || "No sport assigned"}</p><p className="mt-4 text-sm text-slate-600">{selectedStaff.teams?.join(", ") || "No teams assigned"}</p></div>}{staffDrawerTab === "workload" && <div><p className="text-sm font-black">Current workload</p><p className="mt-2 text-4xl font-black text-[#0d5c4d]">{selectedStaff.workload}%</p></div>}{staffDrawerTab === "schedule" && <div><p className="text-sm font-black">Availability</p><p className="mt-2 text-sm text-slate-600">{selectedStaff.availability || "Schedule not provided"}</p></div>}{staffDrawerTab === "connect" && <div><p className="text-sm font-black">Connect activity</p><p className="mt-2 text-sm text-slate-600">Hub oversight is available in Admin Connect Hub. Teacher activity and subscriber records remain school-scoped.</p></div>}</div></aside></div>}
+      {selectedStaff && <div className="fixed inset-0 z-50"><button type="button" aria-label="Close staff drawer" onClick={() => setSelectedStaff(null)} className="absolute inset-0 bg-slate-950/30 backdrop-blur-sm" /><aside className="absolute right-0 top-0 h-full w-full max-w-xl overflow-y-auto bg-white p-6 shadow-2xl sm:p-8"><div className="flex items-start justify-between border-b border-border pb-5"><div><p className="text-xs font-bold uppercase tracking-wide text-accent-hover">{selectedStaff.role === "coach" ? "Coach" : "Teacher"}</p><h2 className="mt-1 text-xl font-black text-foreground">{selectedStaff.name}</h2><p className="text-sm text-slate-500">{selectedStaff.email}</p></div><button type="button" aria-label="Close staff details drawer" onClick={() => setSelectedStaff(null)} className="rounded-xl p-2 text-slate-400 hover:bg-slate-100"><X className="h-5 w-5" /></button></div><div className="mt-5 flex gap-2">{(selectedStaff.role === "coach" ? ["profile", "sports", "schedule", "connect"] : ["profile", "subjects", "workload", "connect"]).map((tab) => <button key={tab} type="button" onClick={() => setStaffDrawerTab(tab)} className={`rounded-full px-3 py-2 text-xs font-bold capitalize ${staffDrawerTab === tab ? "bg-primary text-white" : "bg-slate-100 text-slate-600"}`}>{tab === "subjects" ? "Subjects & Classes" : tab === "sports" ? "Sports & Teams" : tab}</button>)}</div><div className="mt-6 space-y-4">{staffDrawerTab === "profile" && <div className="grid gap-3 sm:grid-cols-2"><div><p className="text-xs text-slate-500">Staff ID</p><p className="font-bold">{selectedStaff.staffId}</p></div><div><p className="text-xs text-slate-500">Phone</p><p className="font-bold">{selectedStaff.phone || "Not provided"}</p></div><div><p className="text-xs text-slate-500">Joining date</p><p className="font-bold">{selectedStaff.joiningDate || "Not provided"}</p></div><div><p className="text-xs text-slate-500">Status</p><Badge variant={selectedStaff.status === "active" ? "success" : "warning"}>{selectedStaff.status.replace("_", " ")}</Badge></div></div>}{staffDrawerTab === "subjects" && <div><p className="mb-2 text-sm font-black">Subjects & Classes</p><p className="text-sm text-slate-600">{selectedStaff.subjects?.join(", ") || "No subjects assigned"}</p><p className="mt-4 text-sm text-slate-600">{selectedStaff.classes?.join(", ") || "No classes assigned"}</p></div>}{staffDrawerTab === "sports" && <div><p className="mb-2 text-sm font-black">Sports & Teams</p><p className="text-sm text-slate-600">{selectedStaff.sport || "No sport assigned"}</p><p className="mt-4 text-sm text-slate-600">{selectedStaff.teams?.join(", ") || "No teams assigned"}</p></div>}{staffDrawerTab === "workload" && <div><p className="text-sm font-black">Current workload</p><p className="mt-2 text-4xl font-black text-primary">{selectedStaff.workload}%</p></div>}{staffDrawerTab === "schedule" && <div><p className="text-sm font-black">Availability</p><p className="mt-2 text-sm text-slate-600">{selectedStaff.availability || "Schedule not provided"}</p></div>}{staffDrawerTab === "connect" && <div><p className="text-sm font-black">Connect activity</p><p className="mt-2 text-sm text-slate-600">Hub oversight is available in Admin Connect Hub. Teacher activity and subscriber records remain school-scoped.</p></div>}</div></aside></div>}
 
       {hubAction && (
         <Modal isOpen onClose={() => { setHubAction(null); setHubReason(""); }} title="Confirm Connect Hub action" description="A reason is required.">
@@ -3312,7 +3312,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
         </Modal>
       )}
 
-      {selectedHubId && activeHub && !hubAction && <Modal isOpen={Boolean(selectedHubId)} onClose={() => setSelectedHubId(null)} title={`${activeHub.teacherName} subscribers`} description={`${hubSubscriptions.length} subscribers`}><div className="space-y-3">{hubSubscriptions.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No subscribers.</p>}{hubSubscriptions.map((subscription) => <div key={subscription.id} className="flex items-center justify-between rounded-xl border border-[#e6ece8] p-3"><div><p className="text-sm font-bold">{subscription.studentName}</p><p className="text-xs text-slate-500">{subscription.grade} · {subscription.subscribedDate}</p></div><Button size="sm" variant="outline" onClick={() => removeSubscription(subscription.id, "Removed by administrator")}>Remove</Button></div>)}</div></Modal>}
+      {selectedHubId && activeHub && !hubAction && <Modal isOpen={Boolean(selectedHubId)} onClose={() => setSelectedHubId(null)} title={`${activeHub.teacherName} subscribers`} description={`${hubSubscriptions.length} subscribers`}><div className="space-y-3">{hubSubscriptions.length === 0 && <p className="py-6 text-center text-sm text-slate-500">No subscribers.</p>}{hubSubscriptions.map((subscription) => <div key={subscription.id} className="flex items-center justify-between rounded-xl border border-border p-3"><div><p className="text-sm font-bold">{subscription.studentName}</p><p className="text-xs text-slate-500">{subscription.grade} · {subscription.subscribedDate}</p></div><Button size="sm" variant="outline" onClick={() => removeSubscription(subscription.id, "Removed by administrator")}>Remove</Button></div>)}</div></Modal>}
 
       <Modal isOpen={Boolean(confirmStaff)} onClose={() => setConfirmStaff(null)} title="Deactivate staff member" description="This keeps the record for audit history and prevents deletion."><div className="flex justify-end gap-3"><Button variant="outline" onClick={() => setConfirmStaff(null)}>Cancel</Button><Button variant="destructive" onClick={() => { if (confirmStaff) { setStaffStatus(confirmStaff.id, "inactive"); addToast({ type: "success", title: "Staff deactivated" }); setConfirmStaff(null); } }}>Deactivate</Button></div></Modal>
 
@@ -3325,12 +3325,12 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       >
         {viewingUser && (
           <div className="space-y-4 pt-2">
-            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[#ecf8f5] border border-[#c4e9e0]">
-              <div className="h-12 w-12 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center font-black text-lg">
+            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-primary-soft border border-primary-soft-border">
+              <div className="h-12 w-12 rounded-full bg-primary text-white flex items-center justify-center font-black text-lg">
                 {viewingUser.name.charAt(0)}
               </div>
               <div>
-                <h3 className="text-base font-black text-[#0d2b26]">{viewingUser.name}</h3>
+                <h3 className="text-base font-black text-foreground">{viewingUser.name}</h3>
                 <p className="text-xs text-slate-500 font-mono">{viewingUser.email}</p>
               </div>
               <Badge
@@ -3351,14 +3351,14 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <p className="text-[10px] font-bold text-slate-400 uppercase">District / City</p>
                 <p className="font-bold text-slate-900 mt-0.5 flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                  <MapPin className="h-3.5 w-3.5 text-primary" />
                   <span>{viewingUser.district || viewingUser.school || "Jaffna"}</span>
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Account Status</p>
-                <p className="font-bold text-[#0d5c4d] mt-0.5 flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                <p className="font-bold text-primary mt-0.5 flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-primary" />
                   {viewingUser.status}
                 </p>
               </div>
@@ -3374,7 +3374,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               </Button>
               <Button
                 type="button"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold"
+                className="bg-primary hover:bg-primary-hover text-white font-bold"
                 onClick={() => {
                   const target = viewingUser;
                   setViewingUser(null);
@@ -3404,7 +3404,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 required
                 value={editUserName}
                 onChange={(e) => setEditUserName(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -3414,7 +3414,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 required
                 value={editUserEmail}
                 onChange={(e) => setEditUserEmail(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -3423,7 +3423,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CustomSelect
                   value={editUserRole}
                   onChange={(e) => setEditUserRole(e.target.value as "student" | "teacher" | "admin")}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 >
                   <option value="student">Student</option>
                   <option value="teacher">Teacher</option>
@@ -3435,7 +3435,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CustomSelect
                   value={editUserStatus}
                   onChange={(e) => setEditUserStatus(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 >
                   <option value="Active">Active</option>
                   <option value="Inactive">Inactive</option>
@@ -3450,7 +3450,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 required
                 value={editUserSchool}
                 onChange={(e) => setEditUserSchool(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -3459,7 +3459,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Button type="button" variant="outline" onClick={() => setEditingUser(null)}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Save Changes
             </Button>
           </div>
@@ -3513,7 +3513,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
         {selectedTutorForView && (
           <div className="space-y-4 pt-2">
             {/* Tutor Header Card */}
-            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[#ecf8f5] border border-[#c4e9e0]">
+            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-primary-soft border border-primary-soft-border">
               <div
                 className={`h-12 w-12 rounded-xl ${selectedTutorForView.avatarColor} text-white flex items-center justify-center font-black text-base shadow-xs`}
               >
@@ -3521,19 +3521,19 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-[#0d2b26]">{selectedTutorForView.name}</h3>
+                  <h3 className="text-base font-black text-foreground">{selectedTutorForView.name}</h3>
                   {selectedTutorForView.verified && (
                     <Badge variant="success" className="text-[10px] font-bold">
                       Verified Tutor ✓
                     </Badge>
                   )}
                 </div>
-                <p className="text-xs font-semibold text-[#0d5c4d]">{selectedTutorForView.subject}</p>
+                <p className="text-xs font-semibold text-primary">{selectedTutorForView.subject}</p>
                 <p className="text-[11px] text-slate-500">{selectedTutorForView.qualifications}</p>
               </div>
               <div className="text-right">
                 <p className="text-xs font-bold text-slate-400">Monthly Plan</p>
-                <p className="text-lg font-black text-[#0d2b26]">
+                <p className="text-lg font-black text-foreground">
                   LKR {selectedTutorForView.monthlyFee.toLocaleString()}
                 </p>
               </div>
@@ -3562,7 +3562,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
             {/* Packages List */}
             <div>
-              <h4 className="text-xs font-extrabold text-[#0d2b26] uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-extrabold text-foreground uppercase tracking-wider mb-2">
                 Published Fee Packages ({tutorPackages.filter((p) => p.teacherId === selectedTutorForView.id).length || 2} Plans)
               </h4>
               <div className="space-y-2">
@@ -3571,14 +3571,14 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   .map((pkg) => (
                     <div
                       key={pkg.id}
-                      className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-[#0d5c4d] transition-colors"
+                      className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-primary transition-colors"
                     >
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-black text-slate-900 text-xs">{pkg.title}</p>
                           <p className="text-[11px] text-slate-500 mt-0.5">{pkg.description}</p>
                         </div>
-                        <Badge variant="outline" className="font-black text-[#0d5c4d] border-[#c4e9e0] bg-[#ecf8f5] text-xs">
+                        <Badge variant="outline" className="font-black text-primary border-primary-soft-border bg-primary-soft text-xs">
                           LKR {pkg.monthlyFeeLkr.toLocaleString()} / {pkg.billingCycle}
                         </Badge>
                       </div>
@@ -3588,7 +3588,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                             key={fIdx}
                             className="inline-flex items-center gap-1 text-[10px] font-medium bg-slate-50 text-slate-600 px-2 py-0.5 rounded-md"
                           >
-                            <Check className="h-2.5 w-2.5 text-[#0d5c4d]" />
+                            <Check className="h-2.5 w-2.5 text-primary" />
                             {feat}
                           </span>
                         ))}
@@ -3605,7 +3605,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                           Includes live stream lectures, weekly problem sets, and discussion forum.
                         </p>
                       </div>
-                      <Badge variant="outline" className="font-black text-[#0d5c4d] border-[#c4e9e0] bg-[#ecf8f5] text-xs">
+                      <Badge variant="outline" className="font-black text-primary border-primary-soft-border bg-primary-soft text-xs">
                         LKR {selectedTutorForView.monthlyFee.toLocaleString()} / month
                       </Badge>
                     </div>
@@ -3618,13 +3618,13 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <div className="grid grid-cols-2 gap-3 pt-2">
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                 <p className="text-[10px] font-bold text-slate-400 uppercase">Enrolled Subscribers</p>
-                <p className="text-lg font-black text-[#0d2b26] mt-0.5">
+                <p className="text-lg font-black text-foreground mt-0.5">
                   {selectedTutorForView.studentsCount} Students
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#fefbf2] border border-[#f3e5c8] text-xs">
-                <p className="text-[10px] font-bold text-[#b47a16] uppercase">Est. Monthly Platform GMV</p>
-                <p className="text-lg font-black text-[#b47a16] mt-0.5">
+                <p className="text-[10px] font-bold text-accent-hover uppercase">Est. Monthly Platform GMV</p>
+                <p className="text-lg font-black text-accent-hover mt-0.5">
                   LKR {(selectedTutorForView.studentsCount * selectedTutorForView.monthlyFee).toLocaleString()}
                 </p>
               </div>
@@ -3658,7 +3658,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 placeholder="e.g. Dr. A. Sivakumar"
                 value={newTutorForm.name}
                 onChange={(e) => setNewTutorForm({ ...newTutorForm, name: e.target.value })}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -3668,7 +3668,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CustomSelect
                   value={newTutorForm.subject}
                   onChange={(e) => setNewTutorForm({ ...newTutorForm, subject: e.target.value })}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 >
                   <option value="Combined Mathematics">Combined Mathematics</option>
                   <option value="Physics">Physics</option>
@@ -3689,7 +3689,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   step="100"
                   value={newTutorForm.monthlyFee}
                   onChange={(e) => setNewTutorForm({ ...newTutorForm, monthlyFee: Number(e.target.value) })}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -3701,7 +3701,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 placeholder="e.g. B.Sc. Engineering (Hons) University of Moratuwa"
                 value={newTutorForm.qualifications}
                 onChange={(e) => setNewTutorForm({ ...newTutorForm, qualifications: e.target.value })}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -3712,7 +3712,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 placeholder="https://meet.google.com/abc-defg-hij"
                 value={newTutorForm.meetUrl}
                 onChange={(e) => setNewTutorForm({ ...newTutorForm, meetUrl: e.target.value })}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -3723,19 +3723,19 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 placeholder="Write a brief description of the tutor's methodology and curriculum coverage..."
                 value={newTutorForm.bio}
                 onChange={(e) => setNewTutorForm({ ...newTutorForm, bio: e.target.value })}
-                className="w-full p-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full p-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-primary"
               />
             </div>
 
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0]">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-primary-soft border border-primary-soft-border">
               <input
                 type="checkbox"
                 id="verifiedCheck"
                 checked={newTutorForm.verified}
                 onChange={(e) => setNewTutorForm({ ...newTutorForm, verified: e.target.checked })}
-                className="h-4 w-4 accent-[#0d5c4d] rounded cursor-pointer"
+                className="h-4 w-4 accent-primary rounded cursor-pointer"
               />
-              <label htmlFor="verifiedCheck" className="text-xs font-bold text-[#0d5c4d] cursor-pointer">
+              <label htmlFor="verifiedCheck" className="text-xs font-bold text-primary cursor-pointer">
                 Grant Verified Badge (Official Tutor Badge)
               </label>
             </div>
@@ -3745,7 +3745,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Button type="button" variant="outline" onClick={() => setIsAddTutorModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Enroll Tutor
             </Button>
           </div>
@@ -3802,14 +3802,14 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       >
         {selectedStudentForDossier && (
           <div className="space-y-4 pt-2">
-            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[#ecf8f5] border border-[#c4e9e0]">
-              <div className="h-12 w-12 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center font-black text-lg">
+            <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-primary-soft border border-primary-soft-border">
+              <div className="h-12 w-12 rounded-full bg-primary text-white flex items-center justify-center font-black text-lg">
                 {selectedStudentForDossier.name.charAt(0)}
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-black text-[#0d2b26]">{selectedStudentForDossier.name}</h3>
+                <h3 className="text-base font-black text-foreground">{selectedStudentForDossier.name}</h3>
                 <p className="text-xs text-slate-500 font-mono">{selectedStudentForDossier.email}</p>
-                <p className="text-[11px] font-semibold text-[#0d5c4d] mt-0.5">
+                <p className="text-[11px] font-semibold text-primary mt-0.5">
                   {selectedStudentForDossier.grade || "Grade 12"} &bull; {selectedStudentForDossier.school}
                 </p>
               </div>
@@ -3820,7 +3820,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
             {/* Enrolled Tutors Section */}
             <div>
-              <h4 className="text-xs font-extrabold text-[#0d2b26] uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-extrabold text-foreground uppercase tracking-wider mb-2">
                 Enrolled Tutors & Subscriptions
               </h4>
               <div className="space-y-2">
@@ -3831,7 +3831,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                       className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between"
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="h-8 w-8 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-bold text-xs">
+                        <div className="h-8 w-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center font-bold text-xs">
                           {idx + 1}
                         </div>
                         <div>
@@ -3839,7 +3839,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                           <p className="text-[10px] text-slate-400">Monthly Paid Subscription &bull; Full Access</p>
                         </div>
                       </div>
-                      <Badge variant="outline" className="text-[10px] font-bold text-[#0d5c4d] border-[#c4e9e0]">
+                      <Badge variant="outline" className="text-[10px] font-bold text-primary border-primary-soft-border">
                         Active
                       </Badge>
                     </div>
@@ -3856,7 +3856,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <Button
                 type="button"
                 size="sm"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold"
                 onClick={() => {
                   const target = selectedStudentForDossier;
                   setSelectedStudentForDossier(null);
@@ -3897,7 +3897,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <CustomSelect
                 value={manualEnrollTutorName}
                 onChange={(e) => setManualEnrollTutorName(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               >
                 {soloTutors.map((t) => (
                   <option key={t.id} value={`${t.name} (${t.subject})`}>
@@ -3907,7 +3907,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               </CustomSelect>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] text-xs text-[#0d5c4d]">
+            <div className="p-3 rounded-xl bg-primary-soft border border-primary-soft-border text-xs text-primary">
               <p className="font-bold flex items-center gap-1.5">
                 <Check className="h-4 w-4" /> Instant Access Granted
               </p>
@@ -3920,7 +3920,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <Button type="button" variant="outline" onClick={() => setSelectedStudentForEnroll(null)}>
                 Cancel
               </Button>
-              <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+              <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
                 Confirm Enrollment
               </Button>
             </div>
@@ -3947,7 +3947,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 placeholder="e.g. S. Arulchelvam"
                 value={newStudentForm.name}
                 onChange={(e) => setNewStudentForm({ ...newStudentForm, name: e.target.value })}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -3959,7 +3959,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 placeholder="student@school.lk"
                 value={newStudentForm.email}
                 onChange={(e) => setNewStudentForm({ ...newStudentForm, email: e.target.value })}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -3970,7 +3970,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                   type="text"
                   value={newStudentForm.school}
                   onChange={(e) => setNewStudentForm({ ...newStudentForm, school: e.target.value })}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -3979,7 +3979,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CustomSelect
                   value={newStudentForm.grade}
                   onChange={(e) => setNewStudentForm({ ...newStudentForm, grade: e.target.value })}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 >
                   <option value="Grade 12 - Physical Science">Grade 12 - Physical Science</option>
                   <option value="Grade 12 - Biological Science">Grade 12 - Biological Science</option>
@@ -3997,7 +3997,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
               <CustomSelect
                 value={newStudentForm.enrolledTutor}
                 onChange={(e) => setNewStudentForm({ ...newStudentForm, enrolledTutor: e.target.value })}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               >
                 <option value="">None (Free Tier)</option>
                 {soloTutors.map((t) => (
@@ -4013,7 +4013,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Button type="button" variant="outline" onClick={() => setIsAddStudentModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Register Student
             </Button>
           </div>

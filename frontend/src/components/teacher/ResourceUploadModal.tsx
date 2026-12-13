@@ -328,11 +328,11 @@ export function ResourceUploadModal({
       onClose={onClose}
       title={
         <div className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-[#ecf8f5] text-[#0d5c4d]">
+          <div className="p-2 rounded-xl bg-primary-soft text-primary">
             <UploadCloud className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-black text-[#0d2b26]">
+            <h2 className="text-base font-black text-foreground">
               {isEditing ? "Edit Study Material / Tute" : "Upload Educational Tute & Model Paper"}
             </h2>
             <p className="text-xs text-slate-500 font-normal">
@@ -351,14 +351,14 @@ export function ResourceUploadModal({
         )}
 
         {/* SECTION 1: MATERIAL CLASSIFICATION */}
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] space-y-4 shadow-2xs">
+        <div className="p-4 rounded-2xl bg-white border border-border space-y-4 shadow-2xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700">Material Category <span className="text-rose-500">*</span></label>
               <CustomSelect
                 value={resourceType}
                 onChange={(e) => setResourceType(e.target.value as LibraryResourceType)}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-bold text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white font-bold text-slate-800"
               >
                 <option value="tute">📄 Class Tute / Lecture Handout</option>
                 {(isFeatureEnabled("sub_syllabus_past_papers") || isFeatureEnabled("past_papers_library")) && (
@@ -375,7 +375,7 @@ export function ResourceUploadModal({
               <CustomSelect
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-semibold text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold text-slate-800"
               >
                 {allSubjects.length > 0 ? (
                   allSubjects.map((s) => (
@@ -399,7 +399,7 @@ export function ResourceUploadModal({
               <CustomSelect
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as "public" | "subscribers_only")}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-semibold text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary bg-white font-semibold text-slate-800"
               >
                 <option value="public">🌐 Public (Free for all Students)</option>
                 <option value="subscribers_only">🔒 Subscribers Only (Tuition Packages)</option>
@@ -421,7 +421,7 @@ export function ResourceUploadModal({
                   ? `e.g. ${courses[0].title} - Lesson 01 Handout & Revision Guide`
                   : "e.g. Course Handout & Revision Guide"
               }
-              className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] font-semibold text-slate-800"
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary font-semibold text-slate-800"
             />
           </div>
 
@@ -433,7 +433,7 @@ export function ResourceUploadModal({
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="e.g. Unit 01: Introduction & Fundamentals"
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] text-slate-800"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary text-slate-800"
               />
             </div>
           )}
@@ -445,15 +445,15 @@ export function ResourceUploadModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Provide a brief explanation of what is covered in this tute or model paper..."
-              className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] text-slate-800"
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-primary text-slate-800"
             />
           </div>
         </div>
 
         {/* SECTION 2: PAST PAPER / MODEL EXAM FIELDS (If applicable) */}
         {resourceType === "past_paper" && (
-          <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#c4e9e0] space-y-3 shadow-2xs">
-            <h4 className="text-xs font-black text-[#0d5c4d] uppercase tracking-wider flex items-center gap-1.5">
+          <div className="p-4 rounded-2xl bg-background border border-primary-soft-border space-y-3 shadow-2xs">
+            <h4 className="text-xs font-black text-primary uppercase tracking-wider flex items-center gap-1.5">
               <FileCheck className="h-4 w-4" /> Examination Specifications
             </h4>
 
@@ -519,13 +519,13 @@ export function ResourceUploadModal({
                     type="checkbox"
                     checked={hasMarkingScheme}
                     onChange={(e) => setHasMarkingScheme(e.target.checked)}
-                    className="h-4 w-4 rounded text-[#0d5c4d] focus:ring-[#0d5c4d]"
+                    className="h-4 w-4 rounded text-primary focus:ring-primary"
                   />
                   <span>Includes Complete Marking Scheme & Rubrics</span>
                 </label>
 
                 {hasMarkingScheme && (
-                  <span className="text-[11px] text-[#0d5c4d] font-bold bg-[#ecf8f5] px-2.5 py-0.5 rounded-full border border-[#c4e9e0]">
+                  <span className="text-[11px] text-primary font-bold bg-primary-soft px-2.5 py-0.5 rounded-full border border-primary-soft-border">
                     ✓ Verified Answer Scheme Included
                   </span>
                 )}
@@ -535,7 +535,7 @@ export function ResourceUploadModal({
         )}
 
         {/* SECTION 3: FILE ATTACHMENT & COVER PRESET */}
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] space-y-4 shadow-2xs">
+        <div className="p-4 rounded-2xl bg-white border border-border space-y-4 shadow-2xs">
           {/* Material file upload */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700">
@@ -554,9 +554,9 @@ export function ResourceUploadModal({
               className="hidden"
             />
             {materialFileUrl ? (
-              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0]">
+              <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-primary-soft border border-primary-soft-border">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2 rounded-lg bg-white text-[#0d5c4d] border border-[#c4e9e0]">
+                  <div className="p-2 rounded-lg bg-white text-primary border border-primary-soft-border">
                     <FileText className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
@@ -574,7 +574,7 @@ export function ResourceUploadModal({
                   <button
                     type="button"
                     onClick={() => materialFileInputRef.current?.click()}
-                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[#0d5c4d] text-[#0d5c4d] bg-white hover:bg-[#f0faf7] cursor-pointer"
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-primary text-primary bg-white hover:bg-primary-soft cursor-pointer"
                   >
                     Replace
                   </button>
@@ -596,11 +596,11 @@ export function ResourceUploadModal({
                 onDrop={handleMaterialDrop}
                 className={`flex flex-col items-center justify-center gap-1.5 p-6 rounded-xl border-2 border-dashed cursor-pointer transition-colors text-center ${
                   isDraggingFile
-                    ? "border-[#0d5c4d] bg-[#ecf8f5]"
-                    : "border-slate-300 bg-[#f8faf9] hover:bg-[#f0faf7] hover:border-[#0d5c4d]"
+                    ? "border-primary bg-primary-soft"
+                    : "border-slate-300 bg-background hover:bg-primary-soft hover:border-primary"
                 }`}
               >
-                <UploadCloud className="h-7 w-7 text-[#0d5c4d]" />
+                <UploadCloud className="h-7 w-7 text-primary" />
                 <p className="text-xs font-bold text-slate-800">
                   {isUploadingFile ? t.common.fileUploading : "Click to upload or drag & drop your file here"}
                 </p>
@@ -611,7 +611,7 @@ export function ResourceUploadModal({
             )}
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-xl bg-[#f8faf9] border border-slate-200">
+          <div className="flex items-center justify-between p-3 rounded-xl bg-background border border-slate-200">
             <div>
               <p className="text-xs font-bold text-slate-800">Student PDF Download</p>
               <p className="text-[11px] text-slate-500">Allow students to save offline copy to their device</p>
@@ -623,7 +623,7 @@ export function ResourceUploadModal({
                 onChange={(e) => setAllowDownload(e.target.checked)}
                 className="sr-only peer"
               />
-              <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#0d5c4d]"></div>
+              <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
             </label>
           </div>
 
@@ -647,7 +647,7 @@ export function ResourceUploadModal({
                     onClick={() => { setCoverImage(preset.url); setCustomCoverPreview(null); }}
                     className={`flex items-center gap-2 p-1.5 rounded-xl border text-[11px] font-bold shrink-0 cursor-pointer transition-all ${
                       isSelected
-                        ? "bg-[#ecf8f5] border-[#0d5c4d] text-[#0d5c4d] ring-1 ring-[#0d5c4d]"
+                        ? "bg-primary-soft border-primary text-primary ring-1 ring-primary"
                         : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
                     }`}
                   >
@@ -672,7 +672,7 @@ export function ResourceUploadModal({
                 onClick={() => coverImageInputRef.current?.click()}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-all w-full justify-center ${
                   customCoverPreview
-                    ? "bg-[#ecf8f5] border-[#0d5c4d] text-[#0d5c4d] ring-1 ring-[#0d5c4d]"
+                    ? "bg-primary-soft border-primary text-primary ring-1 ring-primary"
                     : "bg-white border-dashed border-slate-300 text-slate-500 hover:bg-slate-50 hover:border-slate-400"
                 }`}
               >
@@ -715,7 +715,7 @@ export function ResourceUploadModal({
             <Button
               type="button"
               onClick={() => handleSubmit(true)}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white font-bold text-xs gap-1.5 shadow-sm cursor-pointer"
             >
               <Save className="h-3.5 w-3.5" />
               {isEditing ? "Save Changes" : "Publish to Students"}

@@ -123,7 +123,7 @@ export function StudentProgressView() {
         teacherName,
         gradeName: "Active Batch",
         className: "Online Cohort",
-        bannerColor: "#0d5c4d",
+        bannerColor: "#173765",
         units,
         totalLessons,
         completedLessons,
@@ -436,7 +436,7 @@ export function StudentProgressView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* 1. Header Banner */}
-      <div className="bg-gradient-to-r from-[#064E3B] via-[#047857] to-[#059669] rounded-2xl p-4 sm:p-8 text-white shadow-md relative overflow-hidden">
+      <div className="bg-gradient-to-r from-primary via-primary-hover to-primary rounded-2xl p-4 sm:p-8 text-white shadow-md relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-white/5 rounded-full pointer-events-none blur-2xl" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
           <div className="space-y-1.5 sm:space-y-2.5 min-w-0">
@@ -470,7 +470,7 @@ export function StudentProgressView() {
             <button
               type="button"
               onClick={() => setCurrentView("courses")}
-              className="h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white text-[#064E3B] hover:bg-emerald-50 text-[11px] sm:text-xs font-black shadow-sm cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
+              className="h-8 sm:h-10 px-2.5 sm:px-4 rounded-lg sm:rounded-xl bg-white text-primary hover:bg-emerald-50 text-[11px] sm:text-xs font-black shadow-sm cursor-pointer inline-flex items-center justify-center whitespace-nowrap transition-colors"
             >
               Resume Learning
             </button>
@@ -481,16 +481,16 @@ export function StudentProgressView() {
       {/* 2. Top Executive Metrics (2 Clean Essential Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Metric 1: Overall Syllabus Progress */}
-        <Card className="border-[#E2E8F0] bg-white p-5 shadow-2xs hover:border-[#059669]/30 transition-all rounded-2xl">
+        <Card className="border-border bg-white p-5 shadow-2xs hover:border-primary/30 transition-all rounded-2xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Curriculum Progress</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center font-bold">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-primary flex items-center justify-center font-bold">
               <Target className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-[#0F172A]">{overallCurriculumPct}%</span>
+              <span className="text-3xl font-black text-foreground">{overallCurriculumPct}%</span>
               <Badge
                 variant={overallCurriculumPct >= 80 ? "emeraldOutline" : overallCurriculumPct >= 50 ? "default" : "warning"}
                 className="text-[10px] font-bold"
@@ -503,7 +503,7 @@ export function StudentProgressView() {
             </p>
             <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden mt-3">
               <div
-                className="bg-[#059669] h-full rounded-full transition-all duration-700"
+                className="bg-primary h-full rounded-full transition-all duration-700"
                 style={{ width: `${Math.min(100, overallCurriculumPct)}%` }}
               />
             </div>
@@ -511,7 +511,7 @@ export function StudentProgressView() {
         </Card>
 
         {/* Metric 2: Assessment Accuracy & Evaluated Marks */}
-        <Card className="border-[#E2E8F0] bg-white p-5 shadow-2xs hover:border-[#059669]/30 transition-all rounded-2xl">
+        <Card className="border-border bg-white p-5 shadow-2xs hover:border-primary/30 transition-all rounded-2xl">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assessment Accuracy</span>
             <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-bold">
@@ -520,7 +520,7 @@ export function StudentProgressView() {
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-[#0F172A]">
+              <span className="text-3xl font-black text-foreground">
                 {gradedSubmissions.length > 0 ? `${averageSubmissionScore}%` : "—"}
               </span>
               <span className="text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">
@@ -545,8 +545,8 @@ export function StudentProgressView() {
       {/* 3. Enrolled Courses Overview (Replaces the cryptic bar chart with clear human-readable course cards) */}
       <div className="space-y-4">
         <div className="space-y-0.5">
-          <h2 className="text-lg font-black text-[#0F172A] flex items-start sm:items-center gap-2 leading-snug">
-            <Activity className="w-5 h-5 text-[#059669] shrink-0 mt-0.5 sm:mt-0" />
+          <h2 className="text-lg font-black text-foreground flex items-start sm:items-center gap-2 leading-snug">
+            <Activity className="w-5 h-5 text-primary shrink-0 mt-0.5 sm:mt-0" />
             <span>Enrolled Subject Performance &amp; Progress</span>
           </h2>
           <p className="text-xs text-slate-500">
@@ -559,11 +559,11 @@ export function StudentProgressView() {
             {subjectCardsData.map((subj) => {
               const grade = subj.studentAvgScore !== null ? getGradeInfo(subj.studentAvgScore) : null;
               return (
-                <Card key={subj.id} className="border-[#E2E8F0] bg-white rounded-2xl p-4 sm:p-5 shadow-2xs hover:border-[#059669]/40 transition-all flex flex-col justify-between">
+                <Card key={subj.id} className="border-border bg-white rounded-2xl p-4 sm:p-5 shadow-2xs hover:border-primary/40 transition-all flex flex-col justify-between">
                   <div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="text-base font-extrabold text-[#0F172A] leading-snug">
+                        <h3 className="text-base font-extrabold text-foreground leading-snug">
                           {subj.title}
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5 font-medium">
@@ -579,15 +579,15 @@ export function StudentProgressView() {
                     </div>
 
                     {/* Progress & Scores Breakdown */}
-                    <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-4 pt-3 border-t border-[#E2E8F0]">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 mt-4 pt-3 border-t border-border">
                       <div className="flex flex-col justify-between min-w-0">
                         <div className="flex items-baseline justify-between gap-1 text-[11px] sm:text-xs mb-1.5">
                           <span className="text-slate-500 font-semibold truncate">Syllabus</span>
-                          <span className="font-black text-[#059669] whitespace-nowrap shrink-0">{subj.lessonPct}%</span>
+                          <span className="font-black text-primary whitespace-nowrap shrink-0">{subj.lessonPct}%</span>
                         </div>
                         <div>
                           <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                            <div className="bg-[#059669] h-full rounded-full" style={{ width: `${subj.lessonPct}%` }} />
+                            <div className="bg-primary h-full rounded-full" style={{ width: `${subj.lessonPct}%` }} />
                           </div>
                           <span className="text-[10px] text-slate-400 mt-1 block truncate">
                             {subj.completedLessons} of {subj.totalLessons} lessons done
@@ -598,7 +598,7 @@ export function StudentProgressView() {
                       <div className="flex flex-col justify-between min-w-0">
                         <div className="flex items-baseline justify-between gap-1 text-[11px] sm:text-xs mb-1.5">
                           <span className="text-slate-500 font-semibold truncate">Assessment</span>
-                          <span className="font-black text-[#0F172A] whitespace-nowrap shrink-0">
+                          <span className="font-black text-foreground whitespace-nowrap shrink-0">
                             {subj.studentAvgScore !== null ? `${subj.studentAvgScore}%` : "No tests"}
                           </span>
                         </div>
@@ -617,14 +617,14 @@ export function StudentProgressView() {
                     </div>
                   </div>
 
-                  <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-2">
+                  <div className="mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-border flex items-center justify-between gap-2">
                     <span className="text-[11px] text-slate-500 font-medium">
                       Curriculum Track
                     </span>
                     <button
                       type="button"
                       onClick={() => handleGoToCourse(subj.id)}
-                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-[#E2E8F0] bg-white hover:border-[#059669] hover:bg-emerald-50/40 text-[#064E3B] text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-border bg-white hover:border-primary hover:bg-emerald-50/40 text-primary text-[11px] sm:text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <span>Study Course</span>
                       <ArrowUpRight className="w-3 h-3 shrink-0" />
@@ -635,7 +635,7 @@ export function StudentProgressView() {
             })}
           </div>
         ) : (
-          <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-[#E2E8F0] space-y-2">
+          <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-border space-y-2">
             <BookOpen className="h-8 w-8 text-slate-300 mx-auto" />
             <p className="text-xs font-bold text-slate-700">No Enrolled Courses Found</p>
             <p className="text-xs text-slate-500">Enroll in curriculum subjects to see your performance metrics.</p>
@@ -644,11 +644,11 @@ export function StudentProgressView() {
       </div>
 
       {/* 4. Real Evaluated Assessments & Grade History Table (What Real Students Actually Care About!) */}
-      <Card className="border-[#E2E8F0] bg-white rounded-2xl shadow-2xs overflow-hidden">
-        <CardHeader className="p-4 sm:p-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <Card className="border-border bg-white rounded-2xl shadow-2xs overflow-hidden">
+        <CardHeader className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-base font-black text-[#0F172A] flex items-start sm:items-center gap-2 leading-snug">
-              <FileText className="w-5 h-5 text-[#059669] shrink-0 mt-0.5 sm:mt-0" />
+            <CardTitle className="text-base font-black text-foreground flex items-start sm:items-center gap-2 leading-snug">
+              <FileText className="w-5 h-5 text-primary shrink-0 mt-0.5 sm:mt-0" />
               <span>Evaluated Coursework &amp; Test Marks History</span>
             </CardTitle>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -664,7 +664,7 @@ export function StudentProgressView() {
           {gradedSubmissions.length > 0 ? (
             <>
               {/* Mobile Card View (< md) — zero horizontal scroll, clean aligned layout */}
-              <div className="md:hidden divide-y divide-[#E2E8F0]">
+              <div className="md:hidden divide-y divide-border">
                 {gradedSubmissions.map((sub) => {
                   const grade = getGradeInfo(sub.percentage);
                   return (
@@ -681,7 +681,7 @@ export function StudentProgressView() {
                       </div>
 
                       <div className="space-y-0.5">
-                        <h4 className="font-extrabold text-[#0F172A] text-sm leading-snug">
+                        <h4 className="font-extrabold text-foreground text-sm leading-snug">
                           {sub.title}
                         </h4>
                         <p className="text-xs text-slate-500 font-medium">
@@ -689,8 +689,8 @@ export function StudentProgressView() {
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2.5">
-                        <div className="font-black text-[#0F172A] text-sm leading-tight">
+                      <div className="flex items-center justify-between gap-2 bg-background border border-border rounded-xl px-3 py-2.5">
+                        <div className="font-black text-foreground text-sm leading-tight">
                           {sub.marksObtained} <span className="text-xs font-normal text-slate-400">/ {sub.maxMarks}</span>
                         </div>
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap">
@@ -708,7 +708,7 @@ export function StudentProgressView() {
                             setCurrentView("assignments");
                           }
                         }}
-                        className="w-full h-8 inline-flex items-center justify-center text-xs font-bold cursor-pointer text-[#064E3B] border border-emerald-200 bg-white hover:bg-emerald-50 rounded-lg transition-colors"
+                        className="w-full h-8 inline-flex items-center justify-center text-xs font-bold cursor-pointer text-primary border border-emerald-200 bg-white hover:bg-emerald-50 rounded-lg transition-colors"
                       >
                         View Submission
                       </button>
@@ -720,7 +720,7 @@ export function StudentProgressView() {
               {/* Desktop Table View (>= md) */}
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left text-xs">
-                  <thead className="bg-[#F8FAFC] text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-[#E2E8F0]">
+                  <thead className="bg-background text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-border">
                     <tr>
                       <th className="p-4 pl-6">Assessment Title</th>
                       <th className="p-4">Subject</th>
@@ -731,12 +731,12 @@ export function StudentProgressView() {
                       <th className="p-4 pr-6 text-right whitespace-nowrap">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0] text-slate-700">
+                  <tbody className="divide-y divide-border text-slate-700">
                     {gradedSubmissions.map((sub) => {
                       const grade = getGradeInfo(sub.percentage);
                       return (
                         <tr key={sub.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="p-4 pl-6 font-extrabold text-[#0F172A] max-w-[240px]">
+                          <td className="p-4 pl-6 font-extrabold text-foreground max-w-[240px]">
                             {sub.title}
                           </td>
                           <td className="p-4 text-slate-600 font-medium">
@@ -750,7 +750,7 @@ export function StudentProgressView() {
                             </span>
                           </td>
                           <td className="p-4 whitespace-nowrap">
-                            <div className="font-black text-[#0F172A] text-sm">
+                            <div className="font-black text-foreground text-sm">
                               {sub.marksObtained} <span className="text-xs font-normal text-slate-400">/ {sub.maxMarks}</span>
                             </div>
                             <span className="text-[10px] font-bold text-emerald-700">{sub.percentage}% Marks</span>
@@ -777,7 +777,7 @@ export function StudentProgressView() {
                                   setCurrentView("assignments");
                                 }
                               }}
-                              className="text-xs font-bold h-7 px-2.5 cursor-pointer text-[#064E3B] border-emerald-200 hover:bg-emerald-50 whitespace-nowrap"
+                              className="text-xs font-bold h-7 px-2.5 cursor-pointer text-primary border-emerald-200 hover:bg-emerald-50 whitespace-nowrap"
                             >
                               View Submission
                             </Button>
@@ -802,8 +802,8 @@ export function StudentProgressView() {
       {/* 5. Detailed Subject-wise Syllabus Progress & Chapters */}
       <div className="space-y-4">
         <div className="space-y-0.5">
-          <h2 className="text-lg font-black text-[#0F172A] flex items-start sm:items-center gap-2 leading-snug">
-            <BookOpen className="w-5 h-5 text-[#059669] shrink-0 mt-0.5 sm:mt-0" />
+          <h2 className="text-lg font-black text-foreground flex items-start sm:items-center gap-2 leading-snug">
+            <BookOpen className="w-5 h-5 text-primary shrink-0 mt-0.5 sm:mt-0" />
             <span>Subject Syllabus Progress &amp; Chapters</span>
           </h2>
           <p className="text-xs text-slate-500">
@@ -830,7 +830,7 @@ export function StudentProgressView() {
               return (
                 <Card
                   key={course.id}
-                  className="border-[#E2E8F0] bg-white shadow-2xs overflow-hidden transition-all rounded-2xl"
+                  className="border-border bg-white shadow-2xs overflow-hidden transition-all rounded-2xl"
                 >
                   {/* Subject Summary Header */}
                   <div
@@ -847,7 +847,7 @@ export function StudentProgressView() {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-sm sm:text-base font-black text-[#0F172A] leading-snug min-w-0">{course.title}</h3>
+                        <h3 className="text-sm sm:text-base font-black text-foreground leading-snug min-w-0">{course.title}</h3>
                         <Badge
                           variant={progressPct >= 80 ? "emeraldOutline" : progressPct >= 40 ? "warning" : "outline"}
                           className="text-[10px] whitespace-nowrap shrink-0"
@@ -864,11 +864,11 @@ export function StudentProgressView() {
                       <div className="flex-1 sm:flex-none sm:w-36 min-w-0">
                         <div className="flex items-center justify-between text-xs mb-1">
                           <span className="text-slate-500 font-bold">Completion</span>
-                          <span className="font-black text-[#059669]">{progressPct}%</span>
+                          <span className="font-black text-primary">{progressPct}%</span>
                         </div>
                         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                           <div
-                            className="bg-[#059669] h-full rounded-full transition-all duration-700"
+                            className="bg-primary h-full rounded-full transition-all duration-700"
                             style={{ width: `${Math.min(100, progressPct)}%` }}
                           />
                         </div>
@@ -881,7 +881,7 @@ export function StudentProgressView() {
                             e.stopPropagation();
                             handleGoToCourse(course.id);
                           }}
-                          className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#059669] border border-[#059669]/30 bg-white hover:bg-emerald-50 cursor-pointer h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg whitespace-nowrap transition-colors"
+                          className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-primary border border-primary/30 bg-white hover:bg-emerald-50 cursor-pointer h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg whitespace-nowrap transition-colors"
                         >
                           <span>Study</span>
                           <ArrowUpRight className="w-3 h-3 shrink-0" />
@@ -899,7 +899,7 @@ export function StudentProgressView() {
 
                   {/* Expandable Topic Milestones */}
                   {isExpanded && (
-                    <div className="p-4 sm:p-5 pt-0 border-t border-[#E2E8F0] bg-slate-50/50 animate-in slide-in-from-top-2 duration-200">
+                    <div className="p-4 sm:p-5 pt-0 border-t border-border bg-slate-50/50 animate-in slide-in-from-top-2 duration-200">
                       <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 mb-3 pt-3">
                         Curriculum Syllabus Structure:
                       </h4>
@@ -908,7 +908,7 @@ export function StudentProgressView() {
                         <div className="space-y-3">
                           {units.map((unit: any, uIdx: number) => (
                             <div key={unit.id || uIdx} className="space-y-2">
-                              <span className="text-xs font-extrabold text-[#064E3B] flex items-start sm:items-center gap-1.5 leading-snug">
+                              <span className="text-xs font-extrabold text-primary flex items-start sm:items-center gap-1.5 leading-snug">
                                 <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0" />
                                 <span>
                                   {/^unit\s+\d+/i.test(unit.title || "")
@@ -926,7 +926,7 @@ export function StudentProgressView() {
                                   return (
                                     <div
                                       key={topic.id || tIdx}
-                                      className="p-3 bg-white rounded-xl border border-[#E2E8F0] flex items-start sm:items-center justify-between gap-2.5"
+                                      className="p-3 bg-white rounded-xl border border-border flex items-start sm:items-center justify-between gap-2.5"
                                     >
                                       <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
                                         {isTopicDone ? (
@@ -963,7 +963,7 @@ export function StudentProgressView() {
                           ))}
                         </div>
                       ) : (
-                        <div className="p-4 rounded-xl bg-white border border-dashed border-[#E2E8F0] text-center text-xs text-slate-500">
+                        <div className="p-4 rounded-xl bg-white border border-dashed border-border text-center text-xs text-slate-500">
                           Syllabus units are being scheduled by the tutor. You can access the lecture recordings in the course room.
                         </div>
                       )}
@@ -974,7 +974,7 @@ export function StudentProgressView() {
             })}
           </div>
         ) : (
-          <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-[#E2E8F0] space-y-2">
+          <div className="p-8 text-center bg-white rounded-2xl border border-dashed border-border space-y-2">
             <p className="text-xs font-bold text-slate-700">No Enrolled Courses</p>
             <p className="text-xs text-slate-500">Your syllabus chapters will appear here once you join your subjects.</p>
           </div>
@@ -982,10 +982,10 @@ export function StudentProgressView() {
       </div>
 
       {/* 6. Action Plan & Real Recommended Next Steps */}
-      <Card className="border-[#E2E8F0] bg-white shadow-2xs p-6 rounded-2xl">
+      <Card className="border-border bg-white shadow-2xs p-6 rounded-2xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h3 className="text-base font-black text-[#0F172A] flex items-center gap-2">
+            <h3 className="text-base font-black text-foreground flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-600" /> Recommended Study Steps for This Week
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -1024,19 +1024,19 @@ export function StudentProgressView() {
                     setCurrentView(goal.actionView);
                   }
                 }}
-                className="p-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col justify-between hover:border-[#059669]/40 hover:bg-white transition-all group cursor-pointer"
+                className="p-4 rounded-xl border border-border bg-background flex flex-col justify-between hover:border-primary/40 hover:bg-white transition-all group cursor-pointer"
               >
                 <div>
                   <div className="flex items-center justify-between text-[10px] font-bold uppercase mb-2">
-                    <span className="text-[#059669] truncate max-w-[150px]">{goal.subject}</span>
+                    <span className="text-primary truncate max-w-[150px]">{goal.subject}</span>
                     <Badge variant="warning" className="text-[9px]">{goal.tag}</Badge>
                   </div>
-                  <h4 className="text-xs font-black text-[#0F172A] group-hover:text-[#059669] transition-colors leading-snug">
+                  <h4 className="text-xs font-black text-foreground group-hover:text-primary transition-colors leading-snug">
                     {goal.title}
                   </h4>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold mt-4 pt-3 border-t border-[#E2E8F0]">
+                <div className="flex items-center justify-between text-[11px] text-slate-500 font-semibold mt-4 pt-3 border-t border-border">
                   <span>Timeline</span>
                   {goal.rawDueDate ? (
                     <CountdownBadge dueDate={goal.rawDueDate} />
@@ -1050,7 +1050,7 @@ export function StudentProgressView() {
         ) : (
           <div className="p-6 rounded-xl bg-emerald-50/50 border border-emerald-200 text-center space-y-1.5">
             <CheckCircle2 className="h-6 w-6 text-emerald-600 mx-auto" />
-            <p className="text-xs font-bold text-[#0F172A]">All Caught Up!</p>
+            <p className="text-xs font-bold text-foreground">All Caught Up!</p>
             <p className="text-xs text-slate-500">
               You have no pending assignments or quizzes at this time. Keep reviewing your completed units and watch upcoming lecture streams.
             </p>

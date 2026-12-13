@@ -80,13 +80,13 @@ export function FeatureMatrix({
     <div className="space-y-6">
       {/* Target Tenant Selector - hidden when viewing Administration & Branding */}
       {matrixRoleScope !== "admin" && (
-        <Card className="border-[#c4e9e0] bg-white shadow-2xs p-6 space-y-4">
+        <Card className="border-primary-soft-border bg-white shadow-2xs p-6 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
             <div className="space-y-1">
-              <span className="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded bg-[#0d5c4d] text-white">
+              <span className="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded bg-primary text-white">
                 Target Customer Tenant
               </span>
-              <h2 className="text-xl font-black text-[#0d2b26] flex items-center gap-2 mt-1">
+              <h2 className="text-xl font-black text-foreground flex items-center gap-2 mt-1">
                 {matrixTenant?.name ?? 'No tenant selected'}
                 <span className="text-xs font-mono text-slate-500 font-normal">[{matrixTenant?.code ?? 'NO-TENANT'}]</span>
               </h2>
@@ -101,7 +101,7 @@ export function FeatureMatrix({
               <CustomSelect
                 value={selectedTenantForMatrix}
                 onChange={(e) => onSelectTenantForMatrix(e.target.value)}
-                className="min-h-[44px] md:min-h-0 p-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-hidden focus:border-[#0d5c4d]"
+                className="min-h-[44px] md:min-h-0 p-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-hidden focus:border-primary"
               >
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -115,7 +115,7 @@ export function FeatureMatrix({
       )}
 
       {/* Role Scope & Search Filter Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-border shadow-2xs">
         {/* Separate by Portal / User Type */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
           <button
@@ -161,7 +161,7 @@ export function FeatureMatrix({
             aria-label="Search module or sub-feature name"
             value={featureSearchQuery}
             onChange={(e) => setFeatureSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-[#0d5c4d] focus:bg-white transition-all"
+            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:border-primary focus:bg-white transition-all"
           />
         </div>
       </div>
@@ -193,10 +193,10 @@ export function FeatureMatrix({
           const enabledModulesInCategory = categoryModules.filter((m) => matrixTenant.enabledFeatures[m.key]).length;
 
           return (
-            <Card key={category} className="border-[#e6ece8] bg-white shadow-2xs overflow-hidden">
+            <Card key={category} className="border-border bg-white shadow-2xs overflow-hidden">
               <CardHeader className="p-4 bg-slate-50/80 border-b border-slate-100 flex flex-row flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-sm font-extrabold text-[#0d2b26] flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-[#0d5c4d]" />
+                <CardTitle className="text-sm font-extrabold text-foreground flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-primary" />
                   <span>{category}</span>
                   <span className="text-xs font-normal text-slate-500">
                     ({enabledModulesInCategory}/{categoryModules.length} Modules Active)
@@ -208,7 +208,7 @@ export function FeatureMatrix({
                   <button
                     type="button"
                     onClick={() => onBatchToggleCategory(category, true)}
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2.5 py-2 md:min-h-0 md:min-w-0 md:px-2 md:py-0.5 text-[10px] font-bold text-[#0d5c4d] hover:underline cursor-pointer rounded hover:bg-emerald-50 whitespace-nowrap"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2.5 py-2 md:min-h-0 md:min-w-0 md:px-2 md:py-0.5 text-[10px] font-bold text-primary hover:underline cursor-pointer rounded hover:bg-emerald-50 whitespace-nowrap"
                   >
                     Enable All
                   </button>
@@ -232,7 +232,7 @@ export function FeatureMatrix({
                   return (
                     <div
                       key={mod.key}
-                      className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:border-[#c4e9e0] transition-colors"
+                      className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs hover:border-primary-soft-border transition-colors"
                     >
                       {/* Parent Module Header Bar */}
                       <div className="p-4 bg-gradient-to-r from-slate-50/90 to-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100">
@@ -243,7 +243,7 @@ export function FeatureMatrix({
                               aria-expanded={isExpanded}
                               aria-label={isExpanded ? `Collapse ${mod.label}` : `Expand ${mod.label}`}
                               onClick={() => toggleModuleAccordion(mod.key)}
-                              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg -my-2 -ml-1.5 p-2.5 md:min-h-0 md:min-w-0 md:m-0 md:p-1 text-slate-500 hover:text-[#0d5c4d] cursor-pointer"
+                              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg -my-2 -ml-1.5 p-2.5 md:min-h-0 md:min-w-0 md:m-0 md:p-1 text-slate-500 hover:text-primary cursor-pointer"
                             >
                               {isExpanded ? (
                                 <ChevronDown className="h-4 w-4" />
@@ -291,7 +291,7 @@ export function FeatureMatrix({
                             onClick={() => onToggleFeature(mod.key, !isParentEnabled)}
                             className={`min-h-[44px] min-w-[44px] px-4 py-2 md:min-h-0 md:min-w-0 md:py-1.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-xs ${
                               isParentEnabled
-                                ? "bg-[#0d5c4d] text-white"
+                                ? "bg-primary text-white"
                                 : "bg-slate-200 text-slate-600 hover:bg-slate-300"
                             }`}
                           >
@@ -315,7 +315,7 @@ export function FeatureMatrix({
                         <div className="p-4 bg-slate-50/50 space-y-3">
                           <div className="flex items-center justify-between pb-2 border-b border-slate-200/60">
                             <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-                              <CornerDownRight className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                              <CornerDownRight className="h-3.5 w-3.5 text-primary" />
                               <span>Granular Sub-Features ({activeSubCount}/{mod.subOptions.length} Active)</span>
                             </div>
 
@@ -323,7 +323,7 @@ export function FeatureMatrix({
                               <button
                                 type="button"
                                 onClick={() => onBatchToggleSubOptions(mod.key, true)}
-                                className="min-h-[44px] inline-flex items-center px-2 py-2 md:min-h-0 md:px-0 md:py-0 text-[10px] font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                                className="min-h-[44px] inline-flex items-center px-2 py-2 md:min-h-0 md:px-0 md:py-0 text-[10px] font-bold text-primary hover:underline cursor-pointer"
                               >
                                 Enable All Sub-Options
                               </button>
@@ -353,7 +353,7 @@ export function FeatureMatrix({
                                 >
                                   <div className="space-y-0.5">
                                     <div className="flex items-center gap-2">
-                                      <span className="h-2 w-2 rounded-full shrink-0 bg-[#0d5c4d]" />
+                                      <span className="h-2 w-2 rounded-full shrink-0 bg-primary" />
                                       <p className="text-xs font-bold text-slate-800">{sub.label}</p>
                                       <span className="text-[10px] font-mono text-slate-400">({sub.key})</span>
                                     </div>
@@ -366,7 +366,7 @@ export function FeatureMatrix({
                                     onClick={() => onToggleFeature(sub.key, !isSubEnabled)}
                                     className={`min-h-[44px] min-w-[44px] justify-center px-4 py-2 md:min-h-0 md:min-w-0 md:justify-start md:px-3 md:py-1 rounded-lg font-bold text-[11px] flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
                                       isSubEnabled
-                                        ? "bg-[#0d5c4d] text-white shadow-2xs"
+                                        ? "bg-primary text-white shadow-2xs"
                                         : "bg-slate-200 text-slate-600 hover:bg-slate-300"
                                     }`}
                                   >

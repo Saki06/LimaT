@@ -121,7 +121,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             value={signupName}
             onChange={(e) => setSignupName(e.target.value)}
             placeholder="e.g. Dr. K. Arulnesan / Eng. Thanushan"
-            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
           />
         </div>
       </div>
@@ -137,7 +137,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
               value={signupEmail}
               onChange={(e) => setSignupEmail(e.target.value)}
               placeholder="tutor@soloclass.lk"
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
             />
           </div>
         </div>
@@ -151,7 +151,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
               value={signupPhone}
               onChange={(e) => setSignupPhone(e.target.value)}
               placeholder="077 987 6543"
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
             />
           </div>
         </div>
@@ -165,7 +165,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             <CustomSelect
               value={subjectSpecialization}
               onChange={(e) => setSubjectSpecialization(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#b47a16] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-accent-hover transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="Combined Mathematics">Combined Mathematics</option>
               <option value="Advanced Physics">Advanced Level Physics</option>
@@ -183,7 +183,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
           <CustomSelect
             value={teachingMedium}
             onChange={(e) => setTeachingMedium(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#b47a16] transition-all font-medium appearance-none cursor-pointer"
+            className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-accent-hover transition-all font-medium appearance-none cursor-pointer"
           >
             <option value="Tamil Medium">Tamil Medium (தமிழ்)</option>
             <option value="English Medium">English Medium</option>
@@ -207,7 +207,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
                   placeholder="Min. 8 chars (A-z, 0-9)"
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
             />
           </div>
         </div>
@@ -225,7 +225,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
               value={signupConfirmPassword}
               onChange={(e) => setSignupConfirmPassword(e.target.value)}
                   placeholder={authCopy.confirmPassword}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
             />
           </div>
         </div>
@@ -237,7 +237,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
             type="checkbox"
             checked={agreeTerms}
             onChange={(e) => setAgreeTerms(e.target.checked)}
-            className="rounded text-[#b47a16] focus:ring-0"
+            className="rounded text-accent-hover focus:ring-0"
           />
           <span>I agree to the LimaT Educator Terms &amp; Privacy Policy</span>
         </label>
@@ -246,7 +246,7 @@ export function TutorSignupForm({ onSuccess }: TutorSignupFormProps) {
       <button
         type="submit"
         disabled={isLoading}
-        className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 bg-[#b47a16] hover:bg-[#96640f] ${
+        className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 bg-accent-hover hover:bg-accent-hover ${
           isLoading ? "opacity-75 cursor-not-allowed" : ""
         }`}
       >

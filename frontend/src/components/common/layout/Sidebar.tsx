@@ -405,13 +405,13 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
         className={`fixed lg:static inset-y-0 lg:inset-auto left-0 z-50 lg:z-30 flex flex-col transition-all duration-300 ease-in-out shrink-0 ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
           } ${isCollapsed ? "w-20" : "w-[285px]"} h-full py-0 lg:py-2.5 pl-0 lg:pl-3 pr-0`}
       >
-        <div className="h-full w-full rounded-none lg:rounded-3xl bg-white border-r lg:border border-[#e2eae5] shadow-[0_16px_40px_-12px_rgba(13,92,77,0.12),0_2px_8px_rgba(0,0,0,0.04)] ring-1 ring-black/5 flex flex-col overflow-hidden relative transition-all">
+        <div className="h-full w-full rounded-none lg:rounded-3xl bg-white border-r lg:border border-border shadow-[0_16px_40px_-12px_rgba(23,55,101,0.12),0_2px_8px_rgba(0,0,0,0.04)] ring-1 ring-black/5 flex flex-col overflow-hidden relative transition-all">
           {/* Top Glass Header & Collapse / Close Toggle */}
-          <div className="p-3 pb-2 border-b border-[#eef4f0] flex items-center justify-between bg-white shrink-0">
+          <div className="p-3 pb-2 border-b border-border flex items-center justify-between bg-white shrink-0">
             {!isCollapsed && (
               <div className="flex items-center gap-2 pl-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0d5c4d]/80">
+                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(101,185,242,0.8)]" />
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary/80">
                   {currentRole} Workspace
                 </span>
               </div>
@@ -421,7 +421,7 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
               {/* Collapse / Expand Toggle Button (Desktop) */}
               <button
                 onClick={() => setIsCollapsed(!isCollapsed)}
-                className={`hidden lg:flex p-1.5 rounded-xl hover:bg-[#ecf8f5] text-slate-400 hover:text-[#0d5c4d] transition-colors ${isCollapsed ? "mx-auto" : ""
+                className={`hidden lg:flex p-1.5 rounded-xl hover:bg-primary-soft text-slate-400 hover:text-primary transition-colors ${isCollapsed ? "mx-auto" : ""
                   }`}
                 title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
               >
@@ -474,13 +474,13 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                         <button
                           onClick={() => toggleGroup(item.id)}
                           className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all group ${isChildActive
-                            ? "bg-[#ecf8f5]/80 text-[#0d5c4d]"
-                            : "text-slate-600 hover:text-[#0d5c4d] hover:bg-[#f6f9f7]"
+                            ? "bg-primary-soft/80 text-primary"
+                            : "text-slate-600 hover:text-primary hover:bg-background"
                             }`}
                         >
                           <div className="flex items-center gap-2.5">
                             <Icon
-                              className={`h-4 w-4 transition-transform group-hover:scale-110 ${isChildActive ? "text-[#0d5c4d]" : "text-slate-400 group-hover:text-[#0d5c4d]"
+                              className={`h-4 w-4 transition-transform group-hover:scale-110 ${isChildActive ? "text-primary" : "text-slate-400 group-hover:text-primary"
                                 }`}
                             />
                             <span>{item.label}</span>
@@ -500,7 +500,7 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
 
                         {/* Sub-items Tree */}
                         {isGroupOpen && (
-                          <div className="pl-4 ml-3 border-l-2 border-[#e2eae4] space-y-0.5 pt-0.5">
+                          <div className="pl-4 ml-3 border-l-2 border-border space-y-0.5 pt-0.5">
                             {item.children?.map((child, index) => {
                               const ChildIcon = child.icon;
                               const isSubActive = currentView === child.id;
@@ -511,8 +511,8 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                                   key={child.id}
                                   onClick={() => handleNavClick(child.id)}
                                   className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all relative ${isSubActive
-                                    ? "bg-[#ecf8f5] text-[#0d5c4d] font-bold shadow-xs border border-[#c4e9e0]"
-                                    : "text-slate-500 hover:text-[#0d5c4d] hover:bg-[#f6f9f7]"
+                                    ? "bg-primary-soft text-primary font-bold shadow-xs border border-primary-soft-border"
+                                    : "text-slate-500 hover:text-primary hover:bg-background"
                                     }`}
                                 >
                                   <div className="flex items-center gap-2 truncate">
@@ -520,14 +520,14 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                                       {isLast ? "└──" : "├──"}
                                     </span>
                                     <ChildIcon
-                                      className={`h-3.5 w-3.5 transition-colors shrink-0 ${isSubActive ? "text-[#0d5c4d]" : "text-slate-400"
+                                      className={`h-3.5 w-3.5 transition-colors shrink-0 ${isSubActive ? "text-primary" : "text-slate-400"
                                         }`}
                                     />
                                     <span className="truncate">{child.label}</span>
                                   </div>
 
                                   {child.badge && (
-                                    <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-[#fef7e6] text-[#b47a16] border border-[#fde4af] ml-auto shrink-0">
+                                    <span className="text-[9.5px] font-bold px-1.5 py-0.2 rounded-full bg-accent-soft text-accent-hover border border-[#fde4af] ml-auto shrink-0">
                                       {child.badge}
                                     </span>
                                   )}
@@ -553,21 +553,21 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                       }}
                       className={`w-full flex items-center text-left ${isCollapsed ? "justify-center p-2.5" : "justify-between px-2.5 py-2"
                         } rounded-xl text-xs font-bold transition-all group relative ${isActive
-                          ? "bg-gradient-to-r from-[#ecf8f5] to-white text-[#0d5c4d] border border-[#b2e5d9] shadow-[0_2px_10px_rgba(13,92,77,0.06)]"
-                          : "text-slate-600 hover:text-[#0d5c4d] hover:bg-[#f6f9f7] hover:translate-x-0.5 border border-transparent"
+                          ? "bg-gradient-to-r from-primary-soft to-white text-primary border border-primary-soft-border shadow-[0_2px_10px_rgba(23,55,101,0.06)]"
+                          : "text-slate-600 hover:text-primary hover:bg-background hover:translate-x-0.5 border border-transparent"
                         }`}
                       title={isCollapsed ? item.label : undefined}
                     >
                       {/* Active Indicator Bar on the Left */}
                       {isActive && (
-                        <span className="absolute left-1 top-2 bottom-2 w-1 rounded-full bg-[#0d5c4d] shadow-[0_0_8px_rgba(13,92,77,0.5)]" />
+                        <span className="absolute left-1 top-2 bottom-2 w-1 rounded-full bg-primary shadow-[0_0_8px_rgba(23,55,101,0.5)]" />
                       )}
 
                       <div className="flex items-center gap-2.5 min-w-0 text-left">
                         <Icon
                           className={`h-4 w-4 shrink-0 transition-all group-hover:scale-110 ${isActive
-                            ? "text-[#0d5c4d]"
-                            : "text-slate-400 group-hover:text-[#0d5c4d]"
+                            ? "text-primary"
+                            : "text-slate-400 group-hover:text-primary"
                             }`}
                         />
                         {!isCollapsed && (
@@ -581,10 +581,10 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                       {!isCollapsed && item.badge && (
                         <span
                           className={`text-[9.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ml-1.5 whitespace-nowrap ${item.badgeVariant === "warning"
-                            ? "bg-[#fef7e6] text-[#b47a16] border border-[#fde4af]"
+                            ? "bg-accent-soft text-accent-hover border border-[#fde4af]"
                             : item.badgeVariant === "gold"
                               ? "bg-[#fff9e6] text-[#92600b] border border-[#fae59e]"
-                              : "bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]"
+                              : "bg-primary-soft text-primary border border-primary-soft-border"
                             }`}
                         >
                           {item.badge}
@@ -593,7 +593,7 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
 
                       {/* Mini indicator dot when collapsed and active */}
                       {isCollapsed && isActive && (
-                        <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#0d5c4d]" />
+                        <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-primary" />
                       )}
                     </button>
                   );
@@ -603,9 +603,9 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
           </div>
 
           {/* TRENDING BOTTOM MINI-WIDGET (Student Study Streak / Quick Info) */}
-          <div className="p-2.5 border-t border-[#eef4f0] bg-white shrink-0">
+          <div className="p-2.5 border-t border-border bg-white shrink-0">
             {!isCollapsed ? (
-              <div className="rounded-2xl p-2.5 bg-gradient-to-br from-[#f6fbf9] to-[#edf7f4] border border-[#d6ede6] text-[11px] text-slate-600 shadow-2xs">
+              <div className="rounded-2xl p-2.5 bg-gradient-to-br from-background to-primary-soft border border-primary-soft text-[11px] text-slate-600 shadow-2xs">
                 {currentRole === "student" ? (
                   !isCalendarOpen ? (
                     /* COMPACT STUDY STREAK CARD - Preserves vertical length for all menu options */
@@ -615,7 +615,7 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                           <Flame className="h-4 w-4 text-amber-500 fill-amber-500" />
                         </div>
                         <div>
-                          <p className="text-[11px] font-bold text-[#0d2b26] flex items-center gap-1 leading-tight">
+                          <p className="text-[11px] font-bold text-foreground flex items-center gap-1 leading-tight">
                             7d Streak Active
                           </p>
                           <p className="text-[9.5px] text-slate-500">October 2026</p>
@@ -624,7 +624,7 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                       <button
                         type="button"
                         onClick={() => setIsCalendarOpen(true)}
-                        className="px-2 py-1 rounded-lg text-[10px] font-bold text-[#0d5c4d] bg-white border border-[#c4e9e0] hover:bg-[#ecf8f5] transition-all flex items-center gap-1 shadow-2xs cursor-pointer"
+                        className="px-2 py-1 rounded-lg text-[10px] font-bold text-primary bg-white border border-primary-soft-border hover:bg-primary-soft transition-all flex items-center gap-1 shadow-2xs cursor-pointer"
                         title="Expand Calendar"
                       >
                         <Calendar className="h-3 w-3" />
@@ -638,8 +638,8 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                       {/* Mini Calendar Header */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5 text-[#0d5c4d]" />
-                          <span className="font-extrabold text-[#0d2b26] text-xs">
+                          <Calendar className="h-3.5 w-3.5 text-primary" />
+                          <span className="font-extrabold text-foreground text-xs">
                             {miniCalMonth === 9 ? "October 2026" : miniCalMonth === 8 ? "September 2026" : "November 2026"}
                           </span>
                         </div>
@@ -709,11 +709,11 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                                 setSelectedStreakDate(d);
                               }}
                               className={`h-5 w-full rounded-md flex flex-col items-center justify-center text-[9.5px] transition-all relative group cursor-pointer ${isToday
-                                ? "bg-[#0d5c4d] text-white font-black shadow-xs ring-1 ring-[#0d5c4d]/30"
+                                ? "bg-primary text-white font-black shadow-xs ring-1 ring-primary/30"
                                 : isSelected
-                                  ? "bg-[#d8efe8] text-[#0d5c4d] font-bold"
+                                  ? "bg-primary-soft-border text-primary font-bold"
                                   : hasStreak
-                                    ? "bg-[#ecf8f5] text-[#0d5c4d] font-semibold hover:bg-[#def3ed]"
+                                    ? "bg-primary-soft text-primary font-semibold hover:bg-primary-soft-border"
                                     : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900"
                                 }`}
                               title={`October ${d}, 2026 ${isToday ? "(Today)" : ""} ${hasStreak ? "• 2+ Hrs Studied" : ""} ${hasEvent ? "• Event Scheduled" : ""}`}
@@ -732,14 +732,14 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
 
                       {/* Mini Calendar Footer Info */}
                       <div className="flex items-center justify-between pt-1.5 border-t border-slate-200/60 text-[9.5px]">
-                        <span className="font-bold text-[#0d5c4d] flex items-center gap-1">
+                        <span className="font-bold text-primary flex items-center gap-1">
                           <Flame className="h-3 w-3 text-amber-500 fill-amber-500" />
                           <span>7d Streak Active</span>
                         </span>
                         <button
                           type="button"
                           onClick={() => setIsCalendarOpen(false)}
-                          className="text-[9.5px] font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                          className="text-[9.5px] font-bold text-primary hover:underline cursor-pointer"
                         >
                           Collapse ▴
                         </button>
@@ -748,8 +748,8 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
                   )
                 ) : (
                   <>
-                    <p className="font-bold text-[#0d2b26] flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#f3b738]" />
+                    <p className="font-bold text-foreground flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-accent" />
                       LimaT Smart Book Platform
                     </p>
                     <p className="text-[10px] leading-relaxed text-slate-500">

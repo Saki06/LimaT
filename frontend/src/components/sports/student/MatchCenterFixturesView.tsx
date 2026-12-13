@@ -78,8 +78,8 @@ export function MatchCenterFixturesView({
     <section className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-black text-[#0d2b26]">
-            <Trophy className="h-5 w-5 text-[#0d5c4d]" />
+          <h2 className="flex items-center gap-2 text-xl font-black text-foreground">
+            <Trophy className="h-5 w-5 text-primary" />
             Fixtures & Results
           </h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -91,7 +91,7 @@ export function MatchCenterFixturesView({
         )}
       </header>
 
-      <div className="flex flex-col gap-2.5 sm:gap-3 rounded-2xl border border-[#e6ece8] bg-white p-3.5 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2.5 sm:gap-3 rounded-2xl border border-border bg-white p-3.5 sm:p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto scrollbar-none">
           {([
             ["all", "All", counts.all],
@@ -106,7 +106,7 @@ export function MatchCenterFixturesView({
               onClick={() => setStatusFilter(key)}
               className={`rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 statusFilter === key
-                  ? "bg-[#0d5c4d] text-white"
+                  ? "bg-primary text-white"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
@@ -147,10 +147,10 @@ export function MatchCenterFixturesView({
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
           {visibleFixtures.map((fixture) => (
-            <article key={fixture.id} className="rounded-2xl border border-[#e6ece8] bg-white p-4 shadow-xs">
+            <article key={fixture.id} className="rounded-2xl border border-border bg-white p-4 shadow-xs">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-[#0d5c4d]">
+                  <p className="text-xs font-bold uppercase tracking-wide text-primary">
                     {fixture.competitionName}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-slate-600">{fixture.sportName}</p>
@@ -161,7 +161,7 @@ export function MatchCenterFixturesView({
               </div>
               <div className="my-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
                 <p className="font-bold text-slate-800">{fixture.homeTeam}</p>
-                <div className="rounded-lg bg-slate-50 px-3 py-2 text-lg font-black text-[#0d2b26]">
+                <div className="rounded-lg bg-slate-50 px-3 py-2 text-lg font-black text-foreground">
                   {fixture.result ? `${fixture.result.homeScore} - ${fixture.result.awayScore}` : "vs"}
                 </div>
                 <p className="font-bold text-slate-800">{fixture.awayTeam}</p>
@@ -181,7 +181,7 @@ export function MatchCenterFixturesView({
                       variant="ghost"
                       size="sm"
                       onClick={() => onEditFixture(fixture)}
-                      className="text-slate-500 hover:text-[#0d5c4d] h-8 px-2"
+                      className="text-slate-500 hover:text-primary h-8 px-2"
                       title="Edit fixture"
                       aria-label={`Edit ${fixture.homeTeam} versus ${fixture.awayTeam}`}
                     >

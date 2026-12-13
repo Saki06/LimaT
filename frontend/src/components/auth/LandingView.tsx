@@ -695,7 +695,7 @@ export function LandingView({
               type="button"
               onClick={() => setAuthTab("login")}
               className={`py-2 rounded-xl transition-all cursor-pointer ${authTab === "login"
-                ? "bg-white text-[#0d2b26] shadow-xs font-black"
+                ? "bg-white text-foreground shadow-xs font-black"
                 : "text-slate-500 hover:text-slate-800"
                 }`}
             >
@@ -705,7 +705,7 @@ export function LandingView({
               type="button"
               onClick={() => setAuthTab("signup")}
               className={`py-2 rounded-xl transition-all cursor-pointer ${authTab === "signup"
-                ? "bg-white text-[#0d2b26] shadow-xs font-black"
+                ? "bg-white text-foreground shadow-xs font-black"
                 : "text-slate-500 hover:text-slate-800"
                 }`}
             >
@@ -760,7 +760,7 @@ export function LandingView({
                                 ? "e.g. superadmin@apex.edu"
                                 : "e.g. tutor@gmail.com"
                       }
-                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
+                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
                     />
                   </div>
                 </div>
@@ -776,7 +776,7 @@ export function LandingView({
                         e.preventDefault();
                         setIsForgotModalOpen(true);
                       }}
-                      className="text-[11px] font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                      className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
@@ -789,7 +789,7 @@ export function LandingView({
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Enter password"
-                      className="w-full h-10 pl-9 pr-10 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
+                      className="w-full h-10 pl-9 pr-10 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
                     />
                     <button
                       type="button"
@@ -808,7 +808,7 @@ export function LandingView({
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="rounded text-[#0d5c4d] focus:ring-0"
+                      className="rounded text-primary focus:ring-0"
                     />
                     <span>Remember me on this device</span>
                   </label>
@@ -818,14 +818,14 @@ export function LandingView({
                   type="submit"
                   disabled={isSubmitting}
                   className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 disabled:opacity-60 disabled:cursor-not-allowed ${selectedRole === "parent"
-                    ? "bg-[#1e3a5f] hover:bg-[#152a45]"
+                    ? "bg-foreground hover:bg-foreground"
                     : selectedRole === "teacher"
-                      ? "bg-[#b47a16] hover:bg-[#96640f]"
+                      ? "bg-accent-hover hover:bg-accent-hover"
                       : selectedRole === "admin"
                         ? "bg-slate-800 hover:bg-slate-900"
                         : selectedRole === "super_admin"
                           ? "bg-slate-900 hover:bg-black text-amber-300 border border-amber-400/40"
-                          : "bg-[#0d5c4d] hover:bg-[#083e34]"
+                          : "bg-primary hover:bg-primary-hover"
                     }`}
                 >
                   {isSubmitting ? (
@@ -921,7 +921,7 @@ export function LandingView({
                         value={parentTitle}
                         onChange={(e) => setParentTitle(e.target.value)}
                         containerClassName="w-24 shrink-0"
-                        className="w-full h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1e3a5f] cursor-pointer"
+                        className="w-full h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-foreground cursor-pointer"
                       >
                         <option value="Mrs.">Mrs.</option>
                         <option value="Mr.">Mr.</option>
@@ -936,7 +936,7 @@ export function LandingView({
                           value={signupName}
                           onChange={(e) => setSignupName(e.target.value)}
                           placeholder="e.g. Priyadarshani Kulatunga"
-                          className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
+                          className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10 transition-all font-medium"
                         />
                       </div>
                     </div>
@@ -951,7 +951,7 @@ export function LandingView({
                       <CustomSelect
                         value={parentRelation}
                         onChange={(e) => setParentRelation(e.target.value)}
-                        className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-[#1e3a5f] cursor-pointer"
+                        className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-foreground cursor-pointer"
                       >
                         <option value="Mother">Mother</option>
                         <option value="Father">Father</option>
@@ -975,7 +975,7 @@ export function LandingView({
                           placeholder="e.g. 077 123 4567"
                           className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${parentPhoneError
                             ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                            : "border-slate-200 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10"
+                            : "border-slate-200 focus:border-foreground focus:ring-2 focus:ring-foreground/10"
                             }`}
                         />
                       </div>
@@ -999,7 +999,7 @@ export function LandingView({
                         placeholder="e.g. parent@gmail.com"
                         className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${emailError
                           ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                          : "border-slate-200 focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10"
+                          : "border-slate-200 focus:border-foreground focus:ring-2 focus:ring-foreground/10"
                           }`}
                       />
                     </div>
@@ -1024,7 +1024,7 @@ export function LandingView({
                         value={childPhoneOrId}
                         onChange={(e) => setChildPhoneOrId(e.target.value)}
                         placeholder="e.g. STU-2026-042"
-                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
                       />
                     </div>
                     <p className="text-[11px] text-slate-500 mt-1">
@@ -1052,7 +1052,7 @@ export function LandingView({
                           value={signupPassword}
                           onChange={(e) => setSignupPassword(e.target.value)}
                           placeholder="Min. 8 chars (A-z, 0-9)"
-                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
                         />
                         <button
                           type="button"
@@ -1080,7 +1080,7 @@ export function LandingView({
                           value={signupConfirmPassword}
                           onChange={(e) => setSignupConfirmPassword(e.target.value)}
                           placeholder={authCopy.confirmPassword}
-                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
                         />
                         <button
                           type="button"
@@ -1100,7 +1100,7 @@ export function LandingView({
                         type="checkbox"
                         checked={parentConsent}
                         onChange={(e) => setParentConsent(e.target.checked)}
-                        className="rounded text-[#1e3a5f] focus:ring-0 mt-0.5"
+                        className="rounded text-foreground focus:ring-0 mt-0.5"
                       />
                       <span className="text-[11px] leading-relaxed">
                         I verify that I am the legal parent or guardian to monitor tuition fee receipts and attendance.
@@ -1112,7 +1112,7 @@ export function LandingView({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full bg-foreground hover:bg-foreground text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (
                     <>
@@ -1142,7 +1142,7 @@ export function LandingView({
                       value={signupName}
                       onChange={(e) => setSignupName(e.target.value)}
                       placeholder={selectedRole === "teacher" ? "e.g. Dr. K. Arulnesan" : "e.g. Sathurjan Kaveen"}
-                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
+                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
                     />
                   </div>
                 </div>
@@ -1168,7 +1168,7 @@ export function LandingView({
                                 setStudentStream("Physical Science (Maths)");
                               }
                             }}
-                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             <option value="" disabled>Select Grade</option>
                             {[
@@ -1197,7 +1197,7 @@ export function LandingView({
                             required
                             value={studentGender}
                             onChange={(e) => setStudentGender(e.target.value)}
-                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             <option value="" disabled>Select Gender</option>
                             <option value="Male">Male</option>
@@ -1218,7 +1218,7 @@ export function LandingView({
                             required
                             value={studentStream}
                             onChange={(e) => setStudentStream(e.target.value)}
-                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             {[
                               "Physical Science (Maths)",
@@ -1246,7 +1246,7 @@ export function LandingView({
                             required
                             value={studentMedium}
                             onChange={(e) => setStudentMedium(e.target.value)}
-                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             {[
                               "Tamil Medium",
@@ -1269,7 +1269,7 @@ export function LandingView({
                             required
                             value={studentDistrict}
                             onChange={(e) => setStudentDistrict(e.target.value)}
-                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium appearance-none cursor-pointer"
+                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
                           >
                             {[
                               "Jaffna",
@@ -1323,7 +1323,7 @@ export function LandingView({
                         placeholder="e.g. 077 123 4567"
                         className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${phoneError
                           ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                          : "border-slate-200 focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10"
+                          : "border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/10"
                           }`}
                       />
                     </div>
@@ -1346,7 +1346,7 @@ export function LandingView({
                         placeholder={selectedRole === "teacher" ? "tutor@soloclass.lk" : "student@gmail.com"}
                         className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${emailError
                           ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                          : "border-slate-200 focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10"
+                          : "border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/10"
                           }`}
                       />
                     </div>
@@ -1372,7 +1372,7 @@ export function LandingView({
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
                         placeholder="Min. 8 chars (A-z, 0-9)"
-                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
                       />
                       <button
                         type="button"
@@ -1400,7 +1400,7 @@ export function LandingView({
                         value={signupConfirmPassword}
                         onChange={(e) => setSignupConfirmPassword(e.target.value)}
                         placeholder={authCopy.confirmPassword}
-                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
                       />
                       <button
                         type="button"
@@ -1420,7 +1420,7 @@ export function LandingView({
                       type="checkbox"
                       checked={agreeTerms}
                       onChange={(e) => setAgreeTerms(e.target.checked)}
-                      className="rounded text-[#0d5c4d] focus:ring-0"
+                      className="rounded text-primary focus:ring-0"
                     />
                     <span>I agree to the Newtoz Terms & Privacy Policy</span>
                   </label>
@@ -1430,8 +1430,8 @@ export function LandingView({
                   type="submit"
                   disabled={isSubmitting}
                   className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 disabled:opacity-60 disabled:cursor-not-allowed ${selectedRole === "teacher"
-                    ? "bg-[#b47a16] hover:bg-[#96640f]"
-                    : "bg-[#0d5c4d] hover:bg-[#083e34]"
+                    ? "bg-accent-hover hover:bg-accent-hover"
+                    : "bg-primary hover:bg-primary-hover"
                     }`}
                 >
                   {isSubmitting ? (
@@ -1459,9 +1459,9 @@ export function LandingView({
   // =========================================================================
   if (authMode === "fullpage") {
     return (
-      <div className="min-h-screen bg-[#fbfcfb] text-[#0d2b26] flex flex-col justify-between selection:bg-[#0d5c4d] selection:text-white">
+      <div className="min-h-screen bg-background text-foreground flex flex-col justify-between selection:bg-primary selection:text-white">
         {/* Full Page Navigation Header */}
-        <header className="h-20 border-b border-[#e6ece8] bg-white px-6 sm:px-12 flex items-center justify-between sticky top-0 z-40">
+        <header className="h-20 border-b border-border bg-white px-6 sm:px-12 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
             <div className="relative h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-sm shrink-0 ring-2 ring-emerald-500/20">
               <Image
@@ -1476,14 +1476,14 @@ export function LandingView({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-2xl tracking-tight text-[#0d2b26]">
+                <span className="font-black text-2xl tracking-tight text-foreground">
                   Newtoz
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-[#0d5c4d] border border-emerald-200 text-[10px] font-extrabold">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-primary border border-emerald-200 text-[10px] font-extrabold">
                   newtoz.com
                 </span>
               </div>
-              <p className="text-[9px] uppercase tracking-widest text-[#0d5c4d] font-black">
+              <p className="text-[9px] uppercase tracking-widest text-primary font-black">
                 Shape Your Future • Guided by Tozy 🐘
               </p>
             </div>
@@ -1493,7 +1493,7 @@ export function LandingView({
             <button
               type="button"
               onClick={() => setAuthMode("drawer")}
-              className="text-xs font-bold text-slate-600 hover:text-[#0d5c4d] px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="text-xs font-bold text-slate-600 hover:text-primary px-3 py-2 rounded-xl hover:bg-slate-50 transition-colors flex items-center gap-1.5 cursor-pointer"
               title="Switch to Side Drawer mode"
             >
               <Minimize2 className="h-3.5 w-3.5" />
@@ -1516,8 +1516,8 @@ export function LandingView({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full">
             {/* Left Info Column */}
             <div className="lg:col-span-5 space-y-5 hidden lg:block">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-black">
-                <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary-soft text-primary border border-primary-soft-border text-xs font-black">
+                <span className="h-2 w-2 rounded-full bg-primary" />
                 <span>
                   {selectedRole === "student"
                     ? "Student Learning Portal"
@@ -1529,7 +1529,7 @@ export function LandingView({
                 </span>
               </div>
 
-              <h2 className="text-3xl font-black text-[#0d2b26] leading-tight">
+              <h2 className="text-3xl font-black text-foreground leading-tight">
                 {selectedRole === "student"
                   ? "Welcome to your digital tuition classroom."
                   : selectedRole === "parent"
@@ -1549,18 +1549,18 @@ export function LandingView({
                       : "Publish interactive study notes, schedule online classes, track monthly tuition fee payments, and post instant batch announcements."}
               </p>
 
-              <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs space-y-3">
+              <div className="p-4 rounded-2xl bg-white border border-border shadow-xs space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-[#f3b738] text-slate-950 font-black flex items-center justify-center text-sm">
+                  <div className="h-10 w-10 rounded-xl bg-accent text-slate-950 font-black flex items-center justify-center text-sm">
                     L
                   </div>
                   <div>
-                    <h4 className="text-xs font-black text-[#0d2b26]">Apex Science &amp; Maths Academy</h4>
+                    <h4 className="text-xs font-black text-foreground">Apex Science &amp; Maths Academy</h4>
                     <p className="text-[10px] text-slate-500">A/L Theory &amp; Revision Batches • Digital Classroom</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 text-[10px] text-slate-500 font-bold">
-                  <Check className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                  <Check className="h-3.5 w-3.5 text-primary" />
                   <span>English • සිංහල • தமிழ் Mediums Supported</span>
                 </div>
               </div>
@@ -1568,9 +1568,9 @@ export function LandingView({
 
             {/* Right Form Column */}
             <div className="lg:col-span-7">
-              <div className="bg-white border-2 border-[#c4e9e0] rounded-3xl shadow-xl p-6 sm:p-8 space-y-5 max-w-lg mx-auto">
+              <div className="bg-white border-2 border-primary-soft-border rounded-3xl shadow-xl p-6 sm:p-8 space-y-5 max-w-lg mx-auto">
                 <div className="pb-3 border-b border-slate-100">
-                  <h3 className="text-xl font-black text-[#0d2b26]">
+                  <h3 className="text-xl font-black text-foreground">
                     {authTab === "login" ? "Sign In to Newtoz" : "Create Newtoz Account"}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -1590,7 +1590,7 @@ export function LandingView({
                   <button
                     type="button"
                     onClick={() => setAuthMode("closed")}
-                    className="text-xs font-bold text-slate-500 hover:text-[#0d5c4d] transition-colors"
+                    className="text-xs font-bold text-slate-500 hover:text-primary transition-colors"
                   >
                     ← Cancel and return to overview
                   </button>
@@ -1601,8 +1601,8 @@ export function LandingView({
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-[#e6ece8] bg-white py-6 px-6 text-center text-xs text-slate-500">
-          <p className="font-bold text-[#0d2b26]">Newtoz • Shape Your Future — <span className="text-emerald-700">newtoz.com</span> (Guided by Tozy 🐘🪽)</p>
+        <footer className="border-t border-border bg-white py-6 px-6 text-center text-xs text-slate-500">
+          <p className="font-bold text-foreground">Newtoz • Shape Your Future — <span className="text-emerald-700">newtoz.com</span> (Guided by Tozy 🐘🪽)</p>
         </footer>
       </div>
     );
@@ -1628,12 +1628,12 @@ export function LandingView({
               </div>
               <div>
                 <h3
-                  className={`text-sm font-black tracking-tight leading-none ${dark ? "text-white" : "text-[#0d2b26]"}`}
+                  className={`text-sm font-black tracking-tight leading-none ${dark ? "text-white" : "text-foreground"}`}
                 >
                   Newtoz
                 </h3>
                 <p
-                  className={`text-[9px] font-extrabold uppercase tracking-widest mt-0.5 ${dark ? "text-emerald-300" : "text-[#0d5c4d]"}`}
+                  className={`text-[9px] font-extrabold uppercase tracking-widest mt-0.5 ${dark ? "text-emerald-300" : "text-primary"}`}
                 >
                   Shape Your Future
                 </p>
@@ -1648,7 +1648,7 @@ export function LandingView({
               <span
                 className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${dark
                   ? "bg-emerald-950/80 border-emerald-700/60 text-emerald-300"
-                  : "bg-emerald-50 border-emerald-200/70 text-[#0d5c4d]"
+                  : "bg-emerald-50 border-emerald-200/70 text-primary"
                   }`}
               >
                 English
@@ -1676,12 +1676,12 @@ export function LandingView({
           <div className="flex flex-col items-start sm:items-end gap-3 sm:text-right">
             <div className="space-y-1.5">
               <p
-                className={`text-[10px] font-extrabold uppercase tracking-wider ${dark ? "text-slate-400" : "text-[#0d5c4d]"}`}
+                className={`text-[10px] font-extrabold uppercase tracking-wider ${dark ? "text-slate-400" : "text-primary"}`}
               >
                 Do you need any
               </p>
               <h4
-                className={`text-lg sm:text-xl font-black uppercase tracking-tight leading-none ${dark ? "text-white" : "text-[#0d2b26]"}`}
+                className={`text-lg sm:text-xl font-black uppercase tracking-tight leading-none ${dark ? "text-white" : "text-foreground"}`}
               >
                 Support ?
               </h4>
@@ -1691,7 +1691,7 @@ export function LandingView({
                     href="mailto:support@newtoz.com"
                     className={`inline-flex items-center sm:justify-end gap-2 transition-colors ${dark
                       ? "text-amber-300 hover:text-amber-200"
-                      : "text-[#b47a16] hover:text-[#8d5f10]"
+                      : "text-accent-hover hover:text-[#8d5f10]"
                       }`}
                   >
                     <Globe className="h-3.5 w-3.5 shrink-0" />
@@ -1701,7 +1701,7 @@ export function LandingView({
                 <li>
                   <a
                     href="tel:+94770000000"
-                    className={`inline-flex items-center sm:justify-end gap-2 transition-colors ${dark ? "hover:text-emerald-300" : "hover:text-[#0d5c4d]"}`}
+                    className={`inline-flex items-center sm:justify-end gap-2 transition-colors ${dark ? "hover:text-emerald-300" : "hover:text-primary"}`}
                   >
                     <Phone className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                     <span>+94 77 000 0000</span>
@@ -1767,7 +1767,7 @@ export function LandingView({
         >
           <p className="text-center sm:text-left">
             &copy; {new Date().getFullYear()}{" "}
-            <span className={dark ? "text-white font-extrabold" : "text-[#0d2b26] font-extrabold"}>
+            <span className={dark ? "text-white font-extrabold" : "text-foreground font-extrabold"}>
               Newtoz
             </span>
             . All rights reserved.
@@ -1775,7 +1775,7 @@ export function LandingView({
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <span
-              className={`inline-flex items-center gap-1 font-semibold ${dark ? "text-emerald-300" : "text-[#0d5c4d]"}`}
+              className={`inline-flex items-center gap-1 font-semibold ${dark ? "text-emerald-300" : "text-primary"}`}
             >
               <Shield className="h-3 w-3 text-emerald-500" />
               <span>Secure Tuition Platform</span>
@@ -1789,12 +1789,12 @@ export function LandingView({
   // VIEW MODE: STANDARD LANDING PAGE (Student View OR Faculty/Admin View)
   // =========================================================================
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#fbfcfb] text-[#0d2b26] flex flex-col justify-between selection:bg-[#0d5c4d] selection:text-white">
+    <div className="min-h-screen overflow-x-hidden bg-background text-foreground flex flex-col justify-between selection:bg-primary selection:text-white">
       {/* Gateway Navigation is seamlessly integrated inside the Gateway canvas below */}
 
       {/* ----------------- 1. STUDENT PORTAL NAVIGATION ----------------- */}
       {portalType === "student" && (
-        <nav className="h-16 sm:h-20 border-b border-emerald-100/60 bg-[#ebf8f4]/85 backdrop-blur-md px-3 sm:px-8 flex items-center justify-between sticky top-0 z-40 transition-colors">
+        <nav className="h-16 sm:h-20 border-b border-emerald-100/60 bg-primary-soft/85 backdrop-blur-md px-3 sm:px-8 flex items-center justify-between sticky top-0 z-40 transition-colors">
           <div
             onClick={() => setLandingPortal("gateway")}
             className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-85 transition-opacity"
@@ -1813,11 +1813,11 @@ export function LandingView({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-base sm:text-2xl tracking-tight text-[#0d2b26] truncate">
+                <span className="font-black text-base sm:text-2xl tracking-tight text-foreground truncate">
                   Newtoz
                 </span>
               </div>
-              <p className="text-[9px] uppercase tracking-widest text-[#0d5c4d] font-black hidden sm:block truncate">
+              <p className="text-[9px] uppercase tracking-widest text-primary font-black hidden sm:block truncate">
                 Shape Your Future
               </p>
             </div>
@@ -1828,9 +1828,9 @@ export function LandingView({
             <button
               type="button"
               onClick={() => openAuth("login", "student", "drawer")}
-              className="text-xs font-bold text-slate-700 hover:text-[#0d5c4d] px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-white/60 transition-colors flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-slate-700 hover:text-primary px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-white/60 transition-colors flex items-center gap-1 cursor-pointer"
             >
-              <LogIn className="h-3.5 w-3.5 text-[#0d5c4d]" />
+              <LogIn className="h-3.5 w-3.5 text-primary" />
               <span>Sign In</span>
             </button>
           </div>
@@ -1858,11 +1858,11 @@ export function LandingView({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-base sm:text-2xl tracking-tight text-[#0d2b26] truncate">
+                <span className="font-black text-base sm:text-2xl tracking-tight text-foreground truncate">
                   Newtoz
                 </span>
               </div>
-              <p className="text-[9px] uppercase tracking-widest text-[#1e3a5f] font-black hidden sm:block truncate">
+              <p className="text-[9px] uppercase tracking-widest text-foreground font-black hidden sm:block truncate">
                 Shape Your Future
               </p>
             </div>
@@ -1872,9 +1872,9 @@ export function LandingView({
             <button
               type="button"
               onClick={() => openAuth("login", "parent", "drawer")}
-              className="text-xs font-bold text-slate-700 hover:text-[#1e3a5f] px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-white/60 transition-colors flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-slate-700 hover:text-foreground px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-white/60 transition-colors flex items-center gap-1 cursor-pointer"
             >
-              <LogIn className="h-3.5 w-3.5 text-[#1e3a5f]" />
+              <LogIn className="h-3.5 w-3.5 text-foreground" />
               <span><span className="hidden sm:inline">Guardian </span>Sign In</span>
             </button>
           </div>
@@ -1883,7 +1883,7 @@ export function LandingView({
 
       {/* ----------------- 3. TUTOR / STAFF PORTAL NAVIGATION ----------------- */}
       {portalType === "staff" && (
-        <nav className="h-16 sm:h-20 border-b border-amber-200/50 bg-[#fef8eb]/85 backdrop-blur-md px-3 sm:px-8 flex items-center justify-between sticky top-0 z-40 transition-colors">
+        <nav className="h-16 sm:h-20 border-b border-amber-200/50 bg-accent-soft/85 backdrop-blur-md px-3 sm:px-8 flex items-center justify-between sticky top-0 z-40 transition-colors">
           <div
             onClick={() => setLandingPortal("gateway")}
             className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-85 transition-opacity"
@@ -1902,11 +1902,11 @@ export function LandingView({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-base sm:text-2xl tracking-tight text-[#0d2b26] truncate">
+                <span className="font-black text-base sm:text-2xl tracking-tight text-foreground truncate">
                   Newtoz
                 </span>
               </div>
-              <p className="text-[9px] uppercase tracking-widest text-[#0d5c4d] font-black hidden sm:block truncate">
+              <p className="text-[9px] uppercase tracking-widest text-primary font-black hidden sm:block truncate">
                 Shape Your Future
               </p>
             </div>
@@ -1916,9 +1916,9 @@ export function LandingView({
             <button
               type="button"
               onClick={() => openAuth("login", "teacher", "drawer")}
-              className="text-xs font-bold text-slate-700 hover:text-[#0d5c4d] px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-white/60 transition-colors flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-slate-700 hover:text-primary px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-white/60 transition-colors flex items-center gap-1 cursor-pointer"
             >
-              <LogIn className="h-3.5 w-3.5 text-[#0d5c4d]" />
+              <LogIn className="h-3.5 w-3.5 text-primary" />
               <span>Tutor Sign In</span>
             </button>
           </div>
@@ -1934,7 +1934,7 @@ export function LandingView({
           <div
             className={`newtoz-gateway relative flex-1 min-h-dvh flex flex-col justify-between overflow-x-hidden transition-colors duration-300 ${isDarkGateway
               ? "gateway-dark text-slate-100"
-              : "bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] text-[#0d2b26]"
+              : "bg-gradient-to-b from-primary-soft via-[#ffffff] to-accent-soft text-foreground"
               }`}
           >
             {/* Luminous Ambient Lighting Orbs (flow seamlessly behind transparent header) */}
@@ -1970,13 +1970,13 @@ export function LandingView({
                 </div>
                 <div className="min-w-0">
                   <span
-                    className={`font-black text-base sm:text-2xl tracking-tight block leading-tight transition-colors ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                    className={`font-black text-base sm:text-2xl tracking-tight block leading-tight transition-colors ${isDarkGateway ? "text-white" : "text-foreground"
                       }`}
                   >
                     Newtoz
                   </span>
                   <p
-                    className={`text-[9px] uppercase tracking-widest font-black hidden sm:block transition-colors ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                    className={`text-[9px] uppercase tracking-widest font-black hidden sm:block transition-colors ${isDarkGateway ? "text-emerald-300" : "text-primary"
                       }`}
                   >
                     Shape Your Future
@@ -1987,7 +1987,7 @@ export function LandingView({
               {/* Sleek Light / Dark Theme Toggle Pill */}
               <div
                 className={`inline-flex items-center p-1 rounded-full border backdrop-blur-md transition-all shadow-xs ${isDarkGateway
-                  ? "bg-[#0d251f]/80 border-emerald-500/30"
+                  ? "bg-foreground/80 border-emerald-500/30"
                   : "bg-white/75 border-emerald-200/80"
                   }`}
                 role="group"
@@ -1997,7 +1997,7 @@ export function LandingView({
                   type="button"
                   onClick={() => setTheme("light")}
                   className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${!isDarkGateway
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
+                    ? "bg-primary text-white shadow-xs"
                     : "text-slate-300 hover:text-white"
                     }`}
                   title="Switch to Light Mode"
@@ -2009,8 +2009,8 @@ export function LandingView({
                   type="button"
                   onClick={() => setTheme("dark")}
                   className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] font-bold transition-all cursor-pointer ${isDarkGateway
-                    ? "bg-emerald-500 text-[#06201a] shadow-xs"
-                    : "text-slate-600 hover:text-[#0d2b26]"
+                    ? "bg-secondary text-primary shadow-xs"
+                    : "text-slate-600 hover:text-foreground"
                     }`}
                   title="Switch to Dark Mode"
                 >
@@ -2041,22 +2041,22 @@ export function LandingView({
               >
                 <path
                   d="M0,60 C320,150 480,20 820,100 C1100,170 1300,70 1440,110 L1440,220 L0,220 Z"
-                  fill={isDarkGateway ? "#0ea5e9" : "#0ea5e9"}
+                  fill="var(--color-secondary)"
                   fillOpacity={isDarkGateway ? "0.14" : "0.38"}
                 />
                 <path
                   d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
-                  fill={isDarkGateway ? "#10b981" : "#10b981"}
+                  fill="var(--color-secondary)"
                   fillOpacity={isDarkGateway ? "0.2" : "0.42"}
                 />
                 <path
                   d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
-                  fill={isDarkGateway ? "#14b8a6" : "#facc15"}
-                  fillOpacity={isDarkGateway ? "0.18" : "0.52"}
+                  fill="var(--color-accent)"
+                  fillOpacity={isDarkGateway ? "0.12" : "0.18"}
                 />
                 <path
                   d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
-                  fill={isDarkGateway ? "#071a16" : "#d8f2ea"}
+                  fill={isDarkGateway ? "var(--color-primary-hover)" : "var(--color-primary-soft)"}
                   fillOpacity="1"
                 />
               </svg>
@@ -2080,16 +2080,16 @@ export function LandingView({
 
                 <div className="relative z-10 space-y-0.5 sm:space-y-1 px-3 pt-0.5 pb-0.5 sm:pt-2 sm:pb-1">
                   <h1
-                    className={`text-xl sm:text-3xl xl:text-4xl font-black tracking-tight leading-tight transition-colors ${isDarkGateway ? "text-white" : "text-[#0d2b26]"
+                    className={`text-xl sm:text-3xl xl:text-4xl font-black tracking-tight leading-tight transition-colors ${isDarkGateway ? "text-white" : "text-foreground"
                       }`}
                   >
                     Welcome to{" "}
-                    <span className={isDarkGateway ? "text-emerald-400" : "text-[#0d5c4d]"}>
+                    <span className={isDarkGateway ? "text-emerald-400" : "text-primary"}>
                       Newtoz!
                     </span>
                   </h1>
                   <p
-                    className={`text-[11px] sm:text-sm font-black tracking-wider uppercase transition-colors ${isDarkGateway ? "text-emerald-300" : "text-[#0d5c4d]"
+                    className={`text-[11px] sm:text-sm font-black tracking-wider uppercase transition-colors ${isDarkGateway ? "text-emerald-300" : "text-primary"
                       }`}
                   >
                     Shape Your Future
@@ -2122,7 +2122,7 @@ export function LandingView({
                       width={84}
                       height={60}
                       unoptimized
-                      className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(13,92,77,0.28)]"
+                      className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(23,55,101,0.28)]"
                     />
                   </span>
                   {/* Brush-Splash Character Illustration */}
@@ -2143,7 +2143,7 @@ export function LandingView({
                     onClick={() => handlePortalSwitch("student")}
                     className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
                       ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-950/60"
-                      : "bg-[#0d5c4d] hover:bg-[#083e34]"
+                      : "bg-primary hover:bg-primary-hover"
                       }`}
                   >
                     <GraduationCap className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
@@ -2196,10 +2196,7 @@ export function LandingView({
                   <button
                     type="button"
                     onClick={() => handlePortalSwitch("staff")}
-                    className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
-                      ? "bg-amber-600 hover:bg-amber-500"
-                      : "bg-[#b47a16] hover:bg-[#8d5f10]"
-                      }`}
+                    className="w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group bg-primary hover:bg-primary-hover"
                   >
                     <BookOpen className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
                     <span>Tutor</span>
@@ -2253,7 +2250,7 @@ export function LandingView({
                     onClick={() => handlePortalSwitch("parent")}
                     className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
                       ? "bg-sky-700 hover:bg-sky-600"
-                      : "bg-[#1e3a5f] hover:bg-[#152a45]"
+                      : "bg-foreground hover:bg-foreground"
                       }`}
                   >
                     <Users className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
@@ -2308,7 +2305,7 @@ export function LandingView({
                     onClick={() => openAuth("login", "admin", "drawer")}
                     className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
                       ? "bg-slate-700 hover:bg-slate-600 border border-slate-500/40"
-                      : "bg-[#1e293b] hover:bg-[#0f172a]"
+                      : "bg-[#1e293b] hover:bg-foreground"
                       }`}
                   >
                     <Shield className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
@@ -2335,8 +2332,8 @@ export function LandingView({
           {renderModernFooter(
             isDarkGateway,
             isDarkGateway
-              ? "bg-gradient-to-b from-[#071a16] to-[#04110e] text-slate-300"
-              : "bg-gradient-to-b from-[#d8f2ea] via-[#c7ebe0] to-[#b5e4d6] text-slate-700"
+              ? "bg-gradient-to-b from-foreground to-foreground text-slate-300"
+              : "bg-gradient-to-b from-primary-soft-border via-primary-soft-border to-primary-soft-border text-slate-700"
           )}
         </>
       )
@@ -2348,7 +2345,7 @@ export function LandingView({
       {/* ========================================================================= */}
       {
         portalType === "student" && (
-          <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#ebf8f4] via-[#ffffff] to-[#fef8eb] overflow-x-hidden">
+          <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-primary-soft via-[#ffffff] to-accent-soft overflow-x-hidden">
             {/* Luminous Ambient Lighting Orbs (Same as Gateway) */}
             <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-emerald-300/35 blur-3xl pointer-events-none" />
             <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-[#38bdf8]/25 blur-3xl pointer-events-none" />
@@ -2378,8 +2375,8 @@ export function LandingView({
                     className="w-full h-full object-cover object-right sm:object-center"
                   />
                   {/* Modern Directional Gradient Overlay (ensures 100% text readability on left while showing students on right) */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#ebf8f4] via-[#ebf8f4]/95 sm:via-[#ebf8f4]/90 md:via-55% to-white/30 lg:to-transparent" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#ebf8f4]/80 via-transparent to-transparent sm:hidden" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary-soft via-primary-soft/95 sm:via-primary-soft/90 md:via-55% to-white/30 lg:to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-primary-soft/80 via-transparent to-transparent sm:hidden" />
                 </div>
 
                 {/* Foreground Content */}
@@ -2388,9 +2385,9 @@ export function LandingView({
                   <div className="lg:col-span-7 space-y-6 max-w-2xl">
 
                     <div className="space-y-2">
-                      <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
+                      <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.12]">
                         Learn anytime, anywhere. <br />
-                        <span className="text-[#0d5c4d] relative inline-block">
+                        <span className="text-primary relative inline-block">
                           Grow your future.
                           <span className="absolute left-0 bottom-1.5 w-full h-3 bg-amber-300/40 -z-10 rounded-full" />
                         </span>
@@ -2406,7 +2403,7 @@ export function LandingView({
                       <button
                         type="button"
                         onClick={() => openAuth("signup", "student", "drawer")}
-                        className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
+                        className="bg-primary hover:bg-primary-hover text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
                       >
                         <GraduationCap className="h-4 sm:h-5 w-4 sm:w-5" />
                         <span>Join as Student</span>
@@ -2422,7 +2419,7 @@ export function LandingView({
               {/* ========================================================= */}
               <section className="space-y-6 pt-4">
                 <div className="text-center max-w-xl mx-auto space-y-1.5">
-                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-[#0d2b26]">
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-foreground">
                     Your Complete Digital Learning Studio
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600">
@@ -2442,7 +2439,7 @@ export function LandingView({
                       });
                       openAuth("login", "student", "drawer");
                     }}
-                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-primary shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
                   >
                     <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
                       <Image
@@ -2455,7 +2452,7 @@ export function LandingView({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
-                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                    <h4 className="text-xs sm:text-sm font-black text-foreground group-hover:text-primary transition-colors">
                       Research Archive
                     </h4>
                     <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Past Papers &amp; Schemes</p>
@@ -2471,7 +2468,7 @@ export function LandingView({
                       });
                       openAuth("login", "student", "drawer");
                     }}
-                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-primary shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
                   >
                     <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
                       <Image
@@ -2484,7 +2481,7 @@ export function LandingView({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
-                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                    <h4 className="text-xs sm:text-sm font-black text-foreground group-hover:text-primary transition-colors">
                       Video Repository
                     </h4>
                     <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Recorded Lessons</p>
@@ -2500,7 +2497,7 @@ export function LandingView({
                       });
                       openAuth("login", "student", "drawer");
                     }}
-                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-primary shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
                   >
                     <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
                       <Image
@@ -2513,7 +2510,7 @@ export function LandingView({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
-                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                    <h4 className="text-xs sm:text-sm font-black text-foreground group-hover:text-primary transition-colors">
                       Online Library
                     </h4>
                     <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Books, Tutes &amp; Notes</p>
@@ -2529,7 +2526,7 @@ export function LandingView({
                       });
                       openAuth("login", "student", "drawer");
                     }}
-                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-primary shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center"
                   >
                     <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
                       <Image
@@ -2542,7 +2539,7 @@ export function LandingView({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
-                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                    <h4 className="text-xs sm:text-sm font-black text-foreground group-hover:text-primary transition-colors">
                       Student Help Desk
                     </h4>
                     <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Advising &amp; Guidance</p>
@@ -2558,7 +2555,7 @@ export function LandingView({
                       });
                       openAuth("login", "student", "drawer");
                     }}
-                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-[#0d5c4d] shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center col-span-2 sm:col-span-1"
+                    className="group bg-white rounded-3xl p-3 border-2 border-emerald-100/70 hover:border-primary shadow-sm hover:shadow-xl -translate-y-0 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col items-center text-center col-span-2 sm:col-span-1"
                   >
                     <div className="w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 relative bg-slate-100 shadow-inner">
                       <Image
@@ -2571,7 +2568,7 @@ export function LandingView({
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     </div>
-                    <h4 className="text-xs sm:text-sm font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                    <h4 className="text-xs sm:text-sm font-black text-foreground group-hover:text-primary transition-colors">
                       Sports &amp; Games
                     </h4>
                     <p className="text-[10px] text-slate-500 mt-0.5 line-clamp-1">Scores &amp; Tournaments</p>
@@ -2584,27 +2581,27 @@ export function LandingView({
               {/* ========================================================= */}
               <section className="space-y-6 pt-2">
                 <div className="text-center max-w-xl mx-auto space-y-1.5">
-                  <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
+                  <h2 className="text-2xl sm:text-3xl font-black text-foreground">
                     Everything You Need to Succeed
                   </h2>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-5">
-                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-[#0d5c4d] transition-all space-y-3 shadow-xs hover:shadow-lg">
-                    <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-black">
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-primary transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-primary-soft text-primary flex items-center justify-center font-black">
                       <BookOpen className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Syllabus-Aligned Units</h3>
+                    <h3 className="font-black text-sm text-foreground">Syllabus-Aligned Units</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       National curriculum chapters broken into bite-sized 15-minute lessons with summaries for all school grades (Grades 1–13).
                     </p>
                   </div>
 
-                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
-                    <div className="h-11 w-11 rounded-2xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center font-black">
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-accent-hover transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-accent-soft text-accent-hover flex items-center justify-center font-black">
                       <Zap className="h-5 w-5 text-amber-500" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Real Exam Simulations</h3>
+                    <h3 className="font-black text-sm text-foreground">Real Exam Simulations</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Timed online tests with automatic mark calculation, answer keys, and district leaderboard standings.
                     </p>
@@ -2614,7 +2611,7 @@ export function LandingView({
                     <div className="h-11 w-11 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center font-black">
                       <FileText className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Teacher Homework Markings</h3>
+                    <h3 className="font-black text-sm text-foreground">Teacher Homework Markings</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Upload homework files easily and receive verified marks, written teacher feedback, and rubrics.
                     </p>
@@ -2624,7 +2621,7 @@ export function LandingView({
                     <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black">
                       <Trophy className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Sports &amp; Academics Balance</h3>
+                    <h3 className="font-black text-sm text-foreground">Sports &amp; Academics Balance</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Participate in inter-school tournaments, register athletic squads, track live fixtures, and celebrate medal tallies.
                     </p>
@@ -2648,7 +2645,7 @@ export function LandingView({
                   <button
                     type="button"
                     onClick={() => openAuth("signup", "student", "drawer")}
-                    className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
+                    className="bg-primary hover:bg-primary-hover text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
                   >
                     <GraduationCap className="h-4 w-4" />
                     <span>Join Newtoz Student Station Now</span>
@@ -2674,7 +2671,7 @@ export function LandingView({
                 />
                 <path
                   d="M0,100 C260,180 540,60 880,130 C1160,190 1340,90 1440,130 L1440,220 L0,220 Z"
-                  fill="#6ee7b7"
+                  fill="var(--color-secondary)"
                   fillOpacity="0.45"
                 />
                 <path
@@ -2721,9 +2718,9 @@ export function LandingView({
                 {/* Left Column: Typography & CTAs */}
                 <div className="lg:col-span-7 space-y-6">
                   <div className="space-y-2">
-                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
+                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.12]">
                       Stay connected with your <br />
-                      <span className="text-[#1e3a5f] relative inline-block">
+                      <span className="text-foreground relative inline-block">
                         child&apos;s daily learning.
                         <span className="absolute left-0 bottom-1.5 w-full h-3 bg-sky-200/50 -z-10 rounded-full" />
                       </span>
@@ -2739,7 +2736,7 @@ export function LandingView({
                     <button
                       type="button"
                       onClick={() => openAuth("login", "parent", "drawer")}
-                      className="bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
+                      className="bg-foreground hover:bg-foreground text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
                     >
                       <LogIn className="h-4 sm:h-5 w-4 sm:w-5" />
                       <span>Guardian Sign In</span>
@@ -2749,9 +2746,9 @@ export function LandingView({
                     <button
                       type="button"
                       onClick={() => openAuth("signup", "parent", "drawer")}
-                      className="bg-white/90 backdrop-blur-xs border-2 border-sky-100 hover:border-[#1e3a5f] text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
+                      className="bg-white/90 backdrop-blur-xs border-2 border-sky-100 hover:border-foreground text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
                     >
-                      <UserPlus className="h-4 w-4 text-[#1e3a5f]" />
+                      <UserPlus className="h-4 w-4 text-foreground" />
                       <span>Register Parent Account</span>
                     </button>
                   </div>
@@ -2759,9 +2756,9 @@ export function LandingView({
 
                 {/* Right Column: Clean, Cheerful Parent Illustration Card (Matching Gateway DNA) */}
                 <div className="lg:col-span-5 flex items-center justify-center">
-                  <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-sky-100 hover:border-[#1e3a5f] shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
+                  <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-sky-100 hover:border-foreground shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
                     {/* Floating Tag */}
-                    <div className="absolute top-4 right-4 bg-sky-50 text-[#1e3a5f] text-[10px] font-black px-2.5 py-1 rounded-full border border-sky-200 shadow-2xs">
+                    <div className="absolute top-4 right-4 bg-sky-50 text-foreground text-[10px] font-black px-2.5 py-1 rounded-full border border-sky-200 shadow-2xs">
                       Guardian Desk
                     </div>
 
@@ -2779,7 +2776,7 @@ export function LandingView({
 
                     {/* Clean Caption & Badge */}
                     <div className="space-y-1 mt-2">
-                      <h3 className="text-base sm:text-lg font-black text-[#0d2b26]">
+                      <h3 className="text-base sm:text-lg font-black text-foreground">
                         Parent &amp; Guardian Portal
                       </h3>
                       <p className="text-xs text-slate-600 font-medium max-w-xs">
@@ -2793,27 +2790,27 @@ export function LandingView({
               {/* 4 FEATURE PILLARS FOR PARENTS */}
               <section className="space-y-6 pt-2">
                 <div className="text-center max-w-xl mx-auto space-y-1.5">
-                  <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
+                  <h2 className="text-2xl sm:text-3xl font-black text-foreground">
                     Designed for Sri Lankan Parents &amp; Guardians
                   </h2>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 sm:gap-5">
-                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-[#1e3a5f] transition-all space-y-3 shadow-xs hover:shadow-lg">
-                    <div className="h-11 w-11 rounded-2xl bg-[#f0f6fc] text-[#1e3a5f] flex items-center justify-center font-black">
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-sky-100/80 hover:border-foreground transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-[#f0f6fc] text-foreground flex items-center justify-center font-black">
                       <Calendar className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Attendance &amp; Leave</h3>
+                    <h3 className="font-black text-sm text-foreground">Attendance &amp; Leave</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Real-time class entry check-in status, official leave request submissions, and monthly attendance reports.
                     </p>
                   </div>
 
                   <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-emerald-600 transition-all space-y-3 shadow-xs hover:shadow-lg">
-                    <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-emerald-700 flex items-center justify-center font-black">
+                    <div className="h-11 w-11 rounded-2xl bg-primary-soft text-emerald-700 flex items-center justify-center font-black">
                       <FileText className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Term Report Cards</h3>
+                    <h3 className="font-black text-sm text-foreground">Term Report Cards</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Download certified term examination report cards with subject rankings, tutor remarks, and grade trends.
                     </p>
@@ -2823,17 +2820,17 @@ export function LandingView({
                     <div className="h-11 w-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-black">
                       <Mail className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Tutor Communications</h3>
+                    <h3 className="font-black text-sm text-foreground">Tutor Communications</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Secure two-way messaging with course tutors and sports coaches to monitor academic and athletic progress.
                     </p>
                   </div>
 
-                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
-                    <div className="h-11 w-11 rounded-2xl bg-[#fef8eb] text-[#b47a16] flex items-center justify-center font-black">
+                  <div className="p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-accent-hover transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-accent-soft text-accent-hover flex items-center justify-center font-black">
                       <Shield className="h-5 w-5 text-amber-600" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Fee Receipts &amp; Slips</h3>
+                    <h3 className="font-black text-sm text-foreground">Fee Receipts &amp; Slips</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Upload bank deposit slips or pay tuition fees online with verified digital receipt tracking.
                     </p>
@@ -2855,7 +2852,7 @@ export function LandingView({
                   <button
                     type="button"
                     onClick={() => openAuth("signup", "parent", "drawer")}
-                    className="bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
+                    className="bg-foreground hover:bg-foreground text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
                   >
                     <Users className="h-4 w-4" />
                     <span>Join Newtoz Guardian Desk Now</span>
@@ -2906,7 +2903,7 @@ export function LandingView({
       {/* ========================================================================= */}
       {
         portalType === "staff" && (
-          <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-[#fef8eb] via-[#ffffff] to-[#ebf8f4] overflow-x-hidden">
+          <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-accent-soft via-[#ffffff] to-primary-soft overflow-x-hidden">
             {/* Luminous Ambient Lighting Orbs */}
             <div className="absolute -top-24 -left-20 w-[500px] h-[500px] rounded-full bg-amber-300/35 blur-3xl pointer-events-none" />
             <div className="absolute top-1/4 -right-20 w-[500px] h-[500px] rounded-full bg-emerald-300/30 blur-3xl pointer-events-none" />
@@ -2928,9 +2925,9 @@ export function LandingView({
                 {/* Left Column: Typography & CTAs */}
                 <div className="lg:col-span-7 space-y-6">
                   <div className="space-y-2">
-                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#0d2b26] leading-[1.12]">
+                    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.12]">
                       Lead your private tuition <br />
-                      <span className="text-[#b47a16] relative inline-block">
+                      <span className="text-accent-hover relative inline-block">
                         with total autonomy.
                         <span className="absolute left-0 bottom-1.5 w-full h-3 bg-amber-200/50 -z-10 rounded-full" />
                       </span>
@@ -2946,7 +2943,7 @@ export function LandingView({
                     <button
                       type="button"
                       onClick={() => openAuth("signup", "teacher", "drawer")}
-                      className="bg-[#b47a16] hover:bg-[#8d5f10] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
+                      className="bg-accent-hover hover:bg-[#8d5f10] text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
                     >
                       <UserPlus className="h-4 sm:h-5 w-4 sm:w-5" />
                       <span>Register as Tutor</span>
@@ -2956,9 +2953,9 @@ export function LandingView({
                     <button
                       type="button"
                       onClick={() => openAuth("login", "teacher", "drawer")}
-                      className="bg-white/90 backdrop-blur-xs border-2 border-amber-100 hover:border-[#b47a16] text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
+                      className="bg-white/90 backdrop-blur-xs border-2 border-amber-100 hover:border-accent-hover text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
                     >
-                      <LogIn className="h-4 w-4 text-[#b47a16]" />
+                      <LogIn className="h-4 w-4 text-accent-hover" />
                       <span>Tutor Sign In</span>
                     </button>
                   </div>
@@ -2966,7 +2963,7 @@ export function LandingView({
 
                 {/* Right Column: Clean, Cheerful Tutor Illustration Card (Matching Gateway DNA) */}
                 <div className="lg:col-span-5 flex items-center justify-center">
-                  <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-amber-100 hover:border-[#b47a16] shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
+                  <div className="group relative w-full max-w-sm rounded-3xl bg-white/95 backdrop-blur-md border-2 border-amber-100 hover:border-accent-hover shadow-sm hover:shadow-xl transition-all duration-300 p-6 sm:p-8 flex flex-col items-center justify-between text-center overflow-hidden">
                     {/* Floating Tag */}
                     <div className="absolute top-4 right-4 bg-amber-50 text-amber-900 text-[10px] font-black px-2.5 py-1 rounded-full border border-amber-200 shadow-2xs">
                       Tutor Studio
@@ -2986,7 +2983,7 @@ export function LandingView({
 
                     {/* Clean Caption & Badge */}
                     <div className="space-y-1 mt-2">
-                      <h3 className="text-base sm:text-lg font-black text-[#0d2b26]">
+                      <h3 className="text-base sm:text-lg font-black text-foreground">
                         Tutor Command Center
                       </h3>
                       <p className="text-xs text-slate-600 font-medium max-w-xs">
@@ -3000,7 +2997,7 @@ export function LandingView({
               {/* 6 EDUCATOR CAPABILITIES GRID */}
               <section className="space-y-6 pt-2">
                 <div className="text-center max-w-2xl mx-auto space-y-1.5">
-                  <h2 className="text-2xl sm:text-3xl font-black text-[#0d2b26]">
+                  <h2 className="text-2xl sm:text-3xl font-black text-foreground">
                     Everything You Need to Run Your Classes
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600">
@@ -3010,22 +3007,22 @@ export function LandingView({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 sm:gap-5">
                   {/* Feature 1 */}
-                  <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-[#b47a16] transition-all space-y-3 shadow-xs hover:shadow-lg">
-                    <div className="h-11 w-11 rounded-2xl bg-[#fef8eb] text-[#b47a16] flex items-center justify-center font-black">
+                  <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-amber-100/80 hover:border-accent-hover transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-accent-soft text-accent-hover flex items-center justify-center font-black">
                       <Send className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Live Student Noticeboard</h3>
+                    <h3 className="font-black text-sm text-foreground">Live Student Noticeboard</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Post high-priority announcements, homework tasks, and class notices with edit, pin, and delete controls directly visible to all students.
                     </p>
                   </div>
 
                   {/* Feature 2 */}
-                  <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-[#0d5c4d] transition-all space-y-3 shadow-xs hover:shadow-lg">
-                    <div className="h-11 w-11 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-black">
+                  <div className="lg:col-span-2 p-5 sm:p-6 rounded-3xl bg-white/95 backdrop-blur-xs border-2 border-emerald-100/80 hover:border-primary transition-all space-y-3 shadow-xs hover:shadow-lg">
+                    <div className="h-11 w-11 rounded-2xl bg-primary-soft text-primary flex items-center justify-center font-black">
                       <BookOpen className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Course &amp; Lesson Studio</h3>
+                    <h3 className="font-black text-sm text-foreground">Course &amp; Lesson Studio</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Organize theory, revision, and paper class materials into Units and Topics with downloadable PDFs, video tutorials, and past papers.
                     </p>
@@ -3036,7 +3033,7 @@ export function LandingView({
                     <div className="h-11 w-11 rounded-2xl bg-sky-50 text-sky-700 flex items-center justify-center font-black">
                       <FileText className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Online Quizzes &amp; Ranking</h3>
+                    <h3 className="font-black text-sm text-foreground">Online Quizzes &amp; Ranking</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Build timed MCQ practice tests with automated mark calculation, answer reviews, and batch leaderboard standings.
                     </p>
@@ -3047,7 +3044,7 @@ export function LandingView({
                     <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-black">
                       <CreditCard className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Tuition Fee Reconciliation</h3>
+                    <h3 className="font-black text-sm text-foreground">Tuition Fee Reconciliation</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Review student/parent bank deposit slips with 1-click approvals, digital payment receipts, and real-time payment status lists.
                     </p>
@@ -3058,7 +3055,7 @@ export function LandingView({
                     <div className="h-11 w-11 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center font-black">
                       <BarChart3 className="h-5 w-5" />
                     </div>
-                    <h3 className="font-black text-sm text-[#0d2b26]">Performance Insights</h3>
+                    <h3 className="font-black text-sm text-foreground">Performance Insights</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Spot students falling behind early with clear charts on assignment completion, quiz averages, and class consistency.
                     </p>
@@ -3080,7 +3077,7 @@ export function LandingView({
                   <button
                     type="button"
                     onClick={() => openAuth("signup", "teacher", "drawer")}
-                    className="bg-[#b47a16] hover:bg-[#8d5f10] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
+                    className="bg-accent-hover hover:bg-[#8d5f10] text-white font-black text-sm py-3 px-8 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer group"
                   >
                     <Sparkles className="h-4 w-4 text-[#fde047]" />
                     <span>Register Tutor Account Now</span>
@@ -3111,12 +3108,12 @@ export function LandingView({
                 />
                 <path
                   d="M0,135 C300,70 640,190 980,100 C1220,40 1380,150 1440,120 L1440,220 L0,220 Z"
-                  fill="#6ee7b7"
+                  fill="var(--color-secondary)"
                   fillOpacity="0.45"
                 />
                 <path
                   d="M0,180 C360,140 720,210 1080,165 C1260,145 1380,195 1440,180 L1440,220 L0,220 Z"
-                  fill="#ebf8f4"
+                  fill="var(--color-primary-soft)"
                   fillOpacity="1"
                 />
               </svg>
@@ -3130,11 +3127,11 @@ export function LandingView({
         portalType !== "gateway" && renderModernFooter(
           false,
           portalType === "student"
-            ? "bg-gradient-to-b from-[#fef8eb] to-[#f8edd4] text-slate-700"
+            ? "bg-gradient-to-b from-accent-soft to-[#f8edd4] text-slate-700"
             : portalType === "parent"
               ? "bg-gradient-to-b from-[#eef5fc] to-[#dceaf9] text-slate-700"
               : portalType === "staff"
-                ? "bg-gradient-to-b from-[#ebf8f4] to-[#d6efe7] text-slate-700"
+                ? "bg-gradient-to-b from-primary-soft to-primary-soft-border text-slate-700"
                 : "bg-slate-50 text-slate-700"
         )
       }
@@ -3152,9 +3149,9 @@ export function LandingView({
             />
 
             {/* Right Slide Panel */}
-            <div className="relative w-full sm:w-[460px] md:w-[490px] h-full bg-white shadow-2xl z-50 flex flex-col border-l border-[#d6ede6] animate-in slide-in-from-right duration-300 ease-out">
+            <div className="relative w-full sm:w-[460px] md:w-[490px] h-full bg-white shadow-2xl z-50 flex flex-col border-l border-primary-soft animate-in slide-in-from-right duration-300 ease-out">
               {/* Drawer Header */}
-              <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-b from-[#f8fbf9] to-white shrink-0">
+              <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-b from-background to-white shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="relative h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-2xs shrink-0 ring-1 ring-emerald-500/20">
                     <Image
@@ -3168,8 +3165,8 @@ export function LandingView({
                     <span className="absolute -top-1 -right-1 text-[10px]">🪽</span>
                   </div>
                   <div>
-                    <h3 className="font-black text-base text-[#0d2b26]">Newtoz</h3>
-                    <p className="text-[10px] uppercase font-bold text-[#0d5c4d]">
+                    <h3 className="font-black text-base text-foreground">Newtoz</h3>
+                    <p className="text-[10px] uppercase font-bold text-primary">
                       {selectedRole === "parent"
                         ? "Parent & Guardian Desk"
                         : selectedRole === "student"
@@ -3188,7 +3185,7 @@ export function LandingView({
                   <button
                     type="button"
                     onClick={() => setAuthMode("fullpage")}
-                    className="p-2 rounded-xl text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+                    className="p-2 rounded-xl text-slate-500 hover:text-primary hover:bg-primary-soft transition-colors cursor-pointer"
                     title="Open as full dedicated page"
                   >
                     <Maximize2 className="h-4 w-4" />
@@ -3212,15 +3209,15 @@ export function LandingView({
               </div>
 
               {/* Drawer Footer */}
-              <div className="px-4 sm:px-6 py-3 bg-[#f8faf9] border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+              <div className="px-4 sm:px-6 py-3 bg-background border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
                 <span className="flex items-center gap-1">
-                  <Shield className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                  <Shield className="h-3.5 w-3.5 text-primary" />
                   <span>Secure Tuition Platform</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setAuthMode("fullpage")}
-                  className="text-[11px] font-bold text-[#0d5c4d] hover:underline"
+                  className="text-[11px] font-bold text-primary hover:underline"
                 >
                   Expand full page →
                 </button>

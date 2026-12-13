@@ -58,7 +58,7 @@ export function TozyAnimatedMascot({
       {/* Interactive Speech Bubble */}
       {(showSpeech || isHovered) && speechText && (
         <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <div className="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-2xl shadow-lg border-2 border-emerald-300 text-[11px] font-black text-[#0d2b26] whitespace-nowrap flex items-center gap-1.5">
+          <div className="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-2xl shadow-lg border-2 border-emerald-300 text-[11px] font-black text-foreground whitespace-nowrap flex items-center gap-1.5">
             <span className="text-amber-500">✨</span>
             <span>{speechText}</span>
             <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-r-2 border-b-2 border-emerald-300 rotate-45" />
@@ -154,7 +154,7 @@ export function TozyAnimatedMascot({
         )}
 
         {/* Mascot Center Image */}
-        <div className="relative z-10 w-full h-full flex items-center justify-center drop-shadow-[0_8px_16px_rgba(13,92,77,0.18)]">
+        <div className="relative z-10 w-full h-full flex items-center justify-center drop-shadow-[0_8px_16px_rgba(23,55,101,0.18)]">
           <Image
             src="/images/tozy_icon.jpg"
             alt="Tozy the winged baby elephant - Newtoz mascot"

@@ -64,7 +64,7 @@ export function StatCard({
       type="button"
       onClick={onClick}
       aria-label={`${label}: ${value}`}
-      className="block w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d5c4d] focus-visible:ring-offset-2"
+      className="block w-full rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       data-related-view={relatedView}
     >
       <Card className="group min-h-40 p-5 transition-transform hover:-translate-y-1 hover:shadow-md">
@@ -74,7 +74,7 @@ export function StatCard({
         </div>
         <div className="mt-5 flex items-end justify-between gap-3">
           <div>
-            <p className="text-3xl font-black tabular-nums text-[#0d2b26]">{displayValue.toLocaleString()}</p>
+            <p className="text-3xl font-black tabular-nums text-foreground">{displayValue.toLocaleString()}</p>
             <span className={cn('mt-2 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold', trend >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}>
               <TrendIcon className="h-3 w-3" /> {Math.abs(trend)}% <span className="font-medium opacity-70">vs last term</span>
             </span>
@@ -82,8 +82,8 @@ export function StatCard({
           <div className="h-12 w-24" aria-hidden="true">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
-                <defs><linearGradient id={`stat-${label.replace(/\W/g, '')}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0d8b71" stopOpacity={0.3} /><stop offset="100%" stopColor="#0d8b71" stopOpacity={0} /></linearGradient></defs>
-                <Area type="monotone" dataKey="amount" stroke="#0d8b71" strokeWidth={2} fill={`url(#stat-${label.replace(/\W/g, '')})`} />
+                <defs><linearGradient id={`stat-${label.replace(/\W/g, '')}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-secondary)" stopOpacity={0.3} /><stop offset="100%" stopColor="var(--color-secondary)" stopOpacity={0} /></linearGradient></defs>
+                <Area type="monotone" dataKey="amount" stroke="var(--color-primary)" strokeWidth={2} fill={`url(#stat-${label.replace(/\W/g, '')})`} />
               </AreaChart>
             </ResponsiveContainer>
           </div>

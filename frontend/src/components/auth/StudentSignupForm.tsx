@@ -241,7 +241,7 @@ useEffect(() => {
             value={signupName}
             onChange={(e) => setSignupName(e.target.value)}
             placeholder="e.g. Alex Morgan"
-            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
           />
         </div>
       </div>
@@ -263,7 +263,7 @@ useEffect(() => {
                   setSelectedStream("Physical Science (Maths)");
                 }
               }}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="" disabled>Select Grade</option>
               {GRADE_OPTIONS.map((g) => (
@@ -281,7 +281,7 @@ useEffect(() => {
               required
               value={selectedGender}
               onChange={(e) => setSelectedGender(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="" disabled>Select Gender</option>
               {GENDER_OPTIONS.map((gender) => (
@@ -301,7 +301,7 @@ useEffect(() => {
               required
               value={selectedStream}
               onChange={(e) => setSelectedStream(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               {STREAM_OPTIONS.map((stream) => (
                 <option key={stream} value={stream}>{stream}</option>
@@ -320,7 +320,7 @@ useEffect(() => {
               required
               value={selectedMedium}
               onChange={(e) => setSelectedMedium(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               {MEDIUM_OPTIONS.map((m) => (
                 <option key={m} value={m}>{m}</option>
@@ -337,7 +337,7 @@ useEffect(() => {
               required
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               {DISTRICT_OPTIONS.map((d) => (
                 <option key={d} value={d}>{d}</option>
@@ -361,7 +361,7 @@ useEffect(() => {
               className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${
                 emailError
                   ? "border-rose-400 focus:border-rose-500"
-                  : "border-slate-200 focus:border-[#0d5c4d]"
+                  : "border-slate-200 focus:border-primary"
               }`}
             />
           </div>
@@ -383,7 +383,7 @@ useEffect(() => {
               className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${
                 phoneError
                   ? "border-rose-400 focus:border-rose-500"
-                  : "border-slate-200 focus:border-[#0d5c4d]"
+                  : "border-slate-200 focus:border-primary"
               }`}
             />
           </div>
@@ -407,7 +407,7 @@ useEffect(() => {
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
               placeholder="Min. 8 chars (A-z, 0-9)"
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
             />
           </div>
         </div>
@@ -424,7 +424,7 @@ useEffect(() => {
               value={signupConfirmPassword}
               onChange={(e) => setSignupConfirmPassword(e.target.value)}
               placeholder={authCopy.confirmPassword}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
             />
           </div>
         </div>
@@ -436,7 +436,7 @@ useEffect(() => {
             type="checkbox"
             checked={agreeTerms}
             onChange={(e) => setAgreeTerms(e.target.checked)}
-            className="rounded text-[#0d5c4d] focus:ring-0"
+            className="rounded text-primary focus:ring-0"
           />
           <span>I agree to the LimaT Terms &amp; Privacy Policy</span>
         </label>
@@ -445,7 +445,7 @@ useEffect(() => {
       <button
         type="submit"
         disabled={isLoading}
-        className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 bg-[#0d5c4d] hover:bg-[#083e34] ${
+        className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 bg-primary hover:bg-primary-hover ${
           isLoading ? "opacity-75 cursor-not-allowed" : ""
         }`}
       >
