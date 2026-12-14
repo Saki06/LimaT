@@ -136,7 +136,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
         {/* Step 1: Guardian Information */}
         <div className="space-y-3 pt-1">
           <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-[#1e3a5f]" />
+            <Users className="h-3.5 w-3.5 text-foreground" />
             <span>1. Guardian Information</span>
           </p>
 
@@ -147,7 +147,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                 value={parentTitle}
                 onChange={(e) => setParentTitle(e.target.value)}
                 containerClassName="w-24 shrink-0"
-                className="w-24 h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-[#1e3a5f] cursor-pointer shrink-0"
+                className="w-24 h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-foreground cursor-pointer shrink-0"
               >
                 <option value="Mrs.">Mrs.</option>
                 <option value="Mr.">Mr.</option>
@@ -162,7 +162,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                   value={signupName}
                   onChange={(e) => setSignupName(e.target.value)}
                   placeholder="e.g. Priyadarshani Kulatunga"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10 transition-all font-medium"
                 />
               </div>
             </div>
@@ -174,7 +174,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
               <CustomSelect
                 value={parentRelation}
                 onChange={(e) => setParentRelation(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-[#1e3a5f] cursor-pointer"
+                className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-foreground cursor-pointer"
               >
                 <option value="Mother">Mother</option>
                 <option value="Father">Father</option>
@@ -193,7 +193,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                   value={parentPhone}
                   onChange={(e) => setParentPhone(e.target.value)}
                   placeholder="e.g. 077 123 4567"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10 transition-all font-medium"
                 />
               </div>
             </div>
@@ -209,7 +209,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                 value={parentEmail}
                 onChange={(e) => setParentEmail(e.target.value)}
                 placeholder="e.g. parent@gmail.com"
-                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
+                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10 transition-all font-medium"
               />
             </div>
           </div>
@@ -218,7 +218,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
         {/* Step 2: Student Linking & Verification */}
         <div className="space-y-3 pt-3 border-t border-slate-100">
           <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <GraduationCap className="h-3.5 w-3.5 text-[#1e3a5f]" />
+            <GraduationCap className="h-3.5 w-3.5 text-foreground" />
             <span>2. Student Linking &amp; Verification</span>
           </p>
 
@@ -232,7 +232,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                 value={childName}
                 onChange={(e) => setChildName(e.target.value)}
                 placeholder="e.g. Sathurjan Kaveen"
-                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
               />
             </div>
           </div>
@@ -247,7 +247,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                 value={childPhoneOrId}
                 onChange={(e) => setChildPhoneOrId(e.target.value)}
                 placeholder="e.g. STU-2026-042"
-                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
               />
             </div>
             <p className="text-[11px] text-slate-500 mt-1">
@@ -259,7 +259,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
         {/* Step 3: Account Security */}
         <div className="space-y-3 pt-3 border-t border-slate-100">
           <p className="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-[#1e3a5f]" />
+            <Lock className="h-3.5 w-3.5 text-foreground" />
             <span>3. Account Security</span>
           </p>
 
@@ -277,7 +277,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                   value={signupPassword}
                   onChange={(e) => setSignupPassword(e.target.value)}
                   placeholder="Min. 8 chars (A-z, 0-9)"
-                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
                 />
                 <button
                   type="button"
@@ -303,7 +303,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                   value={signupConfirmPassword}
                   onChange={(e) => setSignupConfirmPassword(e.target.value)}
                   placeholder={authCopy.confirmPassword}
-                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] font-medium"
+                  className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
                 />
                 <button
                   type="button"
@@ -323,7 +323,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
                 type="checkbox"
                 checked={parentConsent}
                 onChange={(e) => setParentConsent(e.target.checked)}
-                className="rounded text-[#1e3a5f] focus:ring-0 mt-0.5"
+                className="rounded text-foreground focus:ring-0 mt-0.5"
               />
               <span className="text-[11px] leading-relaxed">
                 I verify that I am the legal parent or guardian to monitor tuition fee receipts and attendance.
@@ -335,7 +335,7 @@ export function ParentSignupForm({ onSuccess }: ParentSignupFormProps) {
         <button
           type="submit"
           disabled={isLoading}
-          className={`w-full bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer mt-2 ${isLoading ? "opacity-75 cursor-not-allowed" : ""
+          className={`w-full bg-foreground hover:bg-foreground text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer mt-2 ${isLoading ? "opacity-75 cursor-not-allowed" : ""
             }`}
         >
           {isLoading ? (

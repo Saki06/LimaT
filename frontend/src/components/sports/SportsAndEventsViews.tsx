@@ -48,9 +48,9 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header with Sports / Events Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-2xl font-black text-[#0d2b26]">
+          <h1 className="text-2xl font-black text-foreground">
             {activeTab === "sports" ? t.sports.title : t.events.title}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -61,13 +61,13 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
         </div>
 
         {/* Segmented Switcher */}
-        <div className="flex items-center bg-white border border-[#e6ece8] rounded-2xl p-1 shrink-0 shadow-2xs">
+        <div className="flex items-center bg-white border border-border rounded-2xl p-1 shrink-0 shadow-2xs">
           <button
             onClick={() => setActiveTab("sports")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
               activeTab === "sports"
-                ? "bg-[#0d5c4d] text-white shadow-xs"
-                : "text-slate-600 hover:text-[#0d5c4d]"
+                ? "bg-primary text-white shadow-xs"
+                : "text-slate-600 hover:text-primary"
             }`}
           >
             <Trophy className="h-4 w-4" />
@@ -77,8 +77,8 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
             onClick={() => setActiveTab("events")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-extrabold transition-all ${
               activeTab === "events"
-                ? "bg-[#0d5c4d] text-white shadow-xs"
-                : "text-slate-600 hover:text-[#0d5c4d]"
+                ? "bg-primary text-white shadow-xs"
+                : "text-slate-600 hover:text-primary"
             }`}
           >
             <Calendar className="h-4 w-4" />
@@ -98,8 +98,8 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                 onClick={() => setSelectedSport(sp.name)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                   selectedSport === sp.name
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
-                    : "bg-white text-slate-700 hover:text-[#0d5c4d] border border-[#e6ece8] shadow-2xs"
+                    ? "bg-primary text-white shadow-xs"
+                    : "bg-white text-slate-700 hover:text-primary border border-border shadow-2xs"
                 }`}
               >
                 {sp.name}
@@ -111,27 +111,27 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
             {/* Left: Teams & Roster (5 cols) */}
             <div className="lg:col-span-5 space-y-4">
               <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2 px-1">
-                <Users className="h-4 w-4 text-[#0d5c4d]" />
+                <Users className="h-4 w-4 text-primary" />
                 Active Teams & Squads
               </h2>
 
               {teams
                 .filter((tm) => tm.sportName === selectedSport || selectedSport === "All")
                 .map((team) => (
-                  <Card key={team.id} className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
-                    <CardHeader className="p-5 pb-2 border-b border-[#e6ece8]">
+                  <Card key={team.id} className="border-border bg-white shadow-xs overflow-hidden">
+                    <CardHeader className="p-5 pb-2 border-b border-border">
                       <div className="flex items-center justify-between">
                         <Badge variant="success">Active Squad</Badge>
                         <span className="text-xs text-slate-500 font-semibold">{team.playersCount} Players</span>
                       </div>
-                      <CardTitle className="text-base font-black text-[#0d2b26] mt-1.5">
+                      <CardTitle className="text-base font-black text-foreground mt-1.5">
                         {team.name}
                       </CardTitle>
-                      <p className="text-xs text-[#0d5c4d] font-bold">Head Coach: {team.coachName}</p>
+                      <p className="text-xs text-primary font-bold">Head Coach: {team.coachName}</p>
                     </CardHeader>
                     <CardContent className="p-5 space-y-3.5">
-                      <div className="p-3 rounded-xl bg-[#f8faf9] text-xs text-slate-700 border border-[#e6ece8]">
-                        <p className="font-extrabold text-[#0d2b26] text-[10px] uppercase">
+                      <div className="p-3 rounded-xl bg-background text-xs text-slate-700 border border-border">
+                        <p className="font-extrabold text-foreground text-[10px] uppercase">
                           Weekly Training Schedule:
                         </p>
                         <p className="mt-1">{team.trainingSchedule}</p>
@@ -145,9 +145,9 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                           {team.players.map((p) => (
                             <div
                               key={p.id}
-                              className="flex items-center justify-between p-2.5 rounded-xl bg-[#f8faf9] text-xs text-slate-800"
+                              className="flex items-center justify-between p-2.5 rounded-xl bg-background text-xs text-slate-800"
                             >
-                              <span className="font-bold text-[#0d2b26]">{p.name}</span>
+                              <span className="font-bold text-foreground">{p.name}</span>
                               <span className="text-[11px] text-slate-500">{p.position}</span>
                             </div>
                           ))}
@@ -183,10 +183,10 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                   {fixtures.map((fix) => (
                     <div
                       key={fix.id}
-                      className="p-5 rounded-2xl bg-white border border-[#e6ece8] shadow-xs space-y-3"
+                      className="p-5 rounded-2xl bg-white border border-border shadow-xs space-y-3"
                     >
                       <div className="flex items-center justify-between text-xs text-slate-500">
-                        <span className="font-bold text-[#0d5c4d]">{fix.competitionName}</span>
+                        <span className="font-bold text-primary">{fix.competitionName}</span>
                         <Badge
                           variant={fix.status === "completed" ? "success" : "warning"}
                         >
@@ -196,20 +196,20 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
 
                       <div className="flex items-center justify-between">
                         <div className="text-left">
-                          <p className="text-sm font-black text-[#0d2b26]">{fix.homeTeam}</p>
+                          <p className="text-sm font-black text-foreground">{fix.homeTeam}</p>
                           {fix.result && (
-                            <p className="text-xs text-[#0d5c4d] font-mono font-bold mt-0.5">
+                            <p className="text-xs text-primary font-mono font-bold mt-0.5">
                               {fix.result.homeScore}
                             </p>
                           )}
                         </div>
 
-                        <span className="text-xs font-bold text-slate-500 bg-[#f8faf9] px-2.5 py-1 rounded-lg border border-[#e6ece8]">
+                        <span className="text-xs font-bold text-slate-500 bg-background px-2.5 py-1 rounded-lg border border-border">
                           VS
                         </span>
 
                         <div className="text-right">
-                          <p className="text-sm font-black text-[#0d2b26]">{fix.awayTeam}</p>
+                          <p className="text-sm font-black text-foreground">{fix.awayTeam}</p>
                           {fix.result && (
                             <p className="text-xs text-slate-500 font-mono mt-0.5 font-bold">
                               {fix.result.awayScore}
@@ -218,14 +218,14 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2.5 border-t border-[#f0f4f1] text-[11px] text-slate-500">
+                      <div className="flex items-center justify-between pt-2.5 border-t border-border text-[11px] text-slate-500">
                         <span>📍 {fix.venue}</span>
                         <span className="font-semibold">{fix.date} • {fix.time}</span>
                       </div>
 
                       {/* Result summary or coach action */}
                       {fix.result ? (
-                        <div className="p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] text-center text-xs text-[#0d5c4d] font-extrabold">
+                        <div className="p-3 rounded-xl bg-primary-soft border border-primary-soft-border text-center text-xs text-primary font-extrabold">
                           🏆 {fix.result.outcome}
                         </div>
                       ) : (
@@ -234,7 +234,7 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                             size="sm"
                             variant="outline"
                             onClick={() => setSelectedFixtureForScore(fix.id)}
-                            className="w-full text-xs border-[#c4e9e0] text-[#0d5c4d] font-bold hover:bg-[#ecf8f5]"
+                            className="w-full text-xs border-primary-soft-border text-primary font-bold hover:bg-primary-soft"
                           >
                             Record Match Result
                           </Button>
@@ -248,11 +248,11 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
               {/* Standings Table */}
               <div className="space-y-3">
                 <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-2 px-1">
-                  <Award className="h-4 w-4 text-[#b47a16]" />
+                  <Award className="h-4 w-4 text-accent-hover" />
                   Tournament Standings
                 </h2>
 
-                <div className="overflow-x-auto rounded-2xl border border-[#e6ece8] bg-white shadow-xs">
+                <div className="overflow-x-auto rounded-2xl border border-border bg-white shadow-xs">
                   {standings.length === 0 && (
                     <p className="p-5 text-sm text-slate-500">
                       Standings will appear after match results are recorded.
@@ -260,21 +260,21 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                   )}
                   <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-[#e6ece8] bg-[#f8faf9] text-slate-500 uppercase text-[10px] font-bold">
+                      <tr className="border-b border-border bg-background text-slate-500 uppercase text-[10px] font-bold">
                         <th className="p-3.5">Team</th>
                         <th className="p-3.5 text-center">P</th>
                         <th className="p-3.5 text-center">W</th>
                         <th className="p-3.5 text-center">D</th>
                         <th className="p-3.5 text-center">L</th>
-                        <th className="p-3.5 text-center font-bold text-[#0d5c4d]">PTS</th>
+                        <th className="p-3.5 text-center font-bold text-primary">PTS</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e6ece8]">
+                    <tbody className="divide-y divide-border">
                       {standings.map((row, idx) => (
                         <tr
                           key={row.id}
-                          className={`hover:bg-[#f6f9f7] ${
-                            idx === 0 ? "bg-[#ecf8f5]/40 font-bold text-[#0d2b26]" : "text-slate-700"
+                          className={`hover:bg-background ${
+                            idx === 0 ? "bg-primary-soft/40 font-bold text-foreground" : "text-slate-700"
                           }`}
                         >
                           <td className="p-3.5 flex items-center gap-2.5">
@@ -282,10 +282,10 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                             <span className="font-bold">{row.teamName}</span>
                           </td>
                           <td className="p-3.5 text-center">{row.played}</td>
-                          <td className="p-3.5 text-center text-[#0d5c4d] font-bold">{row.won}</td>
+                          <td className="p-3.5 text-center text-primary font-bold">{row.won}</td>
                           <td className="p-3.5 text-center text-slate-500">{row.drawn}</td>
                           <td className="p-3.5 text-center text-rose-600">{row.lost}</td>
-                          <td className="p-3.5 text-center font-black text-[#0d5c4d]">{row.points}</td>
+                          <td className="p-3.5 text-center font-black text-primary">{row.points}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -312,11 +312,11 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
               return (
                 <Card
                   key={evt.id}
-                  className="border-[#e6ece8] bg-white shadow-xs overflow-hidden flex flex-col justify-between"
+                  className="border-border bg-white shadow-xs overflow-hidden flex flex-col justify-between"
                 >
                   <div>
-                    <div className="p-4 bg-[#fef7e6] border-b border-[#fde4af] flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#b47a16] uppercase tracking-wider">
+                    <div className="p-4 bg-accent-soft border-b border-[#fde4af] flex items-center justify-between">
+                      <span className="text-xs font-bold text-accent-hover uppercase tracking-wider">
                         {evt.date}
                       </span>
                       <Badge variant="warning" className="text-[10px] uppercase">
@@ -325,14 +325,14 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                     </div>
 
                     <CardContent className="p-6 space-y-3.5">
-                      <CardTitle className="text-base font-black text-[#0d2b26] leading-snug">
+                      <CardTitle className="text-base font-black text-foreground leading-snug">
                         {evt.title}
                       </CardTitle>
                       <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
                         {evt.description}
                       </p>
 
-                      <div className="space-y-2 pt-2 border-t border-[#f0f4f1] text-xs text-slate-500">
+                      <div className="space-y-2 pt-2 border-t border-border text-xs text-slate-500">
                         <p className="flex items-center gap-1.5 font-medium">
                           <Clock className="h-3.5 w-3.5 text-slate-400" />
                           {evt.time}
@@ -354,9 +354,9 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                           </span>
                         </div>
                         {capacityPct !== null && (
-                          <div className="h-2 w-full bg-[#eef3f0] rounded-full overflow-hidden">
+                          <div className="h-2 w-full bg-border rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-[#0d5c4d] rounded-full transition-all"
+                              className="h-full bg-primary rounded-full transition-all"
                               style={{ width: `${capacityPct}%` }}
                             />
                           </div>
@@ -371,13 +371,13 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                       variant={evt.isRegisteredByCurrentUser ? "secondary" : "default"}
                       className={`w-full font-bold text-xs ${
                         evt.isRegisteredByCurrentUser
-                          ? "bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]"
-                          : "bg-[#0d5c4d] hover:bg-[#083e34] text-white"
+                          ? "bg-primary-soft text-primary border border-primary-soft-border"
+                          : "bg-primary hover:bg-primary-hover text-white"
                       }`}
                     >
                       {evt.isRegisteredByCurrentUser ? (
                         <>
-                          <CheckCircle2 className="h-4 w-4 mr-1.5 text-[#0d5c4d]" />
+                          <CheckCircle2 className="h-4 w-4 mr-1.5 text-primary" />
                           RSVP Confirmed (Click to Cancel)
                         </>
                       ) : (
@@ -410,7 +410,7 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                 required
                 value={homeScore}
                 onChange={(e) => setHomeScore(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -422,7 +422,7 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                 required
                 value={awayScore}
                 onChange={(e) => setAwayScore(e.target.value)}
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -435,7 +435,7 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold">
+            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
               Publish Result
             </Button>
           </div>

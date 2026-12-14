@@ -639,7 +639,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   return (
     <div className="space-y-6">
       {/* Top Banner & Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#08332b] via-[#0d5c4d] to-[#082a24] text-white p-4 sm:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-foreground via-primary to-primary-hover text-white p-4 sm:p-8 shadow-md">
         <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 opacity-10 pointer-events-none">
           <Library className="h-80 w-80 text-white" />
         </div>
@@ -675,7 +675,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </p>
               </div>
               <div className="flex flex-col items-center justify-start text-center px-1 sm:px-3">
-                <p className="text-base sm:text-lg font-bold text-[#f3b738] leading-tight">
+                <p className="text-base sm:text-lg font-bold text-accent leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "past_paper").length}
                 </p>
                 <p className="text-[9px] sm:text-[10px] text-emerald-200 leading-tight mt-0.5 whitespace-nowrap">
@@ -684,7 +684,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </p>
               </div>
               <div className="flex flex-col items-center justify-start text-center px-1 sm:px-3">
-                <p className="text-base sm:text-lg font-bold text-[#86efac] leading-tight">
+                <p className="text-base sm:text-lg font-bold text-sky-300 leading-tight">
                   {combinedResources.filter((r) => r.resourceType === "tute").length}
                 </p>
                 <p className="text-[9px] sm:text-[10px] text-emerald-200 leading-tight mt-0.5 whitespace-nowrap">Tutes</p>
@@ -704,7 +704,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   setEditingResource(null);
                   setIsUploadModalOpen(true);
                 }}
-                className="flex items-center justify-center gap-2 px-4 py-2 sm:py-2.5 rounded-xl bg-[#f3b738] hover:bg-[#e0a424] text-[#0d2b26] font-bold text-xs shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
+                className="flex items-center justify-center gap-2 px-4 py-2 sm:py-2.5 rounded-xl bg-accent hover:bg-accent-pressed text-foreground font-bold text-xs shadow-md transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap"
               >
                 <Plus className="h-4 w-4 shrink-0" />
                 <span>Upload Resource</span>
@@ -719,7 +719,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             <button
               onClick={() => handleTabSelect("all")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap shrink-0 ${activeTab === "all"
-                ? "bg-white text-[#0d5c4d] shadow-xs"
+                ? "bg-white text-primary shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
@@ -728,7 +728,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             <button
               onClick={() => handleTabSelect("past_papers")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "past_papers"
-                ? "bg-white text-[#0d5c4d] shadow-xs"
+                ? "bg-white text-primary shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
@@ -738,7 +738,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             <button
               onClick={() => handleTabSelect("tutes")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "tutes"
-                ? "bg-white text-[#0d5c4d] shadow-xs"
+                ? "bg-white text-primary shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
@@ -748,7 +748,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             <button
               onClick={() => handleTabSelect("books")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "books"
-                ? "bg-white text-[#0d5c4d] shadow-xs"
+                ? "bg-white text-primary shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
@@ -758,7 +758,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             <button
               onClick={() => handleTabSelect("saved")}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "saved"
-                ? "bg-white text-[#0d5c4d] shadow-xs"
+                ? "bg-white text-primary shadow-xs"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
@@ -771,8 +771,8 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
               <button
                 onClick={() => handleTabSelect("manage")}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeTab === "manage"
-                  ? "bg-[#f3b738] text-[#0d2b26] shadow-xs"
-                  : "text-[#f3b738] hover:bg-[#f3b738]/20"
+                  ? "bg-accent text-foreground shadow-xs"
+                  : "text-accent hover:bg-accent/20"
                   }`}
               >
                 <Layers className="h-3.5 w-3.5 shrink-0" />
@@ -808,45 +808,45 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         <div className="space-y-6">
           {/* Management KPI Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-xl p-4 border border-border shadow-xs">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-xs font-semibold">Total Resources</span>
-                <Library className="h-4 w-4 text-[#0d5c4d]" />
+                <Library className="h-4 w-4 text-primary" />
               </div>
-              <p className="text-2xl font-extrabold text-[#0d2b26]">{myTeacherResources.length}</p>
+              <p className="text-2xl font-extrabold text-foreground">{myTeacherResources.length}</p>
               <p className="text-[11px] text-slate-400 mt-1">
                 {myTeacherResources.filter((r) => r.status === "published").length} live in catalog
               </p>
             </div>
 
-            <div className="bg-white rounded-xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-xl p-4 border border-border shadow-xs">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-xs font-semibold">🌐 Public (Free for All)</span>
                 <Globe className="h-4 w-4 text-emerald-600" />
               </div>
-              <p className="text-2xl font-extrabold text-[#0d2b26]">
+              <p className="text-2xl font-extrabold text-foreground">
                 {myTeacherResources.filter((r) => r.visibility === "public" || !r.visibility).length}
               </p>
               <p className="text-[11px] text-emerald-600 font-semibold mt-1">Open to all students &amp; tutors</p>
             </div>
 
-            <div className="bg-white rounded-xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-xl p-4 border border-border shadow-xs">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-xs font-semibold">🔒 Subscribers Only</span>
                 <Lock className="h-4 w-4 text-amber-600" />
               </div>
-              <p className="text-2xl font-extrabold text-[#0d2b26]">
+              <p className="text-2xl font-extrabold text-foreground">
                 {myTeacherResources.filter((r) => r.visibility === "subscribers_only" || r.visibility === "private").length}
               </p>
               <p className="text-[11px] text-amber-600 font-semibold mt-1">Exclusive to tuition package</p>
             </div>
 
-            <div className="bg-white rounded-xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-xl p-4 border border-border shadow-xs">
               <div className="flex items-center justify-between text-slate-500 mb-1">
                 <span className="text-xs font-semibold">Student Engagements</span>
                 <Eye className="h-4 w-4 text-blue-600" />
               </div>
-              <p className="text-2xl font-extrabold text-[#0d2b26]">
+              <p className="text-2xl font-extrabold text-foreground">
                 {myTeacherResources.reduce((acc, curr) => acc + curr.viewsCount + curr.downloadsCount, 0).toLocaleString()}
               </p>
               <p className="text-[11px] text-blue-600 font-semibold mt-1">Total reads &amp; downloads</p>
@@ -854,14 +854,14 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
           </div>
 
           {/* Teacher Controls & Sub-tabs */}
-          <div className="bg-white rounded-2xl border border-[#e6ece8] shadow-xs p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+          <div className="bg-white rounded-2xl border border-border shadow-xs p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
               <div>
-                <h2 className="text-base font-bold text-[#0d2b26]">
+                <h2 className="text-base font-bold text-foreground">
                   Teacher &amp; Author Resource Desk
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Managing learning materials uploaded by <span className="font-semibold text-[#0d5c4d]">{currentUser.name || "Tutor"}</span> ({myTeacherResources.length} resources)
+                  Managing learning materials uploaded by <span className="font-semibold text-primary">{currentUser.name || "Tutor"}</span> ({myTeacherResources.length} resources)
                 </p>
               </div>
 
@@ -871,7 +871,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     setEditingResource(null);
                     setIsUploadModalOpen(true);
                   }}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-xs transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-xs transition-colors"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Upload Resource</span>
@@ -884,7 +884,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
               <button
                 onClick={() => setManagementFilter("all")}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${managementFilter === "all"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200 border border-transparent"
                   }`}
               >
@@ -922,9 +922,9 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Management Table */}
-            <div className="overflow-x-auto rounded-xl border border-[#e6ece8]">
+            <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#f6f9f7] border-b border-[#e6ece8] text-slate-500 font-semibold">
+                <thead className="bg-background border-b border-border text-slate-500 font-semibold">
                   <tr>
                     <th className="py-3 px-4">Resource</th>
                     <th className="py-3 px-4">Type</th>
@@ -936,15 +936,15 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e6ece8]">
+                <tbody className="divide-y divide-border">
                   {teacherManagedResources.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-12 text-center">
                         <div className="max-w-sm mx-auto space-y-3">
-                          <div className="h-10 w-10 rounded-full bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center mx-auto">
+                          <div className="h-10 w-10 rounded-full bg-primary-soft text-primary flex items-center justify-center mx-auto">
                             <UploadCloud className="h-5 w-5" />
                           </div>
-                          <p className="font-bold text-[#0d2b26] text-sm">No resources in this filter</p>
+                          <p className="font-bold text-foreground text-sm">No resources in this filter</p>
                           <p className="text-xs text-slate-400">
                             Upload your past papers, tutes, or notes and control whether they are Public or Subscribers-Only.
                           </p>
@@ -953,7 +953,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                               setEditingResource(null);
                               setIsUploadModalOpen(true);
                             }}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] text-white font-bold text-xs hover:bg-[#0a473b]"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-hover"
                           >
                             <Plus className="h-4 w-4" />
                             <span>Upload First Resource</span>
@@ -968,7 +968,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                       const isSubOnly = res.visibility === "subscribers_only" || res.visibility === "private";
 
                       return (
-                        <tr key={res.id} className="hover:bg-[#fbfcfb] transition-colors">
+                        <tr key={res.id} className="hover:bg-background transition-colors">
                           <td className="py-3 px-4">
                             <div className="flex items-center gap-3">
                               <div className="h-10 w-8 rounded overflow-hidden bg-slate-100 shrink-0 shadow-xs border border-slate-200">
@@ -982,7 +982,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                                 />
                               </div>
                               <div className="max-w-xs">
-                                <p className="font-bold text-[#0d2b26] line-clamp-1">{res.title}</p>
+                                <p className="font-bold text-foreground line-clamp-1">{res.title}</p>
                                 <p className="text-[11px] text-slate-400">
                                   {res.fileType} · {res.fileSize} · {res.pageCount} pgs
                                 </p>
@@ -1030,7 +1030,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                           <td className="py-3 px-4">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${res.status === "published"
-                                ? "bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]"
+                                ? "bg-primary-soft text-primary border border-primary-soft-border"
                                 : res.status === "draft"
                                   ? "bg-amber-50 text-amber-700 border border-amber-200"
                                   : "bg-slate-100 text-slate-600 border border-slate-200"
@@ -1044,7 +1044,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                               {/* Preview button */}
                               <button
                                 onClick={() => handleOpenResource(res)}
-                                className="p-1.5 rounded-lg text-slate-500 hover:text-[#0d5c4d] hover:bg-slate-100 transition-colors"
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-primary hover:bg-slate-100 transition-colors"
                                 title="Preview Resource"
                               >
                                 <Eye className="h-3.5 w-3.5" />
@@ -1128,7 +1128,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         /* STUDENT LIBRARY DISCOVERY VIEW */
         <div className="space-y-6">
           {/* SEARCH & FILTERS SECTION */}
-          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#e6ece8] shadow-xs space-y-4">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-border shadow-xs space-y-4">
             <div className="flex flex-col md:flex-row md:items-center gap-3">
               {/* Search Bar */}
               <div className="relative flex-1 min-w-0 md:min-w-[260px]">
@@ -1138,7 +1138,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   placeholder="Search resources by title, author, subject, or keyword..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#d6dfd9] text-xs focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d] bg-[#fbfcfb] placeholder:text-slate-400"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-border-strong text-xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-background placeholder:text-slate-400"
                 />
                 {searchQuery && (
                   <button
@@ -1157,7 +1157,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 value={selectedSubject}
                 onChange={(e) => setSelectedSubject(e.target.value)}
                 containerClassName="w-full md:w-auto shrink-0"
-                className="w-full md:w-auto min-w-[140px] py-2.5 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20"
+                className="w-full md:w-auto min-w-[140px] py-2.5 px-3 rounded-xl border border-border-strong text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All Subjects</option>
                 {availableSubjects.map((sub) => (
@@ -1172,7 +1172,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as "recent" | "popular" | "rating" | "title")}
                 containerClassName="w-full md:w-auto shrink-0"
-                className="w-full md:w-auto min-w-[150px] py-2.5 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20"
+                className="w-full md:w-auto min-w-[150px] py-2.5 px-3 rounded-xl border border-border-strong text-xs bg-white text-slate-700 font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="recent">Recently Added</option>
                 <option value="popular">Most Popular</option>
@@ -1194,9 +1194,9 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
             {/* Specialized Past Paper Secondary Filter Bar */}
             {activeTab === "past_papers" && (
-              <div className="pt-3 border-t border-[#f0f4f1] flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#f8faf9] p-3 rounded-xl border border-[#eef3f0]">
+              <div className="pt-3 border-t border-border flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-background p-3 rounded-xl border border-border">
                 <div className="flex items-center gap-2 flex-wrap text-xs">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#0d5c4d] mr-1 shrink-0">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-primary mr-1 shrink-0">
                     <Award className="w-3.5 h-3.5" />
                     <span>Past Paper Filters:</span>
                   </div>
@@ -1276,11 +1276,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
             {filteredResources.length === 0 ? (
               /* EMPTY STATE */
-              <div className="bg-white rounded-2xl border border-dashed border-[#d6dfd9] p-12 text-center space-y-3">
-                <div className="h-12 w-12 rounded-full bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center mx-auto">
+              <div className="bg-white rounded-2xl border border-dashed border-border-strong p-12 text-center space-y-3">
+                <div className="h-12 w-12 rounded-full bg-primary-soft text-primary flex items-center justify-center mx-auto">
                   <Library className="h-6 w-6" />
                 </div>
-                <h3 className="text-base font-bold text-[#0d2b26]">No Educational Resources Found</h3>
+                <h3 className="text-base font-bold text-foreground">No Educational Resources Found</h3>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
                   We couldn’t find any resources matching your search or filters. Try adjusting your
                   search keywords, changing subject or category.
@@ -1293,7 +1293,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     setSelectedType("all");
                     setActiveTab("all");
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a473b] transition-colors"
+                  className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors"
                 >
                   Clear All Filters
                 </button>
@@ -1310,7 +1310,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   return (
                     <div
                       key={res.id}
-                      className="group bg-white rounded-2xl border border-[#e6ece8] shadow-xs hover:shadow-lg hover:border-[#c4e9e0] transition-all flex flex-col overflow-hidden"
+                      className="group bg-white rounded-2xl border border-border shadow-xs hover:shadow-lg hover:border-primary-soft-border transition-all flex flex-col overflow-hidden"
                     >
                       {/* Card Cover & Badges */}
                       <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
@@ -1342,7 +1342,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                                 ? "bg-amber-500/95 text-white"
                                 : isBook
                                   ? "bg-purple-600/90 text-white"
-                                  : "bg-[#0d5c4d]/90 text-white"
+                                  : "bg-primary/90 text-white"
                                 }`}
                             >
                               {isPastPaper ? "Past Paper" : isBook ? "Book" : "Tute"}
@@ -1363,7 +1363,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                               toggleSaveResource(res.id);
                             }}
                             className={`p-1.5 rounded-full backdrop-blur-md transition-all ${isSaved
-                              ? "bg-[#f3b738] text-[#0d2b26] shadow-sm"
+                              ? "bg-accent text-foreground shadow-sm"
                               : "bg-black/30 hover:bg-black/50 text-white"
                               }`}
                             title={isSaved ? "Remove Bookmark" : "Save Resource"}
@@ -1394,13 +1394,13 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
                           <h4
                             onClick={() => handleOpenResource(res)}
-                            className="font-bold text-sm text-[#0d2b26] line-clamp-2 hover:text-[#0d5c4d] cursor-pointer transition-colors leading-snug"
+                            className="font-bold text-sm text-foreground line-clamp-2 hover:text-primary cursor-pointer transition-colors leading-snug"
                           >
                             {res.title}
                           </h4>
 
                           <p className="text-xs text-slate-600 font-semibold flex items-center gap-1.5">
-                            <span className="h-5 w-5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] font-bold text-[9px] flex items-center justify-center shrink-0">
+                            <span className="h-5 w-5 rounded-full bg-primary-soft text-primary font-bold text-[9px] flex items-center justify-center shrink-0">
                               {res.author.charAt(0)}
                             </span>
                             <span className="line-clamp-1">{res.author}</span>
@@ -1412,7 +1412,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="pt-2 border-t border-[#f0f4f1] flex items-center gap-2">
+                        <div className="pt-2 border-t border-border flex items-center gap-2">
                           {!unlocked ? (
                             <>
                               <button
@@ -1435,8 +1435,8 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                               <button
                                 onClick={() => handleOpenResource(res)}
                                 className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-bold text-xs transition-colors ${isPastPaper
-                                  ? "bg-[#fef7e6] hover:bg-[#fde4af] text-[#b47a16]"
-                                  : "bg-[#ecf8f5] hover:bg-[#c4e9e0] text-[#0d5c4d]"
+                                  ? "bg-accent-soft hover:bg-[#fde4af] text-accent-hover"
+                                  : "bg-primary-soft hover:bg-primary-soft-border text-primary"
                                   }`}
                               >
                                 {isPastPaper ? (
@@ -1460,7 +1460,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                               {res.allowDownload ? (
                                 <button
                                   onClick={() => handleDownloadResource(res)}
-                                  className="p-2 rounded-xl border border-[#d6dfd9] hover:bg-slate-100 text-slate-600 transition-colors"
+                                  className="p-2 rounded-xl border border-border-strong hover:bg-slate-100 text-slate-600 transition-colors"
                                   title="Download resource file"
                                 >
                                   <Download className="h-3.5 w-3.5" />
@@ -1483,7 +1483,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
               </div>
             ) : (
               /* LIST / COMPACT VIEW */
-              <div className="bg-white rounded-2xl border border-[#e6ece8] shadow-xs divide-y divide-[#e6ece8]">
+              <div className="bg-white rounded-2xl border border-border shadow-xs divide-y divide-border">
                 {filteredResources.map((res) => {
                   const isSaved = savedResourceIds.includes(res.id);
                   const isBook = res.resourceType === "book";
@@ -1493,7 +1493,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   return (
                     <div
                       key={res.id}
-                      className="p-4 hover:bg-[#fbfcfb] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="p-4 hover:bg-background transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-start gap-4">
                         <div
@@ -1520,7 +1520,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isBook
                                 ? "bg-purple-100 text-purple-700"
-                                : "bg-[#ecf8f5] text-[#0d5c4d]"
+                                : "bg-primary-soft text-primary"
                                 }`}
                             >
                               {isBook ? "Book" : "Tute"}
@@ -1538,7 +1538,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
                           <h4
                             onClick={() => handleOpenResource(res)}
-                            className="font-bold text-sm text-[#0d2b26] hover:text-[#0d5c4d] cursor-pointer"
+                            className="font-bold text-sm text-foreground hover:text-primary cursor-pointer"
                           >
                             {res.title}
                           </h4>
@@ -1562,8 +1562,8 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         <button
                           onClick={() => toggleSaveResource(res.id)}
                           className={`p-2 rounded-xl border transition-colors ${isSaved
-                            ? "bg-[#fef7e6] text-[#b47a16] border-[#fde4af]"
-                            : "border-[#d6dfd9] text-slate-500 hover:bg-slate-100"
+                            ? "bg-accent-soft text-accent-hover border-[#fde4af]"
+                            : "border-border-strong text-slate-500 hover:bg-slate-100"
                             }`}
                           title={isSaved ? "Saved" : "Save"}
                         >
@@ -1581,7 +1581,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         ) : (
                           <button
                             onClick={() => handleOpenResource(res)}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-xs transition-colors"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-xs transition-colors"
                           >
                             {res.resourceType === "past_paper" ? (
                               <Award className="h-3.5 w-3.5 text-amber-300" />
@@ -1603,7 +1603,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         {res.allowDownload && (
                           <button
                             onClick={() => handleDownloadResource(res)}
-                            className="p-2 rounded-xl border border-[#d6dfd9] hover:bg-slate-100 text-slate-600 transition-colors"
+                            className="p-2 rounded-xl border border-border-strong hover:bg-slate-100 text-slate-600 transition-colors"
                             title="Download"
                           >
                             <Download className="h-4 w-4" />
@@ -1626,7 +1626,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="p-6 border-b border-[#e6ece8] flex items-center justify-between bg-[#fbfcfb]">
+            <div className="p-6 border-b border-border flex items-center justify-between bg-background">
               <div className="flex items-center gap-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold text-[11px] uppercase tracking-wider">
                   Book Details
@@ -1659,12 +1659,12 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </div>
 
                 <div className="space-y-3 flex-1">
-                  <h3 className="text-lg sm:text-xl font-extrabold text-[#0d2b26] leading-snug">
+                  <h3 className="text-lg sm:text-xl font-extrabold text-foreground leading-snug">
                     {selectedBook.title}
                   </h3>
 
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-bold text-[#0d5c4d]">{selectedBook.author}</span>
+                    <span className="font-bold text-primary">{selectedBook.author}</span>
                     <span className="text-slate-300">•</span>
                     <span className="text-slate-500">Category: {selectedBook.category}</span>
                   </div>
@@ -1679,18 +1679,18 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   </p>
 
                   {/* File specs table */}
-                  <div className="bg-[#f6f9f7] rounded-xl p-3 grid grid-cols-3 gap-2 text-[11px] border border-[#e6ece8]">
+                  <div className="bg-background rounded-xl p-3 grid grid-cols-3 gap-2 text-[11px] border border-border">
                     <div>
                       <p className="text-slate-400">Format</p>
-                      <p className="font-bold text-[#0d2b26]">{selectedBook.fileType}</p>
+                      <p className="font-bold text-foreground">{selectedBook.fileType}</p>
                     </div>
                     <div>
                       <p className="text-slate-400">File Size</p>
-                      <p className="font-bold text-[#0d2b26]">{selectedBook.fileSize}</p>
+                      <p className="font-bold text-foreground">{selectedBook.fileSize}</p>
                     </div>
                     <div>
                       <p className="text-slate-400">Published</p>
-                      <p className="font-bold text-[#0d2b26]">{selectedBook.uploadedDate}</p>
+                      <p className="font-bold text-foreground">{selectedBook.uploadedDate}</p>
                     </div>
                   </div>
                 </div>
@@ -1702,11 +1702,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     Table of Contents Preview
                   </h4>
-                  <div className="bg-[#fbfcfb] rounded-xl border border-[#e6ece8] divide-y divide-[#e6ece8] max-h-36 overflow-y-auto">
+                  <div className="bg-background rounded-xl border border-border divide-y divide-border max-h-36 overflow-y-auto">
                     {selectedBook.tableOfContents.map((toc, idx) => (
                       <div
                         key={idx}
-                        className="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-[#f6f9f7] transition-colors"
+                        className="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-background transition-colors"
                       >
                         <span className="font-semibold text-slate-700">{toc.title}</span>
                         <span className="font-mono text-slate-400 text-[11px]">Page {toc.page}</span>
@@ -1718,11 +1718,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Modal Actions */}
-            <div className="p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-6 border-t border-border bg-background flex flex-wrap items-center justify-between gap-3">
               <button
                 onClick={() => toggleSaveResource(selectedBook.id)}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${savedResourceIds.includes(selectedBook.id)
-                  ? "bg-[#fef7e6] text-[#b47a16] border-[#fde4af]"
+                  ? "bg-accent-soft text-accent-hover border-[#fde4af]"
                   : "border-slate-300 text-slate-600 hover:bg-slate-100"
                   }`}
               >
@@ -1734,7 +1734,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 {selectedBook.allowDownload && (
                   <button
                     onClick={() => handleDownloadResource(selectedBook)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors"
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-primary text-primary hover:bg-primary-soft font-bold text-xs transition-colors"
                   >
                     <Download className="h-4 w-4" />
                     <span>Download ({selectedBook.fileSize})</span>
@@ -1743,7 +1743,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
                 <button
                   onClick={() => handleLaunchReader(selectedBook)}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02]"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02]"
                 >
                   <BookOpen className="h-4 w-4" />
                   <span>Read Book Online</span>
@@ -1761,7 +1761,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full max-h-[90dvh] flex flex-col border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="p-3.5 sm:p-6 border-b border-[#e6ece8] flex items-start justify-between gap-2 bg-[#fbfcfb] shrink-0">
+            <div className="p-3.5 sm:p-6 border-b border-border flex items-start justify-between gap-2 bg-background shrink-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] sm:text-[11px] uppercase tracking-wider whitespace-nowrap shrink-0">
                   Tute &amp; Study Material
@@ -1793,12 +1793,12 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </div>
 
                 <div className="space-y-1.5 sm:space-y-2.5 flex-1 min-w-0">
-                  <h3 className="text-base sm:text-lg font-extrabold text-[#0d2b26] leading-snug break-words">
+                  <h3 className="text-base sm:text-lg font-extrabold text-foreground leading-snug break-words">
                     {selectedTute.title}
                   </h3>
 
                   <div className="space-y-0.5 sm:space-y-1">
-                    <p className="text-xs font-semibold text-[#0d5c4d]">
+                    <p className="text-xs font-semibold text-primary">
                       Tutor/Author: <span className="font-bold">{selectedTute.author}</span>
                     </p>
                     {selectedTute.topic && (
@@ -1814,18 +1814,18 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </div>
               </div>
 
-              <div className="bg-[#f6f9f7] rounded-xl p-2.5 sm:p-3 grid grid-cols-3 gap-2 text-[11px] border border-[#e6ece8]">
+              <div className="bg-background rounded-xl p-2.5 sm:p-3 grid grid-cols-3 gap-2 text-[11px] border border-border">
                 <div className="min-w-0">
                   <p className="text-[10px] sm:text-[11px] text-slate-400">File Type</p>
-                  <p className="font-bold text-[#0d2b26] truncate">{selectedTute.fileType}</p>
+                  <p className="font-bold text-foreground truncate">{selectedTute.fileType}</p>
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] sm:text-[11px] text-slate-400">File Size</p>
-                  <p className="font-bold text-[#0d2b26] truncate">{selectedTute.fileSize}</p>
+                  <p className="font-bold text-foreground truncate">{selectedTute.fileSize}</p>
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] sm:text-[11px] text-slate-400">Uploaded</p>
-                  <p className="font-bold text-[#0d2b26] truncate">{selectedTute.uploadedDate}</p>
+                  <p className="font-bold text-foreground truncate">{selectedTute.uploadedDate}</p>
                 </div>
               </div>
 
@@ -1835,7 +1835,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
                     What’s Included in This Tute
                   </h4>
-                  <div className="space-y-1.5 bg-[#fbfcfb] p-3.5 rounded-xl border border-[#e6ece8]">
+                  <div className="space-y-1.5 bg-background p-3.5 rounded-xl border border-border">
                     {selectedTute.keyHighlights.map((hl, i) => (
                       <div key={i} className="flex items-start gap-2 text-xs text-slate-700">
                         <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -1848,11 +1848,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Actions */}
-            <div className="p-3.5 sm:p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
+            <div className="p-3.5 sm:p-6 border-t border-border bg-background flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 shrink-0">
               <button
                 onClick={() => toggleSaveResource(selectedTute.id)}
                 className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap w-full sm:w-auto cursor-pointer ${savedResourceIds.includes(selectedTute.id)
-                  ? "bg-[#fef7e6] text-[#b47a16] border-[#fde4af]"
+                  ? "bg-accent-soft text-accent-hover border-[#fde4af]"
                   : "border-slate-300 text-slate-600 hover:bg-slate-100"
                   }`}
               >
@@ -1864,7 +1864,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 {selectedTute.allowDownload && (
                   <button
                     onClick={() => handleDownloadResource(selectedTute)}
-                    className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors whitespace-nowrap cursor-pointer"
+                    className="flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl border border-primary text-primary hover:bg-primary-soft font-bold text-xs transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                     <span>Download Tute</span>
@@ -1873,7 +1873,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
                 <button
                   onClick={() => handleLaunchViewer(selectedTute)}
-                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02] whitespace-nowrap cursor-pointer ${!selectedTute.allowDownload ? "col-span-2" : ""}`}
+                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02] whitespace-nowrap cursor-pointer ${!selectedTute.allowDownload ? "col-span-2" : ""}`}
                 >
                   <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                   <span>View Material</span>
@@ -1891,7 +1891,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white rounded-3xl max-w-3xl w-full border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-6">
             {/* Header */}
-            <div className="p-6 border-b border-[#e6ece8] flex items-center justify-between bg-[#fbfcfb]">
+            <div className="p-6 border-b border-border flex items-center justify-between bg-background">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-black text-[11px] uppercase tracking-wider flex items-center gap-1">
                   <FileText className="w-3.5 h-3.5 text-amber-700" />
@@ -1920,9 +1920,9 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Title & Meta Banner */}
-            <div className="p-6 pb-4 bg-gradient-to-r from-[#0d5c4d]/5 to-transparent border-b border-[#eef4f1] flex flex-col sm:flex-row gap-4 items-start justify-between">
+            <div className="p-6 pb-4 bg-gradient-to-r from-primary/5 to-transparent border-b border-border flex flex-col sm:flex-row gap-4 items-start justify-between">
               <div className="space-y-1 flex-1">
-                <h3 className="text-lg font-black text-[#0d2b26] leading-snug">
+                <h3 className="text-lg font-black text-foreground leading-snug">
                   {selectedPastPaper.title}
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1937,19 +1937,19 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 {selectedPastPaper.description}
               </p>
 
-              <div className={`bg-[#f8faf9] p-4 rounded-2xl border border-[#eef4f1] grid grid-cols-2 ${detectedPastPaperPages ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 text-[11px]`}>
+              <div className={`bg-background p-4 rounded-2xl border border-border grid grid-cols-2 ${detectedPastPaperPages ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 text-[11px]`}>
                 <div>
                   <span className="text-slate-400 font-bold uppercase block text-[9px]">Exam Year</span>
-                  <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.year || 2025}</span>
+                  <span className="font-black text-foreground text-sm">{selectedPastPaper.year || 2025}</span>
                 </div>
                 <div>
                   <span className="text-slate-400 font-bold uppercase block text-[9px]">Language Medium</span>
-                  <span className="font-black text-[#0d2b26] text-sm">{selectedPastPaper.medium || "Tamil"}</span>
+                  <span className="font-black text-foreground text-sm">{selectedPastPaper.medium || "Tamil"}</span>
                 </div>
                 {detectedPastPaperPages ? (
                   <div>
                     <span className="text-slate-400 font-bold uppercase block text-[9px]">Total Pages</span>
-                    <span className="font-black text-[#0d2b26] text-sm">
+                    <span className="font-black text-foreground text-sm">
                       {detectedPastPaperPages} {detectedPastPaperPages === 1 ? "Page" : "Pages"}
                     </span>
                   </div>
@@ -1963,7 +1963,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   </h4>
                   {selectedPastPaper.sampleContent.map((sample, idx) => (
                     <div key={idx} className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
-                      <h5 className="font-bold text-[#0d2b26]">{sample.chapterTitle}</h5>
+                      <h5 className="font-bold text-foreground">{sample.chapterTitle}</h5>
                       <pre className="font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed font-sans">
                         {sample.text}
                       </pre>
@@ -1978,11 +1978,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Modal Footer Actions */}
-            <div className="p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-6 border-t border-border bg-background flex flex-wrap items-center justify-between gap-3">
               <button
                 onClick={() => toggleSaveResource(selectedPastPaper.id)}
                 className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors ${savedResourceIds.includes(selectedPastPaper.id)
-                  ? "bg-[#fef7e6] text-[#b47a16] border-[#fde4af]"
+                  ? "bg-accent-soft text-accent-hover border-[#fde4af]"
                   : "border-slate-300 text-slate-600 hover:bg-slate-100"
                   }`}
               >
@@ -1994,7 +1994,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 {selectedPastPaper.allowDownload && (
                   <button
                     onClick={() => handleDownloadResource(selectedPastPaper)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs transition-colors"
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-primary text-primary hover:bg-primary-soft font-bold text-xs transition-colors"
                   >
                     <Download className="h-4 w-4" />
                     <span>Download Paper</span>
@@ -2003,7 +2003,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
                 <button
                   onClick={() => handleLaunchViewer(selectedPastPaper)}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02]"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-md transition-all hover:scale-[1.02]"
                 >
                   <Eye className="h-4 w-4" />
                   <span>Open Full PDF Viewer</span>
@@ -2025,7 +2025,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
               ? "bg-slate-900 border-slate-800 text-white"
               : readerTheme === "sepia"
                 ? "bg-[#fbf0d9] border-[#e8d8b8] text-[#5f4b32]"
-                : "bg-white border-slate-200 text-[#0d2b26]"
+                : "bg-white border-slate-200 text-foreground"
               }`}
           >
             <div className="flex items-center gap-3">
@@ -2132,7 +2132,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                       key={idx}
                       onClick={() => setReaderCurrentChapterIndex(idx)}
                       className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-all ${readerCurrentChapterIndex === idx
-                        ? "bg-[#0d5c4d] text-white shadow-xs"
+                        ? "bg-primary text-white shadow-xs"
                         : "hover:bg-black/5"
                         }`}
                     >
@@ -2153,7 +2153,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 ? "bg-slate-950 text-slate-200"
                 : readerTheme === "sepia"
                   ? "bg-[#fbf0d9] text-[#4a3928]"
-                  : "bg-[#f8faf8] text-[#1c2e29]"
+                  : "bg-background text-foreground"
                 }`}
             >
               <div className="max-w-2xl w-full space-y-6">
@@ -2308,7 +2308,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
               {activeViewerResource.allowDownload && (
                 <button
                   onClick={() => handleDownloadResource(activeViewerResource)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download</span>
@@ -2352,7 +2352,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     {activeViewerResource.allowDownload && (
                       <button
                         onClick={() => handleDownloadResource(activeViewerResource)}
-                        className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs flex items-center gap-2 transition-colors"
+                        className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs flex items-center gap-2 transition-colors"
                       >
                         <Download className="w-4 h-4" /> Download File
                       </button>
@@ -2415,7 +2415,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
               <Trash2 className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#0d2b26]">Delete Library Resource?</h3>
+              <h3 className="text-base font-bold text-foreground">Delete Library Resource?</h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 Are you sure you want to permanently delete{" "}
                 <span className="font-bold text-slate-700">&quot;{resourceToDelete.title}&quot;</span>? This
@@ -2455,7 +2455,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   <Lock className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-[#0d2b26]">Exclusive Subscriber Access</h3>
+                  <h3 className="text-base font-extrabold text-foreground">Exclusive Subscriber Access</h3>
                   <p className="text-[11px] text-slate-500">Reserved for enrolled tuition subscribers</p>
                 </div>
               </div>
@@ -2470,7 +2470,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
             </div>
 
             {/* Resource Preview Card */}
-            <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] flex items-start gap-3">
+            <div className="p-3.5 rounded-2xl bg-background border border-border flex items-start gap-3">
               <div className="h-14 w-11 rounded-lg overflow-hidden bg-slate-200 shrink-0 border border-slate-300 shadow-xs">
                 <Image
                   src={lockedResourceModal.coverImage}
@@ -2492,11 +2492,11 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   </span>
                   <span className="text-[10px] font-bold text-slate-500">{lockedResourceModal.subject}</span>
                 </div>
-                <h4 className="font-bold text-xs text-[#0d2b26] mt-1 line-clamp-2 leading-snug">
+                <h4 className="font-bold text-xs text-foreground mt-1 line-clamp-2 leading-snug">
                   {lockedResourceModal.title}
                 </h4>
                 <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
-                  Author: <span className="text-[#0d5c4d] font-bold">{lockedResourceModal.author}</span>
+                  Author: <span className="text-primary font-bold">{lockedResourceModal.author}</span>
                 </p>
               </div>
             </div>
@@ -2569,7 +2569,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   });
                   setLockedResourceModal(null);
                 }}
-                className="w-full py-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 hover:scale-[1.01]"
+                className="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-extrabold text-xs shadow-md transition-all flex items-center justify-center gap-2 hover:scale-[1.01]"
               >
                 <Sparkles className="h-4 w-4 text-amber-300" />
                 <span>Subscribe to Unlock Now • LKR {(lockedResourceModal.packagePrice || 3500).toLocaleString()}/mo</span>
@@ -2813,9 +2813,9 @@ function TeacherUploadModal({
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-white rounded-3xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-6">
         {/* Header */}
-        <div className="p-6 border-b border-[#e6ece8] flex items-center justify-between bg-[#fbfcfb]">
+        <div className="p-6 border-b border-border flex items-center justify-between bg-background">
           <div>
-            <h3 className="font-extrabold text-base text-[#0d2b26]">
+            <h3 className="font-extrabold text-base text-foreground">
               {resource ? "Edit Library Resource" : "Upload Educational Resource"}
             </h3>
             <p className="text-xs text-slate-500">
@@ -2864,11 +2864,11 @@ function TeacherUploadModal({
                 type="button"
                 onClick={() => setResourceType("tute")}
                 className={`p-3 rounded-xl border flex items-center gap-2.5 transition-all text-left ${resourceType === "tute"
-                  ? "bg-[#ecf8f5] border-[#a5f3df] text-[#0d5c4d] shadow-xs ring-1 ring-[#0d5c4d]/30"
+                  ? "bg-primary-soft border-primary-soft-border text-primary shadow-xs ring-1 ring-primary/30"
                   : "border-slate-200 text-slate-600 hover:bg-slate-50"
                   }`}
               >
-                <FileText className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                <FileText className="h-4 w-4 text-primary shrink-0" />
                 <div>
                   <p className="font-bold">Tute / Material</p>
                   <p className="text-[10px] text-slate-400">Notes & cheat-sheet</p>
@@ -3016,7 +3016,7 @@ function TeacherUploadModal({
               }
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6dfd9] text-xs focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d] bg-[#fbfcfb]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border-strong text-xs focus:ring-2 focus:ring-primary/20 focus:border-primary bg-background"
             />
           </div>
 
@@ -3027,7 +3027,7 @@ function TeacherUploadModal({
               <CustomSelect
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:ring-2 focus:ring-[#0d5c4d]/20"
+                className="w-full px-3 py-2 rounded-xl border border-border-strong text-xs bg-white text-slate-700 font-semibold focus:ring-2 focus:ring-primary/20"
               >
                 {availableSubjects.map((sub) => (
                   <option key={sub} value={sub}>
@@ -3046,7 +3046,7 @@ function TeacherUploadModal({
                 placeholder={resourceType === "past_paper" ? "Department of Examinations, Sri Lanka" : "Author Name"}
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6dfd9] text-xs bg-[#fbfcfb] focus:ring-2 focus:ring-[#0d5c4d]/20"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border-strong text-xs bg-background focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>
@@ -3061,7 +3061,7 @@ function TeacherUploadModal({
                   placeholder="e.g. Unit 3: Rotational Mechanics"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#d6dfd9] text-xs bg-[#fbfcfb] focus:ring-2 focus:ring-[#0d5c4d]/20"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-border-strong text-xs bg-background focus:ring-2 focus:ring-primary/20"
                 />
               </div>
             )}
@@ -3071,7 +3071,7 @@ function TeacherUploadModal({
               <CustomSelect
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold focus:ring-2 focus:ring-[#0d5c4d]/20"
+                className="w-full px-3 py-2 rounded-xl border border-border-strong text-xs bg-white text-slate-700 font-semibold focus:ring-2 focus:ring-primary/20"
               >
                 <option value="Advanced Level">Advanced Level</option>
                 <option value="Ordinary Level">Ordinary Level</option>
@@ -3091,7 +3091,7 @@ function TeacherUploadModal({
               placeholder="Outline what students will learn, problem types covered, and study advice..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-[#d6dfd9] text-xs bg-[#fbfcfb] focus:ring-2 focus:ring-[#0d5c4d]/20"
+              className="w-full px-3.5 py-2 rounded-xl border border-border-strong text-xs bg-background focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
@@ -3106,7 +3106,7 @@ function TeacherUploadModal({
                   aria-label={`Select cover ${preset.label}`}
                   onClick={() => setCoverImage(preset.url)}
                   className={`relative aspect-[3/4] rounded-lg overflow-hidden border-2 transition-all ${coverImage === preset.url
-                    ? "border-[#0d5c4d] shadow-sm ring-2 ring-[#0d5c4d]/30"
+                    ? "border-primary shadow-sm ring-2 ring-primary/30"
                     : "border-transparent opacity-60 hover:opacity-100"
                     }`}
                 >
@@ -3119,7 +3119,7 @@ function TeacherUploadModal({
                     className="h-full w-full object-cover"
                   />
                   {coverImage === preset.url && (
-                    <span className="absolute inset-0 bg-[#0d5c4d]/30 flex items-center justify-center text-white">
+                    <span className="absolute inset-0 bg-primary/30 flex items-center justify-center text-white">
                       <Check className="h-4 w-4 drop-shadow" />
                     </span>
                   )}
@@ -3138,7 +3138,7 @@ function TeacherUploadModal({
                 </span>
               )}
             </div>
-            <label className="block border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-[#f6f9f7] hover:bg-[#edf7f4] rounded-xl p-4 text-center space-y-1 cursor-pointer transition-colors">
+            <label className="block border-2 border-dashed border-primary-soft-border hover:border-primary bg-background hover:bg-primary-soft rounded-xl p-4 text-center space-y-1 cursor-pointer transition-colors">
               <input
                 type="file"
                 accept=".pdf,.doc,.docx,.epub"
@@ -3146,22 +3146,22 @@ function TeacherUploadModal({
                 disabled={isUploadingFile}
                 className="hidden"
               />
-              <UploadCloud className="h-6 w-6 text-[#0d5c4d] mx-auto" />
+              <UploadCloud className="h-6 w-6 text-primary mx-auto" />
               {isUploadingFile ? (
                 <>
-                  <p className="font-bold text-[#0d5c4d] animate-pulse">Uploading {fileName} ({fileSize})...</p>
+                  <p className="font-bold text-primary animate-pulse">Uploading {fileName} ({fileSize})...</p>
                   <p className="text-[10px] text-slate-500">Please wait while the file is attached</p>
                 </>
               ) : fileUrl ? (
                 <>
-                  <p className="font-bold text-[#0d2b26]">{fileName}</p>
+                  <p className="font-bold text-foreground">{fileName}</p>
                   <p className="text-[10px] text-emerald-700 font-semibold">
                     ✓ Attached &amp; Saved · {fileType} · {fileSize} · Click to replace
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="font-bold text-[#0d2b26]">Click to Choose File from Device</p>
+                  <p className="font-bold text-foreground">Click to Choose File from Device</p>
                   <p className="text-[10px] text-slate-400">
                     PDF, DOCX, or EPUB up to 100 MB
                   </p>
@@ -3176,7 +3176,7 @@ function TeacherUploadModal({
                   type="button"
                   onClick={() => setFileType(fmt)}
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${fileType === fmt
-                    ? "bg-[#0d5c4d] text-white"
+                    ? "bg-primary text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                     }`}
                 >
@@ -3187,7 +3187,7 @@ function TeacherUploadModal({
           </div>
 
           {/* Access Mode & Visibility Selection */}
-          <div className="space-y-3 pt-3 border-t border-[#e6ece8]">
+          <div className="space-y-3 pt-3 border-t border-border">
             <div className="flex items-center justify-between">
               <div>
                 <label className="font-bold text-slate-800 text-xs">Access Mode &amp; Visibility *</label>
@@ -3285,7 +3285,7 @@ function TeacherUploadModal({
                 id="allowDownloadCheck"
                 checked={allowDownload}
                 onChange={(e) => setAllowDownload(e.target.checked)}
-                className="h-4 w-4 text-[#0d5c4d] rounded border-slate-300 focus:ring-[#0d5c4d]"
+                className="h-4 w-4 text-primary rounded border-slate-300 focus:ring-primary"
               />
               <label htmlFor="allowDownloadCheck" className="text-xs font-semibold text-slate-700 cursor-pointer">
                 Permit Offline Download (PDF / material files)
@@ -3295,7 +3295,7 @@ function TeacherUploadModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-6 border-t border-[#e6ece8] bg-[#fbfcfb] flex items-center justify-between gap-3">
+        <div className="p-6 border-t border-border bg-background flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -3308,7 +3308,7 @@ function TeacherUploadModal({
             <button
               type="button"
               onClick={() => handleSubmit(false)}
-              className="px-4 py-2.5 rounded-xl border border-[#d6dfd9] bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+              className="px-4 py-2.5 rounded-xl border border-border-strong bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
             >
               Save Draft
             </button>
@@ -3316,7 +3316,7 @@ function TeacherUploadModal({
             <button
               type="button"
               onClick={() => handleSubmit(true)}
-              className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold shadow-md transition-all hover:scale-[1.02]"
+              className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold shadow-md transition-all hover:scale-[1.02]"
             >
               Publish Resource
             </button>

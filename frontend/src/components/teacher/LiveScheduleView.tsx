@@ -69,7 +69,7 @@ function SlotActionsMenu({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+        className="h-7 w-7 rounded-lg flex items-center justify-center text-slate-500 hover:text-primary hover:bg-primary-soft transition-colors cursor-pointer"
         aria-label="Class slot actions"
       >
         <MoreVertical className="h-4 w-4" />
@@ -82,7 +82,7 @@ function SlotActionsMenu({
               setOpen(false);
               onEdit();
             }}
-            className="w-full px-3 py-1.5 text-left text-xs font-bold text-slate-700 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] flex items-center gap-2 cursor-pointer"
+            className="w-full px-3 py-1.5 text-left text-xs font-bold text-slate-700 hover:bg-primary-soft hover:text-primary flex items-center gap-2 cursor-pointer"
           >
             <Edit2 className="h-3.5 w-3.5 shrink-0" />
             <span>Edit</span>
@@ -776,7 +776,7 @@ export function LiveScheduleView() {
       {/* 🔴 LIVE NOW HERO BANNER (When Broadcast is Active)                 */}
       {/* =================================================================== */}
       {liveNowSlot && (
-        <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-rose-950 via-slate-900 to-[#0d2b26] border-2 border-rose-500/50 shadow-2xl text-white relative overflow-hidden animate-in slide-in-from-top-4 duration-300">
+        <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-r from-rose-950 via-slate-900 to-foreground border-2 border-rose-500/50 shadow-2xl text-white relative overflow-hidden animate-in slide-in-from-top-4 duration-300">
           <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-rose-500/20 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div className="space-y-2">
@@ -843,13 +843,13 @@ export function LiveScheduleView() {
       )}
 
       {/* Top Banner: Header & Navigation */}
-      <Card className="border-[#c4e9e0] bg-gradient-to-br from-[#f8fbf9] via-white to-[#ecf8f5] shadow-2xs overflow-hidden">
+      <Card className="border-primary-soft-border bg-gradient-to-br from-background via-white to-primary-soft shadow-2xs overflow-hidden">
         <CardContent className="p-4 sm:p-6">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
             <div className="space-y-2 flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="px-3 py-1 rounded-full bg-[#0d5c4d] text-white text-[11px] sm:text-xs font-bold tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0">
+                  <span className="px-3 py-1 rounded-full bg-primary text-white text-[11px] sm:text-xs font-bold tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0">
                     <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
                     {isTeacher ? "Teacher Teaching Studio" : "Student Live Learning Hub"}
                   </span>
@@ -868,13 +868,13 @@ export function LiveScheduleView() {
                     setIsRefreshing(false);
                   }}
                   disabled={isRefreshing}
-                  className="lg:hidden h-8 w-8 rounded-xl border border-[#0d5c4d]/25 bg-white text-[#0d5c4d] hover:bg-[#0d5c4d]/10 flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-60 shadow-2xs"
+                  className="lg:hidden h-8 w-8 rounded-xl border border-primary/25 bg-white text-primary hover:bg-primary/10 flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-60 shadow-2xs"
                   title="Refresh"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
                 </button>
               </div>
-              <h1 className="text-xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
+              <h1 className="text-xl sm:text-3xl font-black text-foreground tracking-tight">
                 Live Video Classes &amp; Studio
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
@@ -894,7 +894,7 @@ export function LiveScheduleView() {
                   setIsRefreshing(false);
                 }}
                 disabled={isRefreshing}
-                className="hidden lg:inline-flex border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#0d5c4d]/10 font-bold text-sm px-4 rounded-2xl items-center justify-center gap-2 cursor-pointer h-11"
+                className="hidden lg:inline-flex border-primary/30 text-primary hover:bg-primary/10 font-bold text-sm px-4 rounded-2xl items-center justify-center gap-2 cursor-pointer h-11"
               >
                 <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
                 <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
@@ -902,7 +902,7 @@ export function LiveScheduleView() {
               {isTeacher && (
                 <Button
                   onClick={handleOpenAdd}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs sm:text-sm shadow-md px-5 rounded-xl sm:rounded-2xl inline-flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] h-10 sm:h-11 w-full lg:w-auto"
+                  className="bg-primary hover:bg-primary-hover text-white font-bold text-xs sm:text-sm shadow-md px-5 rounded-xl sm:rounded-2xl inline-flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.02] h-10 sm:h-11 w-full lg:w-auto"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Schedule Live Class</span>
@@ -915,16 +915,16 @@ export function LiveScheduleView() {
 
       {/* Quick KPI Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
+        <Card className="border-border bg-white shadow-2xs">
           <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Total Scheduled</p>
-              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
                 <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
             <div className="mt-2 sm:mt-3 min-w-0">
-              <p className="text-lg sm:text-2xl font-black text-[#0d2b26] leading-tight whitespace-nowrap">
+              <p className="text-lg sm:text-2xl font-black text-foreground leading-tight whitespace-nowrap">
                 {slots.length} Classes
               </p>
               <p className="text-[10px] sm:text-[11px] text-emerald-700 font-bold mt-0.5 truncate">Weekly timetable</p>
@@ -932,7 +932,7 @@ export function LiveScheduleView() {
           </CardContent>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
+        <Card className="border-border bg-white shadow-2xs">
           <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Live Right Now</p>
@@ -949,11 +949,11 @@ export function LiveScheduleView() {
           </CardContent>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
+        <Card className="border-border bg-white shadow-2xs">
           <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Next Scheduled</p>
-              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-accent-soft text-accent-hover flex items-center justify-center shrink-0">
                 <Clock className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
@@ -978,16 +978,16 @@ export function LiveScheduleView() {
         </Card>
 
         {isFeatureEnabled("sub_live_recordings") && (
-          <Card className="border-[#e6ece8] bg-white shadow-2xs">
+          <Card className="border-border bg-white shadow-2xs">
             <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Recorded Replays</p>
-                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
                   <Play className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
               </div>
               <div className="mt-2 sm:mt-3 min-w-0">
-                <p className="text-lg sm:text-2xl font-black text-[#0d2b26] leading-tight whitespace-nowrap">
+                <p className="text-lg sm:text-2xl font-black text-foreground leading-tight whitespace-nowrap">
                   {slots.filter((s) => !!s.recordingUrl).length} Videos
                 </p>
                 <p className="text-[10px] sm:text-[11px] text-emerald-600 font-bold mt-0.5 truncate">Archive library</p>
@@ -1005,7 +1005,7 @@ export function LiveScheduleView() {
               onClick={() => setSelectedTab("all")}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 selectedTab === "all"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -1026,7 +1026,7 @@ export function LiveScheduleView() {
               onClick={() => setSelectedTab("upcoming")}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 selectedTab === "upcoming"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
@@ -1037,7 +1037,7 @@ export function LiveScheduleView() {
                 onClick={() => setSelectedTab("recordings")}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedTab === "recordings"
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
+                    ? "bg-primary text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -1053,7 +1053,7 @@ export function LiveScheduleView() {
               placeholder="Search topic or subject..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
         </div>
@@ -1066,7 +1066,7 @@ export function LiveScheduleView() {
               onClick={() => setSelectedDay(day)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 selectedDay === day
-                  ? "bg-[#0d2b26] text-white shadow-xs"
+                  ? "bg-foreground text-white shadow-xs"
                   : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -1099,7 +1099,7 @@ export function LiveScheduleView() {
         /* VOD RECORDINGS REPLAY GALLERY                                       */
         /* =================================================================== */
         <div className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-[#0d2b26] to-[#0d5c4d] text-white">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-foreground to-primary text-white">
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center text-white shrink-0 mt-0.5 sm:mt-0">
                 <Play className="h-5 w-5 fill-current" />
@@ -1127,15 +1127,15 @@ export function LiveScheduleView() {
             {filteredSlots.map((slot) => (
               <Card
                 key={slot.id}
-                className="overflow-hidden border-[#e6ece8] bg-white hover:border-[#a2dfd2] hover:shadow-md transition-all duration-200 flex flex-col justify-between group"
+                className="overflow-hidden border-border bg-white hover:border-primary-soft-border hover:shadow-md transition-all duration-200 flex flex-col justify-between group"
               >
                 <div>
                   {/* 16:9 Video Thumbnail Canvas */}
                   <div
                     onClick={() => setViewingReplaySlot(slot)}
-                    className="aspect-video w-full bg-gradient-to-br from-slate-950 via-slate-900 to-[#0d2b26] relative flex items-center justify-center p-4 cursor-pointer overflow-hidden"
+                    className="aspect-video w-full bg-gradient-to-br from-slate-950 via-slate-900 to-foreground relative flex items-center justify-center p-4 cursor-pointer overflow-hidden"
                   >
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(13,92,77,0.4)_0,transparent_70%)]" />
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(23,55,101,0.4)_0,transparent_70%)]" />
                     
                     {/* Center Big Play Button */}
                     <div className="h-14 w-14 rounded-full bg-rose-600/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-rose-600 transition-all z-10">
@@ -1166,7 +1166,7 @@ export function LiveScheduleView() {
                   {/* Card Content */}
                   <div className="p-4 space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <Badge className="bg-[#ecf8f5] text-[#0d5c4d] border-[#c4e9e0] text-[10px] font-bold">
+                      <Badge className="bg-primary-soft text-primary border-primary-soft-border text-[10px] font-bold">
                         {getSlotGrade(slot)}
                       </Badge>
                       <span className="text-[11px] text-slate-500 font-medium">{slot.type}</span>
@@ -1174,7 +1174,7 @@ export function LiveScheduleView() {
 
                     <h4 
                       onClick={() => setViewingReplaySlot(slot)}
-                      className="text-sm font-black text-[#0d2b26] line-clamp-2 hover:text-[#0d5c4d] cursor-pointer transition-colors"
+                      className="text-sm font-black text-foreground line-clamp-2 hover:text-primary cursor-pointer transition-colors"
                     >
                       {slot.title}
                     </h4>
@@ -1191,7 +1191,7 @@ export function LiveScheduleView() {
                           download
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[#0d5c4d] hover:underline font-bold shrink-0 ml-1 flex items-center gap-0.5"
+                          className="text-primary hover:underline font-bold shrink-0 ml-1 flex items-center gap-0.5"
                         >
                           <Download className="h-3 w-3" /> Tute
                         </a>
@@ -1201,11 +1201,11 @@ export function LiveScheduleView() {
                 </div>
 
                 {/* Card Action Footer */}
-                <div className="p-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 bg-[#fcfdfc]">
+                <div className="p-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2 bg-background">
                   <Button
                     size="sm"
                     onClick={() => setViewingReplaySlot(slot)}
-                    className="flex-1 bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs h-8 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
+                    className="flex-1 bg-primary hover:bg-primary-hover text-white font-bold text-xs h-8 rounded-xl shadow-2xs gap-1.5 cursor-pointer"
                   >
                     <Play className="h-3 w-3 fill-current" /> Watch Replay
                   </Button>
@@ -1252,7 +1252,7 @@ export function LiveScheduleView() {
                 className={`relative overflow-hidden transition-all duration-200 flex flex-col justify-between ${
                   isLive
                     ? "border-2 border-rose-500 shadow-md bg-gradient-to-b from-rose-50/20 to-white"
-                    : "border-[#e6ece8] bg-white hover:border-[#c4e9e0] hover:shadow-xs"
+                    : "border-border bg-white hover:border-primary-soft-border hover:shadow-xs"
                 }`}
               >
                 <div>
@@ -1275,12 +1275,12 @@ export function LiveScheduleView() {
                             </span>
                           )}
 
-                          <Badge className="bg-[#ecf8f5] text-[#0d5c4d] border-[#c4e9e0] text-[10px] font-bold px-2 py-0.5 whitespace-nowrap shrink-0 shadow-none">
+                          <Badge className="bg-primary-soft text-primary border-primary-soft-border text-[10px] font-bold px-2 py-0.5 whitespace-nowrap shrink-0 shadow-none">
                             {slot.day} &bull; {slot.startTime}
                           </Badge>
                         </div>
 
-                        <h3 className="text-base font-black text-[#0d2b26] mt-1.5 leading-snug break-words">
+                        <h3 className="text-base font-black text-foreground mt-1.5 leading-snug break-words">
                           {slot.title}
                         </h3>
                       </div>
@@ -1295,7 +1295,7 @@ export function LiveScheduleView() {
                           <div className="hidden sm:flex items-center gap-1 shrink-0">
                             <button
                               onClick={() => handleOpenEdit(slot)}
-                              className="p-1.5 rounded-lg text-slate-500 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer"
+                              className="p-1.5 rounded-lg text-slate-500 hover:text-primary hover:bg-primary-soft transition-colors cursor-pointer"
                               title="Edit Class Slot"
                             >
                               <Edit2 className="h-4 w-4" />
@@ -1335,9 +1335,9 @@ export function LiveScheduleView() {
                     </div>
 
                     {/* Meeting Link / Room Info */}
-                    <div className="p-3 rounded-xl bg-[#ecf8f5]/60 border border-[#c4e9e0] space-y-1.5">
+                    <div className="p-3 rounded-xl bg-primary-soft/60 border border-primary-soft-border space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[#0d5c4d] flex items-center gap-1">
+                        <span className="text-[11px] font-bold text-primary flex items-center gap-1">
                           <LinkIcon className="h-3 w-3" /> Classroom URL:
                         </span>
                         {slot.passcode && (
@@ -1353,9 +1353,9 @@ export function LiveScheduleView() {
 
                     {/* Pre-class Handout Attached Note */}
                     {slot.handoutName && (
-                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/70 border border-[#c4e9e0] text-[#0d5c4d] text-xs font-semibold">
+                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/70 border border-primary-soft-border text-primary text-xs font-semibold">
                         <span className="flex items-center gap-1.5 truncate">
-                          <Paperclip className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                          <Paperclip className="h-3.5 w-3.5 text-primary shrink-0" />
                           <span className="truncate">{slot.handoutName}</span>
                         </span>
                         <a
@@ -1363,7 +1363,7 @@ export function LiveScheduleView() {
                           download
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[#0d5c4d] hover:text-[#083e34] font-bold flex items-center gap-1 shrink-0 ml-2"
+                          className="text-primary hover:text-primary-hover font-bold flex items-center gap-1 shrink-0 ml-2"
                         >
                           <Download className="h-3.5 w-3.5" /> Download
                         </a>
@@ -1410,7 +1410,7 @@ export function LiveScheduleView() {
                             className="flex-1 sm:flex-none justify-center h-8 px-2.5 sm:px-3 border-slate-300 text-slate-700 hover:bg-slate-50 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                             title="View Attendance Log"
                           >
-                            <Users className="h-3.5 w-3.5 mr-1 text-[#0d5c4d] shrink-0" /> Attendance
+                            <Users className="h-3.5 w-3.5 mr-1 text-primary shrink-0" /> Attendance
                           </Button>
                         )}
                         {isFeatureEnabled("sub_live_sms_alerts") && (
@@ -1452,7 +1452,7 @@ export function LiveScheduleView() {
                                 <Button
                                   size="sm"
                                   onClick={() => setViewingReplaySlot(slot)}
-                                  className="flex-1 sm:flex-none justify-center h-8 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer gap-1 whitespace-nowrap"
+                                  className="flex-1 sm:flex-none justify-center h-8 bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold cursor-pointer gap-1 whitespace-nowrap"
                                 >
                                   <Play className="h-3 w-3 fill-current shrink-0" /> Preview Replay
                                 </Button>
@@ -1466,7 +1466,7 @@ export function LiveScheduleView() {
                                 }}
                                 className="flex-1 sm:flex-none justify-center h-8 border-slate-300 text-slate-700 text-[11px] sm:text-xs font-bold cursor-pointer whitespace-nowrap"
                               >
-                                <Play className="h-3.5 w-3.5 mr-1 text-[#0d5c4d] shrink-0" />{" "}
+                                <Play className="h-3.5 w-3.5 mr-1 text-primary shrink-0" />{" "}
                                 {slot.recordingUrl ? "Update URL" : "+ Add URL"}
                               </Button>
                             </div>
@@ -1476,7 +1476,7 @@ export function LiveScheduleView() {
                         ) : (
                           <Button
                             onClick={() => handleToggleStatus(slot, "live_now")}
-                            className="w-full sm:w-auto justify-center h-8 sm:h-9 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer"
+                            className="w-full sm:w-auto justify-center h-8 sm:h-9 bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-extrabold shadow-xs flex items-center gap-1.5 cursor-pointer"
                           >
                             <Radio className="h-3.5 w-3.5 text-rose-300 shrink-0" /> Start Live Class ↗
                           </Button>
@@ -1520,11 +1520,11 @@ export function LiveScheduleView() {
       {activeStudioSession && (
         <div
           className={`fixed z-50 transition-all duration-200 bg-slate-950 flex flex-col ${
-            isFullscreen ? "inset-0" : "inset-4 md:inset-8 rounded-3xl shadow-2xl border-2 border-[#0d5c4d]"
+            isFullscreen ? "inset-0" : "inset-4 md:inset-8 rounded-3xl shadow-2xl border-2 border-primary"
           }`}
         >
           {/* Studio Top Control Bar */}
-          <div className="p-3.5 px-5 bg-gradient-to-r from-slate-950 via-slate-900 to-[#0d2b26] border-b border-white/10 flex items-center justify-between text-white shrink-0">
+          <div className="p-3.5 px-5 bg-gradient-to-r from-slate-950 via-slate-900 to-foreground border-b border-white/10 flex items-center justify-between text-white shrink-0">
             <div className="flex items-center gap-3">
               <span className="flex h-3 w-3 relative">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
@@ -1611,7 +1611,7 @@ export function LiveScheduleView() {
               }
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
             />
           </div>
 
@@ -1630,7 +1630,7 @@ export function LiveScheduleView() {
                     grade: extractGradeFromCourse(selectedCourse, e.target.value)
                   });
                 }}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-primary"
               >
                 {teacherCourses.length > 0 ? (
                   teacherCourses.map((c) => (
@@ -1651,7 +1651,7 @@ export function LiveScheduleView() {
                 placeholder="e.g. Grade 8"
                 value={formData.grade}
                 onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-primary"
               />
             </div>
 
@@ -1660,7 +1660,7 @@ export function LiveScheduleView() {
               <CustomSelect
                 value={formData.packageId || availablePackages[0]?.id || ""}
                 onChange={(e) => setFormData({ ...formData, packageId: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-primary"
               >
                 {availablePackages.length === 0 && <option value="" disabled>No packages available</option>}
                 {availablePackages.map((pkg) => (
@@ -1679,7 +1679,7 @@ export function LiveScheduleView() {
               <CustomSelect
                 value={formData.day}
                 onChange={(e) => setFormData({ ...formData, day: e.target.value as LiveSlot["day"] })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-primary"
               >
                 <option value="Monday">Monday</option>
                 <option value="Tuesday">Tuesday</option>
@@ -1698,7 +1698,7 @@ export function LiveScheduleView() {
                 placeholder="07:00 PM"
                 value={formData.startTime}
                 onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
               />
             </div>
 
@@ -1709,7 +1709,7 @@ export function LiveScheduleView() {
                 placeholder="09:00 PM"
                 value={formData.endTime}
                 onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
               />
             </div>
           </div>
@@ -1721,7 +1721,7 @@ export function LiveScheduleView() {
               <CustomSelect
                 value={formData.type}
                 onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white focus:outline-hidden focus:border-primary"
               >
                 <option value="Live Masterclass + Q&A">Live Masterclass + Q&amp;A</option>
                 <option value="Problem Solving Lab">Problem Solving Lab</option>
@@ -1753,7 +1753,7 @@ export function LiveScheduleView() {
                     meetingId: updatedId
                   });
                 }}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white font-bold focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white font-bold focus:outline-hidden focus:border-primary"
               >
                 <option value="In-App Live Studio (Jitsi)">🚀 In-App Live Studio (Built-in Jitsi)</option>
                 {isFeatureEnabled("sub_live_google_meet") && (
@@ -1779,7 +1779,7 @@ export function LiveScheduleView() {
               placeholder="https://meet.jit.si/limat-live-room"
               value={formData.meetingUrl}
               onChange={(e) => setFormData({ ...formData, meetingUrl: e.target.value })}
-              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-primary"
             />
           </div>
 
@@ -1791,7 +1791,7 @@ export function LiveScheduleView() {
                 placeholder="limat-live-room"
                 value={formData.meetingId}
                 onChange={(e) => setFormData({ ...formData, meetingId: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-primary"
               />
             </div>
 
@@ -1802,7 +1802,7 @@ export function LiveScheduleView() {
                 placeholder="MATH2026"
                 value={formData.passcode}
                 onChange={(e) => setFormData({ ...formData, passcode: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-primary"
               />
             </div>
           </div>
@@ -1818,7 +1818,7 @@ export function LiveScheduleView() {
                 placeholder="e.g. Lesson Handout & Model Problem Set.pdf"
                 value={formData.handoutName || ""}
                 onChange={(e) => setFormData({ ...formData, handoutName: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
               />
             </div>
             <div>
@@ -1830,7 +1830,7 @@ export function LiveScheduleView() {
                 placeholder="https://example.com/handouts/tute.pdf"
                 value={formData.handoutUrl || ""}
                 onChange={(e) => setFormData({ ...formData, handoutUrl: e.target.value })}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-primary"
               />
             </div>
           </div>
@@ -1847,7 +1847,7 @@ export function LiveScheduleView() {
             </Button>
             <Button
               type="submit"
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
             >
               {editingSlotId ? "Save Changes" : "Create Schedule"}
             </Button>
@@ -1968,7 +1968,7 @@ export function LiveScheduleView() {
                 placeholder="https://www.youtube.com/watch?v=..."
                 value={recordingInputUrl}
                 onChange={(e) => setRecordingInputUrl(e.target.value)}
-                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-[#0d5c4d]"
+                className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono focus:outline-hidden focus:border-primary"
               />
             </div>
 
@@ -1982,7 +1982,7 @@ export function LiveScheduleView() {
               </Button>
               <Button
                 onClick={handleSaveRecording}
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
               >
                 Save Recording Link
               </Button>
@@ -1998,7 +1998,7 @@ export function LiveScheduleView() {
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200">
           <div className="bg-slate-950 border border-white/10 rounded-3xl w-full max-w-5xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
             {/* Replay Header */}
-            <div className="p-4 px-5 bg-gradient-to-r from-slate-950 via-slate-900 to-[#0d2b26] border-b border-white/10 flex items-center justify-between text-white shrink-0">
+            <div className="p-4 px-5 bg-gradient-to-r from-slate-950 via-slate-900 to-foreground border-b border-white/10 flex items-center justify-between text-white shrink-0">
               <div className="flex items-center gap-3">
                 <div className="h-9 w-9 rounded-xl bg-rose-600/20 text-rose-400 border border-rose-500/30 flex items-center justify-center">
                   <Play className="h-4 w-4 fill-current ml-0.5" />
@@ -2079,7 +2079,7 @@ export function LiveScheduleView() {
                     onClick={() => setReplayActiveTab("chapters")}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                       replayActiveTab === "chapters"
-                        ? "bg-[#0d5c4d] text-white"
+                        ? "bg-primary text-white"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
@@ -2089,7 +2089,7 @@ export function LiveScheduleView() {
                     onClick={() => setReplayActiveTab("handout")}
                     className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                       replayActiveTab === "handout"
-                        ? "bg-[#0d5c4d] text-white"
+                        ? "bg-primary text-white"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
@@ -2100,7 +2100,7 @@ export function LiveScheduleView() {
                       onClick={() => setReplayActiveTab("qa")}
                       className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                         replayActiveTab === "qa"
-                          ? "bg-[#0d5c4d] text-white"
+                          ? "bg-primary text-white"
                           : "text-slate-400 hover:text-white"
                       }`}
                     >
@@ -2151,7 +2151,7 @@ export function LiveScheduleView() {
                     </p>
                     <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
                       <div className="flex items-center gap-2.5">
-                        <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+                        <div className="h-9 w-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
                           <FileText className="h-5 w-5" />
                         </div>
                         <div className="truncate">
@@ -2167,7 +2167,7 @@ export function LiveScheduleView() {
                         download
                         target="_blank"
                         rel="noreferrer"
-                        className="w-full py-2 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+                        className="w-full py-2 px-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
                       >
                         <Download className="h-3.5 w-3.5" /> Download Full Handout PDF
                       </a>
@@ -2190,7 +2190,7 @@ export function LiveScheduleView() {
                           </div>
                           <p className="text-slate-300 leading-relaxed text-[11px]">{cm.text}</p>
                           {cm.reply && (
-                            <div className="p-2 rounded-lg bg-[#0d5c4d]/20 border border-[#0d5c4d]/40 text-[11px] text-emerald-200 mt-1.5">
+                            <div className="p-2 rounded-lg bg-primary/20 border border-primary/40 text-[11px] text-emerald-200 mt-1.5">
                               <span className="font-bold text-emerald-300 block mb-0.5">Teacher Reply:</span>
                               {cm.reply}
                             </div>
@@ -2215,7 +2215,7 @@ export function LiveScheduleView() {
                       <Button
                         type="submit"
                         size="sm"
-                        className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold px-3 shrink-0 cursor-pointer"
+                        className="bg-primary hover:bg-primary-hover text-white text-xs font-bold px-3 shrink-0 cursor-pointer"
                       >
                         Post
                       </Button>
@@ -2241,9 +2241,9 @@ export function LiveScheduleView() {
           <div className="space-y-4 pt-1">
             {/* KPI Cards Row */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0]">
-                <p className="text-[10px] font-bold uppercase text-[#0d5c4d]">Enrolled</p>
-                <p className="text-lg font-black text-[#0d2b26] mt-0.5">{attendanceSlot.enrolledCount}</p>
+              <div className="p-3 rounded-xl bg-primary-soft border border-primary-soft-border">
+                <p className="text-[10px] font-bold uppercase text-primary">Enrolled</p>
+                <p className="text-lg font-black text-foreground mt-0.5">{attendanceSlot.enrolledCount}</p>
               </div>
               <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
                 <p className="text-[10px] font-bold uppercase text-emerald-700">Attended</p>
@@ -2268,13 +2268,13 @@ export function LiveScheduleView() {
                   placeholder="Filter student by name or index..."
                   value={attendanceSearch}
                   onChange={(e) => setAttendanceSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-[#0d5c4d]"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-hidden focus:border-primary"
                 />
               </div>
               <Button
                 size="sm"
                 onClick={() => handleExportAttendanceCSV(attendanceSlot)}
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-1.5 shadow-2xs cursor-pointer shrink-0"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold gap-1.5 shadow-2xs cursor-pointer shrink-0"
               >
                 <Download className="h-3.5 w-3.5" /> Export Attendance CSV
               </Button>

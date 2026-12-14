@@ -87,11 +87,11 @@ function SyllabusCourseSwitcher({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full h-9 px-3 rounded-xl bg-white border border-[#c4e9e0] shadow-2xs flex items-center justify-between gap-2 text-left cursor-pointer hover:border-[#0d5c4d] transition-colors"
+        className="w-full h-9 px-3 rounded-xl bg-white border border-primary-soft-border shadow-2xs flex items-center justify-between gap-2 text-left cursor-pointer hover:border-primary transition-colors"
       >
         <span className="flex items-center gap-2 min-w-0 flex-1">
-          {showIcon && <BookOpen className="h-4 w-4 text-[#0d5c4d] shrink-0" />}
-          <span className="text-xs font-bold text-[#0d2b26] truncate">
+          {showIcon && <BookOpen className="h-4 w-4 text-primary shrink-0" />}
+          <span className="text-xs font-bold text-foreground truncate">
             {active?.title || placeholder}
           </span>
         </span>
@@ -100,7 +100,7 @@ function SyllabusCourseSwitcher({
         />
       </button>
       {open && (
-        <div className="absolute left-0 right-0 mt-1.5 z-50 max-h-56 overflow-y-auto rounded-xl bg-white border border-[#c4e9e0] shadow-lg py-1">
+        <div className="absolute left-0 right-0 mt-1.5 z-50 max-h-56 overflow-y-auto rounded-xl bg-white border border-primary-soft-border shadow-lg py-1">
           {courses.map((crs) => {
             const isSelected = crs.id === value;
             return (
@@ -113,8 +113,8 @@ function SyllabusCourseSwitcher({
                 }}
                 className={`w-full px-3 py-2 text-left text-xs leading-snug whitespace-normal break-words transition-colors cursor-pointer ${
                   isSelected
-                    ? "bg-[#0d5c4d] text-white font-semibold"
-                    : "text-slate-800 hover:bg-[#ecf8f5]"
+                    ? "bg-primary text-white font-semibold"
+                    : "text-slate-800 hover:bg-primary-soft"
                 }`}
               >
                 {crs.title}
@@ -547,20 +547,20 @@ export function SyllabusBuilderView() {
               background: #ffffff;
             }
             .header {
-              border-bottom: 2px solid #0d5c4d;
+              border-bottom: 2px solid #173765;
               padding-bottom: 16px;
               margin-bottom: 24px;
             }
             .breadcrumb {
               font-size: 13px;
-              color: #0d5c4d;
+              color: #173765;
               font-weight: 600;
               text-transform: uppercase;
               letter-spacing: 0.5px;
             }
             h1 {
               font-size: 28px;
-              color: #0d2b26;
+              color: #173765;
               margin: 8px 0 0 0;
             }
             .content {
@@ -874,7 +874,7 @@ export function SyllabusBuilderView() {
             value={newCourseTitle}
             onChange={(e) => setNewCourseTitle(e.target.value)}
             placeholder="e.g. 2027 A/L Combined Mathematics Theory & Revision"
-            className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] font-medium"
+            className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary font-medium"
           />
         </div>
 
@@ -888,7 +888,7 @@ export function SyllabusBuilderView() {
               value={newCourseCode}
               onChange={(e) => setNewCourseCode(e.target.value)}
               placeholder="e.g. CM-2027"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] font-mono font-medium"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary font-mono font-medium"
             />
             <span className="text-[10px] text-slate-400">Leave empty to auto-generate</span>
           </div>
@@ -902,7 +902,7 @@ export function SyllabusBuilderView() {
               value={newCourseGrade}
               onChange={(e) => setNewCourseGrade(e.target.value)}
               placeholder="e.g. Grade 12 (A/L 2027), 2026 Revision"
-              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] font-medium"
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary font-medium"
             />
           </div>
         </div>
@@ -916,7 +916,7 @@ export function SyllabusBuilderView() {
             value={newCourseSubject}
             onChange={(e) => setNewCourseSubject(e.target.value)}
             placeholder="e.g. Combined Mathematics, Pure Physics, Chemistry"
-            className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] font-medium"
+            className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary font-medium"
           />
         </div>
 
@@ -929,7 +929,7 @@ export function SyllabusBuilderView() {
             value={newCourseDescription}
             onChange={(e) => setNewCourseDescription(e.target.value)}
             placeholder="Brief course objectives, syllabus scope, lecture format, and targeted examinations..."
-            className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] font-medium resize-none"
+            className="w-full p-3 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary font-medium resize-none"
           />
         </div>
 
@@ -944,7 +944,7 @@ export function SyllabusBuilderView() {
           <Button
             type="submit"
             disabled={isCreatingCourse || !newCourseTitle.trim()}
-            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
+            className="bg-primary hover:bg-primary-hover text-white font-bold shadow-xs cursor-pointer flex items-center gap-1.5"
           >
             {isCreatingCourse ? (
               <>
@@ -1006,10 +1006,10 @@ export function SyllabusBuilderView() {
       >
         <div className="space-y-4">
           {/* Lesson Format Badge */}
-          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#f8faf9] border border-[#e6ece8]">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-background border border-border">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#0d5c4d]"></span>
-              <span className="text-xs font-bold text-[#0d2b26] flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-primary"></span>
+              <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                 {lesson.contentType === "pdf" && <><FileUp className="h-3.5 w-3.5 text-rose-500" /> PDF Document Coursework</>}
                 {lesson.contentType === "slides" && <><Presentation className="h-3.5 w-3.5 text-purple-600" /> Presentation Slide Deck</>}
                 {lesson.contentType === "video" && <><PlayCircle className="h-3.5 w-3.5 text-blue-500" /> Recorded Video Lecture</>}
@@ -1055,7 +1055,7 @@ export function SyllabusBuilderView() {
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Upload / Replace Local PDF */}
                   <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer transition-colors shadow-2xs">
-                    <UploadCloud className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                    <UploadCloud className="h-3.5 w-3.5 text-primary" />
                     <span>Upload / Replace PDF</span>
                     <input
                       type="file"
@@ -1071,7 +1071,7 @@ export function SyllabusBuilderView() {
                       size="sm"
                       variant="outline"
                       onClick={() => window.open(activePdfUrl, "_blank")}
-                      className="h-8 text-xs font-bold gap-1 border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#ecf8f5] cursor-pointer"
+                      className="h-8 text-xs font-bold gap-1 border-primary/30 text-primary hover:bg-primary-soft cursor-pointer"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       <span>Open Full PDF</span>
@@ -1083,7 +1083,7 @@ export function SyllabusBuilderView() {
                     <a
                       href={activePdfUrl}
                       download={mainPdf?.name || `${lesson.title}.pdf`}
-                      className="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors shadow-2xs"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>Download PDF</span>
@@ -1163,7 +1163,7 @@ export function SyllabusBuilderView() {
               </div>
 
               {/* The Slide Canvas */}
-              <div className="aspect-[16/9] w-full rounded-2xl bg-gradient-to-br from-[#06201a] via-[#0d3b32] to-[#041a15] text-white p-6 sm:p-10 flex flex-col justify-between shadow-xl relative overflow-hidden select-none border border-emerald-900/40">
+              <div className="aspect-[16/9] w-full rounded-2xl bg-gradient-to-br from-foreground via-primary-hover to-foreground text-white p-6 sm:p-10 flex flex-col justify-between shadow-xl relative overflow-hidden select-none border border-emerald-900/40">
                 {/* Slide Top Metadata */}
                 <div className="flex items-center justify-between text-xs text-emerald-300">
                   <span className="font-bold tracking-wider uppercase font-mono">
@@ -1273,7 +1273,7 @@ export function SyllabusBuilderView() {
                     type="button"
                     onClick={() => setActiveSlideIndex(i + 1)}
                     className={`h-7 min-w-7 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${activeSlideIndex === i + 1
-                      ? "bg-[#0d5c4d] text-white shadow-2xs scale-105"
+                      ? "bg-primary text-white shadow-2xs scale-105"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                       }`}
                   >
@@ -1366,7 +1366,7 @@ export function SyllabusBuilderView() {
                     size="sm"
                     variant="outline"
                     onClick={() => handleOpenTheoryWindow(lesson.title, lesson.contentBody || "", unitTitle, topicTitle)}
-                    className="h-8 text-xs font-bold gap-1 border-[#0d5c4d]/30 text-[#0d5c4d] hover:bg-[#ecf8f5] cursor-pointer"
+                    className="h-8 text-xs font-bold gap-1 border-primary/30 text-primary hover:bg-primary-soft cursor-pointer"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>Reader Window</span>
@@ -1374,7 +1374,7 @@ export function SyllabusBuilderView() {
                 </div>
               </div>
 
-              <div className="p-6 rounded-2xl bg-[#fdfefe] border border-slate-200 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed shadow-2xs font-sans min-h-[220px] max-h-[500px] overflow-y-auto">
+              <div className="p-6 rounded-2xl bg-surface border border-slate-200 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed shadow-2xs font-sans min-h-[220px] max-h-[500px] overflow-y-auto">
                 {lesson.contentBody ? (
                   lesson.contentBody
                 ) : (
@@ -1397,7 +1397,7 @@ export function SyllabusBuilderView() {
                 {lesson.attachments.map((att, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white hover:border-[#0d5c4d] transition-colors"
+                    className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white hover:border-primary transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="h-7 w-7 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center shrink-0">
@@ -1416,7 +1416,7 @@ export function SyllabusBuilderView() {
                           size="sm"
                           variant="ghost"
                           onClick={() => window.open(att.url, "_blank")}
-                          className="h-7 px-2 text-[11px] font-bold text-[#0d5c4d] hover:bg-[#ecf8f5]"
+                          className="h-7 px-2 text-[11px] font-bold text-primary hover:bg-primary-soft"
                           title="Open attachment"
                         >
                           <ExternalLink className="h-3 w-3" />
@@ -1440,7 +1440,7 @@ export function SyllabusBuilderView() {
                   handleOpenEditLesson(unitId, topicId, lesson);
                   setViewingLesson(null);
                 }}
-                className="text-xs font-bold gap-1.5 border-slate-200 text-slate-700 hover:text-[#0d5c4d] hover:border-[#0d5c4d] cursor-pointer"
+                className="text-xs font-bold gap-1.5 border-slate-200 text-slate-700 hover:text-primary hover:border-primary cursor-pointer"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 <span>Edit Lesson</span>
@@ -1450,7 +1450,7 @@ export function SyllabusBuilderView() {
             <Button
               type="button"
               onClick={() => setViewingLesson(null)}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold px-5 cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold px-5 cursor-pointer"
             >
               Close
             </Button>
@@ -1471,16 +1471,16 @@ export function SyllabusBuilderView() {
   if (!activeCourse) {
     return (
       <div className="space-y-6 animate-in fade-in duration-300">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
           <div>
-            <h1 className="text-2xl font-black text-[#0d2b26]">Syllabus Builder</h1>
+            <h1 className="text-2xl font-black text-foreground">Syllabus Builder</h1>
             <p className="text-xs text-slate-500 mt-0.5">
               Organize national curriculum units, define syllabus topics, and manage lesson delivery.
             </p>
           </div>
           <Button
             onClick={() => setCurrentView("connect")}
-            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-2xs h-9 px-4 cursor-pointer"
+            className="bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-2xs h-9 px-4 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Create Package</span>
@@ -1495,7 +1495,7 @@ export function SyllabusBuilderView() {
           </p>
           <Button
             onClick={() => setCurrentView("connect")}
-            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold rounded-xl px-5 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer"
+            className="bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl px-5 py-2.5 shadow-sm inline-flex items-center gap-2 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>Create Package in Tutor Connect</span>
@@ -1510,9 +1510,9 @@ export function SyllabusBuilderView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Top Header */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-2xl font-black text-[#0d2b26]">Syllabus Builder</h1>
+          <h1 className="text-2xl font-black text-foreground">Syllabus Builder</h1>
           <p className="text-xs text-slate-500 mt-0.5">
             Organize syllabus units, define topics, and manage lesson delivery.
           </p>
@@ -1533,7 +1533,7 @@ export function SyllabusBuilderView() {
           <Button
             size="sm"
             onClick={() => handleOpenAddLesson()}
-            className="w-full sm:w-auto justify-center bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold gap-1.5 text-xs shadow-xs h-9 sm:h-8 px-3.5 rounded-xl cursor-pointer shrink-0"
+            className="w-full sm:w-auto justify-center bg-primary hover:bg-primary-hover text-white font-bold gap-1.5 text-xs shadow-xs h-9 sm:h-8 px-3.5 rounded-xl cursor-pointer shrink-0"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" /> Add Lesson
           </Button>
@@ -1541,31 +1541,31 @@ export function SyllabusBuilderView() {
       </div>
 
       {/* Course Overview Banner */}
-      <Card className="border-[#c4e9e0] bg-gradient-to-br from-[#f8fbf9] to-[#ecf8f5] shadow-2xs overflow-hidden">
+      <Card className="border-primary-soft-border bg-gradient-to-br from-background to-primary-soft shadow-2xs overflow-hidden">
         <CardContent className="p-4 sm:p-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
             <div className="space-y-1 min-w-0">
-              <h2 className="text-lg sm:text-xl font-black text-[#0d2b26] leading-snug">
+              <h2 className="text-lg sm:text-xl font-black text-foreground leading-snug">
                 {activeCourse.title}
               </h2>
               <p className="text-xs text-slate-600">
-                Tutor: <span className="font-bold text-[#0d5c4d]">{activeCourse.teacherName}</span>
+                Tutor: <span className="font-bold text-primary">{activeCourse.teacherName}</span>
               </p>
             </div>
 
             {/* Quick Stats Grid */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t md:border-t-0 md:border-l border-[#c4e9e0] pt-3.5 md:pt-0 md:pl-6 text-center md:text-left">
-              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-[#d6efe8] md:border-0">
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 border-t md:border-t-0 md:border-l border-primary-soft-border pt-3.5 md:pt-0 md:pl-6 text-center md:text-left">
+              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-primary-soft-border md:border-0">
                 <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Units</p>
-                <p className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-0.5 leading-none">{(activeCourse.units || []).length}</p>
+                <p className="text-xl sm:text-2xl font-black text-foreground mt-0.5 leading-none">{(activeCourse.units || []).length}</p>
               </div>
-              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-[#d6efe8] md:border-0">
+              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-primary-soft-border md:border-0">
                 <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Topics</p>
-                <p className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-0.5 leading-none">{totalTopicsCount}</p>
+                <p className="text-xl sm:text-2xl font-black text-foreground mt-0.5 leading-none">{totalTopicsCount}</p>
               </div>
-              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-[#d6efe8] md:border-0">
+              <div className="rounded-xl bg-white/70 md:bg-transparent py-2 md:py-0 px-2 md:px-0 border border-primary-soft-border md:border-0">
                 <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">Lessons</p>
-                <p className="text-xl sm:text-2xl font-black text-[#0d5c4d] mt-0.5 leading-none">{activeCourse.totalLessons || 0}</p>
+                <p className="text-xl sm:text-2xl font-black text-primary mt-0.5 leading-none">{activeCourse.totalLessons || 0}</p>
               </div>
             </div>
           </div>
@@ -1577,7 +1577,7 @@ export function SyllabusBuilderView() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-1">
           <div className="min-w-0">
             <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-700 flex items-start sm:items-center gap-2 leading-snug">
-              <Layers className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
+              <Layers className="h-4 w-4 text-primary shrink-0 mt-0.5 sm:mt-0" />
               <span>Syllabus Structure &amp; Learning Modules ({(activeCourse.units || []).length} Units)</span>
             </h3>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
@@ -1589,14 +1589,14 @@ export function SyllabusBuilderView() {
             size="sm"
             onClick={() => setIsAddUnitModalOpen(true)}
             variant="outline"
-            className="w-full sm:w-auto justify-center h-9 sm:h-9 border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] font-bold text-xs shadow-2xs cursor-pointer shrink-0 rounded-xl"
+            className="w-full sm:w-auto justify-center h-9 sm:h-9 border-primary-soft-border text-primary hover:bg-primary-soft font-bold text-xs shadow-2xs cursor-pointer shrink-0 rounded-xl"
           >
             <FolderPlus className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Add Unit / Module
           </Button>
         </div>
 
         {(activeCourse.units || []).length === 0 ? (
-          <div className="p-12 text-center rounded-3xl bg-white border border-[#e6ece8] shadow-xs space-y-3">
+          <div className="p-12 text-center rounded-3xl bg-white border border-border shadow-xs space-y-3">
             <Layers className="h-10 w-10 text-slate-300 mx-auto" />
             <h4 className="text-base font-bold text-slate-700">No Units in this Course Yet</h4>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -1604,7 +1604,7 @@ export function SyllabusBuilderView() {
             </p>
             <Button
               onClick={() => setIsAddUnitModalOpen(true)}
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
+              className="bg-primary hover:bg-primary-hover text-white text-xs font-bold"
             >
               <Plus className="h-3.5 w-3.5 mr-1.5" /> Add First Unit
             </Button>
@@ -1618,10 +1618,10 @@ export function SyllabusBuilderView() {
             return (
               <div
                 key={unit.id}
-                className="rounded-2xl border border-[#e6ece8] bg-white shadow-2xs overflow-hidden transition-all hover:border-[#b2e5d9]"
+                className="rounded-2xl border border-border bg-white shadow-2xs overflow-hidden transition-all hover:border-primary-soft-border"
               >
                 {/* Unit Header Bar */}
-                <div className="p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-[#fcfdfc] border-b border-[#e6ece8]">
+                <div className="p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-background border-b border-border">
                   <div
                     onClick={() => toggleUnit(unit.id)}
                     className="flex items-start sm:items-center gap-3 flex-1 min-w-0 cursor-pointer select-none"
@@ -1630,7 +1630,7 @@ export function SyllabusBuilderView() {
                       type="button"
                       aria-expanded={isExpanded}
                       aria-label={isExpanded ? `Collapse Unit ${unitIdx + 1}` : `Expand Unit ${unitIdx + 1}`}
-                      className="h-7 w-7 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0"
+                      className="h-7 w-7 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0"
                     >
                       {isExpanded ? (
                         <ChevronDown className="h-4 w-4" />
@@ -1647,7 +1647,7 @@ export function SyllabusBuilderView() {
                           {unit.topics.length} {unit.topics.length === 1 ? "Topic" : "Topics"} &bull; {unitLessonCount} Lessons
                         </span>
                       </div>
-                      <h4 className="text-sm sm:text-base font-black text-[#0d2b26] mt-1 leading-snug break-words">
+                      <h4 className="text-sm sm:text-base font-black text-foreground mt-1 leading-snug break-words">
                         {unit.title}
                       </h4>
                     </div>
@@ -1662,7 +1662,7 @@ export function SyllabusBuilderView() {
                         setIsAddTopicModalOpen(true);
                       }}
                       variant="outline"
-                      className="h-8 px-2.5 sm:px-3 border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-[11px] sm:text-xs font-bold gap-1 shadow-2xs cursor-pointer whitespace-nowrap"
+                      className="h-8 px-2.5 sm:px-3 border-primary-soft-border text-primary hover:bg-primary-soft text-[11px] sm:text-xs font-bold gap-1 shadow-2xs cursor-pointer whitespace-nowrap"
                     >
                       <Plus className="h-3.5 w-3.5 shrink-0" />
                       <span>Add Topic</span>
@@ -1675,7 +1675,7 @@ export function SyllabusBuilderView() {
                           setEditingUnit({ id: unit.id, title: unit.title });
                           setIsEditUnitModalOpen(true);
                         }}
-                        className="p-1.5 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 text-slate-400 hover:text-primary hover:bg-primary-soft rounded-lg transition-colors cursor-pointer"
                         title="Edit Unit"
                       >
                         <Edit3 className="h-4 w-4" />
@@ -1701,14 +1701,14 @@ export function SyllabusBuilderView() {
                 {isExpanded && (
                   <div className="p-5 space-y-4 bg-white">
                     {unit.topics.length === 0 ? (
-                      <div className="p-6 text-center rounded-xl bg-[#f8faf9] border border-dashed border-slate-200 text-xs text-slate-500">
+                      <div className="p-6 text-center rounded-xl bg-background border border-dashed border-slate-200 text-xs text-slate-500">
                         No topics created in this unit yet.
                         <button
                           onClick={() => {
                             setTargetUnitIdForTopic(unit.id);
                             setIsAddTopicModalOpen(true);
                           }}
-                          className="ml-2 font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                          className="ml-2 font-bold text-primary hover:underline cursor-pointer"
                         >
                           + Add first topic
                         </button>
@@ -1717,20 +1717,20 @@ export function SyllabusBuilderView() {
                       unit.topics.map((topic, topicIdx) => (
                         <div
                           key={topic.id}
-                          className="rounded-xl border border-[#e6ece8] bg-[#f8faf9] p-4 space-y-3"
+                          className="rounded-xl border border-border bg-background p-4 space-y-3"
                         >
                           {/* Topic Header */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#e6ece8] pb-2.5">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-2.5">
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-bold text-[#0d5c4d] uppercase font-mono">
+                                <span className="text-[10px] font-bold text-primary uppercase font-mono">
                                   Topic {unitIdx + 1}.{topicIdx + 1}
                                 </span>
                                 <span className="text-[11px] text-slate-400 font-mono">
                                   ({topic.lessons.length} {topic.lessons.length === 1 ? "lesson" : "lessons"})
                                 </span>
                               </div>
-                              <h5 className="text-sm font-bold text-[#0d2b26] mt-0.5">
+                              <h5 className="text-sm font-bold text-foreground mt-0.5">
                                 {topic.title}
                               </h5>
                               {topic.description && (
@@ -1744,7 +1744,7 @@ export function SyllabusBuilderView() {
                               <Button
                                 size="sm"
                                 onClick={() => handleOpenAddLesson(unit.id, topic.id)}
-                                className="h-8 px-2.5 sm:px-3 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold gap-1 shadow-2xs cursor-pointer whitespace-nowrap"
+                                className="h-8 px-2.5 sm:px-3 bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold gap-1 shadow-2xs cursor-pointer whitespace-nowrap"
                               >
                                 <Plus className="h-3 w-3 shrink-0" />
                                 <span>Add Lesson</span>
@@ -1761,7 +1761,7 @@ export function SyllabusBuilderView() {
                                     });
                                     setIsEditTopicModalOpen(true);
                                   }}
-                                  className="p-1.5 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded-lg transition-colors cursor-pointer"
+                                  className="p-1.5 text-slate-400 hover:text-primary hover:bg-primary-soft rounded-lg transition-colors cursor-pointer"
                                   title="Edit Topic"
                                 >
                                   <Edit3 className="h-3.5 w-3.5" />
@@ -1793,18 +1793,18 @@ export function SyllabusBuilderView() {
                                 <div
                                   key={lesson.id}
                                   onClick={() => handleOpenViewLesson(lesson, unit.title, topic.title, unit.id, topic.id)}
-                                  className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#e2eae5] text-xs hover:border-[#0d5c4d] hover:bg-[#fbfdfc] transition-all shadow-2xs cursor-pointer group"
+                                  className="flex items-center justify-between p-3 rounded-xl bg-white border border-border text-xs hover:border-primary hover:bg-background transition-all shadow-2xs cursor-pointer group"
                                   title="Click to view & read lesson"
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0">
-                                    <div className="h-8 w-8 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                    <div className="h-8 w-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
                                       {lesson.contentType === "pdf" && <FileUp className="h-4 w-4 text-rose-500" />}
                                       {lesson.contentType === "slides" && <Presentation className="h-4 w-4 text-purple-600" />}
                                       {lesson.contentType === "video" && <Video className="h-4 w-4 text-blue-500" />}
                                       {(!lesson.contentType || lesson.contentType === "rich_text") && <FileText className="h-4 w-4 text-emerald-700" />}
                                     </div>
                                     <div className="min-w-0">
-                                      <p className="font-bold text-slate-900 truncate group-hover:text-[#0d5c4d] transition-colors">
+                                      <p className="font-bold text-slate-900 truncate group-hover:text-primary transition-colors">
                                         {lesson.title}
                                       </p>
                                       <p className="text-[10px] text-slate-400 capitalize">
@@ -1824,7 +1824,7 @@ export function SyllabusBuilderView() {
                                     <button
                                       type="button"
                                       onClick={() => handleOpenViewLesson(lesson, unit.title, topic.title, unit.id, topic.id)}
-                                      className="p-1 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded transition-colors cursor-pointer"
+                                      className="p-1 text-slate-400 hover:text-primary hover:bg-primary-soft rounded transition-colors cursor-pointer"
                                       title="View / Read Lesson"
                                     >
                                       <Eye className="h-3.5 w-3.5" />
@@ -1833,7 +1833,7 @@ export function SyllabusBuilderView() {
                                     <button
                                       type="button"
                                       onClick={() => handleOpenEditLesson(unit.id, topic.id, lesson)}
-                                      className="p-1 text-slate-400 hover:text-[#0d5c4d] hover:bg-[#ecf8f5] rounded transition-colors cursor-pointer"
+                                      className="p-1 text-slate-400 hover:text-primary hover:bg-primary-soft rounded transition-colors cursor-pointer"
                                       title="Edit Lesson"
                                     >
                                       <Edit3 className="h-3.5 w-3.5" />
@@ -1925,7 +1925,7 @@ export function SyllabusBuilderView() {
               value={newUnitTitle}
               onChange={(e) => setNewUnitTitle(e.target.value)}
               placeholder="e.g. Unit 3: Trigonometric Equations & Identities"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
               autoFocus
             />
           </div>
@@ -1940,7 +1940,7 @@ export function SyllabusBuilderView() {
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Add Unit
             </Button>
           </div>
@@ -1966,7 +1966,7 @@ export function SyllabusBuilderView() {
               value={newTopicTitle}
               onChange={(e) => setNewTopicTitle(e.target.value)}
               placeholder="e.g. Topic 3.1: Sine & Cosine Compound Angles"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
               autoFocus
             />
           </div>
@@ -1980,7 +1980,7 @@ export function SyllabusBuilderView() {
               value={newTopicDesc}
               onChange={(e) => setNewTopicDesc(e.target.value)}
               placeholder="Key concepts, proofs, and application domains..."
-              className="w-full p-2.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl bg-background border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -1994,7 +1994,7 @@ export function SyllabusBuilderView() {
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Create Topic
             </Button>
           </div>
@@ -2011,9 +2011,9 @@ export function SyllabusBuilderView() {
       >
         <form onSubmit={handleCreateLessonSubmit} className="space-y-4">
           {/* Target Unit & Topic Hierarchy Pickers */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#f8faf9] p-3.5 rounded-2xl border border-[#e6ece8]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-background p-3.5 rounded-2xl border border-border">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground mb-1">
                 Target Unit / Module
               </label>
               <SyllabusCourseSwitcher
@@ -2033,7 +2033,7 @@ export function SyllabusBuilderView() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground mb-1">
                 Syllabus Topic
               </label>
               <SyllabusCourseSwitcher
@@ -2050,7 +2050,7 @@ export function SyllabusBuilderView() {
           {/* Lesson Title & Brief Description */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1">
                 Lesson Title <span className="text-rose-500">*</span>
               </label>
               <input
@@ -2059,11 +2059,11 @@ export function SyllabusBuilderView() {
                 value={lessonTitle}
                 onChange={(e) => setLessonTitle(e.target.value)}
                 placeholder="e.g. Lesson 4: Integration by Substitution"
-                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1">
                 Short Description
               </label>
               <input
@@ -2071,14 +2071,14 @@ export function SyllabusBuilderView() {
                 value={lessonDescription}
                 onChange={(e) => setLessonDescription(e.target.value)}
                 placeholder="e.g. Theory notes, worked proofs, and revision problem sheet"
-                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
           </div>
 
           {/* Delivery Format Picker */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1.5">
               Select Lesson Delivery Format:
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2087,7 +2087,7 @@ export function SyllabusBuilderView() {
                   type="button"
                   onClick={() => setLessonContentType("pdf")}
                   className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "pdf"
-                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                     : "bg-white border-slate-200 hover:border-slate-300"
                     }`}
                 >
@@ -2096,11 +2096,11 @@ export function SyllabusBuilderView() {
                       <FileText className="h-4 w-4" />
                     </div>
                     {lessonContentType === "pdf" && (
-                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                      <span className="h-2 w-2 rounded-full bg-primary" />
                     )}
                   </div>
                   <div>
-                    <p className="font-extrabold text-xs text-[#0d2b26]">PDF Document</p>
+                    <p className="font-extrabold text-xs text-foreground">PDF Document</p>
                     <p className="text-[10px] text-slate-500">Worksheet / Notes</p>
                   </div>
                 </button>
@@ -2110,7 +2110,7 @@ export function SyllabusBuilderView() {
                 type="button"
                 onClick={() => setLessonContentType("slides")}
                 className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "slides"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                  ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                   : "bg-white border-slate-200 hover:border-slate-300"
                   }`}
               >
@@ -2119,11 +2119,11 @@ export function SyllabusBuilderView() {
                     <Presentation className="h-4 w-4" />
                   </div>
                   {lessonContentType === "slides" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    <span className="h-2 w-2 rounded-full bg-primary" />
                   )}
                 </div>
                 <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Presentation Slides</p>
+                  <p className="font-extrabold text-xs text-foreground">Presentation Slides</p>
                   <p className="text-[10px] text-slate-500">PPTX / Slide Deck</p>
                 </div>
               </button>
@@ -2133,7 +2133,7 @@ export function SyllabusBuilderView() {
                   type="button"
                   onClick={() => setLessonContentType("video")}
                   className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "video"
-                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                     : "bg-white border-slate-200 hover:border-slate-300"
                     }`}
                 >
@@ -2142,11 +2142,11 @@ export function SyllabusBuilderView() {
                       <Video className="h-4 w-4" />
                     </div>
                     {lessonContentType === "video" && (
-                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                      <span className="h-2 w-2 rounded-full bg-primary" />
                     )}
                   </div>
                   <div>
-                    <p className="font-extrabold text-xs text-[#0d2b26]">Video Lecture</p>
+                    <p className="font-extrabold text-xs text-foreground">Video Lecture</p>
                     <p className="text-[10px] text-slate-500">Recording / URL</p>
                   </div>
                 </button>
@@ -2156,7 +2156,7 @@ export function SyllabusBuilderView() {
                 type="button"
                 onClick={() => setLessonContentType("rich_text")}
                 className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${lessonContentType === "rich_text"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                  ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                   : "bg-white border-slate-200 hover:border-slate-300"
                   }`}
               >
@@ -2165,11 +2165,11 @@ export function SyllabusBuilderView() {
                     <Layers className="h-4 w-4" />
                   </div>
                   {lessonContentType === "rich_text" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    <span className="h-2 w-2 rounded-full bg-primary" />
                   )}
                 </div>
                 <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Theory Notes</p>
+                  <p className="font-extrabold text-xs text-foreground">Theory Notes</p>
                   <p className="text-[10px] text-slate-500">Rich Text &amp; Math</p>
                 </div>
               </button>
@@ -2178,13 +2178,13 @@ export function SyllabusBuilderView() {
 
           {/* Dynamic Content Upload Section */}
           {lessonContentType === "pdf" && (
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+            <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground">
                 Upload Coursework PDF File:
               </label>
 
               {uploadedMainFile ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-primary-soft-border text-xs">
                   <div className="flex items-center gap-2.5">
                     <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
                       <FileUp className="h-4 w-4" />
@@ -2204,9 +2204,9 @@ export function SyllabusBuilderView() {
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-white rounded-2xl cursor-pointer transition-colors group">
-                  <UploadCloud className="h-8 w-8 text-[#0d5c4d] group-hover:scale-110 transition-transform mb-2" />
-                  <p className="text-xs font-bold text-[#0d2b26]">
+                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-primary-soft-border hover:border-primary bg-white rounded-2xl cursor-pointer transition-colors group">
+                  <UploadCloud className="h-8 w-8 text-primary group-hover:scale-110 transition-transform mb-2" />
+                  <p className="text-xs font-bold text-foreground">
                     Click to browse or drag &amp; drop PDF document
                   </p>
                   <p className="text-[10px] text-slate-400 mt-0.5">
@@ -2230,16 +2230,16 @@ export function SyllabusBuilderView() {
                   value={lessonBody}
                   onChange={(e) => setLessonBody(e.target.value)}
                   placeholder="Outline key learning outcomes, pages to focus on, or homework exercise numbers..."
-                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
           )}
 
           {lessonContentType === "slides" && (
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
+            <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+                <label className="block text-xs font-bold uppercase tracking-wider text-foreground">
                   Upload Presentation Slide Deck:
                 </label>
                 <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
@@ -2250,13 +2250,13 @@ export function SyllabusBuilderView() {
                     max={100}
                     value={lessonSlidesCount}
                     onChange={(e) => setLessonSlidesCount(parseInt(e.target.value) || 1)}
-                    className="w-16 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-[#0d5c4d]"
+                    className="w-16 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-primary"
                   />
                 </div>
               </div>
 
               {uploadedMainFile ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-primary-soft-border text-xs">
                   <div className="flex items-center gap-2.5">
                     <div className="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
                       <Presentation className="h-4 w-4" />
@@ -2276,9 +2276,9 @@ export function SyllabusBuilderView() {
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-white rounded-2xl cursor-pointer transition-colors group">
-                  <UploadCloud className="h-8 w-8 text-[#0d5c4d] group-hover:scale-110 transition-transform mb-2" />
-                  <p className="text-xs font-bold text-[#0d2b26]">
+                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-primary-soft-border hover:border-primary bg-white rounded-2xl cursor-pointer transition-colors group">
+                  <UploadCloud className="h-8 w-8 text-primary group-hover:scale-110 transition-transform mb-2" />
+                  <p className="text-xs font-bold text-foreground">
                     Click to browse or drop PowerPoint / PDF slides (.pptx, .ppt, .pdf)
                   </p>
                   <input
@@ -2299,16 +2299,16 @@ export function SyllabusBuilderView() {
                   value={lessonBody}
                   onChange={(e) => setLessonBody(e.target.value)}
                   placeholder="Key slide takeaways, diagrams breakdown, and topics covered..."
-                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
           )}
 
           {lessonContentType === "video" && (
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
+            <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+                <label className="block text-xs font-bold uppercase tracking-wider text-foreground">
                   Video Lecture Source:
                 </label>
                 <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
@@ -2318,14 +2318,14 @@ export function SyllabusBuilderView() {
                     value={lessonVideoDuration}
                     onChange={(e) => setLessonVideoDuration(e.target.value)}
                     placeholder="e.g. 45 mins"
-                    className="w-20 h-7 px-1.5 text-center rounded-lg bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-20 h-7 px-1.5 text-center rounded-lg bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                  <Link2 className="h-3 w-3 text-[#0d5c4d]" />
+                  <Link2 className="h-3 w-3 text-primary" />
                   Paste Online Video URL (YouTube, Vimeo, Google Drive, or Google Meet recording):
                 </label>
                 <input
@@ -2333,7 +2333,7 @@ export function SyllabusBuilderView() {
                   value={lessonVideoUrl}
                   onChange={(e) => setLessonVideoUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=... or https://meet.google.com/xyz-record"
-                  className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -2342,7 +2342,7 @@ export function SyllabusBuilderView() {
               </div>
 
               {uploadedMainFile ? (
-                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
+                <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-primary-soft-border text-xs">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
                       <Video className="h-4 w-4" />
@@ -2364,9 +2364,9 @@ export function SyllabusBuilderView() {
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-white rounded-2xl cursor-pointer transition-colors group">
-                  <Video className="h-8 w-8 text-[#0d5c4d] group-hover:scale-110 transition-transform mb-2" />
-                  <p className="text-xs font-bold text-[#0d2b26]">
+                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-primary-soft-border hover:border-primary bg-white rounded-2xl cursor-pointer transition-colors group">
+                  <Video className="h-8 w-8 text-primary group-hover:scale-110 transition-transform mb-2" />
+                  <p className="text-xs font-bold text-foreground">
                     Click to browse or drop video file (.mp4, .webm, .mov)
                   </p>
                   <input
@@ -2382,7 +2382,7 @@ export function SyllabusBuilderView() {
 
           {lessonContentType === "rich_text" && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1">
                 Theory Notes &amp; Derivations:
               </label>
               <textarea
@@ -2391,7 +2391,7 @@ export function SyllabusBuilderView() {
                 value={lessonBody}
                 onChange={(e) => setLessonBody(e.target.value)}
                 placeholder="Enter comprehensive lecture text, key equations, and worked examples..."
-                className="w-full p-3 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+                className="w-full p-3 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
           )}
@@ -2399,11 +2399,11 @@ export function SyllabusBuilderView() {
           {/* Supplementary Attachments Bar */}
           <div className="pt-2 border-t border-slate-100 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-[#0d2b26] flex items-center gap-1">
-                <Paperclip className="h-3.5 w-3.5 text-[#0d5c4d]" />
+              <label className="text-xs font-bold text-foreground flex items-center gap-1">
+                <Paperclip className="h-3.5 w-3.5 text-primary" />
                 Attach Supplementary Resource Materials:
               </label>
-              <label className="text-[11px] font-bold text-[#0d5c4d] hover:underline cursor-pointer">
+              <label className="text-[11px] font-bold text-primary hover:underline cursor-pointer">
                 + Add Files
                 <input
                   type="file"
@@ -2419,7 +2419,7 @@ export function SyllabusBuilderView() {
                 {supplementaryFiles.map((file, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-soft text-primary border border-primary-soft-border text-xs font-semibold"
                   >
                     <FileText className="h-3 w-3" />
                     <span>{file.name}</span>
@@ -2453,7 +2453,7 @@ export function SyllabusBuilderView() {
             <Button
               type="submit"
               size="sm"
-              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold shadow-xs cursor-pointer"
+              className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold shadow-xs cursor-pointer"
             >
               Add to Syllabus
             </Button>
@@ -2485,7 +2485,7 @@ export function SyllabusBuilderView() {
                 setEditingUnit((prev) => (prev ? { ...prev, title: e.target.value } : null))
               }
               placeholder="e.g. Unit 3: Trigonometric Equations & Identities"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
               autoFocus
             />
           </div>
@@ -2503,7 +2503,7 @@ export function SyllabusBuilderView() {
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Save Changes
             </Button>
           </div>
@@ -2534,7 +2534,7 @@ export function SyllabusBuilderView() {
                 setEditingTopic((prev) => (prev ? { ...prev, title: e.target.value } : null))
               }
               placeholder="e.g. Topic 3.1: Sine & Cosine Compound Angles"
-              className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
               autoFocus
             />
           </div>
@@ -2550,7 +2550,7 @@ export function SyllabusBuilderView() {
                 setEditingTopic((prev) => (prev ? { ...prev, description: e.target.value } : null))
               }
               placeholder="Key concepts, proofs, and application domains..."
-              className="w-full p-2.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full p-2.5 rounded-xl bg-background border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -2567,7 +2567,7 @@ export function SyllabusBuilderView() {
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[11px] sm:text-xs font-bold cursor-pointer">
+            <Button type="submit" size="sm" className="h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold cursor-pointer">
               Save Changes
             </Button>
           </div>
@@ -2584,9 +2584,9 @@ export function SyllabusBuilderView() {
       >
         <form onSubmit={handleUpdateLessonSubmit} className="space-y-4">
           {/* Target Unit & Topic Hierarchy Pickers */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#f8faf9] p-3.5 rounded-2xl border border-[#e6ece8]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-background p-3.5 rounded-2xl border border-border">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground mb-1">
                 Target Unit / Module
               </label>
               <SyllabusCourseSwitcher
@@ -2606,7 +2606,7 @@ export function SyllabusBuilderView() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground mb-1">
                 Syllabus Topic
               </label>
               <SyllabusCourseSwitcher
@@ -2623,7 +2623,7 @@ export function SyllabusBuilderView() {
           {/* Lesson Title & Brief Description */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1">
                 Lesson Title <span className="text-rose-500">*</span>
               </label>
               <input
@@ -2632,11 +2632,11 @@ export function SyllabusBuilderView() {
                 value={editLessonTitle}
                 onChange={(e) => setEditLessonTitle(e.target.value)}
                 placeholder="e.g. Lesson 4: Integration by Substitution"
-                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1">
                 Short Description
               </label>
               <input
@@ -2644,14 +2644,14 @@ export function SyllabusBuilderView() {
                 value={editLessonDescription}
                 onChange={(e) => setEditLessonDescription(e.target.value)}
                 placeholder="e.g. Theory notes, worked proofs, and revision problem sheet"
-                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
           </div>
 
           {/* Delivery Format Picker */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1.5">
               Select Lesson Delivery Format:
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -2660,7 +2660,7 @@ export function SyllabusBuilderView() {
                   type="button"
                   onClick={() => setEditLessonContentType("pdf")}
                   className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "pdf"
-                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                     : "bg-white border-slate-200 hover:border-slate-300"
                     }`}
                 >
@@ -2669,11 +2669,11 @@ export function SyllabusBuilderView() {
                       <FileText className="h-4 w-4" />
                     </div>
                     {editLessonContentType === "pdf" && (
-                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                      <span className="h-2 w-2 rounded-full bg-primary" />
                     )}
                   </div>
                   <div>
-                    <p className="font-extrabold text-xs text-[#0d2b26]">PDF Document</p>
+                    <p className="font-extrabold text-xs text-foreground">PDF Document</p>
                     <p className="text-[10px] text-slate-500">Worksheet / Notes</p>
                   </div>
                 </button>
@@ -2683,7 +2683,7 @@ export function SyllabusBuilderView() {
                 type="button"
                 onClick={() => setEditLessonContentType("slides")}
                 className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "slides"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                  ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                   : "bg-white border-slate-200 hover:border-slate-300"
                   }`}
               >
@@ -2692,11 +2692,11 @@ export function SyllabusBuilderView() {
                     <Presentation className="h-4 w-4" />
                   </div>
                   {editLessonContentType === "slides" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    <span className="h-2 w-2 rounded-full bg-primary" />
                   )}
                 </div>
                 <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Presentation Slides</p>
+                  <p className="font-extrabold text-xs text-foreground">Presentation Slides</p>
                   <p className="text-[10px] text-slate-500">PPTX / Slide Deck</p>
                 </div>
               </button>
@@ -2706,7 +2706,7 @@ export function SyllabusBuilderView() {
                   type="button"
                   onClick={() => setEditLessonContentType("video")}
                   className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "video"
-                    ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                    ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                     : "bg-white border-slate-200 hover:border-slate-300"
                     }`}
                 >
@@ -2715,11 +2715,11 @@ export function SyllabusBuilderView() {
                       <Video className="h-4 w-4" />
                     </div>
                     {editLessonContentType === "video" && (
-                      <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                      <span className="h-2 w-2 rounded-full bg-primary" />
                     )}
                   </div>
                   <div>
-                    <p className="font-extrabold text-xs text-[#0d2b26]">Video Lecture</p>
+                    <p className="font-extrabold text-xs text-foreground">Video Lecture</p>
                     <p className="text-[10px] text-slate-500">YouTube / Drive</p>
                   </div>
                 </button>
@@ -2729,7 +2729,7 @@ export function SyllabusBuilderView() {
                 type="button"
                 onClick={() => setEditLessonContentType("rich_text")}
                 className={`p-3 rounded-2xl border text-left transition-all flex flex-col justify-between ${editLessonContentType === "rich_text"
-                  ? "bg-[#ecf8f5] border-[#0d5c4d] shadow-2xs ring-1 ring-[#0d5c4d]"
+                  ? "bg-primary-soft border-primary shadow-2xs ring-1 ring-primary"
                   : "bg-white border-slate-200 hover:border-slate-300"
                   }`}
               >
@@ -2738,11 +2738,11 @@ export function SyllabusBuilderView() {
                     <BookOpen className="h-4 w-4" />
                   </div>
                   {editLessonContentType === "rich_text" && (
-                    <span className="h-2 w-2 rounded-full bg-[#0d5c4d]" />
+                    <span className="h-2 w-2 rounded-full bg-primary" />
                   )}
                 </div>
                 <div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Theory Notes</p>
+                  <p className="font-extrabold text-xs text-foreground">Theory Notes</p>
                   <p className="text-[10px] text-slate-500">Rich text / equations</p>
                 </div>
               </button>
@@ -2751,13 +2751,13 @@ export function SyllabusBuilderView() {
 
           {/* Conditional Media Upload Panes */}
           {editLessonContentType === "pdf" && (
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+            <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground">
                 Upload / Update PDF Course Document:
               </label>
 
               {editUploadedMainFile ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-primary-soft-border text-xs">
                   <div className="flex items-center gap-2.5">
                     <div className="h-8 w-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
                       <FileUp className="h-4 w-4" />
@@ -2777,9 +2777,9 @@ export function SyllabusBuilderView() {
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-white rounded-2xl cursor-pointer transition-colors group">
-                  <UploadCloud className="h-8 w-8 text-[#0d5c4d] group-hover:scale-110 transition-transform mb-2" />
-                  <p className="text-xs font-bold text-[#0d2b26]">
+                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-primary-soft-border hover:border-primary bg-white rounded-2xl cursor-pointer transition-colors group">
+                  <UploadCloud className="h-8 w-8 text-primary group-hover:scale-110 transition-transform mb-2" />
+                  <p className="text-xs font-bold text-foreground">
                     Click to browse or drop PDF worksheet / textbook chapter
                   </p>
                   <p className="text-[11px] text-slate-400 mt-1">PDF up to 50MB</p>
@@ -2801,16 +2801,16 @@ export function SyllabusBuilderView() {
                   value={editLessonBody}
                   onChange={(e) => setEditLessonBody(e.target.value)}
                   placeholder="Outline key syllabus points covered in this PDF..."
-                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
           )}
 
           {editLessonContentType === "slides" && (
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
+            <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+                <label className="block text-xs font-bold uppercase tracking-wider text-foreground">
                   Upload / Update Slide Deck (.pptx, .pdf):
                 </label>
                 <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
@@ -2821,13 +2821,13 @@ export function SyllabusBuilderView() {
                     max={100}
                     value={editLessonSlidesCount}
                     onChange={(e) => setEditLessonSlidesCount(parseInt(e.target.value) || 1)}
-                    className="w-16 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-[#0d5c4d]"
+                    className="w-16 h-7 px-2 text-center rounded-lg border border-slate-300 text-xs font-bold focus:border-primary"
                   />
                 </div>
               </div>
 
               {editUploadedMainFile ? (
-                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-[#c4e9e0] text-xs">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-primary-soft-border text-xs">
                   <div className="flex items-center gap-2.5">
                     <div className="h-8 w-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center font-bold">
                       <Presentation className="h-4 w-4" />
@@ -2847,9 +2847,9 @@ export function SyllabusBuilderView() {
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-[#c4e9e0] hover:border-[#0d5c4d] bg-white rounded-2xl cursor-pointer transition-colors group">
-                  <UploadCloud className="h-8 w-8 text-[#0d5c4d] group-hover:scale-110 transition-transform mb-2" />
-                  <p className="text-xs font-bold text-[#0d2b26]">
+                <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-primary-soft-border hover:border-primary bg-white rounded-2xl cursor-pointer transition-colors group">
+                  <UploadCloud className="h-8 w-8 text-primary group-hover:scale-110 transition-transform mb-2" />
+                  <p className="text-xs font-bold text-foreground">
                     Click to browse or drop PowerPoint / PDF slides (.pptx, .ppt, .pdf)
                   </p>
                   <input
@@ -2870,16 +2870,16 @@ export function SyllabusBuilderView() {
                   value={editLessonBody}
                   onChange={(e) => setEditLessonBody(e.target.value)}
                   placeholder="Key slide takeaways, diagrams breakdown, and topics covered..."
-                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
           )}
 
           {editLessonContentType === "video" && (
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] space-y-3">
+            <div className="p-4 rounded-2xl bg-background border border-border space-y-3">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26]">
+                <label className="block text-xs font-bold uppercase tracking-wider text-foreground">
                   Video Lecture Source:
                 </label>
                 <div className="flex items-center gap-1.5 text-xs text-slate-600 font-semibold">
@@ -2889,7 +2889,7 @@ export function SyllabusBuilderView() {
                     value={editLessonVideoDuration}
                     onChange={(e) => setEditLessonVideoDuration(e.target.value)}
                     placeholder="e.g. 50 mins"
-                    className="w-20 h-7 px-1.5 text-center rounded-lg bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-20 h-7 px-1.5 text-center rounded-lg bg-white border border-slate-300 text-[11px] font-bold focus:outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -2901,7 +2901,7 @@ export function SyllabusBuilderView() {
                     value={editLessonVideoUrl}
                     onChange={(e) => setEditLessonVideoUrl(e.target.value)}
                     placeholder="Paste YouTube, Vimeo, or Google Drive link..."
-                    className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full h-10 pl-9 pr-3.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                   />
                   <Video className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
                 </div>
@@ -2916,7 +2916,7 @@ export function SyllabusBuilderView() {
                   value={editLessonBody}
                   onChange={(e) => setEditLessonBody(e.target.value)}
                   placeholder="Timestamp breakdown, topics covered in recording..."
-                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full p-2.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -2924,7 +2924,7 @@ export function SyllabusBuilderView() {
 
           {editLessonContentType === "rich_text" && (
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[#0d2b26] mb-1">
+              <label className="block text-xs font-bold uppercase tracking-wider text-foreground mb-1">
                 Theory Notes &amp; Derivations:
               </label>
               <textarea
@@ -2933,7 +2933,7 @@ export function SyllabusBuilderView() {
                 value={editLessonBody}
                 onChange={(e) => setEditLessonBody(e.target.value)}
                 placeholder="Enter comprehensive lecture text, key equations, and worked examples..."
-                className="w-full p-3 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+                className="w-full p-3 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
               />
             </div>
           )}
@@ -2941,11 +2941,11 @@ export function SyllabusBuilderView() {
           {/* Supplementary Attachments Bar */}
           <div className="pt-2 border-t border-slate-100 space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-[#0d2b26] flex items-center gap-1">
-                <Paperclip className="h-3.5 w-3.5 text-[#0d5c4d]" />
+              <label className="text-xs font-bold text-foreground flex items-center gap-1">
+                <Paperclip className="h-3.5 w-3.5 text-primary" />
                 Attach Supplementary Resource Materials:
               </label>
-              <label className="text-[11px] font-bold text-[#0d5c4d] hover:underline cursor-pointer">
+              <label className="text-[11px] font-bold text-primary hover:underline cursor-pointer">
                 + Add Files
                 <input
                   type="file"
@@ -2961,7 +2961,7 @@ export function SyllabusBuilderView() {
                 {editSupplementaryFiles.map((file, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-xs font-semibold"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-soft text-primary border border-primary-soft-border text-xs font-semibold"
                   >
                     <FileText className="h-3 w-3" />
                     <span>{file.name}</span>
@@ -2992,7 +2992,7 @@ export function SyllabusBuilderView() {
             </Button>
             <Button
               type="submit"
-              className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold shadow-xs cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white font-bold shadow-xs cursor-pointer"
             >
               Save Lesson Changes
             </Button>

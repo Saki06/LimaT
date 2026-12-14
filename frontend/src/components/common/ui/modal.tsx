@@ -48,13 +48,13 @@ export function Modal({
       {/* Modal Dialog */}
       <div
         className={cn(
-          "relative z-50 w-full overflow-hidden rounded-3xl border border-[#c4e9e0] bg-white p-6 sm:p-7 shadow-2xl animate-in zoom-in-95 duration-200",
+          "relative z-50 w-full overflow-hidden rounded-3xl border border-primary-soft-border bg-white p-6 sm:p-7 shadow-2xl animate-in zoom-in-95 duration-200",
           maxWidth
         )}
       >
-        <div className="flex items-start justify-between gap-2 pb-3 sm:pb-4 border-b border-[#e6ece8]">
+        <div className="flex items-start justify-between gap-2 pb-3 sm:pb-4 border-b border-border">
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg sm:text-xl font-black text-[#0d2b26] leading-snug">{title}</h2>
+            <h2 className="text-lg sm:text-xl font-black text-foreground leading-snug">{title}</h2>
             {description && (
               <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 leading-snug">{description}</p>
             )}

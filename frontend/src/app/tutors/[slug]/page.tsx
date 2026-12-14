@@ -174,9 +174,9 @@ export default function TutorPublicStudioPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8faf9] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
         <div className="flex flex-col items-center gap-3">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#0d5c4d] border-t-transparent" />
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-sm font-semibold text-slate-600">Loading Tutor Studio...</p>
         </div>
       </div>
@@ -185,7 +185,7 @@ export default function TutorPublicStudioPage() {
 
   if (error || !tutor) {
     return (
-      <div className="min-h-screen bg-[#f8faf9] flex flex-col items-center justify-center p-6 text-center">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
         <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-4">
           <div className="h-14 w-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
             <AlertCircle className="h-7 w-7" />
@@ -197,7 +197,7 @@ export default function TutorPublicStudioPage() {
           <div className="pt-2 flex flex-col gap-2">
             <button
               onClick={() => router.push("/")}
-              className="w-full py-3 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold hover:bg-[#0a473b] transition-colors"
+              className="w-full py-3 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors"
             >
               Go to Home Page
             </button>
@@ -218,7 +218,7 @@ export default function TutorPublicStudioPage() {
     "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200&auto=format&fit=crop&q=80";
 
   return (
-    <div className="min-h-screen bg-[#f6f9f8] text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-background text-slate-900 flex flex-col">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -226,12 +226,12 @@ export default function TutorPublicStudioPage() {
             onClick={() => router.push("/")}
             className="flex items-center gap-2 cursor-pointer select-none"
           >
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-[#0d5c4d] to-[#147a66] flex items-center justify-center text-white font-black text-lg shadow-sm">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-primary to-primary flex items-center justify-center text-white font-black text-lg shadow-sm">
               N
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-base tracking-tight text-[#0d2b26]">
-                Newtoz <span className="text-[#0d5c4d] font-bold text-xs">LMS</span>
+              <span className="font-extrabold text-base tracking-tight text-foreground">
+                Newtoz <span className="text-primary font-bold text-xs">LMS</span>
               </span>
               <span className="text-[10px] text-slate-500 font-medium">Shape Your Future</span>
             </div>
@@ -250,7 +250,7 @@ export default function TutorPublicStudioPage() {
             <button
               type="button"
               onClick={() => router.push("/student")}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-extrabold shadow-sm transition-all cursor-pointer"
             >
               <span>Student Portal</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -298,7 +298,7 @@ export default function TutorPublicStudioPage() {
             {/* Tutor Identity in Banner */}
             <div className="absolute bottom-4 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="flex items-end gap-4">
-                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl bg-gradient-to-br from-[#0d5c4d] to-[#147a66] border-4 border-white text-white flex items-center justify-center text-3xl font-black shadow-xl overflow-hidden shrink-0">
+                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl bg-gradient-to-br from-primary to-primary border-4 border-white text-white flex items-center justify-center text-3xl font-black shadow-xl overflow-hidden shrink-0">
                   {tutor.avatarUrl ? (
                     <Image src={tutor.avatarUrl} alt={tutor.name} width={96} height={96} unoptimized className="h-full w-full object-cover" />
                   ) : (
@@ -342,13 +342,13 @@ export default function TutorPublicStudioPage() {
                 tutor.mediums.map((m, idx) => (
                   <span
                     key={idx}
-                    className="px-2.5 py-1 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs border border-[#c4e9e0]"
+                    className="px-2.5 py-1 rounded-lg bg-primary-soft text-primary font-bold text-xs border border-primary-soft-border"
                   >
                     {m}
                   </span>
                 ))
               ) : (
-                <span className="px-2.5 py-1 rounded-lg bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs border border-[#c4e9e0]">
+                <span className="px-2.5 py-1 rounded-lg bg-primary-soft text-primary font-bold text-xs border border-primary-soft-border">
                   English, Tamil
                 </span>
               )}
@@ -405,8 +405,8 @@ export default function TutorPublicStudioPage() {
           <div className="lg:col-span-2 space-y-6">
             {/* About the Tutor */}
             <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-3">
-              <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#0d5c4d]" />
+              <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
                 <span>About the Tutor & Teaching Methodology</span>
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line">
@@ -419,7 +419,7 @@ export default function TutorPublicStudioPage() {
             {tutor.youtubeUrl && getYouTubeEmbedUrl(tutor.youtubeUrl) ? (
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
+                  <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
                     <Play className="h-4 w-4 fill-red-600 text-red-600" />
                     <span>Featured Video Lecture &amp; Demo</span>
                   </h3>
@@ -449,8 +449,8 @@ export default function TutorPublicStudioPage() {
             <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[#0d5c4d]" />
+                  <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-primary" />
                     <span>Tuition Packages &amp; Masterclasses</span>
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
@@ -469,20 +469,20 @@ export default function TutorPublicStudioPage() {
                     return (
                       <div
                         key={pkg.id}
-                        className="p-5 rounded-2xl bg-[#fbfdfc] border border-[#e2eae5] hover:border-[#0d5c4d] shadow-2xs space-y-4 transition-all"
+                        className="p-5 rounded-2xl bg-background border border-border hover:border-primary shadow-2xs space-y-4 transition-all"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                           <div className="space-y-1">
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-teal-200 bg-teal-50 text-teal-800">
                               ACTIVE BATCH
                             </span>
-                            <h4 className="font-bold text-base text-[#0d2b26]">{pkg.title}</h4>
+                            <h4 className="font-bold text-base text-foreground">{pkg.title}</h4>
                             <p className="text-xs text-slate-500 line-clamp-3 leading-relaxed">
                               {pkg.description}
                             </p>
                           </div>
                           <div className="text-right shrink-0">
-                            <div className="font-mono font-black text-lg text-[#0d5c4d]">
+                            <div className="font-mono font-black text-lg text-primary">
                               LKR {pkg.price.toLocaleString()}
                             </div>
                             <div className="text-[11px] font-bold text-slate-400 uppercase">
@@ -506,7 +506,7 @@ export default function TutorPublicStudioPage() {
                           <button
                             type="button"
                             onClick={() => router.push(`/student?enrollPackage=${pkg.id}&tutor=${tutor.publicSlug}`)}
-                            className="w-full sm:w-auto flex-1 py-2.5 px-4 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                            className="w-full sm:w-auto flex-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <span>Enroll in Batch Now</span>
                             <ArrowRight className="h-3.5 w-3.5" />
@@ -531,7 +531,7 @@ export default function TutorPublicStudioPage() {
                   })}
                 </div>
               ) : (
-                <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 bg-[#f8faf9] space-y-1">
+                <div className="p-8 text-center rounded-2xl border border-dashed border-slate-200 bg-background space-y-1">
                   <p className="text-xs font-bold text-slate-600">No study packages published currently</p>
                   <p className="text-[11px] text-slate-400">
                     Contact the tutor directly or check back soon for new semester admissions.
@@ -543,15 +543,15 @@ export default function TutorPublicStudioPage() {
             {/* Public Study Resources (if any) */}
             {tutor.publicResources && tutor.publicResources.length > 0 && (
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-4">
-                <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" />
                   <span>Free Public Notes &amp; Learning Resources</span>
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {tutor.publicResources.map((res) => (
                     <div
                       key={res.id}
-                      className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e2eae5] space-y-2 hover:border-[#0d5c4d] transition-colors"
+                      className="p-4 rounded-2xl bg-background border border-border space-y-2 hover:border-primary transition-colors"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -559,11 +559,11 @@ export default function TutorPublicStudioPage() {
                         </span>
                         <span className="text-[10px] text-slate-400">{res.year}</span>
                       </div>
-                      <h5 className="font-bold text-xs text-[#0d2b26] line-clamp-1">{res.title}</h5>
+                      <h5 className="font-bold text-xs text-foreground line-clamp-1">{res.title}</h5>
                       <p className="text-[11px] text-slate-500 line-clamp-2">{res.description}</p>
                       <button
                         onClick={() => router.push(`/student`)}
-                        className="text-[11px] font-bold text-[#0d5c4d] hover:underline flex items-center gap-1 pt-1"
+                        className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1 pt-1"
                       >
                         <Download className="h-3 w-3" />
                         <span>Download via Student Portal</span>
@@ -579,8 +579,8 @@ export default function TutorPublicStudioPage() {
           <div className="space-y-6">
             {/* Social & Community Channels Card */}
             <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-              <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                <Globe className="h-4 w-4 text-[#0d5c4d]" />
+              <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
+                <Globe className="h-4 w-4 text-primary" />
                 <span>Connected Channels</span>
               </h3>
               <p className="text-xs text-slate-500">
@@ -595,18 +595,18 @@ export default function TutorPublicStudioPage() {
                       href={soc.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2eae5] hover:border-[#0d5c4d] flex items-center justify-between gap-2 transition-all group"
+                      className="p-3 rounded-2xl bg-background border border-border hover:border-primary flex items-center justify-between gap-2 transition-all group"
                     >
                       <div className="flex items-center gap-2.5 overflow-hidden">
                         <div className="h-8 w-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
                           <Play className="h-3.5 w-3.5 fill-red-600" />
                         </div>
                         <div className="overflow-hidden">
-                          <p className="text-xs font-bold text-[#0d2b26] truncate">{soc.title || soc.platform}</p>
+                          <p className="text-xs font-bold text-foreground truncate">{soc.title || soc.platform}</p>
                           <p className="text-[10px] text-slate-400 truncate">{soc.url}</p>
                         </div>
                       </div>
-                      <ExternalLink className="h-3.5 w-3.5 text-slate-400 group-hover:text-[#0d5c4d] shrink-0" />
+                      <ExternalLink className="h-3.5 w-3.5 text-slate-400 group-hover:text-primary shrink-0" />
                     </a>
                   ))
                 ) : null}
@@ -656,18 +656,18 @@ export default function TutorPublicStudioPage() {
             {/* Academic Credentials */}
             {tutor.qualifications && tutor.qualifications.length > 0 && (
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-3">
-                <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                  <GraduationCap className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 text-primary" />
                   <span>Academic Credentials</span>
                 </h3>
                 <div className="space-y-2.5">
                   {tutor.qualifications.map((q, idx) => (
-                    <div key={idx} className="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2eae5] space-y-0.5">
-                      <div className="flex items-center justify-between text-[10px] font-bold text-[#0d5c4d]">
+                    <div key={idx} className="p-3 rounded-2xl bg-background border border-border space-y-0.5">
+                      <div className="flex items-center justify-between text-[10px] font-bold text-primary">
                         <span>{q.year}</span>
                         {q.honors && <span className="text-amber-700">{q.honors}</span>}
                       </div>
-                      <h5 className="font-bold text-xs text-[#0d2b26]">{q.degree}</h5>
+                      <h5 className="font-bold text-xs text-foreground">{q.degree}</h5>
                       <p className="text-[11px] text-slate-500">{q.institution}</p>
                     </div>
                   ))}
@@ -678,18 +678,18 @@ export default function TutorPublicStudioPage() {
             {/* Professional Accreditations */}
             {tutor.accreditations && tutor.accreditations.length > 0 && (
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-xs space-y-3">
-                <h3 className="font-extrabold text-base text-[#0d2b26] flex items-center gap-2">
-                  <Award className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
+                  <Award className="h-4 w-4 text-primary" />
                   <span>Certifications &amp; Accreditations</span>
                 </h3>
                 <div className="space-y-2.5">
                   {tutor.accreditations.map((acc, idx) => (
-                    <div key={idx} className="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2eae5] space-y-0.5">
-                      <div className="flex items-center justify-between text-[10px] font-bold text-[#0d5c4d]">
+                    <div key={idx} className="p-3 rounded-2xl bg-background border border-border space-y-0.5">
+                      <div className="flex items-center justify-between text-[10px] font-bold text-primary">
                         <span>{acc.year}</span>
                         {acc.certId && <span className="text-slate-400">ID: {acc.certId}</span>}
                       </div>
-                      <h5 className="font-bold text-xs text-[#0d2b26]">{acc.name}</h5>
+                      <h5 className="font-bold text-xs text-foreground">{acc.name}</h5>
                       <p className="text-[11px] text-slate-500">{acc.issuer}</p>
                     </div>
                   ))}
@@ -698,7 +698,7 @@ export default function TutorPublicStudioPage() {
             )}
 
             {/* Student Enrollment CTA Card */}
-            <div className="p-6 rounded-3xl bg-gradient-to-br from-[#0d2b26] to-[#0d5c4d] text-white shadow-md space-y-3">
+            <div className="p-6 rounded-3xl bg-gradient-to-br from-foreground to-primary text-white shadow-md space-y-3">
               <h4 className="font-extrabold text-base text-white">Join {tutor.name}&apos;s Class</h4>
               <p className="text-xs text-slate-200 leading-relaxed">
                 Create a free student account on Newtoz LMS to join live streams, submit homework, and download study notes.

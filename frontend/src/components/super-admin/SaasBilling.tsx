@@ -13,8 +13,8 @@ interface SaasBillingProps {
 export function SaasBilling({ onSelectPlanForOnboard }: SaasBillingProps) {
   return (
     <div className="space-y-6">
-      <Card className="border-[#c4e9e0] bg-white shadow-2xs p-6 space-y-4">
-        <h2 className="text-lg font-black text-[#0d2b26]">Commercial SaaS Packaging &amp; Licensing</h2>
+      <Card className="border-primary-soft-border bg-white shadow-2xs p-6 space-y-4">
+        <h2 className="text-lg font-black text-foreground">Commercial SaaS Packaging &amp; Licensing</h2>
         <p className="text-xs text-slate-600 max-w-3xl">
           We offer 3 standardized SaaS editions tailored to distinct customer market segments in Sri Lanka:
         </p>
@@ -27,7 +27,7 @@ export function SaasBilling({ onSelectPlanForOnboard }: SaasBillingProps) {
                 Solo Creator Starter
               </Badge>
               <div>
-                <p className="text-2xl font-black text-[#0d2b26]">LKR 5,000</p>
+                <p className="text-2xl font-black text-foreground">LKR 5,000</p>
                 <p className="text-[11px] text-slate-500 font-semibold">/ month &bull; 1 Tutor License</p>
               </div>
               <ul className="space-y-1.5 text-xs text-slate-700">
@@ -73,7 +73,7 @@ export function SaasBilling({ onSelectPlanForOnboard }: SaasBillingProps) {
                 </span>
               </div>
               <div>
-                <p className="text-2xl font-black text-[#0d2b26]">LKR 10,000</p>
+                <p className="text-2xl font-black text-foreground">LKR 10,000</p>
                 <p className="text-[11px] text-slate-500 font-semibold">/ month &bull; 1 Tutor License</p>
               </div>
               <ul className="space-y-1.5 text-xs text-slate-700">
@@ -101,7 +101,7 @@ export function SaasBilling({ onSelectPlanForOnboard }: SaasBillingProps) {
             <Button
               size="sm"
               onClick={() => onSelectPlanForOnboard("pro", 10000)}
-              className="w-full bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+              className="w-full bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
             >
               Onboard Pro Tutor
             </Button>
@@ -114,7 +114,7 @@ export function SaasBilling({ onSelectPlanForOnboard }: SaasBillingProps) {
                 Solo Masterclass Elite
               </Badge>
               <div>
-                <p className="text-2xl font-black text-[#0d2b26]">LKR 15,000</p>
+                <p className="text-2xl font-black text-foreground">LKR 15,000</p>
                 <p className="text-[11px] text-slate-500 font-semibold">/ month &bull; 1 Tutor License</p>
               </div>
               <ul className="space-y-1.5 text-xs text-slate-700">

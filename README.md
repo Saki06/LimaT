@@ -232,6 +232,14 @@ npm install
 
 Open another terminal:
 
+## Frontend colors
+
+Shared Tailwind color tokens are defined in `frontend/src/app/globals.css`.
+Use `primary` (navy) for prominent actions and text, `secondary` (sky blue)
+for interactive accents, `surface` for white surfaces, and `accent` (gold)
+sparingly. Use the darker `primary-hover` and `accent-hover` tokens when
+contrast requires them; keep success, warning, and error states distinguishable.
+
 ## Navigation
 
 The gateway and workspace use URL query parameters for navigation. `landing`

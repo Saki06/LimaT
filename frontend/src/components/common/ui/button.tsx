@@ -3,24 +3,24 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-bold ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d5c4d] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer active:scale-[0.98]",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-bold ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer active:scale-[0.98]",
   {
     variants: {
       variant: {
         default:
-          "bg-[#0d5c4d] text-white shadow-sm hover:bg-[#083e34] hover:shadow-md",
+          "bg-primary text-white shadow-sm hover:bg-primary-hover hover:shadow-md",
         destructive:
           "bg-rose-600 text-white shadow-sm hover:bg-rose-700",
         outline:
           "border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-sm",
         secondary:
-          "bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] hover:bg-[#def3ee]",
+          "bg-primary-soft text-primary border border-primary-soft-border hover:bg-primary-soft",
         gold:
-          "bg-[#f3b738] text-slate-950 font-extrabold shadow-sm hover:bg-[#e0a424]",
+          "bg-accent text-primary font-extrabold shadow-sm hover:bg-accent-pressed",
         ghost:
-          "hover:bg-[#f2f6f4] text-slate-700 hover:text-[#0d5c4d]",
+          "hover:bg-primary-soft text-slate-700 hover:text-primary",
         link:
-          "text-[#0d5c4d] underline-offset-4 hover:underline",
+          "text-primary underline-offset-4 hover:underline",
         success:
           "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
       },

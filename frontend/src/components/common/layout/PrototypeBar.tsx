@@ -37,16 +37,16 @@ export function PrototypeBar() {
   };
 
   return (
-    <div className="bg-[#082a24] text-slate-200 border-b border-[#0f443b] px-3 sm:px-4 py-1.5 text-xs sticky top-0 z-50 overflow-x-auto">
+    <div className="bg-primary-hover text-slate-200 border-b border-primary-hover px-3 sm:px-4 py-1.5 text-xs sticky top-0 z-50 overflow-x-auto">
       <div className="flex items-center justify-between gap-2.5 max-w-7xl mx-auto min-w-max sm:min-w-0">
         {/* Left: Brand & Interactive Indicator + Client Workspace Switcher */}
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="flex items-center gap-2 font-bold text-white tracking-wide shrink-0">
-            <span className="flex h-2.5 w-2.5 rounded-full bg-[#f3b738] shadow-[0_0_8px_#f3b738]" />
+            <span className="flex h-2.5 w-2.5 rounded-full bg-accent shadow-[0_0_8px_#f3b738]" />
             <span className="font-extrabold tracking-tight text-white text-xs sm:text-sm">
               LimaT Tutor & Sports SaaS
             </span>
-            <span className="text-[9.5px] uppercase font-bold px-2 py-0.5 rounded-full bg-[#0d5c4d] text-emerald-200 border border-[#167866] hidden sm:inline-block">
+            <span className="text-[9.5px] uppercase font-bold px-2 py-0.5 rounded-full bg-primary text-emerald-200 border border-primary hidden sm:inline-block">
               Tutor SaaS Ecosystem
             </span>
           </div>
@@ -55,28 +55,28 @@ export function PrototypeBar() {
           <button
             type="button"
             onClick={() => setIsLanding(!isLanding)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-[#051c18] border border-[#14473e] text-emerald-300 hover:text-white hover:bg-emerald-950/60 transition-all cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-foreground border border-primary-hover text-emerald-300 hover:text-white hover:bg-emerald-950/60 transition-all cursor-pointer shadow-2xs"
             title="Toggle between Startup Landing page and Application Dashboard"
           >
-            <Globe className="h-3.5 w-3.5 text-[#f3b738]" />
+            <Globe className="h-3.5 w-3.5 text-accent" />
             <span>{isLanding ? "Enter App ➔" : "Startup Page"}</span>
           </button>
 
           {/* Landing Portal Switcher (Gateway vs Student vs Parent vs Staff) */}
           {isLanding && (
-            <div className="flex items-center bg-[#051c18] border border-[#14473e] rounded-xl p-0.5 shrink-0 shadow-2xs">
+            <div className="flex items-center bg-foreground border border-primary-hover rounded-xl p-0.5 shrink-0 shadow-2xs">
               <span className="text-[10px] uppercase font-bold text-slate-400 px-2 hidden sm:inline">Landing:</span>
               <button
                 type="button"
                 onClick={() => setLandingPortal("gateway")}
                 className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   landingPortal === "gateway"
-                    ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+                    ? "bg-primary text-white shadow-xs font-black"
                     : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
                 title="Switch to Gateway Splitter (GetEpic style)"
               >
-                <Sparkles className={`h-3.5 w-3.5 ${landingPortal === "gateway" ? "text-[#f3b738]" : "text-slate-400"}`} />
+                <Sparkles className={`h-3.5 w-3.5 ${landingPortal === "gateway" ? "text-accent" : "text-slate-400"}`} />
                 <span>Gateway</span>
               </button>
 
@@ -85,7 +85,7 @@ export function PrototypeBar() {
                 onClick={() => setLandingPortal("student")}
                 className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   landingPortal === "student"
-                    ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+                    ? "bg-primary text-white shadow-xs font-black"
                     : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
                 title="Switch to Student Landing Page"
@@ -99,12 +99,12 @@ export function PrototypeBar() {
                 onClick={() => setLandingPortal("parent")}
                 className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   landingPortal === "parent"
-                    ? "bg-[#1e3a5f] text-white shadow-xs font-black"
+                    ? "bg-foreground text-white shadow-xs font-black"
                     : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
                 title="Switch to Parent Landing Page"
               >
-                <Users className={`h-3.5 w-3.5 ${landingPortal === "parent" ? "text-[#f3b738]" : "text-emerald-300"}`} />
+                <Users className={`h-3.5 w-3.5 ${landingPortal === "parent" ? "text-accent" : "text-emerald-300"}`} />
                 <span>Parent</span>
               </button>
 
@@ -113,7 +113,7 @@ export function PrototypeBar() {
                 onClick={() => setLandingPortal("staff")}
                 className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   landingPortal === "staff"
-                    ? "bg-[#f3b738] text-slate-950 shadow-xs font-black"
+                    ? "bg-accent text-slate-950 shadow-xs font-black"
                     : "text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
                 title="Switch to Staff Landing Page"
@@ -125,7 +125,7 @@ export function PrototypeBar() {
           )}
 
           {/* SaaS Workspace Selector */}
-          <div className="flex items-center gap-1.5 bg-[#051c18] border border-[#14473e] rounded-xl px-2 py-1 shrink-0">
+          <div className="flex items-center gap-1.5 bg-foreground border border-primary-hover rounded-xl px-2 py-1 shrink-0">
             <span className="text-[10px] uppercase font-bold text-slate-400">Workspace:</span>
             <CustomSelect
               value={activeTenantId}
@@ -133,7 +133,7 @@ export function PrototypeBar() {
               className="bg-transparent text-[11px] font-bold text-emerald-300 focus:outline-hidden cursor-pointer"
             >
               {tenants.map((tenant) => (
-                <option key={tenant.id} value={tenant.id} className="bg-[#082a24] text-white">
+                <option key={tenant.id} value={tenant.id} className="bg-primary-hover text-white">
                   👨‍🏫 {tenant.name}
                 </option>
               ))}
@@ -144,14 +144,14 @@ export function PrototypeBar() {
         {/* Right: Role Switcher, Language & Theme Controls */}
         <div className="flex items-center gap-2 shrink-0">
           {/* Role Switcher with clean labels */}
-          <div className="flex items-center bg-[#051c18] border border-[#14473e] rounded-xl p-0.5 shrink-0 isolate">
+          <div className="flex items-center bg-foreground border border-primary-hover rounded-xl p-0.5 shrink-0 isolate">
             {/* Student */}
             <button
               type="button"
               onClick={() => handleRoleChange("student")}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 currentRole === "student"
-                  ? "bg-[#0d5c4d] text-white shadow-xs font-black"
+                  ? "bg-primary text-white shadow-xs font-black"
                   : "text-slate-300 hover:text-white hover:bg-white/5"
               }`}
             >
@@ -165,7 +165,7 @@ export function PrototypeBar() {
               onClick={() => handleRoleChange("teacher")}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 currentRole === "teacher"
-                  ? "bg-[#f3b738] text-slate-950 shadow-xs font-black"
+                  ? "bg-accent text-slate-950 shadow-xs font-black"
                   : "text-slate-300 hover:text-white hover:bg-white/5"
               }`}
             >
@@ -179,11 +179,11 @@ export function PrototypeBar() {
               onClick={() => handleRoleChange("admin")}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 currentRole === "admin"
-                  ? "bg-[#ecf8f5] text-[#0d5c4d] shadow-xs font-black"
+                  ? "bg-primary-soft text-primary shadow-xs font-black"
                   : "text-slate-300 hover:text-white hover:bg-white/5"
               }`}
             >
-              <Shield className={`h-3.5 w-3.5 ${currentRole === "admin" ? "text-[#0d5c4d]" : "text-slate-300"}`} />
+              <Shield className={`h-3.5 w-3.5 ${currentRole === "admin" ? "text-primary" : "text-slate-300"}`} />
               <span>Admin</span>
             </button>
 
@@ -193,7 +193,7 @@ export function PrototypeBar() {
               onClick={() => handleRoleChange("parent")}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 currentRole === "parent"
-                  ? "bg-[#1e3a5f] text-white shadow-xs font-black"
+                  ? "bg-foreground text-white shadow-xs font-black"
                   : "text-slate-300 hover:text-white hover:bg-white/5"
               }`}
               title="Parent Academic & Attendance Monitoring Portal"
@@ -208,7 +208,7 @@ export function PrototypeBar() {
               onClick={() => setCurrentRole("super_admin")}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 currentRole === "super_admin"
-                  ? "bg-[#f3b738] text-slate-950 shadow-xs font-black"
+                  ? "bg-accent text-slate-950 shadow-xs font-black"
                   : "text-amber-300 hover:text-amber-100 hover:bg-white/5"
               }`}
               title="Master Platform Management Portal"
@@ -219,13 +219,13 @@ export function PrototypeBar() {
           </div>
 
           {/* Tri-lingual Language Switcher */}
-          <div className="flex items-center bg-[#051c18] border border-[#14473e] rounded-xl p-0.5 shrink-0">
+          <div className="flex items-center bg-foreground border border-primary-hover rounded-xl p-0.5 shrink-0">
             <Globe className="h-3.5 w-3.5 ml-2 mr-1 text-slate-400" />
             <button
               type="button"
               onClick={() => setLocale("en")}
               className={`px-2 py-1 rounded-md transition-all text-[11px] font-bold cursor-pointer ${
-                locale === "en" ? "bg-[#0d5c4d] text-white" : "text-slate-400 hover:text-white"
+                locale === "en" ? "bg-primary text-white" : "text-slate-400 hover:text-white"
               }`}
             >
               EN
@@ -234,7 +234,7 @@ export function PrototypeBar() {
               type="button"
               onClick={() => setLocale("ta")}
               className={`px-2 py-1 rounded-md transition-all text-[11px] font-bold cursor-pointer ${
-                locale === "ta" ? "bg-[#0d5c4d] text-white" : "text-slate-400 hover:text-white"
+                locale === "ta" ? "bg-primary text-white" : "text-slate-400 hover:text-white"
               }`}
             >
               தமிழ்
@@ -243,7 +243,7 @@ export function PrototypeBar() {
               type="button"
               onClick={() => setLocale("si")}
               className={`px-2 py-1 rounded-md transition-all text-[11px] font-bold cursor-pointer ${
-                locale === "si" ? "bg-[#0d5c4d] text-white" : "text-slate-400 hover:text-white"
+                locale === "si" ? "bg-primary text-white" : "text-slate-400 hover:text-white"
               }`}
             >
               සිංහල
@@ -254,10 +254,10 @@ export function PrototypeBar() {
           <button
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="p-1.5 rounded-lg bg-[#051c18] border border-[#14473e] text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg bg-foreground border border-primary-hover text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
             title="Toggle Dark / Light Theme"
           >
-            {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-[#f3b738]" /> : <Moon className="h-3.5 w-3.5" />}
+            {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-accent" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
         </div>
       </div>

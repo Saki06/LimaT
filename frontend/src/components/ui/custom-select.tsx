@@ -206,8 +206,8 @@ export function CustomSelect({
                 className={cn(
                   "w-full px-3 py-2 text-left text-xs leading-snug whitespace-normal break-words transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                   isSelected
-                    ? "bg-[#0d5c4d] text-white font-semibold"
-                    : "text-slate-800 hover:bg-[#ecf8f5]"
+                    ? "bg-primary text-white font-semibold"
+                    : "text-slate-800 hover:bg-primary-soft"
                 )}
               >
                 {item.label}

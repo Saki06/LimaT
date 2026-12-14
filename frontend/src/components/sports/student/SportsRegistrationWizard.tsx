@@ -363,13 +363,13 @@ export function SportsRegistrationWizard({
   return (
     <div className="space-y-6">
       {/* Top Wizard Steps Header */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#e6ece8] shadow-xs">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-border shadow-xs">
         <div className="flex items-start justify-between gap-2 mb-3">
           <div className="min-w-0 flex-1">
-            <span className="inline-block text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider text-[#0d5c4d] bg-[#ecf8f5] px-2 sm:px-2.5 py-0.5 rounded-full whitespace-nowrap">
+            <span className="inline-block text-[9.5px] sm:text-[10px] font-black uppercase tracking-wider text-primary bg-primary-soft px-2 sm:px-2.5 py-0.5 rounded-full whitespace-nowrap">
               Championship Registration Portal
             </span>
-            <h2 className="text-base sm:text-lg font-black text-[#0d2b26] mt-1 leading-snug">
+            <h2 className="text-base sm:text-lg font-black text-foreground mt-1 leading-snug">
               Step {currentStep} of 10: {stepsList[currentStep - 1]}
             </h2>
           </div>
@@ -386,7 +386,7 @@ export function SportsRegistrationWizard({
         {/* Horizontal Progress Bar */}
         <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
           <div
-            className="bg-[#0d5c4d] h-full transition-all duration-300"
+            className="bg-primary h-full transition-all duration-300"
             style={{ width: `${(currentStep / 10) * 100}%` }}
           />
         </div>
@@ -398,7 +398,7 @@ export function SportsRegistrationWizard({
               key={st}
               className={`cursor-pointer transition-colors ${
                 currentStep === i + 1
-                  ? "text-[#0d5c4d] font-black underline"
+                  ? "text-primary font-black underline"
                   : currentStep > i + 1
                   ? "text-emerald-700"
                   : ""
@@ -414,7 +414,7 @@ export function SportsRegistrationWizard({
       </div>
 
       {/* STEP BODY CONTAINER */}
-      <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
+      <Card className="border-border bg-white shadow-xs overflow-hidden">
         <CardContent className="p-5 sm:p-7">
           {/* ========================================================================= */}
           {/* STEP 1: CONTACT DETAILS */}
@@ -422,8 +422,8 @@ export function SportsRegistrationWizard({
           {currentStep === 1 && (
             <div className="space-y-4 max-w-xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-primary" />
                   <span>Contact Information</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -444,7 +444,7 @@ export function SportsRegistrationWizard({
                       value={mobileNumber}
                       onChange={(e) => setMobileNumber(e.target.value)}
                       placeholder="e.g. 077 123 4567"
-                      className="w-full h-11 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-11 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
                   <p className="text-[11px] text-slate-400 mt-1">
@@ -463,12 +463,12 @@ export function SportsRegistrationWizard({
                       value={emailAddress}
                       onChange={(e) => setEmailAddress(e.target.value)}
                       placeholder="e.g. athlete@gmail.com"
-                      className="w-full h-11 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-11 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
 
-                <div className="p-3 bg-[#ecf8f5] rounded-xl border border-[#c4e9e0] text-xs text-[#0d5c4d] flex items-start gap-2.5">
+                <div className="p-3 bg-primary-soft rounded-xl border border-primary-soft-border text-xs text-primary flex items-start gap-2.5">
                   <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" />
                   <span>
                     Your phone number is kept confidential and only used for schedule SMS dispatches and registration validation.
@@ -484,8 +484,8 @@ export function SportsRegistrationWizard({
           {currentStep === 2 && (
             <div className="space-y-4 max-w-xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <User className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <User className="h-4 w-4 text-primary" />
                   <span>Athlete Personal Details</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -506,7 +506,7 @@ export function SportsRegistrationWizard({
                         syncCaptainDetails(`${e.target.value} ${lastName}`, nicOrStudentId);
                       }}
                       placeholder="e.g. Sathurjan"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
                   <div>
@@ -520,7 +520,7 @@ export function SportsRegistrationWizard({
                         syncCaptainDetails(`${firstName} ${e.target.value}`, nicOrStudentId);
                       }}
                       placeholder="e.g. Kavinathan"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -535,7 +535,7 @@ export function SportsRegistrationWizard({
                       required
                       value={dob}
                       onChange={(e) => setDob(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
 
@@ -572,7 +572,7 @@ export function SportsRegistrationWizard({
                         const value = e.target.value;
                         if (value === "Boys" || value === "Girls" || value === "Mixed") setGender(value);
                       }}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     >
                       <option value="Boys">Boys (Male)</option>
                       <option value="Girls">Girls (Female)</option>
@@ -592,7 +592,7 @@ export function SportsRegistrationWizard({
                         syncCaptainDetails(`${firstName} ${lastName}`, e.target.value);
                       }}
                       placeholder="e.g. 200813504921 or STU-88"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -606,8 +606,8 @@ export function SportsRegistrationWizard({
           {currentStep === 3 && (
             <div className="space-y-4 max-w-xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <Building2 className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-primary" />
                   <span>School &amp; District Verification</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -623,7 +623,7 @@ export function SportsRegistrationWizard({
                       value={selectedProvince}
                       onChange={(e) => setSelectedProvince(e.target.value)}
                       placeholder="Enter province"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
 
@@ -633,7 +633,7 @@ export function SportsRegistrationWizard({
                       value={selectedDistrict}
                       onChange={(e) => setSelectedDistrict(e.target.value)}
                       placeholder="Enter district"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
                 </div>
@@ -649,7 +649,7 @@ export function SportsRegistrationWizard({
                       if (e.target.value && !teamName) setTeamName(`${e.target.value} Championship Squad`);
                     }}
                     placeholder="Enter school or institution"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -660,7 +660,7 @@ export function SportsRegistrationWizard({
                       value={schoolGrade}
                       onChange={(e) => setSchoolGrade(e.target.value)}
                       placeholder="Enter grade"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
 
@@ -669,7 +669,7 @@ export function SportsRegistrationWizard({
                     <CustomSelect
                       value={schoolType}
                       onChange={(e) => setSchoolType(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     >
                       <option value="National School (1AB)">National School (1AB)</option>
                       <option value="Provincial School (1C)">Provincial School (1C)</option>
@@ -688,8 +688,8 @@ export function SportsRegistrationWizard({
           {currentStep === 4 && (
             <div className="space-y-4 max-w-2xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-primary" />
                   <span>Select Sports Disciplines</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -710,14 +710,14 @@ export function SportsRegistrationWizard({
                       onClick={() => handleToggleSport(sport.id)}
                       className={`p-3.5 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 select-none ${
                         isSelected
-                          ? "border-[#0d5c4d] bg-[#ecf8f5] shadow-xs"
+                          ? "border-primary bg-primary-soft shadow-xs"
                           : "border-slate-200 hover:border-slate-300 bg-white"
                       }`}
                     >
                       <div
                         className={`h-5 w-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 border ${
                           isSelected
-                            ? "bg-[#0d5c4d] border-[#0d5c4d] text-white"
+                            ? "bg-primary border-primary text-white"
                             : "border-slate-300 bg-white"
                         }`}
                       >
@@ -726,7 +726,7 @@ export function SportsRegistrationWizard({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between">
-                          <p className="font-extrabold text-sm text-[#0d2b26]">{sport.name}</p>
+                          <p className="font-extrabold text-sm text-foreground">{sport.name}</p>
                           <Badge variant="outline" className="text-[10px]">
                             {sport.category}
                           </Badge>
@@ -737,7 +737,7 @@ export function SportsRegistrationWizard({
                         <div className="flex items-center gap-2 mt-2 text-[10px] text-slate-600 font-bold">
                           <span>{sport.events.length} Events Available</span>
                           <span>•</span>
-                          <span className="text-[#0d5c4d]">
+                          <span className="text-primary">
                             {sport.isTeamSport ? "Team Sport" : "Individual"}
                           </span>
                         </div>
@@ -755,8 +755,8 @@ export function SportsRegistrationWizard({
           {currentStep === 5 && (
             <div className="space-y-4 max-w-2xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-primary" />
                   <span>Choose Specific Events &amp; Categories</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -774,10 +774,10 @@ export function SportsRegistrationWizard({
                   if (!sport) return null;
 
                   return (
-                    <div key={sport.id} className="border border-slate-200 rounded-xl p-4 bg-[#fbfcfb]">
+                    <div key={sport.id} className="border border-slate-200 rounded-xl p-4 bg-background">
                       <div className="flex items-center justify-between mb-2.5">
-                        <h4 className="font-black text-sm text-[#0d2b26] flex items-center gap-2">
-                          <Trophy className="h-4 w-4 text-[#0d5c4d]" />
+                        <h4 className="font-black text-sm text-foreground flex items-center gap-2">
+                          <Trophy className="h-4 w-4 text-primary" />
                           <span>{sport.name} Events</span>
                         </h4>
                         <span className="text-xs font-bold text-slate-400">
@@ -798,7 +798,7 @@ export function SportsRegistrationWizard({
                               key={ev.id}
                               className={`p-2.5 rounded-lg border text-xs flex items-center justify-between select-none transition-all ${
                                 isChecked
-                                  ? "border-[#0d5c4d] bg-[#ecf8f5] font-bold text-[#0d2b26]"
+                                  ? "border-primary bg-primary-soft font-bold text-foreground"
                                   : isUnavailable
                                     ? "border-slate-200 bg-slate-50 text-slate-400"
                                     : "border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
@@ -810,7 +810,7 @@ export function SportsRegistrationWizard({
                                   checked={isChecked}
                                   onChange={() => handleToggleEvent(ev.id)}
                                   disabled={isUnavailable && !isChecked}
-                                  className="rounded text-[#0d5c4d] focus:ring-0"
+                                  className="rounded text-primary focus:ring-0"
                                 />
                                 <div>
                                   <p className="text-xs font-extrabold">{ev.name}</p>
@@ -853,8 +853,8 @@ export function SportsRegistrationWizard({
           {currentStep === 6 && (
             <div className="space-y-4 max-w-xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
                   <span>Age &amp; Gender Eligibility Check</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -919,8 +919,8 @@ export function SportsRegistrationWizard({
           {currentStep === 7 && (
             <div className="space-y-5 max-w-2xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <Trophy className="h-4 w-4 text-primary" />
                   <span>Team Sports &amp; Squad Roster Registration</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -936,7 +936,7 @@ export function SportsRegistrationWizard({
                   }}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer select-none transition-all ${
                     teamRegistrationMode === "captain"
-                      ? "border-[#0d5c4d] bg-[#ecf8f5] shadow-xs"
+                      ? "border-primary bg-primary-soft shadow-xs"
                       : "border-slate-200 hover:bg-slate-50"
                   }`}
                 >
@@ -946,7 +946,7 @@ export function SportsRegistrationWizard({
                       Recommended
                     </Badge>
                   </div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Propose a Squad</p>
+                  <p className="font-extrabold text-xs text-foreground">Propose a Squad</p>
                   <p className="text-[11px] text-slate-500 mt-1">
                     Submit squad details for the sports office. This does not create team memberships.
                   </p>
@@ -958,7 +958,7 @@ export function SportsRegistrationWizard({
                   }}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer select-none transition-all ${
                     teamRegistrationMode === "join_code"
-                      ? "border-[#0d5c4d] bg-[#ecf8f5] shadow-xs"
+                      ? "border-primary bg-primary-soft shadow-xs"
                       : "border-slate-200 hover:bg-slate-50"
                   }`}
                 >
@@ -968,7 +968,7 @@ export function SportsRegistrationWizard({
                       Join Team
                     </Badge>
                   </div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Join via Team Code</p>
+                  <p className="font-extrabold text-xs text-foreground">Join via Team Code</p>
                   <p className="text-[11px] text-slate-500 mt-1">
                     Accept an individual invitation from your sports manager.
                   </p>
@@ -980,7 +980,7 @@ export function SportsRegistrationWizard({
                   }}
                   className={`p-3.5 rounded-2xl border-2 cursor-pointer select-none transition-all ${
                     teamRegistrationMode === "individual"
-                      ? "border-[#0d5c4d] bg-[#ecf8f5] shadow-xs"
+                      ? "border-primary bg-primary-soft shadow-xs"
                       : "border-slate-200 hover:bg-slate-50"
                   }`}
                 >
@@ -990,7 +990,7 @@ export function SportsRegistrationWizard({
                       Open Pool
                     </Badge>
                   </div>
-                  <p className="font-extrabold text-xs text-[#0d2b26]">Individual Open Pool</p>
+                  <p className="font-extrabold text-xs text-foreground">Individual Open Pool</p>
                   <p className="text-[11px] text-slate-500 mt-1">
                     No school team? Enter open player pool for district trial selections.
                   </p>
@@ -999,11 +999,11 @@ export function SportsRegistrationWizard({
 
               {/* MODE A: CAPTAIN SQUAD BUILDER */}
               {teamRegistrationMode === "captain" && (
-                <div className="p-4 sm:p-5 rounded-2xl border border-[#b2e5d9] bg-[#f8fbf9] space-y-4">
+                <div className="p-4 sm:p-5 rounded-2xl border border-primary-soft-border bg-background space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
                     <div>
-                      <h4 className="font-black text-sm text-[#0d2b26] flex items-center gap-1.5">
-                        <Users className="h-4 w-4 text-[#0d5c4d]" />
+                      <h4 className="font-black text-sm text-foreground flex items-center gap-1.5">
+                        <Users className="h-4 w-4 text-primary" />
                         <span>Squad Details &amp; Players Roster</span>
                       </h4>
                       <p className="text-[11px] text-slate-500">
@@ -1012,7 +1012,7 @@ export function SportsRegistrationWizard({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-1 rounded-xl bg-white text-[#0d5c4d] font-bold text-xs border border-[#b2e5d9]">
+                      <span className="px-2.5 py-1 rounded-xl bg-white text-primary font-bold text-xs border border-primary-soft-border">
                         Squad Count: <strong>{squadPlayers.length} Players</strong>
                       </span>
                       <Button
@@ -1039,7 +1039,7 @@ export function SportsRegistrationWizard({
                         value={teamName}
                         onChange={(e) => setTeamName(e.target.value)}
                         placeholder="e.g. Jaffna Central College 1st XI"
-                        className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                        className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                       />
                     </div>
 
@@ -1052,7 +1052,7 @@ export function SportsRegistrationWizard({
                         value={teamCoachName}
                         onChange={(e) => setTeamCoachName(e.target.value)}
                         placeholder="e.g. Mr. K. Sivakumar (Sports Master)"
-                        className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                        className="w-full h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary"
                       />
                     </div>
                   </div>
@@ -1067,7 +1067,7 @@ export function SportsRegistrationWizard({
                         type="button"
                         onClick={handleAddSquadPlayer}
                         size="sm"
-                        className="h-7 text-xs bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold rounded-lg cursor-pointer"
+                        className="h-7 text-xs bg-primary hover:bg-primary-hover text-white font-bold rounded-lg cursor-pointer"
                       >
                         <Plus className="h-3 w-3 mr-1" /> Add Player
                       </Button>
@@ -1117,7 +1117,7 @@ export function SportsRegistrationWizard({
 
                           <div className="col-span-2 flex items-center justify-end gap-1">
                             {idx === 0 ? (
-                              <Badge className="bg-[#ecf8f5] text-[#0d5c4d] border border-[#b2e5d9] text-[9px] font-black">
+                              <Badge className="bg-primary-soft text-primary border border-primary-soft-border text-[9px] font-black">
                                 Captain ★
                               </Badge>
                             ) : (
@@ -1144,8 +1144,8 @@ export function SportsRegistrationWizard({
               {teamRegistrationMode === "join_code" && (
                 <div className="p-4 sm:p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
                   <div className="flex items-center gap-2">
-                    <Key className="h-4 w-4 text-[#0d5c4d]" />
-                    <h4 className="font-black text-sm text-[#0d2b26]">Enter Official Team Code</h4>
+                    <Key className="h-4 w-4 text-primary" />
+                    <h4 className="font-black text-sm text-foreground">Enter Official Team Code</h4>
                   </div>
                   <p className="text-xs text-slate-500">
                     Find your pending individual invitation code in the Teams tab.
@@ -1157,7 +1157,7 @@ export function SportsRegistrationWizard({
                       onChange={(e) => setEnteredTeamCode(e.target.value.toUpperCase())}
                       disabled={Boolean(joinedTeam)}
                       placeholder="e.g. INV-..."
-                      className="w-full h-11 px-3.5 rounded-xl border-2 border-slate-200 font-mono font-extrabold text-sm text-[#0d5c4d] tracking-wider focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-11 px-3.5 rounded-xl border-2 border-slate-200 font-mono font-extrabold text-sm text-primary tracking-wider focus:outline-none focus:border-primary"
                     />
                   </div>
                   {!joinedTeam && (
@@ -1189,9 +1189,9 @@ export function SportsRegistrationWizard({
 
               {/* MODE C: INDIVIDUAL OPEN POOL */}
               {teamRegistrationMode === "individual" && (
-                <div className="p-4 rounded-2xl border border-slate-200 bg-[#fbfcfb] space-y-2 text-xs text-slate-600">
+                <div className="p-4 rounded-2xl border border-slate-200 bg-background space-y-2 text-xs text-slate-600">
                   <div className="flex items-center gap-2 font-bold text-slate-800">
-                    <CheckCircle2 className="h-4 w-4 text-[#0d5c4d]" />
+                    <CheckCircle2 className="h-4 w-4 text-primary" />
                     <span>Individual Open Trial Pool Entry</span>
                   </div>
                   <p>
@@ -1208,8 +1208,8 @@ export function SportsRegistrationWizard({
           {currentStep === 8 && (
             <div className="space-y-4 max-w-xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-primary" />
                   <span>Parent / Guardian Consent (&lt; 18 Minor)</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1229,7 +1229,7 @@ export function SportsRegistrationWizard({
                       value={guardianName}
                       onChange={(e) => setGuardianName(e.target.value)}
                       placeholder="e.g. Mrs. K. Priyadarshani"
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     />
                   </div>
 
@@ -1240,7 +1240,7 @@ export function SportsRegistrationWizard({
                     <CustomSelect
                       value={guardianRelationship}
                       onChange={(e) => setGuardianRelationship(e.target.value)}
-                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                      className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                     >
                       <option value="Mother">Mother</option>
                       <option value="Father">Father</option>
@@ -1260,7 +1260,7 @@ export function SportsRegistrationWizard({
                     value={guardianMobile}
                     onChange={(e) => setGuardianMobile(e.target.value)}
                     placeholder="e.g. 077 987 6543"
-                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:border-primary"
                   />
                 </div>
 
@@ -1270,7 +1270,7 @@ export function SportsRegistrationWizard({
                       type="checkbox"
                       checked={guardianConsent}
                       onChange={(e) => setGuardianConsent(e.target.checked)}
-                      className="rounded text-[#0d5c4d] mt-0.5 focus:ring-0"
+                      className="rounded text-primary mt-0.5 focus:ring-0"
                     />
                     <span className="leading-relaxed">
                       I confirm that I am the parent/guardian or authorized school representative of{" "}
@@ -1294,8 +1294,8 @@ export function SportsRegistrationWizard({
           {currentStep === 9 && (
             <div className="space-y-5 max-w-2xl mx-auto py-2">
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0d2b26] flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-[#0d5c4d]" />
+                <h3 className="text-base font-bold text-foreground flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-primary" />
                   <span>Review Complete Registration Summary</span>
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1304,12 +1304,12 @@ export function SportsRegistrationWizard({
               </div>
 
               {/* Review Card */}
-              <div className="border border-slate-200 rounded-2xl p-5 bg-[#fafcfb] space-y-4 text-xs">
+              <div className="border border-slate-200 rounded-2xl p-5 bg-background space-y-4 text-xs">
                 {/* Athlete Section */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-slate-400">Athlete</span>
-                    <p className="font-extrabold text-sm text-[#0d2b26]">
+                    <p className="font-extrabold text-sm text-foreground">
                       {firstName} {lastName}
                     </p>
                     <p className="text-[11px] text-slate-500">
@@ -1330,7 +1330,7 @@ export function SportsRegistrationWizard({
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                   <div>
                     <span className="text-[10px] font-bold uppercase text-slate-400">Institution</span>
-                    <p className="font-extrabold text-[#0d2b26]">{selectedSchool}</p>
+                    <p className="font-extrabold text-foreground">{selectedSchool}</p>
                     <p className="text-[11px] text-slate-500">
                       {selectedDistrict}, {selectedProvince} • {schoolGrade}
                     </p>
@@ -1355,7 +1355,7 @@ export function SportsRegistrationWizard({
                       {allChosenEvents.map((ev) => (
                         <span
                           key={ev.id}
-                          className="px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0] text-[10px] font-bold"
+                          className="px-2 py-0.5 rounded-md bg-primary-soft text-primary border border-primary-soft-border text-[10px] font-bold"
                         >
                           {ev.sportName}: {ev.eventName} ({ev.ageCategory})
                         </span>
@@ -1377,10 +1377,10 @@ export function SportsRegistrationWizard({
                   <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-400">Team / Squad Roster</span>
-                      <p className="font-extrabold text-[#0d2b26]">
+                      <p className="font-extrabold text-foreground">
                         {teamRegistrationMode === "join_code" ? joinedTeam : teamName || `${selectedSchool} Squad`}
                       </p>
-                      <p className="text-[11px] text-[#0d5c4d] font-bold mt-0.5">
+                      <p className="text-[11px] text-primary font-bold mt-0.5">
                         {teamRegistrationMode === "captain"
                           ? `Proposed squad • ${squadPlayers.length} players`
                           : teamRegistrationMode === "join_code"
@@ -1404,7 +1404,7 @@ export function SportsRegistrationWizard({
                   <div className="flex items-center justify-between pb-3 border-b border-slate-200">
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-400">Guardian</span>
-                      <p className="font-extrabold text-[#0d2b26]">
+                      <p className="font-extrabold text-foreground">
                         {guardianName} ({guardianRelationship})
                       </p>
                       <p className="text-[11px] text-slate-500">Mobile: {guardianMobile}</p>
@@ -1437,7 +1437,7 @@ export function SportsRegistrationWizard({
 
               <Button
                 onClick={handleConfirmRegistration}
-                className="w-full bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-sm h-12 rounded-xl shadow-md cursor-pointer"
+                className="w-full bg-primary hover:bg-primary-hover text-white font-black text-sm h-12 rounded-xl shadow-md cursor-pointer"
               >
                 <CheckCircle2 className="h-4 w-4 mr-2" />
                 Submit Registration
@@ -1455,7 +1455,7 @@ export function SportsRegistrationWizard({
               </div>
 
               <div>
-                <h3 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
+                <h3 className="text-xl sm:text-2xl font-black text-foreground">
                   Registration Submitted
                 </h3>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1466,12 +1466,12 @@ export function SportsRegistrationWizard({
               {/* Digital Pass Card */}
               <div
                 id="digital-entry-pass"
-                className="bg-white border-2 border-[#0d5c4d] rounded-2xl p-6 text-left shadow-lg space-y-4 relative overflow-hidden"
+                className="bg-white border-2 border-primary rounded-2xl p-6 text-left shadow-lg space-y-4 relative overflow-hidden"
               >
                 {/* Header ribbon */}
-                <div className="bg-[#0d5c4d] -mx-6 -mt-6 p-4 text-white flex items-center justify-between">
+                <div className="bg-primary -mx-6 -mt-6 p-4 text-white flex items-center justify-between">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-[#f3b738]">
+                    <p className="text-[10px] font-black uppercase tracking-widest text-accent">
                       SPORTS REGISTRATION RECEIPT
                     </p>
                     <p className="text-base font-extrabold">Registration Details</p>
@@ -1488,7 +1488,7 @@ export function SportsRegistrationWizard({
                       <span className="text-[10px] font-bold text-slate-400 block uppercase">
                         Registration Number
                       </span>
-                      <span className="font-mono text-sm font-black text-[#0d5c4d]">
+                      <span className="font-mono text-sm font-black text-primary">
                         {confirmedRecord.registrationNumber}
                       </span>
                     </div>
@@ -1521,13 +1521,13 @@ export function SportsRegistrationWizard({
                     </div>
 
                     {confirmedRecord.teamSquad && (
-                      <div className="p-2.5 rounded-xl bg-[#ecf8f5] border border-[#b2e5d9] space-y-1">
+                      <div className="p-2.5 rounded-xl bg-primary-soft border border-primary-soft-border space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="font-extrabold text-[11px] text-[#0d5c4d]">
+                          <span className="font-extrabold text-[11px] text-primary">
                             Team: {confirmedRecord.teamSquad.teamName}
                           </span>
                           {confirmedRecord.teamSquad.teamCode && (
-                            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#0d5c4d] border border-[#b2e5d9]">
+                            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white text-primary border border-primary-soft-border">
                               {confirmedRecord.teamSquad.teamCode}
                             </span>
                           )}
@@ -1547,7 +1547,7 @@ export function SportsRegistrationWizard({
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400 font-medium">
                   <span>Issued: {confirmedRecord.createdAt}</span>
-                  <span className="text-[#0d5c4d] font-bold">Status: {confirmedRecord.status}</span>
+                  <span className="text-primary font-bold">Status: {confirmedRecord.status}</span>
                 </div>
               </div>
 
@@ -1564,7 +1564,7 @@ export function SportsRegistrationWizard({
 
                 <Button
                   onClick={onCancel}
-                  className="w-full sm:w-auto bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-black"
+                  className="w-full sm:w-auto bg-primary hover:bg-primary-hover text-white text-xs font-black"
                 >
                   Return to Sports Hub
                 </Button>
@@ -1593,7 +1593,7 @@ export function SportsRegistrationWizard({
                 <Button
                   disabled={!canProceed()}
                   onClick={() => setCurrentStep((prev) => Math.min(9, prev + 1))}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs h-9 px-4 rounded-xl"
+                  className="bg-primary hover:bg-primary-hover text-white font-bold text-xs h-9 px-4 rounded-xl"
                 >
                   Next Step
                   <ChevronRight className="h-4 w-4 ml-1" />

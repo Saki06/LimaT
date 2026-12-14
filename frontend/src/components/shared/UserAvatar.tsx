@@ -58,7 +58,7 @@ export function UserAvatar({
   src,
   name = "User",
   initials,
-  fallbackClassName = "bg-[#0d5c4d]",
+  fallbackClassName = "bg-primary",
   className = "h-10 w-10 rounded-xl",
   textClassName = "text-sm font-bold text-white",
 }: UserAvatarProps) {

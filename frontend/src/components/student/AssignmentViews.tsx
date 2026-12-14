@@ -434,7 +434,7 @@ export function AssignmentViews() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Hero Header Cockpit */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#082a24] via-[#0d4a3e] to-[#0a3830] p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-emerald-950/20">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary-hover via-primary to-primary-hover p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-primary/20">
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />
 
@@ -522,7 +522,7 @@ export function AssignmentViews() {
                   setDeclaredHonorCode(false);
                   setIsSubmitModalOpen(true);
                 }}
-                className="w-full lg:w-auto justify-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black gap-2 rounded-xl shadow-lg shadow-emerald-500/20 text-xs cursor-pointer"
+                className="w-full lg:w-auto justify-center bg-secondary hover:bg-primary-soft-border text-primary font-black gap-2 rounded-xl shadow-lg shadow-primary/20 text-xs cursor-pointer"
               >
                 <UploadCloud className="h-4 w-4" />
                 <span>Submit Coursework</span>
@@ -537,7 +537,7 @@ export function AssignmentViews() {
         {/* Left Column: Coursework Queue (5 cols) */}
         <div className="lg:col-span-5 space-y-3.5">
           {/* Filter Pills and Search */}
-          <div className="bg-white p-3.5 rounded-2xl border border-[#e6ece8] shadow-xs space-y-3">
+          <div className="bg-white p-3.5 rounded-2xl border border-border shadow-xs space-y-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
               <input
@@ -545,7 +545,7 @@ export function AssignmentViews() {
                 placeholder="Search subject, title, or topic..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 pl-8 pr-3 text-xs focus:border-[#0d5c4d] focus:outline-none focus:ring-1 focus:ring-[#0d5c4d]"
+                className="h-9 w-full rounded-xl border border-slate-200 pl-8 pr-3 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -554,8 +554,8 @@ export function AssignmentViews() {
                 type="button"
                 onClick={() => setActiveFilter("all")}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeFilter === "all"
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
-                    : "bg-[#f4f7f5] text-slate-600 hover:bg-[#e6ece8]"
+                    ? "bg-primary text-white shadow-xs"
+                    : "bg-background text-slate-600 hover:bg-border"
                   }`}
               >
                 All ({totalCount})
@@ -565,7 +565,7 @@ export function AssignmentViews() {
                 onClick={() => setActiveFilter("pending")}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeFilter === "pending"
                     ? "bg-amber-500 text-slate-950 shadow-xs font-extrabold"
-                    : "bg-[#f4f7f5] text-slate-600 hover:bg-[#e6ece8]"
+                    : "bg-background text-slate-600 hover:bg-border"
                   }`}
               >
                 Pending ({pendingCount})
@@ -575,7 +575,7 @@ export function AssignmentViews() {
                 onClick={() => setActiveFilter("submitted")}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeFilter === "submitted"
                     ? "bg-sky-600 text-white shadow-xs"
-                    : "bg-[#f4f7f5] text-slate-600 hover:bg-[#e6ece8]"
+                    : "bg-background text-slate-600 hover:bg-border"
                   }`}
               >
                 Review ({submittedCount})
@@ -584,8 +584,8 @@ export function AssignmentViews() {
                 type="button"
                 onClick={() => setActiveFilter("graded")}
                 className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${activeFilter === "graded"
-                    ? "bg-[#0d5c4d] text-white shadow-xs"
-                    : "bg-[#f4f7f5] text-slate-600 hover:bg-[#e6ece8]"
+                    ? "bg-primary text-white shadow-xs"
+                    : "bg-background text-slate-600 hover:bg-border"
                   }`}
               >
                 Graded ({gradedCount})
@@ -652,18 +652,18 @@ export function AssignmentViews() {
                     key={asg.id}
                     onClick={() => setSelectedAssignmentId(asg.id)}
                     className={`group relative rounded-2xl border p-4 transition-all cursor-pointer ${isSelected
-                        ? "bg-white border-[#0d5c4d] shadow-md ring-2 ring-[#0d5c4d]/10"
-                        : "bg-white border-[#e6ece8] hover:border-[#c4e9e0] hover:shadow-sm"
+                        ? "bg-white border-primary shadow-md ring-2 ring-primary/10"
+                        : "bg-white border-border hover:border-primary-soft-border hover:shadow-sm"
                       }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-black uppercase tracking-wider text-[#0d5c4d]">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-primary">
                         {asg.subjectName || "Subject Coursework"}
                       </span>
                       {statusBadge}
                     </div>
 
-                    <h3 className="mt-2 text-sm font-black text-[#0d2b26] line-clamp-1 group-hover:text-[#0d5c4d] transition-colors">
+                    <h3 className="mt-2 text-sm font-black text-foreground line-clamp-1 group-hover:text-primary transition-colors">
                       {asg.title}
                     </h3>
 
@@ -696,7 +696,7 @@ export function AssignmentViews() {
                     size="sm"
                     disabled={isLoadingMore}
                     onClick={handleLoadMoreAssignments}
-                    className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+                    className="border-primary-soft-border text-primary hover:bg-primary-soft text-xs font-bold rounded-xl cursor-pointer"
                   >
                     {isLoadingMore ? "Loading more assignments..." : "Load More Assignments"}
                   </Button>
@@ -709,8 +709,8 @@ export function AssignmentViews() {
         {/* Right Column: Detailed Assignment View & Teacher Feedback Cockpit (7 cols) */}
         <div className="lg:col-span-7">
           {currentAssignment ? (
-            <Card className="rounded-3xl border border-[#e6ece8] bg-white shadow-sm overflow-hidden">
-              <CardHeader className="p-6 pb-4 border-b border-[#e6ece8] bg-[#fbfcfb]">
+            <Card className="rounded-3xl border border-border bg-white shadow-sm overflow-hidden">
+              <CardHeader className="p-6 pb-4 border-b border-border bg-background">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold">
@@ -732,7 +732,7 @@ export function AssignmentViews() {
                   </div>
                 </div>
 
-                <CardTitle className="text-xl font-black text-[#0d2b26] mt-3 tracking-tight">
+                <CardTitle className="text-xl font-black text-foreground mt-3 tracking-tight">
                   {currentAssignment.title}
                 </CardTitle>
 
@@ -749,19 +749,19 @@ export function AssignmentViews() {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                      <FileText className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                      <FileText className="h-3.5 w-3.5 text-primary" />
                       Instructions & Problem Statement
                     </h4>
                     <button
                       type="button"
                       onClick={handleCopyInstructions}
-                      className="text-xs font-semibold text-slate-500 hover:text-[#0d5c4d] flex items-center gap-1 transition-colors"
+                      className="text-xs font-semibold text-slate-500 hover:text-primary flex items-center gap-1 transition-colors"
                     >
                       {isCopied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                       <span>{isCopied ? "Copied" : "Copy Problem"}</span>
                     </button>
                   </div>
-                  <div className="text-sm text-slate-800 leading-relaxed bg-[#f8faf9] p-5 rounded-2xl border border-[#e6ece8] whitespace-pre-line font-serif">
+                  <div className="text-sm text-slate-800 leading-relaxed bg-background p-5 rounded-2xl border border-border whitespace-pre-line font-serif">
                     {currentAssignment.instructions}
                   </div>
                 </div>
@@ -770,9 +770,9 @@ export function AssignmentViews() {
                 {currentAssignment.attachmentName &&
                  currentAssignment.attachmentName !== "QUIZ_CONFIG" &&
                  currentAssignment.topicName !== "ONLINE_QUIZ" && (
-                  <div className="p-4 rounded-2xl bg-[#f4f7f5] border border-[#e6ece8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="p-4 rounded-2xl bg-background border border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#0d5c4d] shrink-0">
+                      <div className="h-10 w-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-primary shrink-0">
                         <FileCode className="h-5 w-5" />
                       </div>
                       <div>
@@ -784,7 +784,7 @@ export function AssignmentViews() {
                       onClick={handleDownloadBrief}
                       variant="outline"
                       size="sm"
-                      className="gap-1.5 rounded-xl text-xs font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-white"
+                      className="gap-1.5 rounded-xl text-xs font-bold text-primary border-primary-soft-border hover:bg-white"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>Download Brief</span>
@@ -820,7 +820,7 @@ export function AssignmentViews() {
                                   {scoreData.grade}
                                 </span>
                                 <div className="text-right">
-                                  <span className="text-3xl font-black text-[#0d5c4d]">
+                                  <span className="text-3xl font-black text-primary">
                                     {currentSubmission.marksObtained}
                                   </span>
                                   <span className="text-sm font-bold text-slate-500">
@@ -833,7 +833,7 @@ export function AssignmentViews() {
                             {/* Teacher's Written Feedback */}
                             {currentSubmission.teacherFeedback && (
                               <div className="rounded-xl bg-white p-4 border border-emerald-200/80 shadow-2xs space-y-2">
-                                <div className="flex items-center gap-2 text-xs font-bold text-[#0d5c4d]">
+                                <div className="flex items-center gap-2 text-xs font-bold text-primary">
                                   <MessageSquare className="h-4 w-4 text-emerald-600" />
                                   <span>Tutor&apos;s Feedback:</span>
                                 </div>
@@ -867,7 +867,7 @@ export function AssignmentViews() {
                             type="button"
                             size="sm"
                             onClick={handleOpenEditSubmission}
-                            className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white text-xs font-bold gap-1.5 rounded-xl h-8 px-3 shadow-xs cursor-pointer"
+                            className="bg-primary hover:bg-primary-hover text-white text-xs font-bold gap-1.5 rounded-xl h-8 px-3 shadow-xs cursor-pointer"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                             <span>Edit / Resubmit</span>
@@ -877,10 +877,10 @@ export function AssignmentViews() {
                     )}
 
                     {/* Student's Submitted Content Box */}
-                    <div className="rounded-2xl border border-[#e6ece8] bg-[#f8faf9] p-5 space-y-3">
+                    <div className="rounded-2xl border border-border bg-background p-5 space-y-3">
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <h4 className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-2">
-                          <FileCheck className="h-4 w-4 text-[#0d5c4d]" />
+                          <FileCheck className="h-4 w-4 text-primary" />
                           Your Submitted Solution
                         </h4>
                         <div className="flex items-center gap-2">
@@ -893,7 +893,7 @@ export function AssignmentViews() {
                               size="sm"
                               variant="outline"
                               onClick={handleOpenEditSubmission}
-                              className="h-7 px-2.5 text-xs font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-[#ecf8f5] rounded-lg gap-1 cursor-pointer"
+                              className="h-7 px-2.5 text-xs font-bold text-primary border-primary-soft-border hover:bg-primary-soft rounded-lg gap-1 cursor-pointer"
                               title="Update your submitted answer or upload a new sheet"
                             >
                               <Edit3 className="h-3 w-3" />
@@ -924,7 +924,7 @@ export function AssignmentViews() {
                           return (
                             <div className="bg-white p-4 rounded-xl border border-emerald-200/90 space-y-3 shadow-2xs">
                               <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-                                <span className="text-xs font-bold text-[#0d5c4d] flex items-center gap-1.5">
+                                <span className="text-xs font-bold text-primary flex items-center gap-1.5">
                                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                                   Online Quiz Response Submitted
                                 </span>
@@ -941,7 +941,7 @@ export function AssignmentViews() {
                                     type="button"
                                     onClick={() => setCurrentView("quizzes")}
                                     size="sm"
-                                    className="bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold rounded-xl h-8 px-3 cursor-pointer shadow-2xs"
+                                    className="bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl h-8 px-3 cursor-pointer shadow-2xs"
                                   >
                                     View Full Interactive Review in Exams & Quizzes
                                   </Button>
@@ -964,14 +964,14 @@ export function AssignmentViews() {
 
                       {currentSubmission.fileAttachmentName && (
                         <div className="flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200">
-                          <div className="flex items-center gap-2 text-xs font-bold text-[#0d5c4d]">
+                          <div className="flex items-center gap-2 text-xs font-bold text-primary">
                             <Paperclip className="h-3.5 w-3.5 text-slate-400" />
                             <span className="font-mono">{currentSubmission.fileAttachmentName}</span>
                           </div>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-7 text-xs text-slate-600 hover:text-[#0d5c4d] gap-1 cursor-pointer"
+                            className="h-7 text-xs text-slate-600 hover:text-primary gap-1 cursor-pointer"
                             onClick={async () => {
                               if (currentSubmission.fileAttachmentUrl) {
                                 try {
@@ -1018,12 +1018,12 @@ export function AssignmentViews() {
                   </div>
                 ) : (
                   /* Not Submitted State */
-                  <div className="rounded-2xl border-2 border-dashed border-[#c4e9e0] bg-[#ecf8f5]/40 p-8 text-center space-y-3">
-                    <div className="mx-auto h-12 w-12 rounded-2xl bg-[#0d5c4d]/10 text-[#0d5c4d] flex items-center justify-center">
+                  <div className="rounded-2xl border-2 border-dashed border-primary-soft-border bg-primary-soft/40 p-8 text-center space-y-3">
+                    <div className="mx-auto h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
                       <UploadCloud className="h-6 w-6" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-extrabold text-[#0d2b26]">
+                      <h4 className="text-sm font-extrabold text-foreground">
                         You haven&apos;t submitted your response for this assignment yet.
                       </h4>
                       <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
@@ -1033,7 +1033,7 @@ export function AssignmentViews() {
                     {isFeatureEnabled("sub_assign_student_upload") ? (
                       <Button
                         onClick={() => setIsSubmitModalOpen(true)}
-                        className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white gap-2 font-bold rounded-xl shadow-md px-6 text-xs cursor-pointer"
+                        className="bg-primary hover:bg-primary-hover text-white gap-2 font-bold rounded-xl shadow-md px-6 text-xs cursor-pointer"
                       >
                         <UploadCloud className="h-4 w-4" />
                         <span>{t.academic.submitAssignment || "Submit Coursework"}</span>
@@ -1072,9 +1072,9 @@ export function AssignmentViews() {
               {t.academic.uploadFile || "Upload Document / PDF"} <span className="text-rose-500">*</span>
             </label>
             {selectedFileName ? (
-              <div className="border-2 border-[#c4e9e0] rounded-2xl p-4 bg-[#ecf8f5]/40 flex items-center justify-between gap-3">
+              <div className="border-2 border-primary-soft-border rounded-2xl p-4 bg-primary-soft/40 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-white border border-[#c4e9e0] flex items-center justify-center text-[#0d5c4d] shrink-0">
+                  <div className="h-10 w-10 rounded-xl bg-white border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
                     <FileCheck className="h-5 w-5" />
                   </div>
                   <div className="text-left">
@@ -1083,7 +1083,7 @@ export function AssignmentViews() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="text-xs font-bold text-[#0d5c4d] hover:underline cursor-pointer">
+                  <label className="text-xs font-bold text-primary hover:underline cursor-pointer">
                     Replace
                     <input
                       type="file"
@@ -1107,14 +1107,14 @@ export function AssignmentViews() {
                 </div>
               </div>
             ) : (
-              <label className="border-2 border-dashed border-slate-300 hover:border-[#0d5c4d] rounded-2xl p-6 text-center cursor-pointer bg-[#f8faf9] hover:bg-[#ecf8f5]/30 transition-colors block">
+              <label className="border-2 border-dashed border-slate-300 hover:border-primary rounded-2xl p-6 text-center cursor-pointer bg-background hover:bg-primary-soft/30 transition-colors block">
                 <input
                   type="file"
                   accept=".pdf,.docx,.png,.jpg,.jpeg"
                   onChange={handleFileSelect}
                   className="hidden"
                 />
-                <UploadCloud className="h-8 w-8 text-[#0d5c4d] mx-auto mb-2" />
+                <UploadCloud className="h-8 w-8 text-primary mx-auto mb-2" />
                 <p className="text-xs text-slate-900 font-bold">
                   Click or drag file here to attach
                 </p>
@@ -1132,7 +1132,7 @@ export function AssignmentViews() {
               id="honorCode"
               checked={declaredHonorCode}
               onChange={(e) => setDeclaredHonorCode(e.target.checked)}
-              className="mt-0.5 rounded text-[#0d5c4d] focus:ring-[#0d5c4d]"
+              className="mt-0.5 rounded text-primary focus:ring-primary"
             />
             <label htmlFor="honorCode" className="text-[11px] text-slate-700 cursor-pointer leading-tight">
               I declare that this submitted response represents my own authentic academic work, prepared in accordance with the institution&apos;s examination ethics code.
@@ -1151,7 +1151,7 @@ export function AssignmentViews() {
             <Button
               type="submit"
               disabled={isSubmitting || !declaredHonorCode}
-              className="bg-[#0d5c4d] hover:bg-[#0a463b] text-white gap-2 font-bold rounded-xl text-xs px-5 shadow-sm cursor-pointer"
+              className="bg-primary hover:bg-primary-hover text-white gap-2 font-bold rounded-xl text-xs px-5 shadow-sm cursor-pointer"
             >
               <Send className={`h-3.5 w-3.5 ${isSubmitting ? "animate-spin" : ""}`} />
               <span>

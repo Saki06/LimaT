@@ -218,14 +218,14 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
   ]);
 
   return (
-    <header className="h-16 sm:h-20 border-b border-[#e6ece8] bg-white px-3 sm:px-8 flex items-center justify-between shrink-0 z-50 select-none relative">
+    <header className="h-16 sm:h-20 border-b border-border bg-white px-3 sm:px-8 flex items-center justify-between shrink-0 z-50 select-none relative">
       <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
         {/* Mobile menu trigger */}
         <button
           type="button"
           aria-label="Open navigation menu"
           onClick={onToggleMobileSidebar}
-          className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#0d5c4d] transition-colors shrink-0"
+          className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-hidden focus:ring-2 focus:ring-primary transition-colors shrink-0"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -251,10 +251,10 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
             />
           </div>
           <div className="min-w-0">
-            <span className="font-black text-base sm:text-xl tracking-tight text-[#0d2b26] block leading-tight">
+            <span className="font-black text-base sm:text-xl tracking-tight text-foreground block leading-tight">
               Newtoz
             </span>
-            <p className="text-[9px] uppercase tracking-widest text-[#0d5c4d] font-black hidden sm:block">
+            <p className="text-[9px] uppercase tracking-widest text-primary font-black hidden sm:block">
               Shape Your Future
             </p>
           </div>
@@ -286,7 +286,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
               }
             }}
             placeholder={t.common.search}
-            className="w-full h-10 pl-10 pr-8 rounded-xl bg-[#f6f9f7] border border-[#e2e8e4] text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:bg-white focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all"
+            className="w-full h-10 pl-10 pr-8 rounded-xl bg-background border border-border text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10 transition-all"
           />
           {searchQuery && (
             <button
@@ -321,17 +321,17 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                         setIsSearchOpen(false);
                         setSearchQuery("");
                       }}
-                      className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl hover:bg-[#ecf8f5] transition-colors text-left group cursor-pointer"
+                      className="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl hover:bg-primary-soft transition-colors text-left group cursor-pointer"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-800 group-hover:text-[#0d5c4d] truncate">
+                        <p className="text-xs font-bold text-slate-800 group-hover:text-primary truncate">
                           {item.title}
                         </p>
                         <p className="text-[10px] text-slate-500 truncate mt-0.5">
                           {item.subtitle}
                         </p>
                       </div>
-                      <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 group-hover:bg-white group-hover:text-[#0d5c4d] border border-slate-200/70 shrink-0">
+                      <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 group-hover:bg-white group-hover:text-primary border border-slate-200/70 shrink-0">
                         {item.category}
                       </span>
                     </button>
@@ -357,14 +357,14 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
             onClick={() => setShowNotifications(!showNotifications)}
             className={`relative min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 flex items-center justify-center p-2.5 rounded-xl border transition-all cursor-pointer ${
               showNotifications
-                ? "bg-[#ecf8f5] text-[#0d5c4d] border-[#c4e9e0]"
+                ? "bg-primary-soft text-primary border-primary-soft-border"
                 : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-transparent hover:border-slate-200"
             }`}
             title="Notifications & Announcements"
           >
             <Bell className="h-4 w-4" />
             {hasUnread && (
-              <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-[#f3b738] ring-2 ring-white animate-pulse" />
+              <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-accent ring-2 ring-white animate-pulse" />
             )}
           </button>
 
@@ -380,7 +380,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
               <div className="absolute right-0 top-full mt-2 w-72 sm:w-96 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <p className="font-extrabold text-sm text-[#0d2b26]">
+                    <p className="font-extrabold text-sm text-foreground">
                       {t.nav.announcements || "Notifications"}
                     </p>
                     {hasUnread && (
@@ -394,7 +394,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                       <button
                         type="button"
                         onClick={() => markAnnouncementsRead(announcements.map((a) => a.id))}
-                        className="text-[10px] text-[#0d5c4d] font-bold hover:underline cursor-pointer flex items-center gap-1"
+                        className="text-[10px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-1"
                       >
                         <CheckCheck className="h-3 w-3" />
                         <span>Mark read</span>
@@ -425,16 +425,16 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                           }}
                           className={`p-3 rounded-xl border transition-all cursor-pointer group ${
                             isUnreadItem
-                              ? "bg-[#f4fbf8] border-[#bce6d9] hover:bg-[#eaf7f2]"
-                              : "bg-[#f8faf9] border-[#e6ece8] hover:bg-[#edf5f2] hover:border-[#b2e5d9]"
+                              ? "bg-primary-soft border-primary-soft-border hover:bg-primary-soft"
+                              : "bg-background border-border hover:bg-primary-soft hover:border-primary-soft-border"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
                               {isUnreadItem && (
-                                <span className="h-2 w-2 rounded-full bg-[#0d5c4d] shrink-0" />
+                                <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
                               )}
-                              <p className="text-xs font-bold text-slate-900 group-hover:text-[#0d5c4d] transition-colors line-clamp-1">
+                              <p className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors line-clamp-1">
                                 {a.title}
                               </p>
                             </div>
@@ -467,7 +467,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                       setCurrentView(currentRole === "parent" ? "circulars" : "announcements");
                       setShowNotifications(false);
                     }}
-                    className="text-xs font-bold text-[#0d5c4d] hover:text-[#083e34] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-primary hover:text-primary-hover hover:underline cursor-pointer"
                   >
                     View All →
                   </button>
@@ -484,7 +484,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
           className="min-h-[44px] md:min-h-0 flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-slate-200 group cursor-pointer text-left focus:outline-none"
           title="View & Edit Profile"
         >
-          <div className="h-9 w-9 rounded-xl bg-[#0d5c4d] group-hover:bg-[#0a473b] group-hover:scale-105 flex items-center justify-center font-bold text-xs text-white shadow-sm transition-all ring-2 ring-transparent group-hover:ring-[#0d5c4d]/20 overflow-hidden shrink-0">
+          <div className="h-9 w-9 rounded-xl bg-primary group-hover:bg-primary-hover group-hover:scale-105 flex items-center justify-center font-bold text-xs text-white shadow-sm transition-all ring-2 ring-transparent group-hover:ring-primary/20 overflow-hidden shrink-0">
             {currentUser.avatar ? (
               <Image
                 src={currentUser.avatar}
@@ -499,11 +499,11 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
             )}
           </div>
           <div className="hidden lg:block text-left">
-            <p className="text-xs font-bold text-slate-900 group-hover:text-[#0d5c4d] transition-colors leading-none">
+            <p className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors leading-none">
               {currentUser.name}
             </p>
             <p className="text-[10px] text-slate-500 mt-1 leading-none">
-              {currentUser.role === "student" ? (currentUser.grade || "Student") : currentUser.role} · <span className="text-[#0d5c4d] font-semibold">View Profile</span>
+              {currentUser.role === "student" ? (currentUser.grade || "Student") : currentUser.role} · <span className="text-primary font-semibold">View Profile</span>
             </p>
           </div>
         </button>
@@ -544,18 +544,18 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
             </div>
 
             <div>
-              <h3 className="text-lg font-black text-[#0d2b26]">
+              <h3 className="text-lg font-black text-foreground">
                 {selectedAnnouncementModal.title}
               </h3>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#f8faf9] border border-[#e6ece8] text-sm text-slate-800 leading-relaxed whitespace-pre-line space-y-2 max-h-[50vh] overflow-y-auto">
+            <div className="p-4 rounded-2xl bg-background border border-border text-sm text-slate-800 leading-relaxed whitespace-pre-line space-y-2 max-h-[50vh] overflow-y-auto">
               {selectedAnnouncementModal.message}
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#f0f4f1] text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border text-xs">
               <div className="flex items-center gap-2 text-slate-600">
-                <div className="h-7 w-7 rounded-full bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs flex items-center justify-center">
+                <div className="h-7 w-7 rounded-full bg-primary-soft text-primary font-bold text-xs flex items-center justify-center">
                   {selectedAnnouncementModal.authorName.charAt(0)}
                 </div>
                 <div>
@@ -571,7 +571,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                     setSelectedAnnouncementModal(null);
                     setCurrentView(currentRole === "parent" ? "circulars" : "announcements");
                   }}
-                  className="text-xs font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                  className="text-xs font-bold text-primary hover:underline cursor-pointer"
                 >
                   All Circulars Feed →
                 </button>

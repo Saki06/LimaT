@@ -4,6 +4,20 @@ const baseUrl = process.env.TEST_BASE_URL || "http://localhost:3000";
 
 test.setTimeout(60000);
 
+test("student timetable banner uses the navy palette", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("lms_token", "test-token");
+    localStorage.setItem("lms_user", JSON.stringify({ id: "student", role: "STUDENT", firstName: "Test" }));
+  });
+  await page.route("**/api/**", (route) => route.fulfill({ json: { success: true, data: [] } }));
+  await page.goto(`${baseUrl}/?portal=student&view=timetable`);
+  const banner = page.getByRole("heading", { name: "Student Weekly Timetable" })
+    .locator("xpath=ancestor::div[contains(@class, 'bg-gradient-to-br')][1]");
+  await expect(banner).toHaveCSS("background-image", /rgb\(23,\s*55,\s*101\)/);
+  await expect(banner).not.toHaveCSS("background-image", /rgb\((13,\s*74,\s*62|10,\s*56,\s*48)\)/);
+  await expect(banner).not.toHaveCSS("box-shadow", /rgb\(13,\s*92,\s*77\)/);
+});
+
 test("gateway, login and registration follow browser history", async ({ page }) => {
   await page.goto(`${baseUrl}/?ref=history-test`);
   await page.getByRole("button", { name: "Student", exact: true }).click();
@@ -107,13 +121,13 @@ test("teacher connect tabs follow browser history", async ({ page }) => {
   await page.goto(`${baseUrl}/?portal=teacher&view=connect&ref=history-test#section`);
   const packages = page.getByRole("button", { name: /Fee Packages/ }).first();
   const subscribers = page.getByRole("button", { name: /Subscribed Students/ }).first();
-  await expect(packages).toHaveClass(/bg-\[#0d5c4d\]/);
+  await expect(packages).toHaveClass(/bg-primary/);
   await subscribers.click();
-  await expect(subscribers).toHaveClass(/bg-\[#0d5c4d\]/);
+  await expect(subscribers).toHaveClass(/bg-primary/);
   await page.goBack();
-  await expect(packages).toHaveClass(/bg-\[#0d5c4d\]/);
+  await expect(packages).toHaveClass(/bg-primary/);
   await page.goForward();
-  await expect(subscribers).toHaveClass(/bg-\[#0d5c4d\]/);
+  await expect(subscribers).toHaveClass(/bg-primary/);
   expect(new URL(page.url()).searchParams.get("ref")).toBe("history-test");
   expect(new URL(page.url()).hash).toBe("#section");
 });

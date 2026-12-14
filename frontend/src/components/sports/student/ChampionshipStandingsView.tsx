@@ -65,8 +65,8 @@ export function ChampionshipStandingsView({
     <section className="space-y-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="flex items-center gap-2 text-xl font-black text-[#0d2b26]">
-            <Trophy className="h-5 w-5 text-[#0d5c4d]" />
+          <h2 className="flex items-center gap-2 text-xl font-black text-foreground">
+            <Trophy className="h-5 w-5 text-primary" />
             League Standings
           </h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -143,9 +143,9 @@ export function ChampionshipStandingsView({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#e6ece8] bg-white shadow-xs">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-white shadow-xs">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-[#f8faf9] text-xs uppercase tracking-wide text-slate-500">
+            <thead className="bg-background text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="p-3 text-center">Pos</th>
                 <th className="p-3">Team / Competition</th>
@@ -185,7 +185,7 @@ export function ChampionshipStandingsView({
                       ))}
                     </div>
                   </td>
-                  <td className="p-3 text-center font-black text-[#0d5c4d]">{standing.points}</td>
+                  <td className="p-3 text-center font-black text-primary">{standing.points}</td>
                 </tr>
               ))}
             </tbody>
