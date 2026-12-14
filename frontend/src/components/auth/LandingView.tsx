@@ -2109,8 +2109,7 @@ export function LandingView({
                 {/* CARD 1 (Row 1, Col 1): STUDENT */}
                 <PortalPanel
                   index={0}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-emerald-500/25" : "border-emerald-300/80"
-                    }`}
+                  className="portal-panel--student group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible"
                 >
                   {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
                   <span
@@ -2164,8 +2163,7 @@ export function LandingView({
                 {/* CARD 2 (Row 1, Col 2): TUTOR */}
                 <PortalPanel
                   index={1}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-amber-400/25" : "border-amber-300/80"
-                    }`}
+                  className="portal-panel--tutor group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible"
                 >
                   {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
                   <span
@@ -2216,8 +2214,7 @@ export function LandingView({
                 {/* CARD 3 (Row 2, Col 1): PARENT */}
                 <PortalPanel
                   index={2}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-sky-400/25" : "border-sky-300/80"
-                    }`}
+                  className="portal-panel--parent group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible"
                 >
                   {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
                   <span
@@ -2271,8 +2268,7 @@ export function LandingView({
                 {/* CARD 4 (Row 2, Col 2): ADMIN */}
                 <PortalPanel
                   index={3}
-                  className={`group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible ${isDarkGateway ? "border-slate-500/30" : "border-slate-300/90"
-                    }`}
+                  className="portal-panel--admin group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible"
                 >
                   {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
                   <span

@@ -382,7 +382,7 @@ body {
 }
 
 .portal-panel>div:has(img) img {
-  animation: gateway-panel-float 6s ease-in-out infinite;
+  animation: gateway-panel-float 7.5s ease-in-out infinite;
 }
 
 .portal-panel-wrap:nth-child(even) img {
@@ -397,7 +397,33 @@ body {
   }
 
   50% {
-    translate: 0 -4px;
+    translate: 0 -2px;
+  }
+}
+
+@keyframes portal-border-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes portal-light-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-125%);
+  }
+
+  22% {
+    opacity: 0.48;
+  }
+
+  72% {
+    opacity: 0.2;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(125%);
   }
 }
 
@@ -406,22 +432,76 @@ body {
   --tilt-y: 0deg;
   --light-x: 50%;
   --light-y: 0%;
+  --portal-highlight: var(--color-secondary);
   height: 100%;
-  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--color-secondary) 22%, transparent), transparent 58%), rgba(255, 255, 255, 0.96);
+  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--portal-highlight) 14%, transparent), transparent 58%), rgba(255, 255, 255, 0.96);
   box-shadow: 0 16px 35px color-mix(in srgb, var(--color-primary) 10%, transparent), 0 3px 8px color-mix(in srgb, var(--color-primary) 5%, transparent), inset 0 1px 0 #fff;
   transform: none;
-  transition: transform 280ms ease, box-shadow 280ms ease, border-color 280ms ease;
+  transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease;
+}
+
+.portal-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 220deg,
+    color-mix(in srgb, var(--portal-highlight) 30%, transparent) 255deg,
+    var(--portal-highlight) 292deg,
+    #FFFFFF 310deg,
+    transparent 338deg 360deg
+  );
+  mask: linear-gradient(#FFFFFF 0 0) content-box, linear-gradient(#FFFFFF 0 0);
+  -webkit-mask: linear-gradient(#FFFFFF 0 0) content-box, linear-gradient(#FFFFFF 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.82;
+  pointer-events: none;
+  animation: portal-border-orbit 10s linear infinite;
+  transition: opacity 300ms ease;
+}
+
+.portal-panel:hover::before,
+.portal-panel:focus-within::before {
+  opacity: 1;
+}
+
+.portal-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: linear-gradient(
+    108deg,
+    transparent 25%,
+    color-mix(in srgb, #FFFFFF 8%, transparent) 40%,
+    color-mix(in srgb, #FFFFFF 42%, transparent) 50%,
+    color-mix(in srgb, #FFFFFF 8%, transparent) 60%,
+    transparent 75%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portal-panel:hover::after,
+.portal-panel:focus-within::after {
+  animation: portal-light-sweep 900ms ease-out both;
 }
 
 .portal-panel:hover,
 .portal-panel:focus-within {
   border-color: var(--color-secondary);
   box-shadow: 0 22px 45px color-mix(in srgb, var(--color-primary) 16%, transparent), 0 0 24px color-mix(in srgb, var(--color-secondary) 20%, transparent), inset 0 1px 0 #fff;
-  transform: translateY(-4px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transform: translateY(-5px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
 }
 
 .gateway-dark .portal-panel {
-  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--color-secondary) 24%, transparent), transparent 60%), color-mix(in srgb, var(--color-primary-hover) 90%, transparent);
+  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--portal-highlight) 16%, transparent), transparent 60%), color-mix(in srgb, var(--color-primary-hover) 90%, transparent);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(12px);
 }
@@ -432,13 +512,195 @@ body {
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--color-secondary) 25%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
+/* Official Newtoz palette glow mapping for the four gateway cards. */
+.portal-panel.portal-panel--student {
+  --portal-highlight: #65B9F2;
+  border-color: color-mix(in srgb, #65B9F2 58%, #FFFFFF);
+  box-shadow: 0 12px 30px color-mix(in srgb, #65B9F2 12%, transparent),
+    0 3px 8px color-mix(in srgb, #173765 5%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 24%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--tutor {
+  --portal-highlight: #F4C15D;
+  border-color: color-mix(in srgb, #F4C15D 58%, #FFFFFF);
+  box-shadow: 0 12px 30px color-mix(in srgb, #F4C15D 13%, transparent),
+    0 3px 8px color-mix(in srgb, #173765 5%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #F4C15D 25%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--parent {
+  --portal-highlight: #65B9F2;
+  border-color: color-mix(in srgb, #65B9F2 52%, #FFFFFF);
+  box-shadow: 0 12px 30px color-mix(in srgb, #65B9F2 11%, transparent),
+    0 3px 8px color-mix(in srgb, #173765 5%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 20%, transparent),
+    inset 0 0 15px color-mix(in srgb, #FFFFFF 68%, transparent);
+}
+
+.portal-panel.portal-panel--admin {
+  --portal-highlight: #65B9F2;
+  border-color: color-mix(in srgb, #173765 46%, #65B9F2);
+  box-shadow: 0 12px 30px color-mix(in srgb, #173765 12%, transparent),
+    0 0 14px color-mix(in srgb, #65B9F2 8%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #173765 18%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel--parent::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 218deg,
+    color-mix(in srgb, #65B9F2 34%, transparent) 252deg,
+    #65B9F2 286deg,
+    #FFFFFF 310deg,
+    transparent 340deg 360deg
+  );
+}
+
+.portal-panel--admin::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 218deg,
+    color-mix(in srgb, #173765 48%, transparent) 252deg,
+    #65B9F2 292deg,
+    #FFFFFF 310deg,
+    transparent 340deg 360deg
+  );
+}
+
+.portal-panel.portal-panel--student:hover,
+.portal-panel.portal-panel--student:focus-within {
+  border-color: #65B9F2;
+  box-shadow: 0 18px 38px color-mix(in srgb, #65B9F2 18%, transparent),
+    0 0 22px color-mix(in srgb, #65B9F2 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 40%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--tutor:hover,
+.portal-panel.portal-panel--tutor:focus-within {
+  border-color: #F4C15D;
+  box-shadow: 0 18px 38px color-mix(in srgb, #F4C15D 19%, transparent),
+    0 0 22px color-mix(in srgb, #F4C15D 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #F4C15D 42%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--parent:hover,
+.portal-panel.portal-panel--parent:focus-within {
+  border-color: #65B9F2;
+  box-shadow: 0 18px 38px color-mix(in srgb, #65B9F2 17%, transparent),
+    0 0 22px color-mix(in srgb, #FFFFFF 48%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 36%, transparent),
+    inset 0 0 17px color-mix(in srgb, #FFFFFF 78%, transparent);
+}
+
+.portal-panel.portal-panel--admin:hover,
+.portal-panel.portal-panel--admin:focus-within {
+  border-color: #65B9F2;
+  box-shadow: 0 18px 38px color-mix(in srgb, #173765 17%, transparent),
+    0 0 24px color-mix(in srgb, #65B9F2 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 38%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.gateway-card-art::before {
+  content: "";
+  position: absolute;
+  inset: -27%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--portal-highlight) 34%, transparent) 0%,
+    color-mix(in srgb, var(--portal-highlight) 17%, transparent) 42%,
+    transparent 76%
+  );
+  opacity: 0.92;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.gateway-card-art img {
+  position: relative;
+  z-index: 1;
+  transition: transform 300ms ease;
+}
+
+.portal-panel--parent .gateway-card-art::before {
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, #65B9F2 30%, transparent) 0%,
+    color-mix(in srgb, #FFFFFF 22%, transparent) 40%,
+    color-mix(in srgb, #65B9F2 12%, transparent) 58%,
+    transparent 76%
+  );
+}
+
+.portal-panel--admin .gateway-card-art::before {
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, #65B9F2 30%, transparent) 0%,
+    color-mix(in srgb, #173765 18%, transparent) 42%,
+    color-mix(in srgb, #65B9F2 12%, transparent) 58%,
+    transparent 76%
+  );
+}
+
+.portal-panel:hover .gateway-card-art::before,
+.portal-panel:focus-within .gateway-card-art::before {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.portal-panel--student > button,
+.portal-panel--tutor > button,
+.portal-panel--parent > button,
+.portal-panel--admin > button {
+  transition: background-color 300ms ease, box-shadow 300ms ease, transform 300ms ease;
+}
+
+.portal-panel--student > button:hover,
+.portal-panel--student > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 88%, transparent), 0 0 18px color-mix(in srgb, #65B9F2 44%, transparent);
+}
+
+.portal-panel--tutor > button:hover,
+.portal-panel--tutor > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 88%, transparent), 0 0 18px color-mix(in srgb, #F4C15D 48%, transparent);
+}
+
+.portal-panel--parent > button:hover,
+.portal-panel--parent > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 92%, transparent), 0 0 18px color-mix(in srgb, #65B9F2 38%, transparent), 0 0 22px color-mix(in srgb, #FFFFFF 34%, transparent);
+}
+
+.portal-panel--admin > button:hover,
+.portal-panel--admin > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 88%, transparent), 0 0 18px color-mix(in srgb, #173765 30%, transparent), 0 0 22px color-mix(in srgb, #65B9F2 40%, transparent);
+}
+
+.portal-panel--student > button:focus-visible,
+.portal-panel--parent > button:focus-visible,
+.portal-panel--admin > button:focus-visible {
+  outline-color: #65B9F2;
+}
+
+.portal-panel--tutor > button:focus-visible {
+  outline-color: #F4C15D;
+}
+
 .portal-panel>div:has(img) {
   transition: transform 300ms ease;
 }
 
 .portal-panel:hover>div:has(img),
 .portal-panel:focus-within>div:has(img) {
-  transform: translateY(-4px) scale(1.04);
+  transform: translateY(-1px) scale(1.02);
 }
 
 .portal-panel>button:active {
@@ -494,10 +756,22 @@ body {
     transition: none !important;
   }
 
+  .gateway-card-art::before {
+    transition: none !important;
+  }
+
+  .portal-panel::before,
+  .portal-panel::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
   .portal-panel:hover,
   .portal-panel:focus-within,
   .portal-panel:hover>div:has(img),
-  .portal-panel:focus-within>div:has(img) {
+  .portal-panel:focus-within>div:has(img),
+  .portal-panel:hover .gateway-card-art::before,
+  .portal-panel:focus-within .gateway-card-art::before {
     transform: none;
   }
 }
