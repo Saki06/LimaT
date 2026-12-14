@@ -1964,6 +1964,7 @@ export function LandingView({
                     width={44}
                     height={44}
                     unoptimized
+                    loading="eager"
                     className="w-full h-full object-cover rounded-[14px] bg-white"
                   />
                   <span className="absolute -top-1 -right-1 text-xs">🪽</span>
@@ -2372,6 +2373,7 @@ export function LandingView({
                     width={1200}
                     height={540}
                     unoptimized
+                    loading="eager"
                     className="w-full h-full object-cover object-right sm:object-center"
                   />
                   {/* Modern Directional Gradient Overlay (ensures 100% text readability on left while showing students on right) */}
