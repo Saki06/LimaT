@@ -287,7 +287,23 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           title: action === "ACCEPT" ? "Guardian Connected!" : "Request Declined",
           message: res.message || (action === "ACCEPT" ? "Your guardian is now linked to your account." : "Guardian request declined.")
         });
-        setGuardianRequests((prev) => prev.filter((r) => r.id !== requestId));
+        const remainingRequests = guardianRequests.filter((r) => r.id !== requestId);
+        setGuardianRequests(remainingRequests);
+
+        const dashKey = userId || "anon";
+        if (dashboardData) {
+          const updatedDashboard: StudentDashboardOverview = {
+            ...dashboardData,
+            pendingGuardianRequests: remainingRequests,
+          };
+          setDashboardData(updatedDashboard);
+          writeStudentCache(userId, "dashboard", updatedDashboard);
+          queryClient.setQueryData(queryKeys.studentDashboard(dashKey), updatedDashboard);
+        }
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.studentDashboard(dashKey) }),
+          queryClient.invalidateQueries({ queryKey: ["studentGuardianRequests", dashKey] }),
+        ]);
       } else {
         addToast({
           type: "error",
@@ -521,8 +537,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Greeting + Title + Subtitle */}
           <div>
-            <span className="text-xs text-emerald-100 font-semibold inline-flex items-center gap-1.5 mb-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 inline-block"></span>
+            <span className="text-xs text-emerald-100 font-semibold inline-flex items-center mb-1">
               {greeting}, {studentFullName}
             </span>
             <h1 className="text-xl sm:text-2xl lg:text-[26px] font-black text-white tracking-tight leading-tight">
