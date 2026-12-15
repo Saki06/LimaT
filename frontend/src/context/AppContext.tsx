@@ -596,7 +596,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const landingPortal: 'gateway' | 'student' | 'parent' | 'staff' =
     landingParam === 'gateway' || landingParam === 'student' || landingParam === 'parent' || landingParam === 'staff'
       ? landingParam
-      : pathname === '/student' ? 'student' : pathname === '/faculty' ? 'staff' : 'gateway';
+      : pathname === '/faculty' ? 'staff' : 'gateway';
 
   const setCurrentView = useCallback((view: string) => {
     if (window.location.pathname !== '/' || !api.token.get()) return;
@@ -630,7 +630,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setLandingPortal = useCallback((portal: 'gateway' | 'student' | 'parent' | 'staff') => {
     updateNavigation((url) => {
-      const defaultPortal = url.pathname === '/student' ? 'student' : url.pathname === '/faculty' ? 'staff' : 'gateway';
+      const defaultPortal = url.pathname === '/faculty' ? 'staff' : 'gateway';
       if (portal === defaultPortal) url.searchParams.delete('landing');
       else url.searchParams.set('landing', portal);
       url.searchParams.delete('auth');
