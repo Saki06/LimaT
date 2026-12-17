@@ -328,7 +328,7 @@ export function ConnectView() {
               name: resolvedName,
               initials,
               avatarUrl: t.avatarUrl || t.user?.avatarUrl || null,
-              avatarColor: "bg-[#0d5c4d]",
+              avatarColor: "bg-primary",
               verified: Boolean(t.isVerified),
               title: t.title || (t.specialization ? `${t.specialization} Specialist` : "Specialist Educator"),
               subject: t.specialization || matchedPkg?.subject || "General Subjects",
@@ -933,7 +933,7 @@ export function ConnectView() {
           packageId: selectedPackageForSubscribe.id,
           name: selectedPackageForSubscribe.title,
           initials: selectedPackageForSubscribe.subject.substring(0, 2).toUpperCase(),
-          avatarColor: "bg-[#0d5c4d]",
+          avatarColor: "bg-primary",
           subject: selectedPackageForSubscribe.subject,
           amount: selectedPackageForSubscribe.monthlyFeeLkr,
           currency: "LKR",
@@ -1163,11 +1163,11 @@ export function ConnectView() {
   if (!hubSettings.enabled || !isConnectModuleEnabled) {
     return (
       <div className="space-y-6 max-w-4xl mx-auto py-8">
-        <div className="rounded-3xl border border-[#c4e9e0] bg-white p-8 sm:p-12 text-center shadow-xs">
+        <div className="rounded-3xl border border-primary-soft-border bg-white p-8 sm:p-12 text-center shadow-xs">
           <div className="w-16 h-16 rounded-3xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-4 border border-amber-200 shadow-xs">
             <Lock className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-black text-[#0d2b26]">Find Teachers Option is Currently Disabled</h2>
+          <h2 className="text-2xl font-black text-foreground">Find Teachers Option is Currently Disabled</h2>
           <p className="mt-2 text-xs text-slate-500 max-w-lg mx-auto">
             The Find Teachers &amp; Tuition Connect module is turned off for <strong>{activeTenant?.name || "this workspace"}</strong>. You can re-enable it from the Super Admin Sub-Feature Matrix or click the button below.
           </p>
@@ -1185,7 +1185,7 @@ export function ConnectView() {
                   });
                 }
               }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#093f34] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
             >
               <Power className="w-4 h-4 text-emerald-300" />
               <span>Enable Find Teachers Option Now</span>
@@ -1208,8 +1208,8 @@ export function ConnectView() {
       {paymentSuccessToast && (
         <div
           className={`fixed top-20 right-6 z-50 max-w-sm px-3.5 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5 border transition-all animate-in slide-in-from-top-3 duration-200 ${paymentSuccessToast.type === "pending"
-            ? "bg-[#0d2b26] border-amber-400/40 text-white"
-            : "bg-[#0d453a] border-emerald-400/30 text-white"
+            ? "bg-foreground border-amber-400/40 text-white"
+            : "bg-primary-hover border-emerald-400/30 text-white"
             }`}
         >
           {paymentSuccessToast.type === "pending" ? (
@@ -1238,7 +1238,7 @@ export function ConnectView() {
 
       {/* Parent Child Context Banner */}
       {currentRole === "parent" && (
-        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-[#0d5c4d] via-[#116b5a] to-[#09473b] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm border border-[#177a67]">
+        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-primary via-primary to-primary-hover text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm border border-primary">
           <div className="flex items-center gap-3.5">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -1252,7 +1252,7 @@ export function ConnectView() {
                   )}
                 </span>
                 {parentActiveChild?.admissionNo && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#f3b738] text-slate-950 text-[10px] font-black uppercase tracking-wide">
+                  <span className="px-2.5 py-0.5 rounded-full bg-accent text-slate-950 text-[10px] font-black uppercase tracking-wide">
                     {parentActiveChild.admissionNo}
                   </span>
                 )}
@@ -1290,12 +1290,12 @@ export function ConnectView() {
       <div className="space-y-4">
         {/* Navigation Tabs Bar + Feature Controls Toggle */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 rounded-2xl bg-white/80 backdrop-blur-md border border-[#c4e9e0] shadow-xs overflow-x-auto scrollbar-none w-full sm:w-auto">
+          <div className="flex items-center gap-1.5 sm:gap-2 p-1 sm:p-1.5 rounded-2xl bg-white/80 backdrop-blur-md border border-primary-soft-border shadow-xs overflow-x-auto scrollbar-none w-full sm:w-auto">
             {isFindTeachersTabEnabled && (
               <button
                 onClick={() => setActiveTab("teachers")}
                 className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "teachers"
-                  ? "bg-[#0d5c4d] text-white shadow-sm ring-1 ring-[#0d5c4d]/20"
+                  ? "bg-primary text-white shadow-sm ring-1 ring-primary/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
               >
@@ -1312,7 +1312,7 @@ export function ConnectView() {
               <button
                 onClick={() => setActiveTab("purchases")}
                 className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "purchases"
-                  ? "bg-[#0d5c4d] text-white shadow-sm ring-1 ring-[#0d5c4d]/20"
+                  ? "bg-primary text-white shadow-sm ring-1 ring-primary/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
               >
@@ -1329,7 +1329,7 @@ export function ConnectView() {
               <button
                 onClick={() => setActiveTab("groups")}
                 className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "groups"
-                  ? "bg-[#0d5c4d] text-white shadow-sm ring-1 ring-[#0d5c4d]/20"
+                  ? "bg-primary text-white shadow-sm ring-1 ring-primary/20"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                   }`}
               >
@@ -1365,7 +1365,7 @@ export function ConnectView() {
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               <button
                 onClick={() => handleToggleFeature("sub_connect_find_teachers", false, "Option 1: Find Teachers Tab")}
-                className="px-3.5 py-2 rounded-xl bg-[#0d5c4d] text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-[#093f34]"
+                className="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-primary-hover"
               >
                 + Enable Option 1 (Find Teachers)
               </button>
@@ -1390,7 +1390,7 @@ export function ConnectView() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 pt-1">
             <div>
               <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] tracking-tight whitespace-nowrap">
+                <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight whitespace-nowrap">
                   Find Teachers
                 </h1>
                 <span className="text-[11px] sm:text-xs font-medium text-slate-500">
@@ -1412,7 +1412,7 @@ export function ConnectView() {
                   type="button"
                   onClick={() => setEnrollmentStatusFilter("all")}
                   className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "all"
-                    ? "bg-white text-[#0d2b26] shadow-xs"
+                    ? "bg-white text-foreground shadow-xs"
                     : "text-slate-500 hover:text-slate-800"
                     }`}
                 >
@@ -1436,7 +1436,7 @@ export function ConnectView() {
                   value={selectedSubject}
                   onChange={(e) => setSelectedSubject(e.target.value)}
                   aria-label="Filter by subject"
-                  className="w-full sm:w-auto min-w-0 h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20"
+                  className="w-full sm:w-auto min-w-0 h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="all">All Subjects ({tutorsWithPlans.length})</option>
                   {availableSubjects.map((sub) => (
@@ -1453,7 +1453,7 @@ export function ConnectView() {
                     placeholder="Search teachers..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-8 sm:h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs text-slate-700 placeholder-slate-400 shadow-2xs focus:ring-2 focus:ring-[#0d5c4d]/20 w-full sm:w-56"
+                    className="h-8 sm:h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs text-slate-700 placeholder-slate-400 shadow-2xs focus:ring-2 focus:ring-primary/20 w-full sm:w-56"
                   />
                 </div>
               </div>
@@ -1469,7 +1469,7 @@ export function ConnectView() {
         <div className="space-y-5">
           {isLoadingMarketplace ? (
             <div className="p-12 text-center bg-white rounded-3xl border border-slate-200 shadow-xs space-y-3">
-              <div className="h-7 w-7 border-2 border-[#0d5c4d] border-t-transparent rounded-full animate-spin mx-auto" />
+              <div className="h-7 w-7 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
               <p className="text-xs font-bold text-slate-600">Loading verified teachers from database...</p>
             </div>
           ) : filteredTeachers.length > 0 ? (
@@ -1481,7 +1481,7 @@ export function ConnectView() {
               return (
                 <div
                   key={teacher.id}
-                  className={`bg-white rounded-3xl transition-all overflow-hidden border border-slate-200 shadow-xs hover:shadow-sm ${isSubscribed ? "border-l-4 border-l-[#0d5c4d]" : ""
+                  className={`bg-white rounded-3xl transition-all overflow-hidden border border-slate-200 shadow-xs hover:shadow-sm ${isSubscribed ? "border-l-4 border-l-primary" : ""
                     }`}
                 >
                   {/* Teacher Profile Card Header */}
@@ -1502,12 +1502,12 @@ export function ConnectView() {
                         {/* Name & Status */}
                         <div className="min-w-0 flex-1 self-center">
                           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                            <h3 className="text-base sm:text-lg font-black text-[#0d2b26] tracking-tight leading-snug">
+                            <h3 className="text-base sm:text-lg font-black text-foreground tracking-tight leading-snug">
                               {teacher.name}
                             </h3>
                             {isSubscribed && (
-                              <span className="px-2 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] border border-[#a5f3df] text-[10px] font-bold tracking-wider uppercase inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-                                <CheckCircle2 className="h-3 w-3 text-[#0d5c4d] shrink-0" />
+                              <span className="px-2 py-0.5 rounded-full bg-primary-soft text-primary border border-primary-soft-border text-[10px] font-bold tracking-wider uppercase inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                                <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
                                 ENROLLED
                               </span>
                             )}
@@ -1522,10 +1522,10 @@ export function ConnectView() {
                             <button
                               type="button"
                               onClick={() => setActiveChatTeacher(teacher)}
-                              className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer whitespace-nowrap"
+                              className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-primary text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer whitespace-nowrap"
                               title="Direct 1-on-1 Chat with Enrolled Tutor"
                             >
-                              <MessageSquare className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                              <MessageSquare className="h-3.5 w-3.5 text-primary shrink-0" />
                               <span>Chat with Tutor</span>
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
                             </button>
@@ -1578,14 +1578,14 @@ export function ConnectView() {
                           {teacher.liveClassesCount} <span className="font-normal text-slate-500">live classes</span>
                         </span>
                         <span className="hidden sm:inline text-slate-300">&bull;</span>
-                        <span className="hidden sm:inline font-black text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md whitespace-nowrap">
+                        <span className="hidden sm:inline font-black text-primary bg-primary-soft px-2 py-0.5 rounded-md whitespace-nowrap">
                           From LKR {(teacher.monthlyFee ?? 0).toLocaleString()}/month
                         </span>
                       </div>
 
                       {/* Mobile Price + Chat Row */}
                       <div className="flex sm:hidden items-center justify-between gap-2 pt-0.5">
-                        <span className="font-black text-[11px] text-[#0d5c4d] bg-[#ecf8f5] px-2.5 py-1 rounded-lg whitespace-nowrap">
+                        <span className="font-black text-[11px] text-primary bg-primary-soft px-2.5 py-1 rounded-lg whitespace-nowrap">
                           From LKR {(teacher.monthlyFee ?? 0).toLocaleString()}/mo
                         </span>
 
@@ -1595,10 +1595,10 @@ export function ConnectView() {
                               <button
                                 type="button"
                                 onClick={() => setActiveChatTeacher(teacher)}
-                                className="h-7 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-[#064E3B] text-[11px] font-black inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                className="h-7 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-primary text-[11px] font-black inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                                 title="Direct 1-on-1 Chat with Enrolled Tutor"
                               >
-                                <MessageSquare className="h-3 w-3 text-[#059669] shrink-0" />
+                                <MessageSquare className="h-3 w-3 text-primary shrink-0" />
                                 <span>Chat</span>
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                               </button>
@@ -1659,8 +1659,8 @@ export function ConnectView() {
                       <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2">
                           <div className="flex items-start sm:items-center gap-2 min-w-0">
-                            <Package className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5 sm:mt-0" />
-                            <h4 className="font-extrabold text-xs text-[#0d2b26] uppercase tracking-wider leading-snug">
+                            <Package className="h-4 w-4 text-primary shrink-0 mt-0.5 sm:mt-0" />
+                            <h4 className="font-extrabold text-xs text-foreground uppercase tracking-wider leading-snug">
                               Teacher&apos;s Subscription Packages &amp; Plans ({teacherPlans.length})
                             </h4>
                           </div>
@@ -1689,12 +1689,12 @@ export function ConnectView() {
                                   ? "border-2 border-emerald-500/40 bg-emerald-50/20 shadow-xs"
                                   : isPending
                                     ? "border-2 border-amber-400/50 bg-amber-50/20 shadow-xs"
-                                    : "border border-slate-200 bg-[#f8faf9] hover:border-emerald-300 hover:bg-white hover:shadow-xs"
+                                    : "border border-slate-200 bg-background hover:border-emerald-300 hover:bg-white hover:shadow-xs"
                                   }`}
                               >
                                 <div className="space-y-2">
                                   <div className="flex items-start justify-between gap-2">
-                                    <h5 className="font-black text-xs text-[#0d2b26] leading-snug">
+                                    <h5 className="font-black text-xs text-foreground leading-snug">
                                       {plan.title}
                                     </h5>
                                     {isPlanActive ? (
@@ -1716,7 +1716,7 @@ export function ConnectView() {
 
                                   <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-baseline justify-between">
                                     <div>
-                                      <span className="text-base font-black text-[#0d5c4d]">
+                                      <span className="text-base font-black text-primary">
                                         LKR {(plan.monthlyFeeLkr ?? plan.monthlyFee ?? 0).toLocaleString()}
                                       </span>
                                       <span className="text-[10px] text-slate-500 font-semibold"> / {(plan.billingCycle || "Monthly").toLowerCase()}</span>
@@ -1730,7 +1730,7 @@ export function ConnectView() {
                                   <div className="space-y-1 pt-1">
                                     {plan.features.slice(0, 3).map((feat, idx) => (
                                       <div key={idx} className="flex items-center gap-1.5 text-[10px] text-slate-600">
-                                        <CheckCircle2 className="h-3 w-3 text-[#0d5c4d] shrink-0" />
+                                        <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
                                         <span className="truncate">{feat}</span>
                                       </div>
                                     ))}
@@ -1754,9 +1754,9 @@ export function ConnectView() {
                                       e.stopPropagation();
                                       setSelectedPackageForSubscribe(plan);
                                     }}
-                                    className="w-full py-2.5 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-extrabold text-xs shadow-2xs transition-all hover:scale-[1.01] flex items-center justify-center gap-1.5 cursor-pointer"
+                                    className="w-full py-2.5 px-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-extrabold text-xs shadow-2xs transition-all hover:scale-[1.01] flex items-center justify-center gap-1.5 cursor-pointer"
                                   >
-                                    <CreditCard className="h-3.5 w-3.5 text-[#f3b738]" />
+                                    <CreditCard className="h-3.5 w-3.5 text-accent" />
                                     <span>{currentRole === "parent" ? "Enroll Child in Plan" : "Enroll in Plan"}</span>
                                   </button>
                                 )}
@@ -1775,7 +1775,7 @@ export function ConnectView() {
                             href={teacher.meetUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all hover:scale-[1.02]"
+                            className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all hover:scale-[1.02]"
                           >
                             <Video className="h-4 w-4" />
                             Join Live Class
@@ -1799,7 +1799,7 @@ export function ConnectView() {
           ) : (
             <div className="p-12 text-center bg-white rounded-3xl border border-dashed border-slate-200 shadow-xs space-y-3">
               <Users className="h-10 w-10 text-slate-300 mx-auto" />
-              <h4 className="text-sm font-black text-[#0d2b26]">No teachers found</h4>
+              <h4 className="text-sm font-black text-foreground">No teachers found</h4>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
                 {searchQuery || selectedSubject !== "all"
                   ? "Try adjusting your search query or subject filter to find available educators."
@@ -1814,7 +1814,7 @@ export function ConnectView() {
                 type="button"
                 disabled={isLoadingMorePackages}
                 onClick={() => void handleLoadMorePackages()}
-                className="px-4 py-2 rounded-xl border border-[#c4e9e0] bg-white hover:bg-[#ecf8f5] text-[#0d5c4d] text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl border border-primary-soft-border bg-white hover:bg-primary-soft text-primary text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
               >
                 {isLoadingMorePackages ? "Loading more packages..." : "Load More Packages"}
               </button>
@@ -1830,7 +1830,7 @@ export function ConnectView() {
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h2 className="text-xl font-black text-[#0d2b26]">Batch Students & Study Partners</h2>
+              <h2 className="text-xl font-black text-foreground">Batch Students & Study Partners</h2>
               <p className="text-xs text-slate-500">Find classmates and A/L study buddies to revise together.</p>
             </div>
             <span className="text-xs font-bold text-slate-500">
@@ -1843,7 +1843,7 @@ export function ConnectView() {
               students.map((student) => (
                 <div
                   key={student.id}
-                  className="bg-white rounded-2xl border border-[#c4e9e0] p-5 shadow-xs flex items-center justify-between gap-4"
+                  className="bg-white rounded-2xl border border-primary-soft-border p-5 shadow-xs flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5">
                     <div
@@ -1862,7 +1862,7 @@ export function ConnectView() {
 
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <h4 className="font-extrabold text-sm text-[#0d2b26]">{student.name}</h4>
+                        <h4 className="font-extrabold text-sm text-foreground">{student.name}</h4>
                         {student.isBuddy && (
                           <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                             Buddy ✓
@@ -1890,7 +1890,7 @@ export function ConnectView() {
                       onClick={() => handleToggleBuddy(student.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${student.isBuddy
                         ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                        : "bg-[#0d5c4d] text-white hover:bg-[#0a473b]"
+                        : "bg-primary text-white hover:bg-primary-hover"
                         }`}
                     >
                       {student.isBuddy ? "Connected" : "+ Connect"}
@@ -1899,9 +1899,9 @@ export function ConnectView() {
                 </div>
               ))
             ) : (
-              <div className="col-span-full p-12 text-center bg-white rounded-3xl border border-dashed border-[#c4e9e0] shadow-xs space-y-3">
+              <div className="col-span-full p-12 text-center bg-white rounded-3xl border border-dashed border-primary-soft-border shadow-xs space-y-3">
                 <GraduationCap className="h-10 w-10 text-slate-300 mx-auto" />
-                <h4 className="text-sm font-black text-[#0d2b26]">No Study Buddies Found</h4>
+                <h4 className="text-sm font-black text-foreground">No Study Buddies Found</h4>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
                   Enrolled peers sharing your courses will appear here.
                 </p>
@@ -1919,8 +1919,8 @@ export function ConnectView() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black text-[#0d2b26]">Teacher-Created Study Circles</h2>
-                <span className="px-2 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-extrabold border border-[#c4e9e0]">
+                <h2 className="text-xl font-black text-foreground">Teacher-Created Study Circles</h2>
+                <span className="px-2 py-0.5 rounded-full bg-primary-soft text-primary text-[10px] font-extrabold border border-primary-soft-border">
                   Subscribers Exclusive
                 </span>
               </div>
@@ -1934,7 +1934,7 @@ export function ConnectView() {
                 type="button"
                 onClick={() => setGroupFilter("all")}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${groupFilter === "all"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
                   }`}
               >
@@ -1944,7 +1944,7 @@ export function ConnectView() {
                 type="button"
                 onClick={() => setGroupFilter("enrolled")}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${groupFilter === "enrolled"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
+                  ? "bg-primary text-white shadow-xs"
                   : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
                   }`}
               >
@@ -1973,7 +1973,7 @@ export function ConnectView() {
                     <div
                       key={group.id}
                       className={`bg-white rounded-3xl border transition-all p-6 shadow-xs flex flex-col justify-between space-y-4 relative overflow-hidden ${isSubscribedToTeacher
-                        ? "border-[#c4e9e0] hover:border-[#0d5c4d]/50 hover:shadow-md"
+                        ? "border-primary-soft-border hover:border-primary/50 hover:shadow-md"
                         : "border-slate-200/90 bg-slate-50/40"
                         }`}
                     >
@@ -1985,7 +1985,7 @@ export function ConnectView() {
                               src={targetTeacher?.avatarUrl}
                               name={targetTeacher?.name || group.teacherName}
                               initials={targetTeacher?.initials || group.teacherName.substring(0, 2).toUpperCase()}
-                              fallbackClassName={targetTeacher?.avatarColor || "bg-[#0d5c4d]"}
+                              fallbackClassName={targetTeacher?.avatarColor || "bg-primary"}
                               className="h-7 w-7 rounded-lg"
                               textClassName="text-white font-extrabold text-[11px]"
                             />
@@ -1993,7 +1993,7 @@ export function ConnectView() {
                               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                                 Created By Teacher
                               </p>
-                              <p className="font-extrabold text-xs text-[#0d2b26]">
+                              <p className="font-extrabold text-xs text-foreground">
                                 {group.teacherName}
                               </p>
                             </div>
@@ -2016,14 +2016,14 @@ export function ConnectView() {
                         {/* Group Title & Details */}
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="px-2.5 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-bold">
+                            <span className="px-2.5 py-0.5 rounded-md bg-primary-soft text-primary text-[10px] font-bold">
                               {group.subject}
                             </span>
                             <span className="text-xs font-bold text-slate-500">
                               {group.membersCount} / {group.maxMembers} Students
                             </span>
                           </div>
-                          <h3 className="font-black text-base text-[#0d2b26]">{group.name}</h3>
+                          <h3 className="font-black text-base text-foreground">{group.name}</h3>
                           <p className="text-xs text-slate-600 leading-relaxed mt-1">{group.description}</p>
                         </div>
                       </div>
@@ -2049,7 +2049,7 @@ export function ConnectView() {
                               onClick={() => handleToggleJoinGroup(group.id)}
                               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${group.isJoined
                                 ? "bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 border border-transparent"
-                                : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white shadow-xs"
+                                : "bg-primary hover:bg-primary-hover text-white shadow-xs"
                                 }`}
                             >
                               {group.isJoined ? "Joined Circle ✓ (Leave)" : "Join Study Circle"}
@@ -2082,9 +2082,9 @@ export function ConnectView() {
                                   setActiveTab("teachers");
                                 }
                               }}
-                              className="w-full py-2 px-3 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                              className="w-full py-2 px-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-extrabold text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                             >
-                              <CreditCard className="h-3.5 w-3.5 text-[#f3b738]" />
+                              <CreditCard className="h-3.5 w-3.5 text-accent" />
                               <span>Subscribe to {group.teacherName} to Unlock</span>
                             </button>
                           </div>
@@ -2094,9 +2094,9 @@ export function ConnectView() {
                   );
                 })
             ) : (
-              <div className="col-span-full p-12 text-center bg-white rounded-3xl border border-dashed border-[#c4e9e0] shadow-xs space-y-3">
+              <div className="col-span-full p-12 text-center bg-white rounded-3xl border border-dashed border-primary-soft-border shadow-xs space-y-3">
                 <Users2 className="h-10 w-10 text-slate-300 mx-auto" />
-                <h4 className="text-sm font-black text-[#0d2b26]">No Study Circles Available</h4>
+                <h4 className="text-sm font-black text-foreground">No Study Circles Available</h4>
                 <p className="text-xs text-slate-500 max-w-sm mx-auto">
                   Study circles created by your enrolled tutors will appear here for group discussions and peer revision.
                 </p>
@@ -2115,7 +2115,7 @@ export function ConnectView() {
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h2 className="text-xl font-black text-[#0d2b26]">My Active Subscriptions & Invoices</h2>
+              <h2 className="text-xl font-black text-foreground">My Active Subscriptions & Invoices</h2>
               <p className="text-xs text-slate-500">Track paid teachers, monthly renewal dates, and payment receipts.</p>
             </div>
           </div>
@@ -2163,21 +2163,21 @@ export function ConnectView() {
                 return (
                   <div
                     key={purchase.id}
-                    className="bg-white rounded-2xl border border-[#c4e9e0] p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-white rounded-2xl border border-primary-border p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div className="flex items-center gap-4">
                       <UserAvatar
                         src={pExtra.teacherAvatarUrl}
                         name={displayTeacher}
                         initials={displayInitials}
-                        fallbackClassName={purchase.teacherColor || "bg-[#0d5c4d]"}
+                        fallbackClassName={purchase.teacherColor || "bg-primary"}
                         className="h-12 w-12 rounded-xl shrink-0"
                         textClassName="text-white font-extrabold text-base"
                       />
 
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="font-extrabold text-sm text-[#0d2b26]">
+                          <h4 className="font-extrabold text-sm text-foreground">
                             {pExtra.packageName || displayTeacher}
                           </h4>
                           {purchase.status === "pending_slip" ? (
@@ -2203,7 +2203,7 @@ export function ConnectView() {
 
                     <div className="flex items-center gap-3">
                       <div className="text-right sm:border-r border-slate-200 sm:pr-4">
-                        <p className="font-black text-sm text-[#0d5c4d]">
+                        <p className="font-black text-sm text-primary">
                           LKR {(purchase.amount ?? 0).toLocaleString()} / mo
                         </p>
                         <p className="text-[10px] text-slate-400">Next renewal: {formattedRenewal}</p>
@@ -2263,7 +2263,7 @@ export function ConnectView() {
               className="bg-white rounded-3xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden my-6 flex flex-col max-h-[88vh]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between gap-3 bg-[#fbfcfb]">
+              <div className="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between gap-3 bg-background">
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {pkg.subject && (
@@ -2286,12 +2286,12 @@ export function ConnectView() {
                       </span>
                     ) : null}
                   </div>
-                  <h3 className="font-black text-base sm:text-lg text-[#0d2b26] leading-snug">
+                  <h3 className="font-black text-base sm:text-lg text-foreground leading-snug">
                     {pkg.title}
                   </h3>
                   {tutorDisplay && (
                     <p className="text-xs font-semibold text-slate-500">
-                      Tutor: <span className="text-[#0d5c4d] font-bold">{tutorDisplay}</span>
+                      Tutor: <span className="text-primary font-bold">{tutorDisplay}</span>
                     </p>
                   )}
                 </div>
@@ -2306,10 +2306,10 @@ export function ConnectView() {
               </div>
 
               <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
-                <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div className="p-3.5 rounded-2xl bg-background border border-slate-200 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Plan Fee</p>
-                    <p className="text-xl font-black text-[#0d5c4d]">
+                    <p className="text-xl font-black text-primary">
                       LKR {(pkg.monthlyFeeLkr ?? pkg.monthlyFee ?? 0).toLocaleString()}
                       <span className="text-xs font-semibold text-slate-500"> / {(pkg.billingCycle || "Monthly").toLowerCase()}</span>
                     </p>
@@ -2344,8 +2344,8 @@ export function ConnectView() {
                       {includedCourses.map((item: PackageCourseEntry, i: number) => {
                         const courseObj = item.course || item;
                         return (
-                          <div key={courseObj.id || i} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-[#0d2b26] flex items-center gap-2">
-                            <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0" />
+                          <div key={courseObj.id || i} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-foreground flex items-center gap-2">
+                            <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" />
                             <span>{courseObj.title || "Included Course"}</span>
                           </div>
                         );
@@ -2362,7 +2362,7 @@ export function ConnectView() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                       {pkg.features.map((feat, idx) => (
                         <div key={idx} className="flex items-start gap-2 text-xs text-slate-700">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-[#0d5c4d] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                           <span>{feat}</span>
                         </div>
                       ))}
@@ -2371,7 +2371,7 @@ export function ConnectView() {
                 )}
               </div>
 
-              <div className="p-4 sm:px-6 border-t border-slate-100 bg-[#fbfcfb] flex items-center justify-end gap-2.5">
+              <div className="p-4 sm:px-6 border-t border-slate-100 bg-background flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setSelectedPackageForDetails(null)}
@@ -2386,9 +2386,9 @@ export function ConnectView() {
                       setSelectedPackageForDetails(null);
                       setSelectedPackageForSubscribe(pkg);
                     }}
-                    className="px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-extrabold text-xs shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                    className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-extrabold text-xs shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
-                    <CreditCard className="h-3.5 w-3.5 text-[#f3b738]" />
+                    <CreditCard className="h-3.5 w-3.5 text-accent" />
                     <span>{currentRole === "parent" ? "Enroll Child in Plan" : "Enroll in Plan"}</span>
                   </button>
                 )}
@@ -2424,12 +2424,12 @@ export function ConnectView() {
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-150">
             <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden my-6">
               {/* Modal Header */}
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-[#fbfcfb]">
+              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-background">
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                     {activeSubTarget.badge}
                   </span>
-                  <h3 className="font-black text-base text-[#0d2b26] mt-1">
+                  <h3 className="font-black text-base text-foreground mt-1">
                     Enroll in {activeSubTarget.name}
                   </h3>
                   <p className="text-xs text-slate-500">
@@ -2468,17 +2468,17 @@ export function ConnectView() {
                 )}
 
                 {/* Plan Summary Card */}
-                <div className="p-3.5 sm:p-4 rounded-2xl bg-[#ecf8f5] border border-[#a5f3df] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-primary-soft border border-primary-soft-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
                   <div>
-                    <p className="text-[10px] sm:text-[11px] font-bold text-[#0d5c4d] uppercase tracking-wider">
+                    <p className="text-[10px] sm:text-[11px] font-bold text-primary uppercase tracking-wider">
                       Total Due Today
                     </p>
-                    <p className="text-xl sm:text-2xl font-black text-[#0d2b26] whitespace-nowrap mt-0.5">
+                    <p className="text-xl sm:text-2xl font-black text-foreground whitespace-nowrap mt-0.5">
                       LKR {(activeSubTarget.fee ?? 0).toLocaleString()}
                       <span className="text-xs font-normal text-slate-500"> / month</span>
                     </p>
                   </div>
-                  <div className="flex flex-wrap sm:block gap-x-3 gap-y-0.5 sm:text-right text-[10px] sm:text-[11px] text-slate-600 font-semibold sm:space-y-0.5 pt-2 sm:pt-0 border-t border-[#a5f3df]/60 sm:border-t-0">
+                  <div className="flex flex-wrap sm:block gap-x-3 gap-y-0.5 sm:text-right text-[10px] sm:text-[11px] text-slate-600 font-semibold sm:space-y-0.5 pt-2 sm:pt-0 border-t border-primary-soft-border/60 sm:border-t-0">
                     <p className="whitespace-nowrap">✓ Live Meets Included</p>
                     <p className="whitespace-nowrap">✓ Complete Tute Pack</p>
                     <p className="whitespace-nowrap">✓ 1-on-1 Q&amp;A Doubt Support</p>
@@ -2506,12 +2506,12 @@ export function ConnectView() {
                             setCheckoutError(null);
                           }}
                           className={`p-2.5 sm:p-3 rounded-xl border flex flex-col items-start justify-between gap-1 transition-all text-left cursor-pointer ${paymentMethod === "card"
-                            ? "bg-white border-[#0d5c4d] shadow-sm ring-2 ring-[#0d5c4d]/20 text-[#0d2b26]"
+                            ? "bg-white border-primary shadow-sm ring-2 ring-primary/20 text-foreground"
                             : "border-slate-200 text-slate-600 hover:bg-slate-50"
                             }`}
                         >
                           <div className="flex items-start gap-1.5 font-bold text-xs leading-snug">
-                            <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+                            <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary shrink-0 mt-0.5" />
                             <span>Card / Online</span>
                           </div>
                           <span className="text-[10px] text-slate-400 leading-tight">Visa, Mastercard, FriMi</span>
@@ -2526,7 +2526,7 @@ export function ConnectView() {
                             setCheckoutError(null);
                           }}
                           className={`p-2.5 sm:p-3 rounded-xl border flex flex-col items-start justify-between gap-1 transition-all text-left cursor-pointer ${paymentMethod === "bank_slip"
-                            ? "bg-white border-[#0d5c4d] shadow-sm ring-2 ring-[#0d5c4d]/20 text-[#0d2b26]"
+                            ? "bg-white border-primary shadow-sm ring-2 ring-primary/20 text-foreground"
                             : "border-slate-200 text-slate-600 hover:bg-slate-50"
                             }`}
                         >
@@ -2555,7 +2555,7 @@ export function ConnectView() {
                         placeholder="4242 •••• •••• 4242"
                         maxLength={19}
                         onChange={(e) => handleCardNumberChange(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs font-semibold focus:outline-none focus:border-[#0d5c4d]"
+                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs font-semibold focus:outline-none focus:border-primary"
                       />
                     </div>
 
@@ -2568,7 +2568,7 @@ export function ConnectView() {
                           placeholder="MM/YY"
                           maxLength={5}
                           onChange={(e) => handleExpiryChange(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-center focus:outline-none focus:border-[#0d5c4d]"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-center focus:outline-none focus:border-primary"
                         />
                       </div>
                       <div className="space-y-1">
@@ -2579,7 +2579,7 @@ export function ConnectView() {
                           placeholder="CVC"
                           maxLength={4}
                           onChange={(e) => handleCvcChange(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-center focus:outline-none focus:border-[#0d5c4d]"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-center focus:outline-none focus:border-primary"
                         />
                       </div>
                     </div>
@@ -2588,7 +2588,7 @@ export function ConnectView() {
                   <div className="space-y-3 p-3 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200 text-xs">
                     <div className="p-3 sm:p-3.5 rounded-xl bg-white border border-amber-200 space-y-1.5">
                       <div className="flex items-start sm:items-center justify-between gap-2">
-                        <p className="font-extrabold text-[#0d2b26] leading-snug">Direct Bank Deposit Details</p>
+                        <p className="font-extrabold text-foreground leading-snug">Direct Bank Deposit Details</p>
                         <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded whitespace-nowrap shrink-0">Tutor Account</span>
                       </div>
                       {activeBankDetails?.accountNumber?.trim() ? (
@@ -2628,9 +2628,9 @@ export function ConnectView() {
                               if (checkoutError) setCheckoutError(null);
                             }}
                             placeholder="e.g. BOC-TXN-882190"
-                            className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white font-mono text-xs focus:outline-none focus:border-[#0d5c4d]"
+                            className="w-full px-3 py-2 rounded-xl border border-amber-200 bg-white font-mono text-xs focus:outline-none focus:border-primary"
                           />
-                        </div>
+                          </div>
 
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
@@ -2722,7 +2722,7 @@ export function ConnectView() {
               </div>
 
               {/* Modal Footer */}
-              <div className="p-4 sm:p-6 border-t border-slate-100 bg-[#fbfcfb] flex items-center justify-between gap-2 sm:gap-3">
+              <div className="p-4 sm:p-6 border-t border-slate-100 bg-background flex items-center justify-between gap-2 sm:gap-3">
                 <button
                   type="button"
                   onClick={resetCheckoutModal}
@@ -2737,7 +2737,7 @@ export function ConnectView() {
                   onClick={handleConfirmSubscribe}
                   className={`flex-1 sm:flex-initial justify-center px-3.5 sm:px-5 py-2.5 rounded-xl font-black text-xs shadow-md transition-all inline-flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${!isFormValid || isProcessing
                     ? "bg-slate-200 text-slate-400 cursor-not-allowed shadow-none"
-                    : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white hover:scale-[1.02] cursor-pointer"
+                    : "bg-primary hover:bg-primary-hover text-white hover:scale-[1.02] cursor-pointer"
                     }`}
                 >
                   {isProcessing ? (
@@ -2763,9 +2763,9 @@ export function ConnectView() {
           <div className="bg-white rounded-3xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden my-6">
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-emerald-50/50">
-              <div className="flex items-center gap-2 text-[#0d5c4d]">
+              <div className="flex items-center gap-2 text-primary">
                 <Receipt className="h-5 w-5 text-emerald-700" />
-                <h3 className="font-black text-sm text-[#0d2b26] tracking-tight">Official Tuition Payment Receipt</h3>
+                <h3 className="font-black text-sm text-foreground tracking-tight">Official Tuition Payment Receipt</h3>
               </div>
               <button
                 type="button"
@@ -2779,11 +2779,11 @@ export function ConnectView() {
 
             {/* Printable Receipt Paper Container */}
             <div className="p-6 space-y-4 text-xs">
-              <div className="rounded-2xl border-2 border-dashed border-[#c4e9e0] bg-[#fbfdfc] p-5 space-y-4 shadow-2xs">
+              <div className="rounded-2xl border-2 border-dashed border-primary-soft-border bg-background p-5 space-y-4 shadow-2xs">
                 {/* Brand & Receipt Meta */}
                 <div className="flex items-start justify-between border-b border-slate-200/80 pb-3.5">
                   <div>
-                    <h4 className="font-black text-sm text-[#0d2b26] tracking-wide">LIMAT SMART BOOK LMS</h4>
+                    <h4 className="font-black text-sm text-foreground tracking-wide">LIMAT SMART BOOK LMS</h4>
                     <p className="text-[10px] text-slate-500 font-semibold">G.C.E. A/L &amp; School Online Education Platform</p>
                   </div>
                   <div className="text-right">
@@ -2804,7 +2804,7 @@ export function ConnectView() {
                 <div className="grid grid-cols-2 gap-3 text-slate-700">
                   <div>
                     <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Teacher / Masterclass</span>
-                    <p className="font-extrabold text-xs text-[#0d2b26]">{selectedPurchaseForReceipt.teacherName}</p>
+                    <p className="font-extrabold text-xs text-foreground">{selectedPurchaseForReceipt.teacherName}</p>
                     <p className="text-[11px] text-slate-500 font-medium">{selectedPurchaseForReceipt.subject}</p>
                   </div>
                   <div>
@@ -2825,12 +2825,12 @@ export function ConnectView() {
                 </div>
 
                 {/* Amount Paid Box */}
-                <div className="p-3.5 rounded-xl bg-white border border-[#a5f3df] flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-white border border-primary-soft-border flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-bold text-slate-400 uppercase">Total Amount Paid</p>
                     <p className="font-mono text-xs text-slate-500">Tuition Package Fee (Monthly)</p>
                   </div>
-                  <span className="text-lg font-black text-[#0d5c4d]">
+                  <span className="text-lg font-black text-primary">
                     {selectedPurchaseForReceipt.currency} {(selectedPurchaseForReceipt.amount ?? 0).toLocaleString()}
                   </span>
                 </div>
@@ -2844,7 +2844,7 @@ export function ConnectView() {
             </div>
 
             {/* Modal Actions */}
-            <div className="p-5 border-t border-slate-100 bg-[#fbfcfb] flex items-center justify-between gap-3">
+            <div className="p-5 border-t border-slate-100 bg-background flex items-center justify-between gap-3">
               <button
                 onClick={() => setSelectedPurchaseForReceipt(null)}
                 className="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-100 transition-colors cursor-pointer"
@@ -2855,7 +2855,7 @@ export function ConnectView() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => window.print()}
-                  className="px-4 py-2 rounded-xl border border-[#0d5c4d] text-[#0d5c4d] hover:bg-emerald-50 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-primary text-primary hover:bg-emerald-50 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Print Receipt</span>
@@ -2865,7 +2865,7 @@ export function ConnectView() {
                   onClick={() => {
                     alert(`Receipt #${selectedPurchaseForReceipt.receiptNo} saved as PDF.`);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-black flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-black flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>Download PDF</span>

@@ -108,7 +108,7 @@ export function EventsView() {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-cyan-200">
-              <Calendar className="h-3.5 w-3.5 text-[#f3b738]" />
+              <Calendar className="h-3.5 w-3.5 text-accent" />
               <span>Campus Calendar & Community Activities</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
@@ -123,7 +123,7 @@ export function EventsView() {
           {/* Quick Metrics */}
           <div className="flex flex-wrap items-center gap-3">
           {isAdmin && (
-            <Button onClick={openCreateEvent} className="shrink-0 gap-2 bg-[#f3b738] text-slate-950 hover:bg-[#e0a424]">
+            <Button onClick={openCreateEvent} className="shrink-0 gap-2 bg-accent text-primary hover:bg-accent-pressed">
               <Plus className="h-4 w-4" /> Add Event
             </Button>
           )}
@@ -134,7 +134,7 @@ export function EventsView() {
             </div>
             {!isAdmin && (
               <div className="text-center px-3">
-                <p className="text-xl font-extrabold text-[#f3b738]">
+                <p className="text-xl font-extrabold text-accent">
                   {events.filter((e) => e.isRegisteredByCurrentUser).length}
                 </p>
                 <p className="text-[10px] text-cyan-200">Your RSVPs</p>
@@ -146,7 +146,7 @@ export function EventsView() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-2xl border border-[#e6ece8] p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl border border-border p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <input
@@ -154,7 +154,7 @@ export function EventsView() {
             placeholder="Search events by title, description, or venue..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#d6dfd9] text-xs bg-[#fbfcfb] focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-border-strong text-xs bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary"
           />
         </div>
 
@@ -163,7 +163,7 @@ export function EventsView() {
           <CustomSelect
             value={selectedAudience}
             onChange={(e) => setSelectedAudience(e.target.value)}
-            className="py-2 px-3 rounded-xl border border-[#d6dfd9] text-xs bg-white text-slate-700 font-semibold"
+            className="py-2 px-3 rounded-xl border border-border-strong text-xs bg-white text-slate-700 font-semibold"
           >
             <option value="all">All Audiences</option>
             <option value="students">Students Only</option>
@@ -181,11 +181,11 @@ export function EventsView() {
           return (
             <Card
               key={evt.id}
-              className="border-[#e6ece8] bg-white shadow-xs overflow-hidden flex flex-col justify-between hover:border-[#c4e9e0] hover:shadow-md transition-all"
+              className="border-border bg-white shadow-xs overflow-hidden flex flex-col justify-between hover:border-primary-soft-border hover:shadow-md transition-all"
             >
               <div>
-                <div className="p-4 bg-[#fef7e6] border-b border-[#fde4af] flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#b47a16] uppercase tracking-wider flex items-center gap-1.5">
+                <div className="p-4 bg-accent-soft border-b border-[#fde4af] flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-accent-hover uppercase tracking-wider flex items-center gap-1.5">
                     <Calendar className="h-3.5 w-3.5" />
                     <span>{evt.date}</span>
                   </span>
@@ -226,14 +226,14 @@ export function EventsView() {
                 </div>
 
                 <CardContent className="p-6 space-y-3.5">
-                  <CardTitle className="text-base font-extrabold text-[#0d2b26] leading-snug">
+                  <CardTitle className="text-base font-extrabold text-foreground leading-snug">
                     {evt.title}
                   </CardTitle>
                   <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
                     {evt.description}
                   </p>
 
-                  <div className="space-y-2 pt-2 border-t border-[#f0f4f1] text-xs text-slate-500">
+                  <div className="space-y-2 pt-2 border-t border-border text-xs text-slate-500">
                     <p className="flex items-center gap-2 font-medium">
                       <Clock className="h-3.5 w-3.5 text-slate-400" />
                       <span>{evt.time}</span>
@@ -256,9 +256,9 @@ export function EventsView() {
                         {evt.registeredCount} / {evt.capacity} ({capacityPct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-[#eef3f0] rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-border rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#0d5c4d] rounded-full transition-all"
+                        className="h-full bg-primary rounded-full transition-all"
                         style={{ width: `${capacityPct}%` }}
                       />
                     </div>
@@ -272,13 +272,13 @@ export function EventsView() {
                   variant={evt.isRegisteredByCurrentUser ? "secondary" : "default"}
                   className={`w-full font-bold text-xs py-2.5 rounded-xl transition-all ${
                     evt.isRegisteredByCurrentUser
-                      ? "bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]"
-                      : "bg-[#0d5c4d] hover:bg-[#083e34] text-white shadow-xs"
+                      ? "bg-primary-soft text-primary border border-primary-soft-border"
+                      : "bg-primary hover:bg-primary-hover text-white shadow-xs"
                   }`}
                 >
                   {evt.isRegisteredByCurrentUser ? (
                     <>
-                      <CheckCircle2 className="h-4 w-4 mr-1.5 text-[#0d5c4d]" />
+                      <CheckCircle2 className="h-4 w-4 mr-1.5 text-primary" />
                       <span>RSVP Confirmed (Click to Cancel)</span>
                     </>
                   ) : (

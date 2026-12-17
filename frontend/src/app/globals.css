@@ -2,114 +2,116 @@
 
 /* Design tokens: the single source of truth for every color in the app. */
 @theme {
-  --color-primary: #2563EB;
-  --color-primary-hover: #1D4ED8;
-  --color-primary-soft: #EFF6FF;
-  --color-primary-soft-border: #BFDBFE;
-  --color-secondary: #1E3A8A;
-  --color-accent: #F59E0B;
-  --color-accent-hover: #D97706;
-  --color-accent-soft: #FEF3C7;
-  --color-background: #F8FAFC;
-  --color-foreground: #0F172A;
+  --color-primary: #173765;
+  --color-primary-hover: #102A50;
+  --color-primary-soft: #EDF6FC;
+  --color-primary-soft-border: #C4E4F8;
+  --color-secondary: #65B9F2;
+  --color-secondary-hover: #287CB3;
+  --color-accent: #F4C15D;
+  --color-accent-hover: #805610;
+  --color-accent-pressed: #E5AD40;
+  --color-accent-soft: #FFF7E6;
+  --color-background: #F7FAFD;
+  --color-foreground: #173765;
   --color-surface: #FFFFFF;
-  --color-muted: #475569;
-  --color-border: #E2E8F0;
-  --color-border-strong: #CBD5E1;
+  --color-muted: #4B6078;
+  --color-border: #DCE7F0;
+  --color-border-strong: #BBCDDD;
   --color-success: #16A34A;
   --color-warning: #F59E0B;
   --color-danger: #DC2626;
 
   /* Legacy brand families remapped onto the palette (same step => same role):
      600 = primary, 900 = secondary, 50-200 = soft tints. */
-  --color-emerald-50: #EFF6FF;
-  --color-emerald-100: #DBEAFE;
-  --color-emerald-200: #BFDBFE;
-  --color-emerald-300: #93C5FD;
-  --color-emerald-400: #60A5FA;
-  --color-emerald-500: #3B82F6;
-  --color-emerald-600: #2563EB;
-  --color-emerald-700: #1D4ED8;
-  --color-emerald-800: #1E40AF;
-  --color-emerald-900: #1E3A8A;
-  --color-emerald-950: #172554;
-  --color-teal-50: #EFF6FF;
-  --color-teal-100: #DBEAFE;
-  --color-teal-200: #BFDBFE;
-  --color-teal-300: #93C5FD;
-  --color-teal-400: #60A5FA;
-  --color-teal-500: #3B82F6;
-  --color-teal-600: #2563EB;
-  --color-teal-700: #1D4ED8;
-  --color-teal-800: #1E40AF;
-  --color-teal-900: #1E3A8A;
-  --color-teal-950: #172554;
-  --color-cyan-50: #EFF6FF;
-  --color-cyan-100: #DBEAFE;
-  --color-cyan-200: #BFDBFE;
-  --color-cyan-300: #93C5FD;
-  --color-cyan-400: #60A5FA;
-  --color-cyan-500: #3B82F6;
-  --color-cyan-600: #2563EB;
-  --color-cyan-700: #1D4ED8;
-  --color-cyan-800: #1E40AF;
-  --color-cyan-900: #1E3A8A;
-  --color-cyan-950: #172554;
-  --color-sky-50: #EFF6FF;
-  --color-sky-100: #DBEAFE;
-  --color-sky-200: #BFDBFE;
-  --color-sky-300: #93C5FD;
-  --color-sky-400: #60A5FA;
-  --color-sky-500: #3B82F6;
-  --color-sky-600: #2563EB;
-  --color-sky-700: #1D4ED8;
-  --color-sky-800: #1E40AF;
-  --color-sky-900: #1E3A8A;
-  --color-sky-950: #172554;
-  --color-indigo-50: #EFF6FF;
-  --color-indigo-100: #DBEAFE;
-  --color-indigo-200: #BFDBFE;
-  --color-indigo-300: #93C5FD;
-  --color-indigo-400: #60A5FA;
-  --color-indigo-500: #3B82F6;
-  --color-indigo-600: #2563EB;
-  --color-indigo-700: #1D4ED8;
-  --color-indigo-800: #1E40AF;
-  --color-indigo-900: #1E3A8A;
-  --color-indigo-950: #172554;
-  --color-violet-50: #EFF6FF;
-  --color-violet-100: #DBEAFE;
-  --color-violet-200: #BFDBFE;
-  --color-violet-300: #93C5FD;
-  --color-violet-400: #60A5FA;
-  --color-violet-500: #3B82F6;
-  --color-violet-600: #2563EB;
-  --color-violet-700: #1D4ED8;
-  --color-violet-800: #1E40AF;
-  --color-violet-900: #1E3A8A;
-  --color-violet-950: #172554;
-  --color-purple-50: #EFF6FF;
-  --color-purple-100: #DBEAFE;
-  --color-purple-200: #BFDBFE;
-  --color-purple-300: #93C5FD;
-  --color-purple-400: #60A5FA;
-  --color-purple-500: #3B82F6;
-  --color-purple-600: #2563EB;
-  --color-purple-700: #1D4ED8;
-  --color-purple-800: #1E40AF;
-  --color-purple-900: #1E3A8A;
-  --color-purple-950: #172554;
-  --color-fuchsia-50: #EFF6FF;
-  --color-fuchsia-100: #DBEAFE;
-  --color-fuchsia-200: #BFDBFE;
-  --color-fuchsia-300: #93C5FD;
-  --color-fuchsia-400: #60A5FA;
-  --color-fuchsia-500: #3B82F6;
-  --color-fuchsia-600: #2563EB;
-  --color-fuchsia-700: #1D4ED8;
-  --color-fuchsia-800: #1E40AF;
-  --color-fuchsia-900: #1E3A8A;
-  --color-fuchsia-950: #172554;
+  --color-emerald-50: var(--color-primary-soft);
+  --color-emerald-100: #DDEFFA;
+  --color-emerald-200: var(--color-primary-soft-border);
+  --color-emerald-300: #A6D8F7;
+  --color-emerald-400: var(--color-secondary);
+  --color-emerald-500: var(--color-primary);
+  --color-emerald-600: var(--color-primary);
+  --color-emerald-700: var(--color-primary-hover);
+  --color-emerald-800: var(--color-primary-hover);
+  --color-emerald-900: var(--color-primary);
+  --color-emerald-950: #0B1C34;
+  --color-teal-50: var(--color-primary-soft);
+  --color-teal-100: #DDEFFA;
+  --color-teal-200: var(--color-primary-soft-border);
+  --color-teal-300: #A6D8F7;
+  --color-teal-400: var(--color-secondary);
+  --color-teal-500: var(--color-primary);
+  --color-teal-600: var(--color-primary);
+  --color-teal-700: var(--color-primary-hover);
+  --color-teal-800: var(--color-primary-hover);
+  --color-teal-900: var(--color-primary);
+  --color-teal-950: #0B1C34;
+  --color-cyan-50: var(--color-primary-soft);
+  --color-cyan-100: #DDEFFA;
+  --color-cyan-200: var(--color-primary-soft-border);
+  --color-cyan-300: #A6D8F7;
+  --color-cyan-400: var(--color-secondary);
+  --color-cyan-500: var(--color-primary);
+  --color-cyan-600: var(--color-primary);
+  --color-cyan-700: var(--color-primary-hover);
+  --color-cyan-800: var(--color-primary-hover);
+  --color-cyan-900: var(--color-primary);
+  --color-cyan-950: #0B1C34;
+  --color-sky-50: var(--color-primary-soft);
+  --color-sky-100: #DDEFFA;
+  --color-sky-200: var(--color-primary-soft-border);
+  --color-sky-300: #A6D8F7;
+  --color-sky-400: var(--color-secondary);
+  --color-sky-500: var(--color-primary);
+  --color-sky-600: var(--color-primary);
+  --color-sky-700: var(--color-primary-hover);
+  --color-sky-800: var(--color-primary-hover);
+  --color-sky-900: var(--color-primary);
+  --color-sky-950: #0B1C34;
+  --color-indigo-50: var(--color-primary-soft);
+  --color-indigo-100: #DDEFFA;
+  --color-indigo-200: var(--color-primary-soft-border);
+  --color-indigo-300: #A6D8F7;
+  --color-indigo-400: var(--color-secondary);
+  --color-indigo-500: var(--color-primary);
+  --color-indigo-600: var(--color-primary);
+  --color-indigo-700: var(--color-primary-hover);
+  --color-indigo-800: var(--color-primary-hover);
+  --color-indigo-900: var(--color-primary);
+  --color-indigo-950: #0B1C34;
+  --color-violet-50: var(--color-primary-soft);
+  --color-violet-100: #DDEFFA;
+  --color-violet-200: var(--color-primary-soft-border);
+  --color-violet-300: #A6D8F7;
+  --color-violet-400: var(--color-secondary);
+  --color-violet-500: var(--color-primary);
+  --color-violet-600: var(--color-primary);
+  --color-violet-700: var(--color-primary-hover);
+  --color-violet-800: var(--color-primary-hover);
+  --color-violet-900: var(--color-primary);
+  --color-violet-950: #0B1C34;
+  --color-purple-50: var(--color-primary-soft);
+  --color-purple-100: #DDEFFA;
+  --color-purple-200: var(--color-primary-soft-border);
+  --color-purple-300: #A6D8F7;
+  --color-purple-400: var(--color-secondary);
+  --color-purple-500: var(--color-primary);
+  --color-purple-600: var(--color-primary);
+  --color-purple-700: var(--color-primary-hover);
+  --color-purple-800: var(--color-primary-hover);
+  --color-purple-900: var(--color-primary);
+  --color-purple-950: #0B1C34;
+  --color-fuchsia-50: var(--color-primary-soft);
+  --color-fuchsia-100: #DDEFFA;
+  --color-fuchsia-200: var(--color-primary-soft-border);
+  --color-fuchsia-300: #A6D8F7;
+  --color-fuchsia-400: var(--color-secondary);
+  --color-fuchsia-500: var(--color-primary);
+  --color-fuchsia-600: var(--color-primary);
+  --color-fuchsia-700: var(--color-primary-hover);
+  --color-fuchsia-800: var(--color-primary-hover);
+  --color-fuchsia-900: var(--color-primary);
+  --color-fuchsia-950: #0B1C34;
   --color-pink-50: #FEF2F2;
   --color-pink-100: #FEE2E2;
   --color-pink-200: #FECACA;
@@ -164,7 +166,7 @@
   --foreground: var(--color-foreground);
 
   --nawana-green: var(--color-primary);
-  --nawana-green-dark: var(--color-secondary);
+  --nawana-green-dark: var(--color-primary-hover);
   --nawana-green-light: var(--color-primary-soft);
   --nawana-green-border: var(--color-primary-soft-border);
 
@@ -176,7 +178,7 @@
   --card-border: var(--color-border);
   --card-hover-border: var(--color-primary);
 
-  --emerald-primary: var(--color-secondary);
+  --emerald-primary: var(--color-primary);
   --emerald-accent: var(--color-primary);
   --emerald-hover: var(--color-primary-hover);
   --emerald-soft: var(--color-primary-soft);
@@ -197,6 +199,11 @@ body {
   color: var(--color-foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-secondary-hover);
+  outline-offset: 3px;
 }
 
 /* Custom Nawana Scrollbar */
@@ -317,12 +324,12 @@ body {
 }
 
 .newtoz-gateway {
-  background: linear-gradient(180deg, #d7f3ea 0%, #edf9f5 52%, #dff4ed 100%);
+  background: linear-gradient(180deg, var(--color-primary-soft) 0%, var(--color-surface) 60%, var(--color-primary-soft) 100%);
   transition: background 300ms ease, color 300ms ease;
 }
 
 .newtoz-gateway.gateway-dark {
-  background: linear-gradient(180deg, #061412 0%, #091d1a 56%, #0c2620 100%);
+  background: linear-gradient(180deg, #0b1c34 0%, var(--color-primary-hover) 56%, var(--color-primary) 100%);
 }
 
 .gateway-hero {
@@ -375,7 +382,7 @@ body {
 }
 
 .portal-panel>div:has(img) img {
-  animation: gateway-panel-float 6s ease-in-out infinite;
+  animation: gateway-panel-float 7.5s ease-in-out infinite;
 }
 
 .portal-panel-wrap:nth-child(even) img {
@@ -390,7 +397,33 @@ body {
   }
 
   50% {
-    translate: 0 -4px;
+    translate: 0 -2px;
+  }
+}
+
+@keyframes portal-border-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes portal-light-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-125%);
+  }
+
+  22% {
+    opacity: 0.48;
+  }
+
+  72% {
+    opacity: 0.2;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(125%);
   }
 }
 
@@ -399,30 +432,266 @@ body {
   --tilt-y: 0deg;
   --light-x: 50%;
   --light-y: 0%;
+  --portal-highlight: var(--color-secondary);
   height: 100%;
-  background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(110, 231, 183, 0.42), transparent 58%), rgba(255, 255, 255, 0.9);
-  box-shadow: 0 16px 35px rgba(13, 92, 77, 0.12), 0 3px 8px rgba(13, 92, 77, 0.06), inset 0 1px 0 #fff;
+  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--portal-highlight) 14%, transparent), transparent 58%), rgba(255, 255, 255, 0.96);
+  box-shadow: 0 16px 35px color-mix(in srgb, var(--color-primary) 10%, transparent), 0 3px 8px color-mix(in srgb, var(--color-primary) 5%, transparent), inset 0 1px 0 #fff;
   transform: none;
-  transition: transform 280ms ease, box-shadow 280ms ease, border-color 280ms ease;
+  transition: transform 300ms ease, box-shadow 300ms ease, border-color 300ms ease;
+}
+
+.portal-panel::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 220deg,
+    color-mix(in srgb, var(--portal-highlight) 30%, transparent) 255deg,
+    var(--portal-highlight) 292deg,
+    #FFFFFF 310deg,
+    transparent 338deg 360deg
+  );
+  mask: linear-gradient(#FFFFFF 0 0) content-box, linear-gradient(#FFFFFF 0 0);
+  -webkit-mask: linear-gradient(#FFFFFF 0 0) content-box, linear-gradient(#FFFFFF 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.82;
+  pointer-events: none;
+  animation: portal-border-orbit 10s linear infinite;
+  transition: opacity 300ms ease;
+}
+
+.portal-panel:hover::before,
+.portal-panel:focus-within::before {
+  opacity: 1;
+}
+
+.portal-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  background: linear-gradient(
+    108deg,
+    transparent 25%,
+    color-mix(in srgb, #FFFFFF 8%, transparent) 40%,
+    color-mix(in srgb, #FFFFFF 42%, transparent) 50%,
+    color-mix(in srgb, #FFFFFF 8%, transparent) 60%,
+    transparent 75%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portal-panel:hover::after,
+.portal-panel:focus-within::after {
+  animation: portal-light-sweep 900ms ease-out both;
 }
 
 .portal-panel:hover,
 .portal-panel:focus-within {
-  border-color: #78cfc0;
-  box-shadow: 0 22px 45px rgba(21, 54, 74, 0.18), 0 0 24px rgba(83, 211, 191, 0.25), inset 0 1px 0 #fff;
-  transform: translateY(-4px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  border-color: var(--color-secondary);
+  box-shadow: 0 22px 45px color-mix(in srgb, var(--color-primary) 16%, transparent), 0 0 24px color-mix(in srgb, var(--color-secondary) 20%, transparent), inset 0 1px 0 #fff;
+  transform: translateY(-5px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
 }
 
 .gateway-dark .portal-panel {
-  background: radial-gradient(circle at var(--light-x) var(--light-y), rgba(16, 185, 129, 0.24), transparent 60%), rgba(12, 31, 27, 0.78);
+  background: radial-gradient(circle at var(--light-x) var(--light-y), color-mix(in srgb, var(--portal-highlight) 16%, transparent), transparent 60%), color-mix(in srgb, var(--color-primary-hover) 90%, transparent);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), 0 3px 10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(12px);
 }
 
 .gateway-dark .portal-panel:hover,
 .gateway-dark .portal-panel:focus-within {
-  border-color: rgba(52, 211, 153, 0.55);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 28px rgba(16, 185, 129, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  border-color: color-mix(in srgb, var(--color-secondary) 55%, transparent);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--color-secondary) 25%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Official Newtoz palette glow mapping for the four gateway cards. */
+.portal-panel.portal-panel--student {
+  --portal-highlight: #65B9F2;
+  border-color: color-mix(in srgb, #65B9F2 58%, #FFFFFF);
+  box-shadow: 0 12px 30px color-mix(in srgb, #65B9F2 12%, transparent),
+    0 3px 8px color-mix(in srgb, #173765 5%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 24%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--tutor {
+  --portal-highlight: #F4C15D;
+  border-color: color-mix(in srgb, #F4C15D 58%, #FFFFFF);
+  box-shadow: 0 12px 30px color-mix(in srgb, #F4C15D 13%, transparent),
+    0 3px 8px color-mix(in srgb, #173765 5%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #F4C15D 25%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--parent {
+  --portal-highlight: #65B9F2;
+  border-color: color-mix(in srgb, #65B9F2 52%, #FFFFFF);
+  box-shadow: 0 12px 30px color-mix(in srgb, #65B9F2 11%, transparent),
+    0 3px 8px color-mix(in srgb, #173765 5%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 20%, transparent),
+    inset 0 0 15px color-mix(in srgb, #FFFFFF 68%, transparent);
+}
+
+.portal-panel.portal-panel--admin {
+  --portal-highlight: #65B9F2;
+  border-color: color-mix(in srgb, #173765 46%, #65B9F2);
+  box-shadow: 0 12px 30px color-mix(in srgb, #173765 12%, transparent),
+    0 0 14px color-mix(in srgb, #65B9F2 8%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #173765 18%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel--parent::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 218deg,
+    color-mix(in srgb, #65B9F2 34%, transparent) 252deg,
+    #65B9F2 286deg,
+    #FFFFFF 310deg,
+    transparent 340deg 360deg
+  );
+}
+
+.portal-panel--admin::before {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 218deg,
+    color-mix(in srgb, #173765 48%, transparent) 252deg,
+    #65B9F2 292deg,
+    #FFFFFF 310deg,
+    transparent 340deg 360deg
+  );
+}
+
+.portal-panel.portal-panel--student:hover,
+.portal-panel.portal-panel--student:focus-within {
+  border-color: #65B9F2;
+  box-shadow: 0 18px 38px color-mix(in srgb, #65B9F2 18%, transparent),
+    0 0 22px color-mix(in srgb, #65B9F2 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 40%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--tutor:hover,
+.portal-panel.portal-panel--tutor:focus-within {
+  border-color: #F4C15D;
+  box-shadow: 0 18px 38px color-mix(in srgb, #F4C15D 19%, transparent),
+    0 0 22px color-mix(in srgb, #F4C15D 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #F4C15D 42%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.portal-panel.portal-panel--parent:hover,
+.portal-panel.portal-panel--parent:focus-within {
+  border-color: #65B9F2;
+  box-shadow: 0 18px 38px color-mix(in srgb, #65B9F2 17%, transparent),
+    0 0 22px color-mix(in srgb, #FFFFFF 48%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 36%, transparent),
+    inset 0 0 17px color-mix(in srgb, #FFFFFF 78%, transparent);
+}
+
+.portal-panel.portal-panel--admin:hover,
+.portal-panel.portal-panel--admin:focus-within {
+  border-color: #65B9F2;
+  box-shadow: 0 18px 38px color-mix(in srgb, #173765 17%, transparent),
+    0 0 24px color-mix(in srgb, #65B9F2 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #65B9F2 38%, transparent),
+    inset 0 1px 0 #FFFFFF;
+}
+
+.gateway-card-art::before {
+  content: "";
+  position: absolute;
+  inset: -27%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--portal-highlight) 34%, transparent) 0%,
+    color-mix(in srgb, var(--portal-highlight) 17%, transparent) 42%,
+    transparent 76%
+  );
+  opacity: 0.92;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.gateway-card-art img {
+  position: relative;
+  z-index: 1;
+  transition: transform 300ms ease;
+}
+
+.portal-panel--parent .gateway-card-art::before {
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, #65B9F2 30%, transparent) 0%,
+    color-mix(in srgb, #FFFFFF 22%, transparent) 40%,
+    color-mix(in srgb, #65B9F2 12%, transparent) 58%,
+    transparent 76%
+  );
+}
+
+.portal-panel--admin .gateway-card-art::before {
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, #65B9F2 30%, transparent) 0%,
+    color-mix(in srgb, #173765 18%, transparent) 42%,
+    color-mix(in srgb, #65B9F2 12%, transparent) 58%,
+    transparent 76%
+  );
+}
+
+.portal-panel:hover .gateway-card-art::before,
+.portal-panel:focus-within .gateway-card-art::before {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.portal-panel--student > button,
+.portal-panel--tutor > button,
+.portal-panel--parent > button,
+.portal-panel--admin > button {
+  transition: background-color 300ms ease, box-shadow 300ms ease, transform 300ms ease;
+}
+
+.portal-panel--student > button:hover,
+.portal-panel--student > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 88%, transparent), 0 0 18px color-mix(in srgb, #65B9F2 44%, transparent);
+}
+
+.portal-panel--tutor > button:hover,
+.portal-panel--tutor > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 88%, transparent), 0 0 18px color-mix(in srgb, #F4C15D 48%, transparent);
+}
+
+.portal-panel--parent > button:hover,
+.portal-panel--parent > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 92%, transparent), 0 0 18px color-mix(in srgb, #65B9F2 38%, transparent), 0 0 22px color-mix(in srgb, #FFFFFF 34%, transparent);
+}
+
+.portal-panel--admin > button:hover,
+.portal-panel--admin > button:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, #FFFFFF 88%, transparent), 0 0 18px color-mix(in srgb, #173765 30%, transparent), 0 0 22px color-mix(in srgb, #65B9F2 40%, transparent);
+}
+
+.portal-panel--student > button:focus-visible,
+.portal-panel--parent > button:focus-visible,
+.portal-panel--admin > button:focus-visible {
+  outline-color: #65B9F2;
+}
+
+.portal-panel--tutor > button:focus-visible {
+  outline-color: #F4C15D;
 }
 
 .portal-panel>div:has(img) {
@@ -431,7 +700,7 @@ body {
 
 .portal-panel:hover>div:has(img),
 .portal-panel:focus-within>div:has(img) {
-  transform: translateY(-4px) scale(1.04);
+  transform: translateY(-1px) scale(1.02);
 }
 
 .portal-panel>button:active {
@@ -487,10 +756,22 @@ body {
     transition: none !important;
   }
 
+  .gateway-card-art::before {
+    transition: none !important;
+  }
+
+  .portal-panel::before,
+  .portal-panel::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
   .portal-panel:hover,
   .portal-panel:focus-within,
   .portal-panel:hover>div:has(img),
-  .portal-panel:focus-within>div:has(img) {
+  .portal-panel:focus-within>div:has(img),
+  .portal-panel:hover .gateway-card-art::before,
+  .portal-panel:focus-within .gateway-card-art::before {
     transform: none;
   }
 }
@@ -518,7 +799,7 @@ body {
 }
 
 .emerald-cockpit-gradient {
-  background: linear-gradient(135deg, var(--color-secondary) 0%, var(--color-primary) 55%, var(--color-primary-hover) 100%);
+  background: linear-gradient(135deg, var(--color-primary-hover) 0%, var(--color-primary) 100%);
 }
 
 .emerald-progress-track {
@@ -528,7 +809,7 @@ body {
 }
 
 .emerald-progress-fill {
-  background: linear-gradient(90deg, var(--color-primary), var(--color-primary-hover));
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
   border-radius: 9999px;
   transition: width 0.5s ease-out;
 }

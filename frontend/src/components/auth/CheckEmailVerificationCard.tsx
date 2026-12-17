@@ -75,18 +75,18 @@ export function CheckEmailVerificationCard({
   };
 
   return (
-    <div className="rounded-2xl border border-[#ccebe3] bg-gradient-to-b from-[#f4fbf8] to-white p-5 sm:p-6 shadow-xs space-y-4 text-center">
+    <div className="rounded-2xl border border-primary-soft-border bg-gradient-to-b from-primary-soft to-white p-5 sm:p-6 shadow-xs space-y-4 text-center">
       {/* Emerald Icon Header */}
-      <div className="mx-auto h-14 w-14 rounded-2xl bg-[#0d5c4d] text-white flex items-center justify-center shadow-md ring-4 ring-[#ecf8f5]">
-        <Mail className="h-7 w-7 text-[#f3b738]" />
+      <div className="mx-auto h-14 w-14 rounded-2xl bg-primary text-white flex items-center justify-center shadow-md ring-4 ring-primary-soft">
+        <Mail className="h-7 w-7 text-accent" />
       </div>
 
       <div className="space-y-1.5">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ecf8f5] border border-[#ccebe3] text-[11px] font-extrabold text-[#0d5c4d] uppercase tracking-wider">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft border border-primary-soft-border text-[11px] font-extrabold text-primary uppercase tracking-wider">
           <ShieldCheck className="h-3.5 w-3.5" />
           {mode === "registration" ? `${roleLabel} Account Created` : "Email Verification Required"}
         </span>
-        <h3 className="text-lg font-black text-[#0d2b26]">
+        <h3 className="text-lg font-black text-foreground">
           Check Your Email Inbox
         </h3>
         <p className="text-xs text-slate-600 leading-relaxed">
@@ -94,21 +94,21 @@ export function CheckEmailVerificationCard({
             ? "We've sent a secure single-use verification link to:"
             : "Your account requires email verification before signing in. Send or open the verification link for:"}
         </p>
-        <div className="inline-block max-w-full truncate px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-black text-[#0d2b26] shadow-2xs">
+        <div className="inline-block max-w-full truncate px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-black text-foreground shadow-2xs">
           {email}
         </div>
       </div>
 
       {/* Instructions Box */}
-      <div className="rounded-xl bg-[#ecf8f5]/80 border border-[#ccebe3] p-3.5 text-left space-y-2 text-xs text-slate-700">
+      <div className="rounded-xl bg-primary-soft/80 border border-primary-soft-border p-3.5 text-left space-y-2 text-xs text-slate-700">
         <div className="flex items-start gap-2">
-          <CheckCircle2 className="h-4 w-4 text-[#0d5c4d] shrink-0 mt-0.5" />
+          <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
           <span>
             Open the email from <strong>Newtoz LMS</strong> and click the <strong>Verify Email Address</strong> button.
           </span>
         </div>
         <div className="flex items-start gap-2">
-          <Clock className="h-4 w-4 text-[#b47a16] shrink-0 mt-0.5" />
+          <Clock className="h-4 w-4 text-accent-hover shrink-0 mt-0.5" />
           <span>
             For your security, the verification link expires in <strong>15 minutes</strong> and can only be used <strong>once</strong>.
           </span>
@@ -135,7 +135,7 @@ export function CheckEmailVerificationCard({
           type="button"
           onClick={handleResend}
           disabled={isResending || cooldown > 0}
-          className="w-full h-10 rounded-xl bg-[#0d5c4d] hover:bg-[#094237] disabled:bg-slate-200 disabled:text-slate-500 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-xs"
+          className="w-full h-10 rounded-xl bg-primary hover:bg-primary-hover disabled:bg-slate-200 disabled:text-slate-500 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed shadow-xs"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isResending ? "animate-spin" : ""}`} />
           {isResending ? (

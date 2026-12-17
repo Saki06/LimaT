@@ -212,7 +212,7 @@ export function TeacherNavbar() {
             {/* Brand Title and Tagline */}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-black text-lg sm:text-xl tracking-tight text-[#064E3B] leading-none">
+                <span className="font-black text-lg sm:text-xl tracking-tight text-primary leading-none">
                   Newtoz
                 </span>
               </div>
@@ -234,7 +234,7 @@ export function TeacherNavbar() {
                 setIsNotificationsOpen(false);
                 setIsProfileOpen(false);
               }}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#064E3B] hover:bg-[#047857] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Create</span>
@@ -250,9 +250,9 @@ export function TeacherNavbar() {
                 <button
                   type="button"
                   onClick={() => handleNavigate("syllabus")}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-[#064E3B] hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-primary hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
                 >
-                  <Layers className="h-4 w-4 text-[#059669]" />
+                  <Layers className="h-4 w-4 text-primary" />
                   <div>
                     <p className="font-bold">Course / Unit</p>
                     <p className="text-[10px] text-slate-400">Add lessons &amp; syllabus</p>
@@ -261,7 +261,7 @@ export function TeacherNavbar() {
                 <button
                   type="button"
                   onClick={() => handleNavigate("assignments")}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-[#064E3B] hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-primary hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
                 >
                   <FileText className="h-4 w-4 text-amber-600" />
                   <div>
@@ -272,7 +272,7 @@ export function TeacherNavbar() {
                 <button
                   type="button"
                   onClick={() => handleNavigate("quizzes")}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-[#064E3B] hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-primary hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
                 >
                   <HelpCircle className="h-4 w-4 text-purple-600" />
                   <div>
@@ -283,7 +283,7 @@ export function TeacherNavbar() {
                 <button
                   type="button"
                   onClick={() => handleNavigate("library")}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-[#064E3B] hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-primary hover:bg-emerald-50 transition-colors font-semibold text-xs text-left cursor-pointer"
                 >
                   <Library className="h-4 w-4 text-blue-600" />
                   <div>
@@ -307,7 +307,7 @@ export function TeacherNavbar() {
               }}
               className={`relative min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 rounded-xl border transition-all cursor-pointer ${
                 isNotificationsOpen
-                  ? "bg-[#D1FAE5] text-[#064E3B] border-emerald-300"
+                  ? "bg-primary-soft text-primary border-emerald-300"
                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-transparent hover:border-slate-200"
               }`}
               title="Notifications & Notices"
@@ -326,7 +326,7 @@ export function TeacherNavbar() {
               <div className="fixed inset-x-3 top-[68px] sm:inset-x-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 w-auto sm:w-96 sm:max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl z-50 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <p className="font-extrabold text-sm text-[#064E3B]">Announcements</p>
+                    <p className="font-extrabold text-sm text-primary">Announcements</p>
                     {hasUnread && (
                       <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">
                         {unreadCount} New
@@ -338,7 +338,7 @@ export function TeacherNavbar() {
                       <button
                         type="button"
                         onClick={() => markAnnouncementsRead(announcements.map((a) => a.id))}
-                        className="text-[10px] text-[#059669] font-bold hover:underline cursor-pointer flex items-center gap-1"
+                        className="text-[10px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-1"
                       >
                         <CheckCheck className="h-3 w-3" />
                         <span>Mark read</span>
@@ -400,7 +400,7 @@ export function TeacherNavbar() {
                       handleNavigate("announcements");
                       setIsNotificationsOpen(false);
                     }}
-                    className="text-xs font-bold text-[#059669] hover:text-[#064E3B] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-primary hover:text-primary hover:underline cursor-pointer"
                   >
                     View All Circulars →
                   </button>
@@ -422,7 +422,7 @@ export function TeacherNavbar() {
               title="Tutor Profile & Studio"
             >
               {/* Avatar / Initials */}
-              <div className="h-9 w-9 rounded-xl bg-[#064E3B] text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden shrink-0 ring-2 ring-[#059669]/20 group-hover:scale-105 transition-transform">
+              <div className="h-9 w-9 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-xs shadow-xs overflow-hidden shrink-0 ring-2 ring-primary/20 group-hover:scale-105 transition-transform">
                 {avatarUrl ? (
                   <Image
                     src={avatarUrl}
@@ -439,7 +439,7 @@ export function TeacherNavbar() {
 
               {/* Teacher Name & Title (Desktop) */}
               <div className="hidden md:block text-left">
-                <p className="text-xs font-bold text-slate-900 group-hover:text-[#064E3B] transition-colors leading-tight truncate max-w-[130px]">
+                <p className="text-xs font-bold text-slate-900 group-hover:text-primary transition-colors leading-tight truncate max-w-[130px]">
                   {teacherName}
                 </p>
                 <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
@@ -458,9 +458,9 @@ export function TeacherNavbar() {
             {isProfileOpen && (
               <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95">
                 {/* User Info Header */}
-                <div className="p-3 bg-[#F8FAFC] rounded-xl border border-slate-100 mb-2">
+                <div className="p-3 bg-background rounded-xl border border-slate-100 mb-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-10 w-10 rounded-xl bg-[#064E3B] text-white flex items-center justify-center font-bold text-sm shrink-0">
+                    <div className="h-10 w-10 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-sm shrink-0">
                       {avatarUrl ? (
                         <Image
                           src={avatarUrl}
@@ -486,7 +486,7 @@ export function TeacherNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("profile")}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-[#064E3B] hover:bg-emerald-50 transition-colors font-semibold text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-primary hover:bg-emerald-50 transition-colors font-semibold text-left cursor-pointer"
                   >
                     <UserIcon className="h-4 w-4 text-slate-400" />
                     <span>My Profile &amp; Bio</span>
@@ -495,7 +495,7 @@ export function TeacherNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("connect")}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-[#064E3B] hover:bg-emerald-50 transition-colors font-semibold text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-primary hover:bg-emerald-50 transition-colors font-semibold text-left cursor-pointer"
                   >
                     <Package className="h-4 w-4 text-slate-400" />
                     <span>Packages &amp; Tuition Hubs</span>
@@ -504,7 +504,7 @@ export function TeacherNavbar() {
                   <button
                     type="button"
                     onClick={() => handleNavigate("announcements")}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-[#064E3B] hover:bg-emerald-50 transition-colors font-semibold text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 hover:text-primary hover:bg-emerald-50 transition-colors font-semibold text-left cursor-pointer"
                   >
                     <Bell className="h-4 w-4 text-slate-400" />
                     <span>Post Class Notice</span>
@@ -540,7 +540,7 @@ export function TeacherNavbar() {
       {/* ========================================================= */}
       {/* LEVEL 2: PREMIUM EMERALD HORIZONTAL NAVIGATION BAR       */}
       {/* ========================================================= */}
-      <nav className="hidden lg:block bg-[#064E3B] text-white border-b border-[#047857] shadow-sm relative z-30 overflow-visible">
+      <nav className="hidden lg:block bg-primary text-white border-b border-primary-hover shadow-sm relative z-30 overflow-visible">
         <div className="px-4 sm:px-6 lg:px-8 flex items-center justify-between h-12 overflow-visible">
           {/* Main Navigation Links - All Sections Directly Available */}
           <div className="flex items-center gap-1 xl:gap-2 overflow-visible">
@@ -550,8 +550,8 @@ export function TeacherNavbar() {
               onClick={() => handleNavigate("dashboard")}
               className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isDashboardActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-emerald-100/90 hover:text-white hover:bg-primary-hover"
               }`}
             >
               <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
@@ -564,8 +564,8 @@ export function TeacherNavbar() {
               onClick={() => handleNavigate("syllabus")}
               className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isSyllabusActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-emerald-100/90 hover:text-white hover:bg-primary-hover"
               }`}
             >
               <Layers className="h-3.5 w-3.5 shrink-0" />
@@ -578,8 +578,8 @@ export function TeacherNavbar() {
               onClick={() => handleNavigate("live_schedule")}
               className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer relative whitespace-nowrap shrink-0 ${
                 isLiveActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-emerald-100/90 hover:text-white hover:bg-primary-hover"
               }`}
             >
               <Video className="h-3.5 w-3.5 shrink-0" />
@@ -604,8 +604,8 @@ export function TeacherNavbar() {
                 onClick={() => setIsAssignmentsDropdownOpen((prev) => !prev)}
                 className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                   isAssignmentsActive || isQuizzesActive || isSubmissionsActive
-                    ? "bg-[#059669] text-white shadow-xs"
-                    : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                    ? "bg-primary text-white shadow-xs"
+                    : "text-emerald-100/90 hover:text-white hover:bg-primary-hover"
                 }`}
               >
                 <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -631,8 +631,8 @@ export function TeacherNavbar() {
                       onClick={() => handleNavigate("assignments")}
                       className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
                         isAssignmentsActive
-                          ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
-                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
+                          ? "bg-emerald-50 text-primary font-bold border-l-2 border-primary"
+                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-primary"
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -649,8 +649,8 @@ export function TeacherNavbar() {
                       onClick={() => handleNavigate("quizzes")}
                       className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
                         isQuizzesActive
-                          ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
-                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
+                          ? "bg-emerald-50 text-primary font-bold border-l-2 border-primary"
+                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-primary"
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -667,12 +667,12 @@ export function TeacherNavbar() {
                       onClick={() => handleNavigate("submissions")}
                       className={`w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-left transition-colors cursor-pointer ${
                         isSubmissionsActive
-                          ? "bg-emerald-50 text-[#064E3B] font-bold border-l-2 border-[#059669]"
-                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-[#064E3B]"
+                          ? "bg-emerald-50 text-primary font-bold border-l-2 border-primary"
+                          : "text-slate-700 hover:bg-emerald-50/70 hover:text-primary"
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <ClipboardCheck className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                        <ClipboardCheck className="h-3.5 w-3.5 text-primary shrink-0" />
                         <div>
                           <p className="font-bold">Review Submissions</p>
                           <p className="text-[10px] text-slate-400">Grade &amp; return marks</p>
@@ -695,8 +695,8 @@ export function TeacherNavbar() {
               onClick={() => handleNavigate("library")}
               className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isLibraryActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-emerald-100/90 hover:text-white hover:bg-primary-hover"
               }`}
             >
               <Library className="h-3.5 w-3.5 shrink-0" />
@@ -709,8 +709,8 @@ export function TeacherNavbar() {
               onClick={() => handleNavigate("connect")}
               className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isConnectActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-emerald-100/90 hover:text-white hover:bg-primary-hover"
               }`}
             >
               <Package className="h-3.5 w-3.5 shrink-0" />
@@ -723,8 +723,8 @@ export function TeacherNavbar() {
               onClick={() => handleNavigate("announcements")}
               className={`flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 isAnnouncementsActive
-                  ? "bg-[#059669] text-white shadow-xs"
-                  : "text-emerald-100/90 hover:text-white hover:bg-[#047857]"
+                  ? "bg-primary text-white shadow-xs"
+                  : "text-emerald-100/90 hover:text-white hover:bg-primary-hover"
               }`}
             >
               <Bell className="h-3.5 w-3.5 shrink-0" />
@@ -771,7 +771,7 @@ export function TeacherNavbar() {
           {/* Drawer Menu Panel */}
           <div className="fixed inset-y-0 right-0 w-[260px] max-w-[76vw] bg-white shadow-2xl flex flex-col z-[70] animate-in slide-in-from-right duration-200">
             {/* Drawer Header */}
-            <div className="p-4 bg-[#064E3B] text-white flex items-center justify-between">
+            <div className="p-4 bg-primary text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="h-9 w-9 rounded-xl bg-white/10 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
                   {avatarUrl ? (
@@ -816,12 +816,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("dashboard")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isDashboardActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <LayoutDashboard className="h-4 w-4 text-[#059669]" />
+                      <LayoutDashboard className="h-4 w-4 text-primary" />
                       <span>Overview</span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-slate-300" />
@@ -832,12 +832,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("syllabus")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isSyllabusActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Layers className="h-4 w-4 text-[#059669]" />
+                      <Layers className="h-4 w-4 text-primary" />
                       <span>Packages &amp; Syllabus</span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-slate-300" />
@@ -848,12 +848,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("live_schedule")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isLiveActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Video className="h-4 w-4 text-[#059669]" />
+                      <Video className="h-4 w-4 text-primary" />
                       <span>Live Video Classes</span>
                     </div>
                     {activeLiveCount > 0 ? (
@@ -878,7 +878,7 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("assignments")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isAssignmentsActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
@@ -894,7 +894,7 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("quizzes")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isQuizzesActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
@@ -910,12 +910,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("submissions")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isSubmissionsActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <ClipboardCheck className="h-4 w-4 text-[#059669]" />
+                      <ClipboardCheck className="h-4 w-4 text-primary" />
                       <span>Review Submissions</span>
                     </div>
                     {pendingReviewCount > 0 ? (
@@ -932,12 +932,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("library")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isLibraryActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Library className="h-4 w-4 text-[#059669]" />
+                      <Library className="h-4 w-4 text-primary" />
                       <span>Past Papers &amp; Tutes</span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-slate-300" />
@@ -956,12 +956,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("connect")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isConnectActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Package className="h-4 w-4 text-[#059669]" />
+                      <Package className="h-4 w-4 text-primary" />
                       <span>Packages &amp; Subscribers</span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-slate-300" />
@@ -972,12 +972,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("announcements")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isAnnouncementsActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Bell className="h-4 w-4 text-[#059669]" />
+                      <Bell className="h-4 w-4 text-primary" />
                       <span>Notice Board &amp; Circulars</span>
                     </div>
                     {hasUnread && (
@@ -992,12 +992,12 @@ export function TeacherNavbar() {
                     onClick={() => handleNavigate("profile")}
                     className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                       isProfileActive
-                        ? "bg-[#D1FAE5] text-[#064E3B] border-l-4 border-[#059669]"
+                        ? "bg-primary-soft text-primary border-l-4 border-primary"
                         : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <UserIcon className="h-4 w-4 text-[#059669]" />
+                      <UserIcon className="h-4 w-4 text-primary" />
                       <span>My Profile</span>
                     </div>
                     <ChevronRight className="h-4 w-4 text-slate-300" />
@@ -1028,7 +1028,7 @@ export function TeacherNavbar() {
           onClose={() => setSelectedAnnouncementModal(null)}
           title={
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-emerald-50 text-[#064E3B]">
+              <div className="p-2 rounded-xl bg-emerald-50 text-primary">
                 <Bell className="h-5 w-5" />
               </div>
               <div>
@@ -1060,7 +1060,7 @@ export function TeacherNavbar() {
               <button
                 type="button"
                 onClick={() => setSelectedAnnouncementModal(null)}
-                className="px-5 py-2 rounded-xl bg-[#064E3B] text-white text-xs font-bold hover:bg-[#047857] transition-colors cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover transition-colors cursor-pointer"
               >
                 Close Notice
               </button>

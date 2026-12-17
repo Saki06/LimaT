@@ -315,10 +315,10 @@ export function MySubscriptionView() {
 
   return (
     <div className="space-y-6">
-      <Card className="border-[#c4e9e0] bg-white p-6 space-y-3">
+      <Card className="border-primary-soft-border bg-white p-6 space-y-3">
         <div className="flex items-center gap-2">
           <Crown className="h-5 w-5 text-amber-500" />
-          <h2 className="text-lg font-black text-[#0d2b26]">My Subscription</h2>
+          <h2 className="text-lg font-black text-foreground">My Subscription</h2>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-700">
           <span>
@@ -373,7 +373,7 @@ export function MySubscriptionView() {
             <div
               key={plan.key}
               className={`p-5 rounded-2xl border-2 space-y-4 flex flex-col justify-between ${TONE_BORDER[plan.tone]} ${
-                isCurrent ? "ring-2 ring-[#0d5c4d]" : ""
+                isCurrent ? "ring-2 ring-primary" : ""
               }`}
             >
               <div className="space-y-3">
@@ -386,7 +386,7 @@ export function MySubscriptionView() {
                   )}
                 </div>
                 <div>
-                  <p className="text-2xl font-black text-[#0d2b26]">{formatLkr(plan.price)}</p>
+                  <p className="text-2xl font-black text-foreground">{formatLkr(plan.price)}</p>
                   <p className="text-[11px] text-slate-500 font-semibold">/ month</p>
                 </div>
                 <ul className="space-y-1.5 text-xs text-slate-700">
@@ -409,7 +409,7 @@ export function MySubscriptionView() {
                 size="sm"
                 disabled={isCurrent}
                 onClick={() => setSelectedPlan(plan.key)}
-                className="w-full bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                className="w-full bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {isCurrent ? "Current Plan" : isUpgrade ? "Upgrade - Pay Now" : "Switch - Pay Now"}
               </Button>
@@ -419,10 +419,10 @@ export function MySubscriptionView() {
       </div>
 
       {selectedCard && (
-        <Card className="border-[#c4e9e0] bg-white p-6 space-y-4">
+        <Card className="border-primary-soft-border bg-white p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-black text-[#0d2b26]">
+              <h3 className="text-base font-black text-foreground">
                 Checkout: {selectedCard.name} ({formatLkr(selectedCard.price)} / month)
               </h3>
               <p className="text-xs text-slate-500">
@@ -437,7 +437,7 @@ export function MySubscriptionView() {
                   onClick={() => setPaymentMethod("CARD")}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     paymentMethod === "CARD"
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
+                      ? "bg-primary text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -450,7 +450,7 @@ export function MySubscriptionView() {
                   onClick={() => setPaymentMethod("BANK_SLIP")}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     paymentMethod === "BANK_SLIP"
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
+                      ? "bg-primary text-white shadow-xs"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -527,7 +527,7 @@ export function MySubscriptionView() {
                   size="sm"
                   disabled={submitting || !isCardFormValid}
                   onClick={submitPayment}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
                 >
                   {submitting
                     ? "Processing Card..."
@@ -622,7 +622,7 @@ export function MySubscriptionView() {
                   size="sm"
                   disabled={submitting || !isBankFormValid || Boolean(pending)}
                   onClick={submitPayment}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
                 >
                   {submitting ? "Submitting..." : "Submit Bank Slip"}
                 </Button>
@@ -642,8 +642,8 @@ export function MySubscriptionView() {
       )}
 
       {(data?.history?.length ?? 0) > 0 && (
-        <Card className="border-[#e6ece8] bg-white p-5 space-y-3">
-          <h3 className="text-sm font-black text-[#0d2b26]">Subscription History</h3>
+        <Card className="border-border bg-white p-5 space-y-3">
+          <h3 className="text-sm font-black text-foreground">Subscription History</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="text-slate-500">

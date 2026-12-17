@@ -216,9 +216,9 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
 
   return (
     <div className="space-y-6">
-      <Card className="border-[#c4e9e0] bg-white p-5 flex items-center justify-between">
+      <Card className="border-primary-soft-border bg-white p-5 flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-black text-[#0d2b26]">Tutor SaaS Payments &amp; Bank Slips</h2>
+          <h2 className="text-lg font-black text-foreground">Tutor SaaS Payments &amp; Bank Slips</h2>
           <p className="text-xs text-slate-500">
             Configure your platform bank account, verify pending bank slips, and view all completed payments.
           </p>
@@ -229,14 +229,14 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
       </Card>
 
       {/* Section 0: Super Admin Platform Bank Account Details */}
-      <Card className="border-[#c4e9e0] bg-white p-5 space-y-4">
+      <Card className="border-primary-soft-border bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
               <Landmark className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-[#0d2b26]">
+              <h3 className="text-sm font-black text-foreground">
                 Platform Receiving Bank Account (For Tutor Transfers)
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -268,7 +268,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                   required
                   value={bankDetails.bankName}
                   onChange={(e) => setBankDetails({ ...bankDetails, bankName: e.target.value })}
-                  className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white focus:outline-hidden focus:border-[#0d5c4d]"
+                  className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 bg-white focus:outline-hidden focus:border-primary"
                 >
                   <option value="Commercial Bank of Ceylon">Commercial Bank of Ceylon</option>
                   <option value="Bank of Ceylon (BOC)">Bank of Ceylon (BOC)</option>
@@ -343,7 +343,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                 type="submit"
                 size="sm"
                 disabled={savingBank}
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold cursor-pointer"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
               >
                 <Save className="h-3.5 w-3.5 mr-1" />
                 {savingBank ? "Saving..." : "Save Bank Details"}
@@ -372,7 +372,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
             </div>
             <div>
               <p className="text-[11px] text-slate-500 font-semibold">Account Number</p>
-              <p className="font-mono font-black text-[#0d5c4d] mt-0.5">{bankDetails.accountNumber || "-"}</p>
+              <p className="font-mono font-black text-primary mt-0.5">{bankDetails.accountNumber || "-"}</p>
             </div>
             <div>
               <p className="text-[11px] text-slate-500 font-semibold">Branch</p>
@@ -386,14 +386,14 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
       </Card>
 
       {/* Section 0.5: Student Tuition & Enrollment Payment Methods Control */}
-      <Card className="border-[#c4e9e0] bg-white p-5 space-y-4">
+      <Card className="border-primary-soft-border bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+            <div className="h-9 w-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
               <Sliders className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-[#0d2b26]">
+              <h3 className="text-sm font-black text-foreground">
                 Student Tuition &amp; Enrollment Payment Methods Control
               </h3>
               <p className="text-[11px] text-slate-500">
@@ -401,7 +401,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
               </p>
             </div>
           </div>
-          <Badge variant="outline" className="text-[10px] font-bold text-[#0d5c4d] bg-[#ecf8f5] border-[#c4e9e0]">
+          <Badge variant="outline" className="text-[10px] font-bold text-primary bg-primary-soft border-primary-soft-border">
             Global Checkout Policy
           </Badge>
         </div>
@@ -419,7 +419,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                   <CreditCard className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-black text-[#0d2b26]">Card / Online Payment</p>
+                  <p className="text-xs font-black text-foreground">Card / Online Payment</p>
                   <p className="text-[10px] text-slate-400">Visa, Mastercard, FriMi</p>
                 </div>
               </div>
@@ -436,7 +436,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                       : "Card payment option is now hidden from student enrollment checkouts.",
                   });
                 }}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${paymentSettings.enableCardPayment ? "bg-[#0d5c4d]" : "bg-slate-300"
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${paymentSettings.enableCardPayment ? "bg-primary" : "bg-slate-300"
                   }`}
                 role="switch"
                 aria-checked={paymentSettings.enableCardPayment}
@@ -476,7 +476,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                   <Building className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-black text-[#0d2b26]">Bank Slip Upload</p>
+                  <p className="text-xs font-black text-foreground">Bank Slip Upload</p>
                   <p className="text-[10px] text-slate-400">BOC, Commercial Bank, HNB</p>
                 </div>
               </div>
@@ -493,7 +493,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                       : "Bank slip upload option is now hidden from student enrollment checkouts.",
                   });
                 }}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${paymentSettings.enableBankSlip ? "bg-[#0d5c4d]" : "bg-slate-300"
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${paymentSettings.enableBankSlip ? "bg-primary" : "bg-slate-300"
                   }`}
                 role="switch"
                 aria-checked={paymentSettings.enableBankSlip}
@@ -525,7 +525,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
 
       {/* Section 1: Pending Bank Slip Approvals */}
       <div className="space-y-3">
-        <h3 className="text-sm font-black text-[#0d2b26]">
+        <h3 className="text-sm font-black text-foreground">
           Pending Bank Slip Verifications ({requests.length})
         </h3>
         {loading && requests.length === 0 ? (
@@ -538,16 +538,16 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
           </Card>
         ) : (
           requests.map((r) => (
-            <Card key={r.tenantId} className="border-[#e6ece8] bg-white p-5 space-y-3">
+            <Card key={r.tenantId} className="border-border bg-white p-5 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-black text-[#0d2b26]">
+                  <p className="font-black text-foreground">
                     {r.tenantName} <span className="text-xs font-mono text-slate-500">[{r.tenantCode}]</span>
                   </p>
                   <p className="text-xs text-slate-500">{r.adminEmail}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-bold text-[#0d5c4d]">
+                  <p className="text-sm font-bold text-primary">
                     {r.currentPlan} → {r.planName}
                   </p>
                   <p className="text-lg font-black">LKR {Number(r.amount ?? 0).toLocaleString("en-US")}</p>
@@ -597,7 +597,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                     size="sm"
                     disabled={busyId === r.tenantId}
                     onClick={() => decide(r.tenantId, "APPROVE")}
-                    className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
+                    className="bg-primary hover:bg-primary-hover text-white text-xs font-bold"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve &amp; Activate
                   </Button>
@@ -618,9 +618,9 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
       </div>
 
       {/* Section 2: Completed Tutor Payments & Active Subscriptions History */}
-      <Card className="border-[#e6ece8] bg-white p-5 space-y-3">
+      <Card className="border-border bg-white p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-black text-[#0d2b26]">
+          <h3 className="text-sm font-black text-foreground">
             Completed Tutor Payments &amp; Subscription History ({completedPayments.length})
           </h3>
         </div>
@@ -650,7 +650,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                       <p className="font-bold text-slate-900">{p.tenantName}</p>
                       <p className="text-[11px] text-slate-500">{p.adminEmail}</p>
                     </td>
-                    <td className="py-2.5 pr-4 font-bold text-[#0d2b26]">{p.planName}</td>
+                    <td className="py-2.5 pr-4 font-bold text-foreground">{p.planName}</td>
                     <td className="py-2.5 pr-4">
                       {p.paymentMethod === "CARD" ? (
                         <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 border border-emerald-200">

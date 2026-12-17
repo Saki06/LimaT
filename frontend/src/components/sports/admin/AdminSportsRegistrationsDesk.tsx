@@ -306,39 +306,39 @@ export function AdminSportsRegistrationsDesk({
     <div className="space-y-6">
       {/* KPI METRIC CARDS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs">
+        <div className="p-4 rounded-2xl bg-white border border-border shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Total Athletes
           </p>
-          <p className="text-xl font-black text-[#0d2b26] mt-1">{stats.totalAthletes}</p>
+          <p className="text-xl font-black text-foreground mt-1">{stats.totalAthletes}</p>
           <span className="text-[10px] text-emerald-600 font-bold">Registered</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs">
+        <div className="p-4 rounded-2xl bg-white border border-border shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Team Squads
           </p>
-          <p className="text-xl font-black text-[#0d5c4d] mt-1">{stats.teamSquadsCount}</p>
+          <p className="text-xl font-black text-primary mt-1">{stats.teamSquadsCount}</p>
           <span className="text-[10px] text-emerald-600 font-bold">Rosters Active</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs">
+        <div className="p-4 rounded-2xl bg-white border border-border shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Event Entries
           </p>
-          <p className="text-xl font-black text-[#0d5c4d] mt-1">{stats.totalEventEntries}</p>
+          <p className="text-xl font-black text-primary mt-1">{stats.totalEventEntries}</p>
           <span className="text-[10px] text-slate-500 font-medium">Across Sports</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs">
+        <div className="p-4 rounded-2xl bg-white border border-border shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Schools Verified
           </p>
-          <p className="text-xl font-black text-[#0d2b26] mt-1">{stats.uniqueSchools}</p>
+          <p className="text-xl font-black text-foreground mt-1">{stats.uniqueSchools}</p>
           <span className="text-[10px] text-slate-500 font-medium">Institutions</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs">
+        <div className="p-4 rounded-2xl bg-white border border-border shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Districts Active
           </p>
@@ -346,13 +346,13 @@ export function AdminSportsRegistrationsDesk({
           <span className="text-[10px] text-slate-500 font-medium">Island-wide</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs">
+        <div className="p-4 rounded-2xl bg-white border border-border shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Paid Fees</p>
           <p className="text-xl font-black text-emerald-700 mt-1">{stats.paidCount}</p>
           <span className="text-[10px] text-emerald-600 font-bold">Settled</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-xs">
+        <div className="p-4 rounded-2xl bg-white border border-border shadow-xs">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Pending</p>
           <p className="text-xl font-black text-amber-600 mt-1">{stats.pendingCount}</p>
           <span className="text-[10px] text-amber-700 font-bold">To verify</span>
@@ -360,10 +360,10 @@ export function AdminSportsRegistrationsDesk({
       </div>
 
       {/* ADMIN CONTROLS HEADER BAR */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-[#e6ece8] shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-border shadow-xs">
         <div>
-          <h3 className="text-base font-black text-[#0d2b26] flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-[#0d5c4d]" />
+          <h3 className="text-base font-black text-foreground flex items-center gap-2">
+            <Trophy className="h-4 w-4 text-primary" />
             <span>Championship Participant Records &amp; Approvals</span>
           </h3>
           <p className="text-xs text-slate-500">
@@ -393,7 +393,7 @@ export function AdminSportsRegistrationsDesk({
           <Button
             onClick={handleExportCSV}
             size="sm"
-            className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-black shadow-xs"
+            className="bg-primary hover:bg-primary-hover text-white text-xs font-black shadow-xs"
           >
             <Download className="h-3.5 w-3.5 mr-1.5" />
             Export to Excel/CSV ({filteredRegistrations.length})
@@ -402,7 +402,7 @@ export function AdminSportsRegistrationsDesk({
       </div>
 
       {/* ADVANCED MULTI-FILTER PANEL (U16 + Girls + Athletics + Jaffna) */}
-      <div className="bg-white p-4 rounded-2xl border border-[#e6ece8] shadow-xs space-y-3">
+      <div className="bg-white p-4 rounded-2xl border border-border shadow-xs space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
           {/* Search */}
           <div className="lg:col-span-2 relative">
@@ -412,7 +412,7 @@ export function AdminSportsRegistrationsDesk({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search Name, ID, School..."
-              className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 text-xs text-slate-800 bg-[#fbfcfb] focus:outline-none focus:border-[#0d5c4d]"
+              className="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 text-xs text-slate-800 bg-background focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -421,7 +421,7 @@ export function AdminSportsRegistrationsDesk({
             <CustomSelect
               value={selectedSportFilter}
               onChange={(e) => setSelectedSportFilter(e.target.value)}
-              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
+              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-background"
             >
               <option value="All">All Sports</option>
               {sportsList.map((s) => (
@@ -437,7 +437,7 @@ export function AdminSportsRegistrationsDesk({
             <CustomSelect
               value={selectedDistrictFilter}
               onChange={(e) => setSelectedDistrictFilter(e.target.value)}
-              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
+              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-background"
             >
               <option value="All">All Districts</option>
               {["Jaffna", "Kilinochchi", "Mullaitivu", "Batticaloa", "Colombo", "Kandy"].map((d) => (
@@ -453,7 +453,7 @@ export function AdminSportsRegistrationsDesk({
             <CustomSelect
               value={selectedAgeFilter}
               onChange={(e) => setSelectedAgeFilter(e.target.value)}
-              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
+              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-background"
             >
               <option value="All">All Age Brackets</option>
               <option value="U12">Under 12</option>
@@ -469,7 +469,7 @@ export function AdminSportsRegistrationsDesk({
             <CustomSelect
               value={selectedGenderFilter}
               onChange={(e) => setSelectedGenderFilter(e.target.value)}
-              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
+              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-background"
             >
               <option value="All">All Genders</option>
               <option value="Boys">Boys Only</option>
@@ -482,7 +482,7 @@ export function AdminSportsRegistrationsDesk({
             <CustomSelect
               value={selectedTypeFilter}
               onChange={(e) => setSelectedTypeFilter(e.target.value as "All" | "Squads" | "Individual")}
-              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
+              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-background"
             >
               <option value="All">All Entry Types</option>
               <option value="Squads">Team Squads Only</option>
@@ -495,7 +495,7 @@ export function AdminSportsRegistrationsDesk({
             <CustomSelect
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
-              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-[#fbfcfb]"
+              className="w-full h-9 px-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 bg-background"
             >
               <option value="All">All Statuses</option>
               <option value="Confirmed">Confirmed</option>
@@ -552,10 +552,10 @@ export function AdminSportsRegistrationsDesk({
       </div>
 
       {/* REGISTRATION TABLE */}
-      <div className="bg-white rounded-2xl border border-[#e6ece8] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-border shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#f8faf9] border-b border-[#e6ece8] text-slate-400 uppercase font-bold text-[10px]">
+            <thead className="bg-background border-b border-border text-slate-400 uppercase font-bold text-[10px]">
               <tr>
                 <th className="p-3.5">Registration ID</th>
                 <th className="p-3.5">Athlete</th>
@@ -566,7 +566,7 @@ export function AdminSportsRegistrationsDesk({
                 <th className="p-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f0f4f1]">
+            <tbody className="divide-y divide-border">
               {filteredRegistrations.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-slate-400">
@@ -575,8 +575,8 @@ export function AdminSportsRegistrationsDesk({
                 </tr>
               ) : (
                 filteredRegistrations.map((reg) => (
-                  <tr key={reg.id} className="hover:bg-[#fafcfb] transition-colors">
-                    <td className="p-3.5 font-mono font-bold text-[#0d5c4d]">
+                  <tr key={reg.id} className="hover:bg-background transition-colors">
+                    <td className="p-3.5 font-mono font-bold text-primary">
                       {reg.registrationNumber}
                     </td>
 
@@ -584,7 +584,7 @@ export function AdminSportsRegistrationsDesk({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <p className="font-extrabold text-slate-900">{reg.athleteName}</p>
                         {reg.teamSquad && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#ecf8f5] text-[#0d5c4d] border border-[#b2e5d9] text-[9px] font-black">
+                          <span className="px-1.5 py-0.5 rounded bg-primary-soft text-primary border border-primary-soft-border text-[9px] font-black">
                             Squad ({reg.teamSquad.players ? reg.teamSquad.players.length : "Team"})
                           </span>
                         )}
@@ -645,7 +645,7 @@ export function AdminSportsRegistrationsDesk({
                           variant="ghost"
                           size="sm"
                           onClick={() => setSelectedRegistration(reg)}
-                          className="h-8 px-2 text-[#0d5c4d] hover:bg-[#ecf8f5]"
+                          className="h-8 px-2 text-primary hover:bg-primary-soft"
                           title="View Dossier"
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -703,7 +703,7 @@ export function AdminSportsRegistrationsDesk({
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">
                   Registration Number
                 </span>
-                <span className="font-mono font-bold text-sm text-[#0d5c4d]">
+                <span className="font-mono font-bold text-sm text-primary">
                   {selectedRegistration.registrationNumber}
                 </span>
               </div>
@@ -749,17 +749,17 @@ export function AdminSportsRegistrationsDesk({
             </div>
 
             {selectedRegistration.teamSquad && (
-              <div className="p-3.5 rounded-xl bg-[#f8fbf9] border border-[#b2e5d9] space-y-2">
+              <div className="p-3.5 rounded-xl bg-background border border-primary-soft-border space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-[10px] uppercase font-bold text-slate-400 block">
                       Team Squad Roster
                     </span>
-                    <p className="font-extrabold text-sm text-[#0d2b26]">
+                    <p className="font-extrabold text-sm text-foreground">
                       {selectedRegistration.teamSquad.teamName}
                     </p>
                   </div>
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-white text-[#0d5c4d] border border-[#b2e5d9]">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-white text-primary border border-primary-soft-border">
                     {selectedRegistration.teamSquad.teamCode}
                   </span>
                 </div>
@@ -788,7 +788,7 @@ export function AdminSportsRegistrationsDesk({
                             </span>
                             <span className="font-bold text-slate-800 truncate">{p.name}</span>
                           </div>
-                          <span className="text-[10px] text-[#0d5c4d] font-bold shrink-0 ml-2">
+                          <span className="text-[10px] text-primary font-bold shrink-0 ml-2">
                             {p.role || "Player"}
                           </span>
                         </div>
@@ -841,7 +841,7 @@ export function AdminSportsRegistrationsDesk({
                     onUpdateRegistrationStatus(selectedRegistration.id, "Approved");
                     setSelectedRegistration(null);
                   }}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold"
                 >
                   Approve Entry
                 </Button>
@@ -913,7 +913,7 @@ export function AdminSportsRegistrationsDesk({
 
             <Button
               type="submit"
-              className="w-full bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold h-10 rounded-xl"
+              className="w-full bg-primary hover:bg-primary-hover text-white font-bold h-10 rounded-xl"
             >
               Save &amp; Publish Sport
             </Button>
@@ -1040,7 +1040,7 @@ export function AdminSportsRegistrationsDesk({
             <Button
               type="submit"
               disabled={sportsList.length === 0}
-              className="w-full bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold h-10 rounded-xl"
+              className="w-full bg-primary hover:bg-primary-hover text-white font-bold h-10 rounded-xl"
             >
               Save &amp; Open Event Registration
             </Button>

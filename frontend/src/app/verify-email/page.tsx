@@ -199,7 +199,7 @@ function VerifyEmailContent() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#ecf8f5] via-[#f8faf9] to-white flex flex-col justify-between p-4 sm:p-6">
+    <div className="min-h-screen w-full bg-gradient-to-b from-primary-soft via-background to-white flex flex-col justify-between p-4 sm:p-6">
       {/* Top Brand Header */}
       <header className="max-w-5xl w-full mx-auto flex items-center justify-between py-2">
         <button
@@ -218,10 +218,10 @@ function VerifyEmailContent() {
             />
           </div>
           <div className="text-left">
-            <span className="font-black text-lg text-[#0d2b26] tracking-tight block leading-none">
+            <span className="font-black text-lg text-foreground tracking-tight block leading-none">
               Newtoz
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#0d5c4d]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
               Cloud Learning Platform
             </span>
           </div>
@@ -230,7 +230,7 @@ function VerifyEmailContent() {
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="text-xs font-bold text-[#0d5c4d] hover:text-[#0d2b26] px-3.5 py-2 rounded-xl bg-white border border-[#ccebe3] shadow-2xs transition-all cursor-pointer"
+          className="text-xs font-bold text-primary hover:text-foreground px-3.5 py-2 rounded-xl bg-white border border-primary-soft-border shadow-2xs transition-all cursor-pointer"
         >
           Return to Portal Gateway
         </button>
@@ -238,23 +238,23 @@ function VerifyEmailContent() {
 
       {/* Main Verification Card */}
       <main className="flex-1 flex items-center justify-center py-8">
-        <div className="w-full max-w-md rounded-3xl bg-white border border-[#d6ede6] shadow-xl overflow-hidden">
+        <div className="w-full max-w-md rounded-3xl bg-white border border-primary-soft shadow-xl overflow-hidden">
           {/* Top Emerald/Gold Accent Bar */}
-          <div className="h-2 w-full bg-gradient-to-r from-[#0d5c4d] via-[#10705e] to-[#f3b738]" />
+          <div className="h-2 w-full bg-gradient-to-r from-primary via-primary to-accent" />
 
           <div className="p-6 sm:p-8 space-y-6 text-center">
             {/* READY STATE (Explicit Confirmation Button) */}
             {uiState === "ready" && (
               <>
-                <div className="mx-auto h-16 w-16 rounded-2xl bg-[#0d5c4d] text-white flex items-center justify-center shadow-md ring-4 ring-[#ecf8f5]">
-                  <ShieldCheck className="h-8 w-8 text-[#f3b738]" />
+                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary text-white flex items-center justify-center shadow-md ring-4 ring-primary-soft">
+                  <ShieldCheck className="h-8 w-8 text-accent" />
                 </div>
 
                 <div className="space-y-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ecf8f5] border border-[#ccebe3] text-[11px] font-extrabold text-[#0d5c4d] uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft border border-primary-soft-border text-[11px] font-extrabold text-primary uppercase tracking-wider">
                     Single-Use Security Link
                   </span>
-                  <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
+                  <h1 className="text-xl sm:text-2xl font-black text-foreground">
                     Verify Your Email Address
                   </h1>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -262,9 +262,9 @@ function VerifyEmailContent() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#f8faf9] border border-slate-200/80 p-3.5 text-left space-y-1.5 text-xs text-slate-600">
-                  <p className="font-bold text-[#0d2b26] flex items-center gap-1.5">
-                    <Lock className="h-3.5 w-3.5 text-[#0d5c4d]" />
+                <div className="rounded-2xl bg-background border border-slate-200/80 p-3.5 text-left space-y-1.5 text-xs text-slate-600">
+                  <p className="font-bold text-foreground flex items-center gap-1.5">
+                    <Lock className="h-3.5 w-3.5 text-primary" />
                     <span>Why confirm manually?</span>
                   </p>
                   <p className="leading-relaxed">
@@ -275,9 +275,9 @@ function VerifyEmailContent() {
                 <button
                   type="button"
                   onClick={handleConfirmVerify}
-                  className="w-full h-12 rounded-2xl bg-[#0d5c4d] hover:bg-[#094237] text-white font-black text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-12 rounded-2xl bg-primary hover:bg-primary-hover text-white font-black text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <CheckCircle2 className="h-4.5 w-4.5 text-[#f3b738]" />
+                  <CheckCircle2 className="h-4.5 w-4.5 text-accent" />
                   <span>Confirm &amp; Verify Email</span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
@@ -287,11 +287,11 @@ function VerifyEmailContent() {
             {/* LOADING STATE */}
             {uiState === "loading" && (
               <div className="py-6 space-y-4">
-                <div className="mx-auto h-16 w-16 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+                <div className="mx-auto h-16 w-16 rounded-2xl bg-primary-soft text-primary flex items-center justify-center">
                   <Loader2 className="h-8 w-8 animate-spin" />
                 </div>
                 <div className="space-y-1.5">
-                  <h2 className="text-xl font-black text-[#0d2b26]">
+                  <h2 className="text-xl font-black text-foreground">
                     Verifying Your Email...
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500">
@@ -312,7 +312,7 @@ function VerifyEmailContent() {
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider">
                     Verification Complete
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
+                  <h2 className="text-xl sm:text-2xl font-black text-foreground">
                     Email Verified Successfully!
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -322,7 +322,7 @@ function VerifyEmailContent() {
 
                 {autoLoginCompleted ? (
                   <div className="space-y-3">
-                    <div className="p-3 rounded-xl bg-[#ecf8f5] border border-[#ccebe3] text-xs font-bold text-[#0d5c4d] flex items-center justify-center gap-2">
+                    <div className="p-3 rounded-xl bg-primary-soft border border-primary-soft-border text-xs font-bold text-primary flex items-center justify-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       <span>Redirecting you to your learning portal...</span>
                     </div>
@@ -331,7 +331,7 @@ function VerifyEmailContent() {
                       onClick={() =>
                         router.push(`/?portal=${verifiedRolePortal}&view=dashboard`)
                       }
-                      className="w-full h-11 rounded-2xl bg-[#0d5c4d] hover:bg-[#094237] text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full h-11 rounded-2xl bg-primary hover:bg-primary-hover text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <span>Enter Portal Now</span>
                       <ArrowRight className="h-4 w-4" />
@@ -341,7 +341,7 @@ function VerifyEmailContent() {
                   <button
                     type="button"
                     onClick={() => router.push("/")}
-                    className="w-full h-11 rounded-2xl bg-[#0d5c4d] hover:bg-[#094237] text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full h-11 rounded-2xl bg-primary hover:bg-primary-hover text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>Proceed to Sign In</span>
                     <ArrowRight className="h-4 w-4" />
@@ -361,7 +361,7 @@ function VerifyEmailContent() {
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-extrabold text-amber-800 uppercase tracking-wider">
                     Link Already Used
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
+                  <h2 className="text-xl sm:text-2xl font-black text-foreground">
                     Verification Link Already Used
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -372,7 +372,7 @@ function VerifyEmailContent() {
                 <button
                   type="button"
                   onClick={() => router.push("/")}
-                  className="w-full h-11 rounded-2xl bg-[#0d5c4d] hover:bg-[#094237] text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-11 rounded-2xl bg-primary hover:bg-primary-hover text-white font-black text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Go to Sign In</span>
                   <ArrowRight className="h-4 w-4" />
@@ -407,7 +407,7 @@ function VerifyEmailContent() {
                   >
                     {uiState === "expired" ? "Link Expired (15m Limit)" : "Invalid Verification Link"}
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-black text-[#0d2b26]">
+                  <h2 className="text-xl sm:text-2xl font-black text-foreground">
                     {uiState === "expired"
                       ? "Verification Link Expired"
                       : "Unable to Verify Link"}
@@ -433,7 +433,7 @@ function VerifyEmailContent() {
                       value={resendEmail}
                       onChange={(e) => setResendEmail(e.target.value)}
                       placeholder="Enter your registered email address"
-                      className="w-full h-10 pl-10 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-[#0d5c4d] font-medium"
+                      className="w-full h-10 pl-10 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-primary font-medium"
                     />
                   </div>
 
@@ -452,7 +452,7 @@ function VerifyEmailContent() {
                   <button
                     type="submit"
                     disabled={isResending || cooldown > 0 || !resendEmail.trim()}
-                    className="w-full h-10 rounded-xl bg-[#0d5c4d] hover:bg-[#094237] disabled:bg-slate-200 disabled:text-slate-500 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                    className="w-full h-10 rounded-xl bg-primary hover:bg-primary-hover disabled:bg-slate-200 disabled:text-slate-500 text-white font-black text-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
                   >
                     <RefreshCw
                       className={`h-3.5 w-3.5 ${isResending ? "animate-spin" : ""}`}
@@ -494,9 +494,9 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full flex items-center justify-center bg-[#f8faf9]">
+        <div className="min-h-screen w-full flex items-center justify-center bg-background">
           <div className="flex flex-col items-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-[#0d5c4d]" />
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
             <p className="text-xs font-bold text-slate-500">
               Loading verification portal...
             </p>

@@ -206,15 +206,15 @@ export function ExamViews() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Top Banner & Candidate Index ID Badge */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0c2f27] via-[#0d5c4d] to-[#06211b] text-white p-6 sm:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-foreground via-primary to-foreground text-white p-6 sm:p-8 shadow-md">
         <div className="absolute right-0 top-0 translate-x-10 -translate-y-6 opacity-10 pointer-events-none">
           <GraduationCap className="h-72 w-72 text-white" />
         </div>
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-[#a5f3df]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#f3b738]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-semibold text-primary-soft-border">
+              <ShieldCheck className="h-3.5 w-3.5 text-accent" />
               <span>Official Examination Board</span>
               <span className="h-1 w-1 rounded-full bg-white/40" />
               <span>{studentGrade}</span>
@@ -233,7 +233,7 @@ export function ExamViews() {
               <span className="text-emerald-200 text-[11px] uppercase font-bold tracking-wider">
                 Candidate Index No
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-[#f3b738] text-[#0d2b26] text-[10px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-accent text-foreground text-[10px] font-extrabold">
                 VERIFIED
               </span>
             </div>
@@ -252,7 +252,7 @@ export function ExamViews() {
             onClick={() => setActiveTab("timetable")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "timetable"
-                ? "bg-white text-[#0d5c4d] shadow-sm"
+                ? "bg-white text-primary shadow-sm"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
             }`}
           >
@@ -264,7 +264,7 @@ export function ExamViews() {
             onClick={() => setActiveTab("hall")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "hall"
-                ? "bg-white text-[#0d5c4d] shadow-sm"
+                ? "bg-white text-primary shadow-sm"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
             }`}
           >
@@ -276,7 +276,7 @@ export function ExamViews() {
             onClick={() => setActiveTab("results")}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === "results"
-                ? "bg-white text-[#0d5c4d] shadow-sm"
+                ? "bg-white text-primary shadow-sm"
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
             }`}
           >
@@ -293,7 +293,7 @@ export function ExamViews() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-bold text-[#0d2b26]">
+              <h2 className="text-base font-bold text-foreground">
                 Examination Schedule · {studentGrade}
               </h2>
               <p className="text-xs text-slate-500">
@@ -307,14 +307,14 @@ export function ExamViews() {
               {scheduledExams.map((exam) => (
                 <div
                   key={exam.id}
-                  className="bg-white rounded-2xl border border-[#e6ece8] p-5 shadow-xs hover:shadow-md hover:border-[#c4e9e0] transition-all space-y-4"
+                  className="bg-white rounded-2xl border border-border p-5 shadow-xs hover:shadow-md hover:border-primary-soft-border transition-all space-y-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#ecf8f5] text-[#0d5c4d] text-[10px] font-bold uppercase tracking-wider">
+                      <span className="px-2.5 py-0.5 rounded-full bg-primary-soft text-primary text-[10px] font-bold uppercase tracking-wider">
                         {exam.subject}
                       </span>
-                      <h3 className="font-extrabold text-sm text-[#0d2b26] mt-1.5 leading-snug">
+                      <h3 className="font-extrabold text-sm text-foreground mt-1.5 leading-snug">
                         {exam.title}
                       </h3>
                     </div>
@@ -324,9 +324,9 @@ export function ExamViews() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3 text-xs bg-[#f8faf8] p-3 rounded-xl border border-[#eef3f0]">
+                  <div className="grid grid-cols-2 gap-3 text-xs bg-background p-3 rounded-xl border border-border">
                     <div className="flex items-center gap-2 text-slate-700">
-                      <Calendar className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                      <Calendar className="h-4 w-4 text-primary shrink-0" />
                       <div>
                         <p className="text-[10px] text-slate-400">Date</p>
                         <p className="font-bold">{exam.date}</p>
@@ -334,7 +334,7 @@ export function ExamViews() {
                     </div>
 
                     <div className="flex items-center gap-2 text-slate-700">
-                      <Clock className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                      <Clock className="h-4 w-4 text-primary shrink-0" />
                       <div>
                         <p className="text-[10px] text-slate-400">Time Window</p>
                         <p className="font-bold">{exam.time}</p>
@@ -342,7 +342,7 @@ export function ExamViews() {
                     </div>
 
                     <div className="flex items-center gap-2 text-slate-700">
-                      <ShieldCheck className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                      <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
                       <div>
                         <p className="text-[10px] text-slate-400">Venue</p>
                         <p className="font-bold line-clamp-1">{exam.hallName}</p>
@@ -350,7 +350,7 @@ export function ExamViews() {
                     </div>
 
                     <div className="flex items-center gap-2 text-slate-700">
-                      <GraduationCap className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                      <GraduationCap className="h-4 w-4 text-primary shrink-0" />
                       <div>
                         <p className="text-[10px] text-slate-400">Faculty</p>
                         <p className="font-bold line-clamp-1">{exam.invigilator}</p>
@@ -368,7 +368,7 @@ export function ExamViews() {
                         setSelectedExamId(exam.id);
                         setActiveTab("hall");
                       }}
-                      className="px-3.5 py-1.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
                     >
                       Enter Examination Hall →
                     </button>
@@ -377,11 +377,11 @@ export function ExamViews() {
               ))}
             </div>
           ) : (
-            <div className="p-12 text-center rounded-3xl border border-dashed border-[#d6ede6] bg-[#fbfdfc] space-y-3">
-              <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-[#0d5c4d] flex items-center justify-center mx-auto">
+            <div className="p-12 text-center rounded-3xl border border-dashed border-primary-soft bg-background space-y-3">
+              <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-primary flex items-center justify-center mx-auto">
                 <Calendar className="h-6 w-6" />
               </div>
-              <h3 className="text-base font-extrabold text-[#0d2b26]">No Formal Examinations Scheduled</h3>
+              <h3 className="text-base font-extrabold text-foreground">No Formal Examinations Scheduled</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 There are no upcoming examination sessions scheduled for your cohort at this time. Check back when your course tutors publish upcoming assessments.
               </p>
@@ -398,7 +398,7 @@ export function ExamViews() {
           {selectedExam ? (
             <>
               {/* Active Exam Bar */}
-              <div className="bg-white rounded-2xl border border-[#e6ece8] p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="bg-white rounded-2xl border border-border p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px] uppercase">
@@ -406,30 +406,30 @@ export function ExamViews() {
                     </span>
                     <span className="text-xs font-semibold text-slate-500">{selectedExam.subject}</span>
                   </div>
-                  <h2 className="text-lg font-extrabold text-[#0d2b26] mt-1">{selectedExam.title}</h2>
+                  <h2 className="text-lg font-extrabold text-foreground mt-1">{selectedExam.title}</h2>
                   <p className="text-xs text-slate-500">
-                    Index: <span className="font-mono font-bold text-[#0d5c4d]">{candidateIndexNo}</span> ·{" "}
+                    Index: <span className="font-mono font-bold text-primary">{candidateIndexNo}</span> ·{" "}
                     {selectedExam.hallName} ({selectedExam.seatNumber})
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3 bg-[#f0f8f5] border border-[#c4e9e0] rounded-xl px-4 py-2.5 text-[#0d5c4d] shrink-0">
+                <div className="flex items-center gap-3 bg-primary-soft border border-primary-soft-border rounded-xl px-4 py-2.5 text-primary shrink-0">
                   <ShieldCheck className="h-5 w-5 text-emerald-600" />
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider">Exam Status</p>
-                    <p className="text-sm font-bold text-[#0d5c4d]">Authentic Session</p>
+                    <p className="text-sm font-bold text-primary">Authentic Session</p>
                   </div>
                 </div>
               </div>
 
               {/* Instructions & Working Area */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-4 bg-white rounded-2xl border border-[#e6ece8] p-5 shadow-xs space-y-4">
+                <div className="lg:col-span-4 bg-white rounded-2xl border border-border p-5 shadow-xs space-y-4">
                   <h3 className="font-bold text-xs uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <FileText className="h-4 w-4 text-[#0d5c4d]" />
+                    <FileText className="h-4 w-4 text-primary" />
                     Examination Instructions
                   </h3>
-                  <div className="p-4 rounded-xl bg-[#f8faf9] border border-slate-100 text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                  <div className="p-4 rounded-xl bg-background border border-slate-100 text-xs text-slate-700 leading-relaxed whitespace-pre-line">
                     {selectedExam.instructions}
                   </div>
 
@@ -440,7 +440,7 @@ export function ExamViews() {
                         <button
                           type="button"
                           onClick={() => selectedExam.attachmentUrl && void api.privateFiles.open(selectedExam.attachmentUrl, selectedExam.attachmentName || undefined)}
-                          className="text-[#0d5c4d] font-bold hover:underline"
+                          className="text-primary font-bold hover:underline"
                         >View Brief</button>
                       )}
                     </div>
@@ -453,7 +453,7 @@ export function ExamViews() {
                         type="checkbox"
                         checked={isDeclarationChecked}
                         onChange={(e) => setIsDeclarationChecked(e.target.checked)}
-                        className="mt-0.5 rounded border-slate-300 text-[#0d5c4d] focus:ring-[#0d5c4d]"
+                        className="mt-0.5 rounded border-slate-300 text-primary focus:ring-primary"
                       />
                       <span className="text-[11px] leading-relaxed">
                         I certify that all answers submitted represent my authentic academic work in accordance with examination ethics.
@@ -463,7 +463,7 @@ export function ExamViews() {
                     <Button
                       onClick={handleSubmitExam}
                       disabled={isExamSubmitted || !isDeclarationChecked}
-                      className="w-full bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+                      className="w-full bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
                     >
                       <Send className="h-4 w-4 mr-1.5" />
                       <span>{isExamSubmitted ? "Script Submitted & Sealed ✓" : "Submit Examination Script"}</span>
@@ -471,9 +471,9 @@ export function ExamViews() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-8 bg-white rounded-2xl border border-[#e6ece8] p-6 shadow-xs space-y-4">
+                <div className="lg:col-span-8 bg-white rounded-2xl border border-border p-6 shadow-xs space-y-4">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <h3 className="font-bold text-sm text-[#0d2b26]">Candidate Solution Script</h3>
+                    <h3 className="font-bold text-sm text-foreground">Candidate Solution Script</h3>
                     <span className="text-xs text-slate-400 font-mono">Max: {selectedExam.totalMarks} Marks</span>
                   </div>
 
@@ -486,16 +486,16 @@ export function ExamViews() {
                       placeholder="Type your workings, equations summary, step-by-step solutions, or answers here..."
                       value={writtenAnswers["main"] || ""}
                       onChange={(e) => setWrittenAnswers({ ...writtenAnswers, main: e.target.value })}
-                      className="w-full p-4 rounded-xl border border-slate-200 text-xs font-mono bg-[#fbfcfb] focus:ring-2 focus:ring-[#0d5c4d]/20 focus:border-[#0d5c4d]"
+                      className="w-full p-4 rounded-xl border border-slate-200 text-xs font-mono bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary"
                     />
                   </div>
                 </div>
               </div>
             </>
           ) : (
-            <div className="bg-white rounded-3xl border border-dashed border-[#d6dfd9] p-12 text-center space-y-3">
+            <div className="bg-white rounded-3xl border border-dashed border-border-strong p-12 text-center space-y-3">
               <FileText className="h-10 w-10 text-slate-300 mx-auto" />
-              <h3 className="text-base font-bold text-[#0d2b26]">No Examination Paper Selected</h3>
+              <h3 className="text-base font-bold text-foreground">No Examination Paper Selected</h3>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
                 Please select a scheduled paper from the Examination Timetable to enter the hall and begin your submission.
               </p>
@@ -511,7 +511,7 @@ export function ExamViews() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-[#0d2b26]">
+              <h2 className="text-base font-bold text-foreground">
                 Certified Academic Transcript · {studentGrade}
               </h2>
               <p className="text-xs text-slate-500">
@@ -521,7 +521,7 @@ export function ExamViews() {
             {evaluatedCount > 0 && (
               <button
                 onClick={handleDownloadTranscript}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
               >
                 <Download className="h-4 w-4" />
                 <span>Download Official Transcript (PDF)</span>
@@ -531,31 +531,31 @@ export function ExamViews() {
 
           {/* Transcript Summary Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-2xl p-4 border border-border shadow-xs">
               <span className="text-[11px] font-semibold text-slate-400 uppercase">Evaluated Coursework</span>
-              <p className="text-2xl font-extrabold text-[#0d5c4d] mt-1 font-mono">
+              <p className="text-2xl font-extrabold text-primary mt-1 font-mono">
                 {evaluatedCount}
               </p>
               <p className="text-[10px] text-emerald-600 font-bold mt-1">Official Submissions</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-2xl p-4 border border-border shadow-xs">
               <span className="text-[11px] font-semibold text-slate-400 uppercase">Average Percentage</span>
-              <p className="text-2xl font-extrabold text-[#0d2b26] mt-1 font-mono">
+              <p className="text-2xl font-extrabold text-foreground mt-1 font-mono">
                 {averagePercentage}%
               </p>
               <p className="text-[10px] text-slate-500 mt-1">Overall Academic Performance</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-2xl p-4 border border-border shadow-xs">
               <span className="text-[11px] font-semibold text-slate-400 uppercase">Distinctions Count</span>
-              <p className="text-2xl font-extrabold text-[#0d2b26] mt-1 font-mono">
+              <p className="text-2xl font-extrabold text-foreground mt-1 font-mono">
                 {distinctionsCount}
               </p>
               <p className="text-[10px] text-slate-500 mt-1">Grade A Achieved</p>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 border border-[#e6ece8] shadow-xs">
+            <div className="bg-white rounded-2xl p-4 border border-border shadow-xs">
               <span className="text-[11px] font-semibold text-slate-400 uppercase">Evaluation GPA</span>
               <p className="text-2xl font-extrabold text-amber-600 mt-1 font-mono">
                 {calculatedGPA}
@@ -568,10 +568,10 @@ export function ExamViews() {
 
           {/* Official Grade Table */}
           {evaluatedCount > 0 ? (
-            <div className="bg-white rounded-2xl border border-[#e6ece8] shadow-xs overflow-hidden">
-              <div className="p-4 bg-[#f8faf8] border-b border-[#e6ece8] flex items-center justify-between">
+            <div className="bg-white rounded-2xl border border-border shadow-xs overflow-hidden">
+              <div className="p-4 bg-background border-b border-border flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-xs uppercase tracking-wider text-[#0d2b26]">
+                  <h3 className="font-bold text-xs uppercase tracking-wider text-foreground">
                     Official Statement of Results
                   </h3>
                   <p className="text-[11px] text-slate-500">
@@ -585,7 +585,7 @@ export function ExamViews() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#fcfdfc] border-b border-[#e6ece8] text-slate-400 font-bold uppercase text-[10px]">
+                  <thead className="bg-background border-b border-border text-slate-400 font-bold uppercase text-[10px]">
                     <tr>
                       <th className="py-3 px-4">Subject / Coursework</th>
                       <th className="py-3 px-4">Score</th>
@@ -594,10 +594,10 @@ export function ExamViews() {
                       <th className="py-3 px-4">Examiner Faculty Remarks</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e6ece8]">
+                  <tbody className="divide-y divide-border">
                     {backendResults.map((r, idx) => (
-                      <tr key={idx} className="hover:bg-[#fbfcfb]">
-                        <td className="py-3 px-4 font-bold text-[#0d2b26]">{r.subjectName || r.assignmentTitle}</td>
+                      <tr key={idx} className="hover:bg-background">
+                        <td className="py-3 px-4 font-bold text-foreground">{r.subjectName || r.assignmentTitle}</td>
                         <td className="py-3 px-4 font-mono font-bold text-slate-700">
                           {r.marksObtained} / {r.maxMarks} ({r.percentage}%)
                         </td>
@@ -621,20 +621,20 @@ export function ExamViews() {
                 </table>
               </div>
 
-              <div className="p-4 bg-[#fbfcfb] border-t border-[#e6ece8] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="p-4 bg-background border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2 text-slate-600">
-                  <ShieldCheck className="h-4 w-4 text-[#0d5c4d]" />
+                  <ShieldCheck className="h-4 w-4 text-primary" />
                   <span className="italic">Certified evaluation record issued by academic registry.</span>
                 </div>
                 <span className="font-mono text-slate-400 text-[10px]">SEAL OF ACADEMIC REGISTRAR</span>
               </div>
             </div>
           ) : (
-            <div className="p-12 text-center rounded-3xl border border-dashed border-[#d6ede6] bg-[#fbfdfc] space-y-3">
+            <div className="p-12 text-center rounded-3xl border border-dashed border-primary-soft bg-background space-y-3">
               <div className="h-12 w-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center mx-auto">
                 <Award className="h-6 w-6" />
               </div>
-              <h3 className="text-base font-extrabold text-[#0d2b26]">No Certified Results Released Yet</h3>
+              <h3 className="text-base font-extrabold text-foreground">No Certified Results Released Yet</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
                 You do not have any certified examination or coursework results published yet. Once your tutors mark your submitted papers, your official statement of marks will be released here.
               </p>
@@ -647,28 +647,28 @@ export function ExamViews() {
       {isHallTicketModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 border border-slate-200 shadow-2xl space-y-5 animate-in fade-in zoom-in-95">
-            <div className="border-b-2 border-[#0d5c4d] pb-3 flex items-center justify-between">
+            <div className="border-b-2 border-primary pb-3 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0d5c4d]">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary">
                   Official Examination Admission Card (Hall Ticket)
                 </span>
-                <h3 className="font-extrabold text-base text-[#0d2b26]">
+                <h3 className="font-extrabold text-base text-foreground">
                   {studentGrade} Evaluation Session
                 </h3>
               </div>
-              <span className="px-2.5 py-1 rounded bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs">
+              <span className="px-2.5 py-1 rounded bg-primary-soft text-primary font-bold text-xs">
                 VERIFIED PASS
               </span>
             </div>
 
-            <div className="bg-[#f8faf8] p-4 rounded-xl border border-[#eef3f0] space-y-2 text-xs">
+            <div className="bg-background p-4 rounded-xl border border-border space-y-2 text-xs">
               <div className="flex justify-between">
                 <span className="text-slate-400">Candidate Name:</span>
-                <span className="font-bold text-[#0d2b26]">{currentUser.name}</span>
+                <span className="font-bold text-foreground">{currentUser.name}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Candidate Index:</span>
-                <span className="font-mono font-bold text-[#0d5c4d]">{candidateIndexNo}</span>
+                <span className="font-mono font-bold text-primary">{candidateIndexNo}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">Examination Center:</span>
@@ -687,7 +687,7 @@ export function ExamViews() {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => setIsHallTicketModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors cursor-pointer"
               >
                 Close Slip
               </button>

@@ -111,10 +111,10 @@ export function CheckRegistrationView({
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
-      <Card className="border-[#e6ece8] bg-white shadow-xs">
+      <Card className="border-border bg-white shadow-xs">
         <CardContent className="space-y-4 p-6">
           <div>
-            <h3 className="text-lg font-black text-[#0d2b26]">My Sports Registrations</h3>
+            <h3 className="text-lg font-black text-foreground">My Sports Registrations</h3>
             <p className="mt-1 text-xs text-slate-500">
               Registrations associated with your signed-in account.
             </p>
@@ -160,10 +160,10 @@ export function CheckRegistrationView({
       </Card>
 
       {/* Search Header Form */}
-      <Card className="border-[#e6ece8] bg-white shadow-xs">
+      <Card className="border-border bg-white shadow-xs">
         <CardContent className="p-4 sm:p-6 space-y-4">
           <div className="space-y-1">
-            <h3 className="text-base sm:text-lg font-black text-[#0d2b26] leading-snug">
+            <h3 className="text-base sm:text-lg font-black text-foreground leading-snug">
               Check My Championship Registration Status
             </h3>
             <p className="text-xs text-slate-500">
@@ -182,7 +182,7 @@ export function CheckRegistrationView({
                 onChange={(e) => setSearchRegId(e.target.value)}
                 placeholder="Registration ID"
                 required
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -196,7 +196,7 @@ export function CheckRegistrationView({
                 onChange={(e) => setSearchMobile(e.target.value)}
                 placeholder="Registered mobile number"
                 required
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -204,7 +204,7 @@ export function CheckRegistrationView({
               <Button
                 type="submit"
                 disabled={isSearchingBackend}
-                className="w-full h-10 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-black rounded-xl"
+                className="w-full h-10 bg-primary hover:bg-primary-hover text-white text-xs font-black rounded-xl"
               >
                 {isSearchingBackend ? "Checking..." : "Search"}
               </Button>
@@ -219,12 +219,12 @@ export function CheckRegistrationView({
       {hasSearched && (
         <>
           {searchedRecord ? (
-            <div className="bg-white rounded-2xl border border-[#e6ece8] shadow-sm overflow-hidden animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl border border-border shadow-sm overflow-hidden animate-in fade-in duration-200">
               {/* Header Status Bar */}
-              <div className="p-5 bg-gradient-to-r from-[#0d5c4d] to-[#14473e] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-5 bg-gradient-to-r from-primary to-primary-hover text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#f3b738]">
+                    <span className="font-mono text-xs font-bold text-accent">
                       {searchedRecord.registrationNumber}
                     </span>
                     <Badge
@@ -253,7 +253,7 @@ export function CheckRegistrationView({
                   <Button
                     onClick={() => window.print()}
                     size="sm"
-                    className="bg-white hover:bg-slate-100 text-[#0d5c4d] text-xs font-extrabold h-8 rounded-lg"
+                    className="bg-white hover:bg-slate-100 text-primary text-xs font-extrabold h-8 rounded-lg"
                   >
                     <Printer className="h-3.5 w-3.5 mr-1" /> Print Pass
                   </Button>
@@ -262,7 +262,7 @@ export function CheckRegistrationView({
 
               {/* Details Body */}
               <div className="p-6 space-y-5 text-xs">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#f8faf9] p-4 rounded-xl border border-slate-100">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-background p-4 rounded-xl border border-slate-100">
                   <div>
                     <span className="text-[10px] uppercase font-bold text-slate-400 block">
                       Age &amp; Bracket
@@ -294,7 +294,7 @@ export function CheckRegistrationView({
                 {/* Confirmed Events List */}
                 <div className="space-y-2">
                   <h5 className="font-extrabold text-slate-800 text-xs flex items-center gap-1.5">
-                    <Trophy className="h-4 w-4 text-[#0d5c4d]" />
+                    <Trophy className="h-4 w-4 text-primary" />
                     <span>Confirmed Event Entries</span>
                   </h5>
 
@@ -327,17 +327,17 @@ export function CheckRegistrationView({
 
                 {/* Team Squad Roster Section (if registered as squad) */}
                 {searchedRecord.teamSquad && (
-                  <div className="p-4 rounded-xl border border-[#b2e5d9] bg-[#f8fbf9] space-y-3">
+                  <div className="p-4 rounded-xl border border-primary-soft-border bg-background space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-slate-200">
                       <div>
                         <span className="text-[10px] uppercase font-bold text-slate-400 block">
                           Team &amp; Squad Information
                         </span>
-                        <h5 className="font-extrabold text-sm text-[#0d2b26]">
+                        <h5 className="font-extrabold text-sm text-foreground">
                           {searchedRecord.teamSquad.teamName}
                         </h5>
                       </div>
-                      <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white text-[#0d5c4d] border border-[#b2e5d9] self-start sm:self-auto">
+                      <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-white text-primary border border-primary-soft-border self-start sm:self-auto">
                         Code: {searchedRecord.teamSquad.teamCode}
                       </span>
                     </div>
@@ -382,9 +382,9 @@ export function CheckRegistrationView({
                   </div>
                 )}
 
-                <div className="p-4 rounded-xl border border-[#e6ece8] bg-slate-50">
+                <div className="p-4 rounded-xl border border-border bg-slate-50">
                   <div className="space-y-1">
-                    <p className="font-bold text-[#0d2b26] text-xs">Registration reference</p>
+                    <p className="font-bold text-foreground text-xs">Registration reference</p>
                     <p className="text-[11px] text-slate-600 leading-relaxed">
                       Use registration number {searchedRecord.registrationNumber} when contacting the sports office.
                     </p>
@@ -393,22 +393,22 @@ export function CheckRegistrationView({
               </div>
             </div>
           ) : lookupError ? null : isSearchingBackend ? (
-            <div role="status" className="rounded-2xl border border-[#e6ece8] bg-white p-8 text-center text-sm text-slate-500">
+            <div role="status" className="rounded-2xl border border-border bg-white p-8 text-center text-sm text-slate-500">
               Checking registration details...
             </div>
           ) : (
-            <Card className="border-[#e6ece8] bg-white p-8 text-center space-y-3">
+            <Card className="border-border bg-white p-8 text-center space-y-3">
               <div className="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
                 <AlertCircle className="w-6 h-6" />
               </div>
-              <h4 className="text-sm font-black text-[#0d2b26]">No Registration Found</h4>
+              <h4 className="text-sm font-black text-foreground">No Registration Found</h4>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
                 No active participant matches ID <strong>{searchRegId}</strong> or mobile number{" "}
                 <strong>{searchMobile}</strong>.
               </p>
               <Button
                 onClick={onOpenRegister}
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold"
+                className="bg-primary hover:bg-primary-hover text-white text-xs font-bold"
               >
                 Start New Athlete Registration <ArrowRight className="h-3.5 w-3.5 ml-1" />
               </Button>

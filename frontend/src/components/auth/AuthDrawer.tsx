@@ -109,7 +109,7 @@ export function AuthDrawer({
             type="button"
             onClick={() => setAuthTab("login")}
             className={`py-2 rounded-xl transition-all cursor-pointer ${authTab === "login"
-                ? "bg-white text-[#0d2b26] shadow-xs font-black"
+                ? "bg-white text-foreground shadow-xs font-black"
                 : "text-slate-500 hover:text-slate-800"
               }`}
           >
@@ -119,7 +119,7 @@ export function AuthDrawer({
             type="button"
             onClick={() => setAuthTab("signup")}
             className={`py-2 rounded-xl transition-all cursor-pointer ${authTab === "signup"
-                ? "bg-white text-[#0d2b26] shadow-xs font-black"
+                ? "bg-white text-foreground shadow-xs font-black"
                 : "text-slate-500 hover:text-slate-800"
               }`}
           >
@@ -149,16 +149,16 @@ export function AuthDrawer({
       />
 
       {/* Right Slide Panel */}
-      <div className="relative w-full sm:w-[460px] md:w-[490px] h-full bg-white shadow-2xl z-50 flex flex-col border-l border-[#d6ede6] animate-in slide-in-from-right duration-300 ease-out">
+      <div className="relative w-full sm:w-[460px] md:w-[490px] h-full bg-white shadow-2xl z-50 flex flex-col border-l border-primary-soft animate-in slide-in-from-right duration-300 ease-out">
         {/* Drawer Header */}
-        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-b from-[#f8fbf9] to-white shrink-0">
+        <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-b from-background to-white shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#f3b738] flex items-center justify-center text-slate-950 font-black text-lg shadow-2xs font-sans">
+            <div className="h-9 w-9 rounded-xl bg-accent flex items-center justify-center text-slate-950 font-black text-lg shadow-2xs font-sans">
               L
             </div>
             <div>
-              <h3 className="font-black text-base text-[#0d2b26]">LimaT Smart Book</h3>
-              <p className="text-[10px] uppercase font-bold text-[#0d5c4d]">
+              <h3 className="font-black text-base text-foreground">LimaT Smart Book</h3>
+              <p className="text-[10px] uppercase font-bold text-primary">
                 {selectedRole === "parent"
                   ? "Parent & Guardian Desk"
                   : selectedRole === "student"
@@ -182,9 +182,9 @@ export function AuthDrawer({
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">{authContent}</div>
 
         {/* Drawer Footer */}
-        <div className="px-4 sm:px-6 py-3 bg-[#f8faf9] border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+        <div className="px-4 sm:px-6 py-3 bg-background border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
           <span className="flex items-center gap-1">
-            <Shield className="h-3.5 w-3.5 text-[#0d5c4d]" />
+            <Shield className="h-3.5 w-3.5 text-primary" />
             <span>Secure Tuition Platform</span>
           </span>
           <span className="text-[11px] text-slate-400">LimaT Education System</span>

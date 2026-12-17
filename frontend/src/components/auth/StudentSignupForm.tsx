@@ -382,7 +382,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
             value={signupName}
             onChange={(e) => setSignupName(e.target.value)}
             placeholder="e.g. Alex Morgan"
-            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
           />
         </div>
       </div>
@@ -404,7 +404,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
                   setSelectedStream("Physical Science (Maths)");
                 }
               }}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="" disabled>Select Grade</option>
               {GRADE_OPTIONS.map((g) => (
@@ -422,7 +422,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               required
               value={selectedGender}
               onChange={(e) => setSelectedGender(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="" disabled>Select Gender</option>
               {GENDER_OPTIONS.map((gender) => (
@@ -442,7 +442,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               required
               value={selectedStream}
               onChange={(e) => setSelectedStream(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               {STREAM_OPTIONS.map((stream) => (
                 <option key={stream} value={stream}>{stream}</option>
@@ -461,7 +461,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               required
               value={selectedMedium}
               onChange={(e) => setSelectedMedium(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               {MEDIUM_OPTIONS.map((m) => (
                 <option key={m} value={m}>{m}</option>
@@ -478,7 +478,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               required
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               {DISTRICT_OPTIONS.map((d) => (
                 <option key={d} value={d}>{d}</option>
@@ -501,7 +501,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               placeholder="student@apex.edu"
               className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${emailError
                   ? "border-rose-400 focus:border-rose-500"
-                  : "border-slate-200 focus:border-[#0d5c4d]"
+                  : "border-slate-200 focus:border-primary"
                 }`}
             />
           </div>
@@ -522,7 +522,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               placeholder="077 123 4567"
               className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${phoneError
                   ? "border-rose-400 focus:border-rose-500"
-                  : "border-slate-200 focus:border-[#0d5c4d]"
+                  : "border-slate-200 focus:border-primary"
                 }`}
             />
           </div>
@@ -546,7 +546,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
               placeholder="Min. 8 chars (A-z, 0-9)"
-              className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
             />
             <button
               type="button"
@@ -571,7 +571,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
               value={signupConfirmPassword}
               onChange={(e) => setSignupConfirmPassword(e.target.value)}
               placeholder={authCopy.confirmPassword}
-              className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
             />
             <button
               type="button"
@@ -591,7 +591,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
             type="checkbox"
             checked={agreeTerms}
             onChange={(e) => setAgreeTerms(e.target.checked)}
-            className="rounded text-[#0d5c4d] focus:ring-0"
+            className="rounded text-primary focus:ring-0"
           />
           <span>I agree to the LimaT Terms &amp; Privacy Policy</span>
         </label>
@@ -600,7 +600,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
       <button
         type="submit"
         disabled={isSendingChallenge || isLoading}
-        className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 bg-[#0d5c4d] hover:bg-[#083e34] ${isSendingChallenge || isLoading ? "opacity-75 cursor-not-allowed" : ""
+        className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 bg-primary hover:bg-[#083e34] ${isSendingChallenge || isLoading ? "opacity-75 cursor-not-allowed" : ""
           }`}
       >
         {isSendingChallenge || isLoading ? (

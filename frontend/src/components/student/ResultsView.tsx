@@ -94,9 +94,9 @@ export function ResultsView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-[#e6ece8]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-border">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26]">{t.nav.results}</h1>
+          <h1 className="text-xl sm:text-2xl font-black text-foreground">{t.nav.results}</h1>
           <p className="text-xs text-slate-500 mt-0.5 sm:mt-1">
             Review certified teacher evaluations, numerical marks, and personalized written feedback.
           </p>
@@ -104,7 +104,7 @@ export function ResultsView() {
         <button
           type="button"
           onClick={() => setCurrentView("progress")}
-          className="inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl border border-[#0d5c4d]/30 bg-white text-[11px] sm:text-xs font-bold text-[#0d5c4d] hover:bg-[#ecf8f5] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 px-3 sm:px-4 rounded-lg sm:rounded-xl border border-primary/30 bg-white text-[11px] sm:text-xs font-bold text-primary hover:bg-primary-soft transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap shrink-0"
         >
           <TrendingUp className="w-3.5 h-3.5 shrink-0" />
           <span>View Syllabus Progress &amp; Analytics →</span>
@@ -113,9 +113,9 @@ export function ResultsView() {
 
       {/* Highlights */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
-        <Card className="border-[#e6ece8] bg-white p-2.5 sm:p-5 shadow-xs">
+        <Card className="border-border bg-white p-2.5 sm:p-5 shadow-xs">
           <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-3.5">
-            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <Award className="h-4 w-4 sm:h-6 sm:w-6" />
             </div>
             <div className="min-w-0">
@@ -123,14 +123,14 @@ export function ResultsView() {
                 <span className="sm:hidden">Graded</span>
                 <span className="hidden sm:inline">Total Graded Tasks</span>
               </p>
-              <p className="text-base sm:text-2xl font-black text-[#0d2b26] mt-0.5 leading-tight">{totalTasks}</p>
+              <p className="text-base sm:text-2xl font-black text-foreground mt-0.5 leading-tight">{totalTasks}</p>
             </div>
           </div>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white p-2.5 sm:p-5 shadow-xs">
+        <Card className="border-border bg-white p-2.5 sm:p-5 shadow-xs">
           <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-3.5">
-            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
               <TrendingUp className="h-4 w-4 sm:h-6 sm:w-6" />
             </div>
             <div className="min-w-0">
@@ -138,14 +138,14 @@ export function ResultsView() {
                 <span className="sm:hidden">Average</span>
                 <span className="hidden sm:inline">Average Score</span>
               </p>
-              <p className="text-base sm:text-2xl font-black text-[#0d5c4d] mt-0.5 leading-tight">{avgScore}</p>
+              <p className="text-base sm:text-2xl font-black text-primary mt-0.5 leading-tight">{avgScore}</p>
             </div>
           </div>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white p-2.5 sm:p-5 shadow-xs">
+        <Card className="border-border bg-white p-2.5 sm:p-5 shadow-xs">
           <div className="flex flex-col sm:flex-row items-center text-center sm:text-left gap-1.5 sm:gap-3.5">
-            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-xl bg-accent-soft text-accent-hover flex items-center justify-center shrink-0">
               <Star className="h-4 w-4 sm:h-6 sm:w-6" />
             </div>
             <div className="min-w-0 w-full sm:w-auto">
@@ -153,7 +153,7 @@ export function ResultsView() {
                 <span className="sm:hidden">Standing</span>
                 <span className="hidden sm:inline">Academic Standing</span>
               </p>
-              <p className="text-xs sm:text-xl font-black text-[#b47a16] mt-0.5 leading-tight truncate">{standing}</p>
+              <p className="text-xs sm:text-xl font-black text-accent-hover mt-0.5 leading-tight truncate">{standing}</p>
             </div>
           </div>
         </Card>
@@ -170,7 +170,7 @@ export function ResultsView() {
             size="sm"
             onClick={fetchResults}
             disabled={isLoading}
-            className="text-xs text-slate-500 hover:text-[#0d5c4d] shrink-0 h-8 px-2.5"
+            className="text-xs text-slate-500 hover:text-primary shrink-0 h-8 px-2.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isLoading ? "animate-spin" : ""}`} />
             Refresh
@@ -180,16 +180,16 @@ export function ResultsView() {
         {backendResults && backendResults.length > 0 ? (
           <div className="space-y-4">
             {backendResults.map((resItem) => (
-              <Card key={resItem.id} className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
-                <div className={`p-4 sm:p-6 ${resItem.teacherFeedback ? "border-b border-[#e6ece8]" : ""} flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4`}>
+              <Card key={resItem.id} className="border-border bg-white shadow-xs overflow-hidden">
+                <div className={`p-4 sm:p-6 ${resItem.teacherFeedback ? "border-b border-border" : ""} flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4`}>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <Badge variant="success" className="whitespace-nowrap">Result Released</Badge>
-                      <Badge variant="outline" className="font-bold text-[#0d5c4d] border-[#c4e9e0] whitespace-nowrap">
+                      <Badge variant="outline" className="font-bold text-primary border-primary-soft-border whitespace-nowrap">
                         Grade: {resItem.grade} ({resItem.designation})
                       </Badge>
                     </div>
-                    <h3 className="text-base font-black text-[#0d2b26] mt-2 leading-snug">{resItem.assignmentTitle}</h3>
+                    <h3 className="text-base font-black text-foreground mt-2 leading-snug">{resItem.assignmentTitle}</h3>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 mt-1">
                       <span className="font-medium text-slate-600">{resItem.subjectName}</span>
                       <span className="text-slate-300">&bull;</span>
@@ -201,7 +201,7 @@ export function ResultsView() {
 
                   <div className="flex items-center justify-between sm:block sm:text-right pt-3 sm:pt-0 border-t border-slate-100 sm:border-t-0 shrink-0">
                     <div className="flex items-baseline gap-1 sm:justify-end">
-                      <span className="text-2xl sm:text-3xl font-black text-[#0d5c4d] leading-none">
+                      <span className="text-2xl sm:text-3xl font-black text-primary leading-none">
                         {resItem.marksObtained}
                       </span>
                       <span className="text-xs sm:text-sm text-slate-500 font-bold">/ {resItem.maxMarks}</span>
@@ -214,8 +214,8 @@ export function ResultsView() {
 
                 {resItem.teacherFeedback && (
                   <CardContent className="p-4 sm:p-6 space-y-4">
-                    <div className="p-3.5 sm:p-4 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] space-y-1.5">
-                      <p className="text-xs font-bold text-[#0d5c4d] flex items-center gap-1.5">
+                    <div className="p-3.5 sm:p-4 rounded-xl bg-primary-soft border border-primary-soft-border space-y-1.5">
+                      <p className="text-xs font-bold text-primary flex items-center gap-1.5">
                         <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                         {t.academic.teacherFeedback}:
                       </p>
@@ -231,17 +231,17 @@ export function ResultsView() {
         ) : localSubmissions.length > 0 ? (
           <div className="space-y-4">
             {localSubmissions.map((sub) => (
-              <Card key={sub.id} className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
-                <div className="p-4 sm:p-6 border-b border-[#e6ece8] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+              <Card key={sub.id} className="border-border bg-white shadow-xs overflow-hidden">
+                <div className="p-4 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <Badge variant="success" className="whitespace-nowrap">Result Released</Badge>
-                    <h3 className="text-base font-black text-[#0d2b26] mt-2 leading-snug">{sub.assignmentTitle}</h3>
+                    <h3 className="text-base font-black text-foreground mt-2 leading-snug">{sub.assignmentTitle}</h3>
                     <p className="text-xs text-slate-500 mt-1">Submitted: {sub.submittedAt}</p>
                   </div>
 
                   <div className="flex items-center justify-between sm:block sm:text-right pt-3 sm:pt-0 border-t border-slate-100 sm:border-t-0 shrink-0">
                     <div className="flex items-baseline gap-1 sm:justify-end">
-                      <span className="text-2xl sm:text-3xl font-black text-[#0d5c4d] leading-none">
+                      <span className="text-2xl sm:text-3xl font-black text-primary leading-none">
                         {sub.marksObtained}
                       </span>
                       <span className="text-xs sm:text-sm text-slate-500 font-bold">/ {sub.maxMarks}</span>
@@ -255,14 +255,14 @@ export function ResultsView() {
                 <CardContent className="p-4 sm:p-6 space-y-4">
                   <div className="space-y-1.5">
                     <p className="text-[11px] font-bold uppercase text-slate-500">Your Submitted Work:</p>
-                    <p className="text-xs text-slate-700 bg-[#f8faf9] p-4 rounded-xl border border-[#e6ece8] leading-relaxed">
+                    <p className="text-xs text-slate-700 bg-background p-4 rounded-xl border border-border leading-relaxed">
                       {sub.textContent}
                     </p>
                   </div>
 
                   {sub.teacherFeedback && (
-                    <div className="p-4 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] space-y-1.5">
-                      <p className="text-xs font-bold text-[#0d5c4d] flex items-center gap-1.5">
+                    <div className="p-4 rounded-xl bg-primary-soft border border-primary-soft-border space-y-1.5">
+                      <p className="text-xs font-bold text-primary flex items-center gap-1.5">
                         <MessageSquare className="h-3.5 w-3.5" />
                         {t.academic.teacherFeedback}:
                       </p>
@@ -276,7 +276,7 @@ export function ResultsView() {
             ))}
           </div>
         ) : (
-          <Card className="border-[#e6ece8] bg-white p-8 text-center">
+          <Card className="border-border bg-white p-8 text-center">
             <p className="text-sm text-slate-500">No evaluations released yet. Keep completing your homework and assignments!</p>
           </Card>
         )}

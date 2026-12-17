@@ -431,10 +431,10 @@ const saveTenantFeatures = (
     <div className="space-y-6 animate-in fade-in duration-300 pb-20">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 p-4 rounded-2xl bg-[#082a24] text-white shadow-2xl flex items-center gap-3 border border-[#f3b738] animate-in slide-in-from-top-4 duration-200">
-          <Sparkles className="h-5 w-5 text-[#f3b738] shrink-0" />
+        <div className="fixed top-20 right-6 z-50 p-4 rounded-2xl bg-primary-hover text-white shadow-2xl flex items-center gap-3 border border-accent animate-in slide-in-from-top-4 duration-200">
+          <Sparkles className="h-5 w-5 text-accent shrink-0" />
           <div className="text-xs">
-            <p className="font-extrabold text-sm text-[#f3b738]">Platform Control Center</p>
+            <p className="font-extrabold text-sm text-accent">Platform Control Center</p>
             <p className="text-slate-100">{toastMessage}</p>
           </div>
           <button
@@ -449,12 +449,12 @@ const saveTenantFeatures = (
       )}
 
       {/* Top Banner: Master Management Portal */}
-      <Card className="border-[#0d5c4d]/30 bg-gradient-to-br from-[#082a24] via-[#0d3b32] to-[#051c18] text-white shadow-md overflow-hidden">
+      <Card className="border-primary/30 bg-gradient-to-br from-primary-hover via-primary-hover to-foreground text-white shadow-md overflow-hidden">
         <CardContent className="p-6 sm:p-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#f3b738] text-slate-950 text-xs font-black tracking-wide uppercase flex items-center gap-1.5 shadow-sm">
+                <span className="px-3 py-1 rounded-full bg-accent text-slate-950 text-xs font-black tracking-wide uppercase flex items-center gap-1.5 shadow-sm">
                   <Shield className="h-3.5 w-3.5" />
                   Master Super Admin &bull; Platform Owner
                 </span>
@@ -474,19 +474,19 @@ const saveTenantFeatures = (
       </Card>
 
       {/* Live Simulation Bar */}
-      <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-white border-2 border-[#0d5c4d]/30 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-white border-2 border-primary/30 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[#0d5c4d] text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
+          <div className="h-10 w-10 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
             👨‍🏫
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded bg-[#0d5c4d] text-white">
+              <span className="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded bg-primary text-white">
                 Active Tutor Simulator
               </span>
               <span className="text-xs font-mono text-slate-500">[{activeTenant?.code ?? 'NO-TENANT'}]</span>
             </div>
-            <p className="text-sm font-black text-[#0d2b26] mt-0.5">
+            <p className="text-sm font-black text-foreground mt-0.5">
               {activeTenant?.name ?? 'No tenant selected'}{" "}
               <span className="text-xs font-normal text-slate-500">
                 &bull; Independent Solo Educator Studio
@@ -504,7 +504,7 @@ const saveTenantFeatures = (
               const t = tenants.find((item) => item.id === e.target.value);
               if (t) handleSimulateTenant(t);
             }}
-            className="min-h-[44px] md:min-h-0 p-2 rounded-xl border-2 border-[#0d5c4d] bg-white text-xs font-bold text-[#0d2b26] cursor-pointer focus:outline-hidden"
+            className="min-h-[44px] md:min-h-0 p-2 rounded-xl border-2 border-primary bg-white text-xs font-bold text-foreground cursor-pointer focus:outline-hidden"
           >
             {tenants.map((t) => (
               <option key={t.id} value={t.id}>
@@ -516,50 +516,50 @@ const saveTenantFeatures = (
             type="button"
             onClick={handleReloadTenants}
             disabled={isReloadingTenants}
-            className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 p-2 rounded-xl border border-slate-200 hover:border-[#0d5c4d] bg-white text-slate-700 hover:text-[#0d5c4d] transition-all cursor-pointer flex items-center justify-center shrink-0"
+            className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 p-2 rounded-xl border border-slate-200 hover:border-primary bg-white text-slate-700 hover:text-primary transition-all cursor-pointer flex items-center justify-center shrink-0"
             title="Reload Tenants from Database"
           >
-            <RefreshCw className={`h-4 w-4 ${isReloadingTenants ? "animate-spin text-[#0d5c4d]" : ""}`} />
+            <RefreshCw className={`h-4 w-4 ${isReloadingTenants ? "animate-spin text-primary" : ""}`} />
           </button>
         </div>
       </div>
 
       {/* Global SaaS Platform Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
+        <Card className="border-border bg-white shadow-2xs">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-500 font-semibold">Total Registered Tutors</p>
-              <p className="text-2xl font-black text-[#0d2b26] mt-1">{tenants.length} Tutors</p>
+              <p className="text-2xl font-black text-foreground mt-1">{tenants.length} Tutors</p>
               <p className="text-[10px] text-emerald-600 font-bold mt-0.5">{activeTenantsCount} active educator studios</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+            <div className="h-11 w-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
               <Building2 className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
+        <Card className="border-border bg-white shadow-2xs">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-500 font-semibold">Monthly SaaS MRR</p>
-              <p className="text-2xl font-black text-[#0d5c4d] mt-1">LKR {totalRevenue.toLocaleString()}</p>
+              <p className="text-2xl font-black text-primary mt-1">LKR {totalRevenue.toLocaleString()}</p>
               <p className="text-[10px] text-slate-400 font-semibold mt-0.5">Recurring SaaS revenue</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
+            <div className="h-11 w-11 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
               <DollarSign className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-[#e6ece8] bg-white shadow-2xs">
+        <Card className="border-border bg-white shadow-2xs">
           <CardContent className="p-5 flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-500 font-semibold">Total Platform Students</p>
               <p className="text-2xl font-black text-slate-900 mt-1">{totalStudents.toLocaleString()}</p>
               <p className="text-[10px] text-emerald-600 font-bold mt-0.5">Across all client databases</p>
             </div>
-            <div className="h-11 w-11 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center">
+            <div className="h-11 w-11 rounded-xl bg-accent-soft text-accent-hover flex items-center justify-center">
               <Users className="h-5 w-5" />
             </div>
           </CardContent>
@@ -567,12 +567,12 @@ const saveTenantFeatures = (
       </div>
 
       {/* Main Tab Navigation */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white border border-[#c4e9e0] shadow-xs">
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-white border border-primary-soft-border shadow-xs">
         <button
           onClick={() => handleTabChange("tenants")}
           className={`min-h-[44px] md:min-h-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
             activeTab === "tenants"
-              ? "bg-[#0d5c4d] text-white shadow-xs"
+              ? "bg-primary text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           }`}
         >
@@ -587,13 +587,13 @@ const saveTenantFeatures = (
           onClick={() => handleTabChange("feature_matrix")}
           className={`min-h-[44px] md:min-h-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
             activeTab === "feature_matrix"
-              ? "bg-[#0d5c4d] text-white shadow-xs"
+              ? "bg-primary text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           }`}
         >
           <Sliders className="h-4 w-4" />
           <span>Granular Sub-Feature Matrix</span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#fef7e6] text-[#b47a16]">
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-accent-soft text-accent-hover">
             {totalSubOptionsCount} Sub-Options
           </span>
         </button>
@@ -602,7 +602,7 @@ const saveTenantFeatures = (
           onClick={() => handleTabChange("pricing_plans")}
           className={`min-h-[44px] md:min-h-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
             activeTab === "pricing_plans"
-              ? "bg-[#0d5c4d] text-white shadow-xs"
+              ? "bg-primary text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           }`}
         >
@@ -614,7 +614,7 @@ const saveTenantFeatures = (
           onClick={() => handleTabChange("payments")}
           className={`min-h-[44px] md:min-h-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
             activeTab === "payments"
-              ? "bg-[#0d5c4d] text-white shadow-xs"
+              ? "bg-primary text-white shadow-xs"
               : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
           }`}
         >
@@ -634,7 +634,7 @@ const saveTenantFeatures = (
         onClick={() => setTenantListView("active")}
         className={`rounded-xl px-4 py-2 text-sm font-bold ${
           tenantListView === "active"
-            ? "bg-[#0d5c4d] text-white"
+            ? "bg-primary text-white"
             : "bg-white border border-slate-200 text-slate-700"
         }`}
       >
@@ -649,7 +649,7 @@ const saveTenantFeatures = (
         }}
         className={`rounded-xl px-4 py-2 text-sm font-bold ${
           tenantListView === "archived"
-            ? "bg-[#0d5c4d] text-white"
+            ? "bg-primary text-white"
             : "bg-white border border-slate-200 text-slate-700"
         }`}
       >
@@ -675,8 +675,8 @@ const saveTenantFeatures = (
         onLoadMore={handleLoadMoreTenants}
       />
     ) : (
-      <div className="rounded-2xl border border-[#e6ece8] bg-white p-5 space-y-4">
-        <h2 className="text-lg font-bold text-[#0d2b26]">
+      <div className="rounded-2xl border border-border bg-white p-5 space-y-4">
+        <h2 className="text-lg font-bold text-foreground">
           Archived Tenants
         </h2>
 
@@ -713,7 +713,7 @@ const saveTenantFeatures = (
     type="button"
     onClick={() => void handleRestoreTenant(tenant.id)}
     disabled={isRestoring}
-    className="rounded-lg bg-[#0d5c4d] px-4 py-2 text-xs font-bold text-white hover:bg-[#094638] disabled:cursor-not-allowed disabled:opacity-50"
+    className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
   >
     {isRestoring ? "Restoring..." : "Restore Tenant"}
   </button>

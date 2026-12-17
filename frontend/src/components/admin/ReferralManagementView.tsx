@@ -99,7 +99,7 @@ export default function ReferralManagementView() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-[#0d2b26]">Referral Management</h1>
+          <h1 className="text-2xl font-bold text-foreground">Referral Management</h1>
           <p className="mt-1 text-sm text-slate-500">
             Track student referrals, performance and rewards.
           </p>
@@ -107,7 +107,7 @@ export default function ReferralManagementView() {
 
         <button
           onClick={loadData}
-          className="flex items-center gap-2 rounded-xl bg-[#0d5c4d] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#083e34]"
+          className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
         >
           <RefreshCw className="h-4 w-4" />
           Refresh
@@ -122,7 +122,7 @@ export default function ReferralManagementView() {
           return (
             <div
               key={stat.label}
-              className="rounded-2xl border border-[#e6ece8] bg-white p-5 shadow-sm"
+              className="rounded-2xl border border-border bg-white p-5 shadow-sm"
             >
               <div className="flex items-center justify-between">
                 <p className="text-sm text-gray-500">{stat.label}</p>
@@ -149,14 +149,14 @@ export default function ReferralManagementView() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search student name or referral code..."
-            className="w-full rounded-xl border border-[#e6ece8] bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-[#0d5c4d]"
+            className="w-full rounded-xl border border-border bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-primary"
           />
         </div>
 
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
-          className="rounded-xl border border-[#e6ece8] bg-white px-4 py-3 text-sm text-[#0d2b26] outline-none focus:border-[#0d5c4d]"
+          className="rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
         >
           <option value="">All Statuses</option>
           <option value="PENDING">Pending</option>
@@ -172,10 +172,10 @@ export default function ReferralManagementView() {
       )}
 
       {/* Leaderboard */}
-      <div className="rounded-2xl border border-[#e6ece8] bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-2">
           <Trophy className="h-5 w-5 text-amber-500" />
-          <h2 className="text-lg font-semibold text-[#0d2b26]">Top Referrers</h2>
+          <h2 className="text-lg font-semibold text-foreground">Top Referrers</h2>
         </div>
 
         {leaderboard.length === 0 ? (
@@ -187,7 +187,7 @@ export default function ReferralManagementView() {
             {leaderboard.map((item: { student?: { id?: string; referralCode?: string; user?: { firstName?: string; lastName?: string } }; verifiedReferrals?: number }, index: number) => (
               <div
                 key={item.student?.id ?? index}
-                className="flex items-center justify-between rounded-xl border border-[#e6ece8] bg-[#f8faf9] p-3"
+                className="flex items-center justify-between rounded-xl border border-border bg-background p-3"
               >
                 <div className="flex items-center gap-3">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-700">
@@ -205,7 +205,7 @@ export default function ReferralManagementView() {
                   </div>
                 </div>
 
-                <span className="font-semibold text-[#0d5c4d]">
+                <span className="font-semibold text-primary">
                   {item.verifiedReferrals} verified
                 </span>
               </div>
@@ -215,10 +215,10 @@ export default function ReferralManagementView() {
       </div>
 
       {/* Referral Records */}
-      <div className="overflow-hidden rounded-2xl border border-[#e6ece8] bg-white">
-        <div className="flex items-center gap-2 border-b border-[#e6ece8] p-5">
-          <Gift className="h-5 w-5 text-[#0d5c4d]" />
-          <h2 className="text-lg font-semibold text-[#0d2b26]">Referral Records</h2>
+      <div className="overflow-hidden rounded-2xl border border-border bg-white">
+        <div className="flex items-center gap-2 border-b border-border p-5">
+          <Gift className="h-5 w-5 text-primary" />
+          <h2 className="text-lg font-semibold text-foreground">Referral Records</h2>
         </div>
 
         {referrals.length === 0 ? (
@@ -228,7 +228,7 @@ export default function ReferralManagementView() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-[#f8faf9] text-slate-500">
+              <thead className="bg-background text-slate-500">
                 <tr>
                   <th className="px-5 py-3">Referrer</th>
                   <th className="px-5 py-3">Referred Student</th>
@@ -242,17 +242,17 @@ export default function ReferralManagementView() {
                 {referrals.map((item: { id: string; referrer?: { user?: { firstName?: string; lastName?: string } }; referred?: { user?: { firstName?: string; lastName?: string; email?: string } }; referralCode?: string; status?: string; createdAt?: string }) => (
                   <tr
                     key={item.id}
-                    className="border-t border-[#e6ece8]"
+                    className="border-t border-border"
                   >
                     <td className="px-5 py-4">
-                      <p className="font-medium text-[#0d2b26]">
+                      <p className="font-medium text-foreground">
                         {item.referrer?.user?.firstName}{" "}
                         {item.referrer?.user?.lastName}
                       </p>
                     </td>
 
                     <td className="px-5 py-4">
-                      <p className="font-medium text-[#0d2b26]">
+                      <p className="font-medium text-foreground">
                         {item.referred?.user?.firstName}{" "}
                         {item.referred?.user?.lastName}
                       </p>
@@ -261,7 +261,7 @@ export default function ReferralManagementView() {
                       </p>
                     </td>
 
-                    <td className="px-5 py-4 font-mono text-xs text-[#0d5c4d]">
+                    <td className="px-5 py-4 font-mono text-xs text-primary">
                       {item.referralCode}
                     </td>
 

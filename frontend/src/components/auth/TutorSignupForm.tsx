@@ -262,7 +262,7 @@ export function TutorSignupForm({ onSuccess, onRequiresLogin }: TutorSignupFormP
             value={signupName}
             onChange={(e) => setSignupName(e.target.value)}
             placeholder="e.g. Dr. K. Arulnesan / Eng. Thanushan"
-            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
           />
         </div>
       </div>
@@ -278,7 +278,7 @@ export function TutorSignupForm({ onSuccess, onRequiresLogin }: TutorSignupFormP
               value={signupEmail}
               onChange={(e) => setSignupEmail(e.target.value)}
               placeholder="tutor@soloclass.lk"
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
             />
           </div>
         </div>
@@ -292,7 +292,7 @@ export function TutorSignupForm({ onSuccess, onRequiresLogin }: TutorSignupFormP
               value={signupPhone}
               onChange={(e) => setSignupPhone(e.target.value)}
               placeholder="077 987 6543"
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#b47a16] transition-all font-medium"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-accent-hover transition-all font-medium"
             />
           </div>
         </div>
@@ -306,7 +306,7 @@ export function TutorSignupForm({ onSuccess, onRequiresLogin }: TutorSignupFormP
             <CustomSelect
               value={subjectSpecialization}
               onChange={(e) => setSubjectSpecialization(e.target.value)}
-              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#b47a16] transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-accent-hover transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="Combined Mathematics">Combined Mathematics</option>
               <option value="Advanced Physics">Advanced Level Physics</option>
@@ -324,7 +324,7 @@ export function TutorSignupForm({ onSuccess, onRequiresLogin }: TutorSignupFormP
           <CustomSelect
             value={teachingMedium}
             onChange={(e) => setTeachingMedium(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-[#b47a16] transition-all font-medium appearance-none cursor-pointer"
+            className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-accent-hover transition-all font-medium appearance-none cursor-pointer"
           >
             <option value="Tamil Medium">Tamil Medium (தமிழ்)</option>
             <option value="English Medium">English Medium</option>
@@ -394,7 +394,7 @@ export function TutorSignupForm({ onSuccess, onRequiresLogin }: TutorSignupFormP
             type="checkbox"
             checked={agreeTerms}
             onChange={(e) => setAgreeTerms(e.target.checked)}
-            className="rounded text-[#b47a16] focus:ring-0"
+            className="rounded text-accent-hover focus:ring-0"
           />
           <span>I agree to the LimaT Educator Terms &amp; Privacy Policy</span>
         </label>

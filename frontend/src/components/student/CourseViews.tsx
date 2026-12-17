@@ -664,7 +664,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
         teacherAvatarUrl: c.teacher?.user?.avatarUrl || c.teacher?.avatarUrl || null,
         gradeName: studentGrade || "Active Batch",
         className: "Online Cohort",
-        bannerColor: "#0d5c4d",
+        bannerColor: "#173765",
         units,
         totalLessons,
         completedLessons,
@@ -932,9 +932,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
         /* ================================================================= */
         <div className="space-y-6">
           {/* Top Page Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#0d2b26] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
                 My Learning
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -946,7 +946,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
               <button
                 type="button"
                 onClick={() => setCurrentView("connect")}
-                className="inline-flex items-center gap-1.5 bg-[#064E3B] hover:bg-[#047857] text-white font-bold text-[11px] sm:text-xs shadow-xs cursor-pointer rounded-lg sm:rounded-xl h-8 sm:h-9 px-3 sm:px-4 transition-colors"
+                className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white font-bold text-[11px] sm:text-xs shadow-xs cursor-pointer rounded-lg sm:rounded-xl h-8 sm:h-9 px-3 sm:px-4 transition-colors"
               >
                 <Package className="h-3.5 w-3.5 shrink-0" />
                 <span>Find Tutors</span>
@@ -955,12 +955,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           </div>
 
           {/* Sub-Tabs: Courses vs Packages */}
-          <div className="flex items-center gap-1.5 sm:gap-2 border-b border-[#e2eae5] pb-2 overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-1.5 sm:gap-2 border-b border-border pb-2 overflow-x-auto scrollbar-none">
             <button
               onClick={() => setActiveViewTab("courses")}
               className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeViewTab === "courses"
-                ? "bg-[#0d5c4d] text-white shadow-xs"
-                : "text-slate-600 hover:bg-[#ecf8f5]"
+                ? "bg-primary text-white shadow-xs"
+                : "text-slate-600 hover:bg-primary-soft"
                 }`}
             >
               <BookOpen className="h-3.5 w-3.5 shrink-0" />
@@ -969,8 +969,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             <button
               onClick={() => setActiveViewTab("packages")}
               className={`px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${activeViewTab === "packages"
-                ? "bg-[#0d5c4d] text-white shadow-xs"
-                : "text-slate-600 hover:bg-[#ecf8f5]"
+                ? "bg-primary text-white shadow-xs"
+                : "text-slate-600 hover:bg-primary-soft"
                 }`}
             >
               <Package className="h-3.5 w-3.5 shrink-0" />
@@ -994,25 +994,25 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     <div
                       key={course.id}
                       onClick={() => handleOpenCourse(course.id)}
-                      className="rounded-3xl border border-[#e2eae5] bg-white hover:border-[#b2e5d9] transition-all group overflow-hidden shadow-xs hover:shadow-lg flex flex-col justify-between cursor-pointer"
+                      className="rounded-3xl border border-border bg-white hover:border-primary-soft-border transition-all group overflow-hidden shadow-xs hover:shadow-lg flex flex-col justify-between cursor-pointer"
                     >
-                      <div className="h-2 bg-[#0d5c4d]" />
+                      <div className="h-2 bg-primary" />
                       <div className="p-6 space-y-4">
                         <div className="flex items-center justify-end">
-                          <span className="text-xs font-black text-[#0d5c4d]">
+                          <span className="text-xs font-black text-primary">
                             {pct}% Completed
                           </span>
                         </div>
 
                         <div>
-                          <h3 className="text-lg font-black text-[#0d2b26] group-hover:text-[#0d5c4d] transition-colors">
+                          <h3 className="text-lg font-black text-foreground group-hover:text-primary transition-colors">
                             {course.title}
                           </h3>
                           <div className="flex items-center gap-2 mt-1.5">
                             <UserAvatar
                               src={course.teacherAvatarUrl}
                               name={course.teacherName}
-                              fallbackClassName="bg-[#0d5c4d]"
+                              fallbackClassName="bg-primary"
                               className="h-5 w-5 rounded-full"
                               textClassName="text-[9px] font-bold text-white"
                             />
@@ -1024,9 +1024,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
 
                         {/* Progress Bar */}
                         <div className="space-y-1.5">
-                          <div className="w-full bg-[#eef3f0] rounded-full h-2 overflow-hidden">
+                          <div className="w-full bg-border rounded-full h-2 overflow-hidden">
                             <div
-                              className="bg-[#0d5c4d] h-2 rounded-full transition-all duration-500"
+                              className="bg-primary h-2 rounded-full transition-all duration-500"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -1038,19 +1038,19 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
 
                         {/* Structure Indicators */}
                         <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
-                          <div className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-100 flex items-center gap-2">
-                            <Layers className="h-4 w-4 text-[#0d5c4d]" />
+                          <div className="p-2.5 rounded-xl bg-background border border-slate-100 flex items-center gap-2">
+                            <Layers className="h-4 w-4 text-primary" />
                             <div>
                               <p className="text-[10px] text-slate-400 font-bold uppercase">Syllabus</p>
-                              <p className="font-bold text-[#0d2b26]">{totalUnits} Units ({totalTopics} Topics)</p>
+                              <p className="font-bold text-foreground">{totalUnits} Units ({totalTopics} Topics)</p>
                             </div>
                           </div>
 
-                          <div className="p-2.5 rounded-xl bg-[#f8faf9] border border-slate-100 flex items-center gap-2">
-                            <Presentation className="h-4 w-4 text-[#0d5c4d]" />
+                          <div className="p-2.5 rounded-xl bg-background border border-slate-100 flex items-center gap-2">
+                            <Presentation className="h-4 w-4 text-primary" />
                             <div>
                               <p className="text-[10px] text-slate-400 font-bold uppercase">Lessons</p>
-                              <p className="font-bold text-[#0d2b26]">{course.totalLessons} Lessons</p>
+                              <p className="font-bold text-foreground">{course.totalLessons} Lessons</p>
                             </div>
                           </div>
                         </div>
@@ -1063,7 +1063,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             e.stopPropagation();
                             handleOpenCourse(course.id);
                           }}
-                          className="w-full py-2 sm:py-3 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-all group-hover:shadow-md cursor-pointer"
+                          className="w-full py-2 sm:py-3 px-3 sm:px-4 rounded-lg sm:rounded-xl bg-primary hover:bg-primary-hover text-white text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm transition-all group-hover:shadow-md cursor-pointer"
                         >
                           <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
                           <span>Open Syllabus Structure</span>
@@ -1075,18 +1075,18 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                 })}
               </div>
             ) : (
-              <div className="p-12 text-center rounded-3xl border border-dashed border-[#d6ede6] bg-[#fbfdfc] space-y-3">
-                <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-[#0d5c4d] flex items-center justify-center mx-auto">
+              <div className="p-12 text-center rounded-3xl border border-dashed border-primary-soft bg-background space-y-3">
+                <div className="h-12 w-12 rounded-2xl bg-emerald-50 text-primary flex items-center justify-center mx-auto">
                   <BookOpen className="h-6 w-6" />
                 </div>
-                <h3 className="text-base font-extrabold text-[#0d2b26]">No Enrolled Courses Yet</h3>
+                <h3 className="text-base font-extrabold text-foreground">No Enrolled Courses Yet</h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
                   You are not enrolled in any curriculum courses yet. Subscribe to tutor packages to get started.
                 </p>
                 <div className="flex items-center justify-center gap-3 pt-2">
                   <Button
                     onClick={() => setCurrentView("connect")}
-                    className="bg-[#064E3B] hover:bg-[#047857] text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer px-5"
+                    className="bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer px-5"
                   >
                     <Package className="h-4 w-4 mr-1.5" /> Find Tutors
                   </Button>
@@ -1107,11 +1107,11 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     return (
                       <div
                         key={sub.id}
-                        className="rounded-3xl border border-[#e2eae5] bg-white hover:border-[#b47a16]/40 transition-all p-6 space-y-4 shadow-xs hover:shadow-md flex flex-col justify-between"
+                        className="rounded-3xl border border-border bg-white hover:border-accent-hover/40 transition-all p-6 space-y-4 shadow-xs hover:shadow-md flex flex-col justify-between"
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between">
-                            <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-[#b47a16] font-mono font-bold text-xs border border-amber-200">
+                            <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-accent-hover font-mono font-bold text-xs border border-amber-200">
                               LKR {pkg?.price?.toLocaleString() || "0"} / {pkg?.billingCycle?.toLowerCase() || "monthly"}
                             </span>
                             <Badge
@@ -1123,7 +1123,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           </div>
 
                           <div>
-                            <h3 className="text-lg font-black text-[#0d2b26]">{pkg?.title}</h3>
+                            <h3 className="text-lg font-black text-foreground">{pkg?.title}</h3>
                             <p className="text-xs text-slate-500 mt-0.5">
                               Tutor: <span className="font-semibold text-slate-800">{teacherName}</span>
                             </p>
@@ -1133,7 +1133,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             {pkg?.description || "Tuition package with interactive live classes, revision notes, and exam discussions."}
                           </p>
 
-                          <div className="p-3 rounded-2xl bg-[#f8faf9] border border-slate-100 space-y-1 text-xs">
+                          <div className="p-3 rounded-2xl bg-background border border-slate-100 space-y-1 text-xs">
                             <div className="flex items-center justify-between text-slate-500">
                               <span>Subscription Started:</span>
                               <span className="font-semibold text-slate-700">
@@ -1151,7 +1151,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
 
                         <Button
                           onClick={() => setCurrentView("live_schedule")}
-                          className="w-full bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold rounded-xl h-10 shadow-xs cursor-pointer"
+                          className="w-full bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl h-10 shadow-xs cursor-pointer"
                         >
                           <PlayCircle className="h-4 w-4 mr-1.5" /> Go to Live Sessions
                         </Button>
@@ -1160,17 +1160,17 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   })}
                 </div>
               ) : (
-                <div className="p-12 text-center rounded-3xl border border-dashed border-[#d6ede6] bg-[#fbfdfc] space-y-3">
-                  <div className="h-12 w-12 rounded-2xl bg-amber-50 text-[#b47a16] flex items-center justify-center mx-auto">
+                <div className="p-12 text-center rounded-3xl border border-dashed border-primary-soft bg-background space-y-3">
+                  <div className="h-12 w-12 rounded-2xl bg-amber-50 text-accent-hover flex items-center justify-center mx-auto">
                     <Package className="h-6 w-6" />
                   </div>
-                  <h3 className="text-base font-extrabold text-[#0d2b26]">No Active Tuition Packages</h3>
+                  <h3 className="text-base font-extrabold text-foreground">No Active Tuition Packages</h3>
                   <p className="text-xs text-slate-500 max-w-md mx-auto">
                     You have not subscribed to any teacher tuition packages yet. Explore leading specialist educators to join live interactive masterclasses.
                   </p>
                   <Button
                     onClick={() => setCurrentView("connect")}
-                    className="bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+                    className="bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-xl shadow-xs cursor-pointer"
                   >
                     <Users className="h-4 w-4 mr-1.5" /> Find &amp; Subscribe to Tutors
                   </Button>
@@ -1180,14 +1180,14 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           )}
 
           {/* Academic Stream Overview Footer */}
-          <div className="p-4 sm:p-5 mb-14 sm:mb-0 rounded-2xl bg-[#f6fbf9] border border-[#c4e9e0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 text-xs text-slate-600">
+          <div className="p-4 sm:p-5 mb-14 sm:mb-0 rounded-2xl bg-background border border-primary-soft-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 text-xs text-slate-600">
             <div className="flex items-start sm:items-center gap-2.5 min-w-0">
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0 mt-1.5 sm:mt-0" />
               <span className="leading-snug">
-                <strong className="text-[#0d2b26]">Enrolled Curriculum:</strong> {studentGrade}
+                <strong className="text-foreground">Enrolled Curriculum:</strong> {studentGrade}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#0d5c4d] font-bold pl-4 sm:pl-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-primary font-bold pl-4 sm:pl-0">
               <span className="whitespace-nowrap">Total Lessons: {totalStreamLessons}</span>
               <span className="text-emerald-300">&bull;</span>
               <span className="whitespace-nowrap">{totalStreamCompleted} Completed ✓</span>
@@ -1200,19 +1200,19 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
         /* ================================================================= */
         <div className="space-y-6 animate-in fade-in duration-200">
           {/* Top Breadcrumb Navigation & Back Button */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
             <div className="space-y-1">
               <button
                 type="button"
                 onClick={() => setIsInsideSyllabus(false)}
-                className="flex items-center gap-1.5 text-xs font-bold text-[#064E3B] hover:text-[#047857] transition-colors cursor-pointer group"
+                className="flex items-center gap-1.5 text-xs font-bold text-primary hover:text-primary-hover transition-colors cursor-pointer group"
               >
                 <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
                 <span>Back to All Subjects</span>
               </button>
               <div className="flex items-center justify-between gap-3 flex-wrap mt-1">
                 <div>
-                  <h1 className="text-xl sm:text-2xl font-black text-[#0d2b26] flex items-center gap-2">
+                  <h1 className="text-xl sm:text-2xl font-black text-foreground flex items-center gap-2">
                     <span>{currentCourse?.title || "Course Syllabus"}</span>
                   </h1>
                   <p className="text-xs text-slate-500">Tutor: {currentCourse?.teacherName || "Assigned Tutor"}</p>
@@ -1226,8 +1226,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             {/* Left: Syllabus Hierarchy (Subject -> Unit -> Topic -> Lesson) (4 Cols) */}
             <div className="lg:col-span-4 space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h2 className="text-sm font-extrabold text-[#0d2b26] flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-[#0d5c4d]" />
+                <h2 className="text-sm font-extrabold text-foreground flex items-center gap-2">
+                  <Layers className="h-4 w-4 text-primary" />
                   <span>Syllabus Hierarchy</span>
                 </h2>
                 <span className="text-xs text-slate-500 font-semibold">
@@ -1247,19 +1247,19 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     return (
                       <div
                         key={unit.id}
-                        className="rounded-2xl border border-[#e6ece8] bg-white overflow-hidden shadow-2xs transition-all"
+                        className="rounded-2xl border border-border bg-white overflow-hidden shadow-2xs transition-all"
                       >
                         <button
                           onClick={() =>
                             setExpandedUnitId((prev) => (prev === unit.id ? "" : unit.id))
                           }
-                          className="w-full p-4 flex items-center justify-between text-left hover:bg-[#f8faf9] transition-colors cursor-pointer"
+                          className="w-full p-4 flex items-center justify-between text-left hover:bg-background transition-colors cursor-pointer"
                         >
                           <div className="space-y-0.5">
-                            <span className="text-[10px] font-bold text-[#0d5c4d] uppercase tracking-wider">
+                            <span className="text-[10px] font-bold text-primary uppercase tracking-wider">
                               Unit {unit.order}
                             </span>
-                            <h3 className="text-xs font-extrabold text-[#0d2b26] leading-tight">
+                            <h3 className="text-xs font-extrabold text-foreground leading-tight">
                               {unit.title}
                             </h3>
                           </div>
@@ -1276,7 +1276,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         </button>
 
                         {isExpanded && (
-                          <div className="p-3 pt-0 space-y-3 border-t border-[#f0f4f1] bg-[#fbfdfc]">
+                          <div className="p-3 pt-0 space-y-3 border-t border-border bg-background">
                             {unit.topics && unit.topics.length > 0 ? (
                               unit.topics.map((topic) => (
                                 <div key={topic.id} className="space-y-1 pt-2">
@@ -1297,7 +1297,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                               setSelectedLessonId(lesson.id);
                                             }}
                                             className={`w-full p-2.5 rounded-xl text-left text-xs font-semibold flex items-center justify-between transition-all cursor-pointer ${isSelected
-                                              ? "bg-[#ecf8f5] text-[#0d5c4d] shadow-2xs font-bold"
+                                              ? "bg-primary-soft text-primary shadow-2xs font-bold"
                                               : "text-slate-600 hover:bg-slate-100/70"
                                               }`}
                                           >
@@ -1502,7 +1502,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     if (courseWideQuizzes.length === 0 && courseWideAssignments.length === 0) return null;
 
                     return (
-                      <div className="p-3 bg-white border border-[#e6ece8] rounded-2xl space-y-2 shadow-2xs mt-2">
+                      <div className="p-3 bg-white border border-border rounded-2xl space-y-2 shadow-2xs mt-2">
                         <p className="text-[10px] font-bold text-slate-400 px-1 uppercase tracking-wider">
                           Course-Wide Assessments &amp; Tasks
                         </p>
@@ -1565,7 +1565,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   })()}
                 </div>
               ) : (
-                <div className="p-8 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-[#e6ece8]">
+                <div className="p-8 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-border">
                   No syllabus units published by the tutor yet.
                 </div>
               )}
@@ -1576,8 +1576,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
               {selectedAssessment ? (
                 selectedAssessment.type === "quiz" && selectedAssessment.quiz ? (
                   /* INLINE COURSE QUIZ DETAILS PANEL */
-                  <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
-                    <CardHeader className="p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
+                  <Card className="border-border bg-white shadow-xs overflow-hidden">
+                    <CardHeader className="p-6 border-b border-border bg-background">
                       <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
                         <span className="text-slate-500 font-medium">
                           {(() => {
@@ -1596,7 +1596,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         </Badge>
                       </div>
 
-                      <CardTitle className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-2">
+                      <CardTitle className="text-xl sm:text-2xl font-black text-foreground mt-2">
                         {selectedAssessment.quiz.title}
                       </CardTitle>
                     </CardHeader>
@@ -1604,25 +1604,25 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     <CardContent className="p-6 space-y-6">
                       {/* Stat Grid */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center">
+                        <div className="p-3.5 rounded-2xl bg-background border border-slate-200 text-center">
                           <p className="text-[10px] font-black uppercase text-black">Questions</p>
                           <p className="text-base font-black text-black mt-0.5">
                             {selectedAssessment.quiz.questions?.length || selectedAssessment.quiz.totalQuestions || 0} Qs
                           </p>
                         </div>
-                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center">
+                        <div className="p-3.5 rounded-2xl bg-background border border-slate-200 text-center">
                           <p className="text-[10px] font-black uppercase text-black">Time Allowed</p>
                           <p className="text-base font-black text-black mt-0.5">
                             {selectedAssessment.quiz.durationMinutes || 15} Mins
                           </p>
                         </div>
-                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center">
+                        <div className="p-3.5 rounded-2xl bg-background border border-slate-200 text-center">
                           <p className="text-[10px] font-black uppercase text-black">Total Marks</p>
                           <p className="text-base font-black text-black mt-0.5">
                             {selectedAssessment.quiz.totalMarks || 100} Pts
                           </p>
                         </div>
-                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center">
+                        <div className="p-3.5 rounded-2xl bg-background border border-slate-200 text-center flex flex-col items-center justify-center">
                           <div className="flex items-center gap-1.5 text-black mb-1">
                             <Calendar className="h-3.5 w-3.5 text-black" />
                             <span className="text-[11px] font-black uppercase tracking-wider text-black">Deadline</span>
@@ -1687,7 +1687,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         <Button
                           size="sm"
                           onClick={() => setCurrentView("quizzes")}
-                          className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-2 px-5 py-2 rounded-xl shadow-xs cursor-pointer"
+                          className="bg-primary hover:bg-primary-hover text-white text-xs font-bold gap-2 px-5 py-2 rounded-xl shadow-xs cursor-pointer"
                         >
                           <span>🚀 Open in Quiz Portal &amp; Take Quiz</span>
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -1697,8 +1697,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   </Card>
                 ) : selectedAssessment.type === "assignment" && selectedAssessment.assignment ? (
                   /* INLINE COURSE ASSIGNMENT DETAILS PANEL */
-                  <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
-                    <CardHeader className="p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
+                  <Card className="border-border bg-white shadow-xs overflow-hidden">
+                    <CardHeader className="p-6 border-b border-border bg-background">
                       <div className="flex items-center justify-between flex-wrap gap-2 text-xs">
                         <span className="text-slate-500 font-medium">
                           {(() => {
@@ -1717,7 +1717,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         </Badge>
                       </div>
 
-                      <CardTitle className="text-xl sm:text-2xl font-black text-[#0d2b26] mt-2">
+                      <CardTitle className="text-xl sm:text-2xl font-black text-foreground mt-2">
                         {selectedAssessment.assignment.title}
                       </CardTitle>
                     </CardHeader>
@@ -1725,7 +1725,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     <CardContent className="p-6 space-y-6">
                       {/* Stat Grid */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
+                        <div className="p-3.5 rounded-2xl bg-background border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
                           <div className="flex items-center gap-1.5 text-black mb-1">
                             <Calendar className="h-3.5 w-3.5 text-black" />
                             <span className="text-[11px] font-black uppercase tracking-wider text-black">Due Date</span>
@@ -1747,7 +1747,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             );
                           })()}
                         </div>
-                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
+                        <div className="p-3.5 rounded-2xl bg-background border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
                           <div className="flex items-center gap-1.5 text-black mb-1">
                             <BookOpen className="h-3.5 w-3.5 text-black" />
                             <span className="text-[11px] font-black uppercase tracking-wider text-black">Target Topic</span>
@@ -1756,7 +1756,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             {selectedAssessment.assignment.topicName || currentCourse?.title}
                           </p>
                         </div>
-                        <div className="p-3.5 rounded-2xl bg-[#f8faf9] border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
+                        <div className="p-3.5 rounded-2xl bg-background border border-slate-200 text-center flex flex-col items-center justify-center min-h-[75px]">
                           <div className="flex items-center gap-1.5 text-black mb-1">
                             <CheckSquare className="h-3.5 w-3.5 text-black" />
                             <span className="text-[11px] font-black uppercase tracking-wider text-black">Status</span>
@@ -1780,9 +1780,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
 
                       {/* Attached Handout if any */}
                       {selectedAssessment.assignment.attachmentName && (
-                        <div className="p-3.5 rounded-xl bg-[#f8faf9] border border-[#e2eae5] flex items-center justify-between gap-3 text-xs">
+                        <div className="p-3.5 rounded-xl bg-background border border-border flex items-center justify-between gap-3 text-xs">
                           <div className="flex items-center gap-2">
-                            <FileUp className="h-4 w-4 text-[#0d5c4d]" />
+                            <FileUp className="h-4 w-4 text-primary" />
                             <span className="font-bold text-slate-800">{selectedAssessment.assignment.attachmentName}</span>
                           </div>
                           <Badge variant="outline" className="text-[10px] text-slate-500 font-mono">
@@ -1839,7 +1839,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         <Button
                           size="sm"
                           onClick={() => setCurrentView("assignments")}
-                          className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold gap-2 px-5 py-2 rounded-xl shadow-xs cursor-pointer"
+                          className="bg-primary hover:bg-primary-hover text-white text-xs font-bold gap-2 px-5 py-2 rounded-xl shadow-xs cursor-pointer"
                         >
                           <span>✍️ Open in Assignments &amp; Submit</span>
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -1849,14 +1849,14 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   </Card>
                 ) : null
               ) : activeLesson ? (
-                <Card className="border-[#e6ece8] bg-white shadow-xs overflow-hidden">
-                  <CardHeader className="p-4 sm:p-6 border-b border-[#e6ece8] bg-[#fcfdfc]">
+                <Card className="border-border bg-white shadow-xs overflow-hidden">
+                  <CardHeader className="p-4 sm:p-6 border-b border-border bg-background">
                     <span className="text-[11px] sm:text-xs text-slate-500 font-medium leading-snug block">
                       {activeUnitTitle} &bull; {activeTopicTitle}
                     </span>
 
                     <div className="flex flex-wrap items-center justify-between gap-2.5 mt-1.5">
-                      <CardTitle className="text-xl sm:text-2xl font-black text-[#0d2b26] leading-tight min-w-0">
+                      <CardTitle className="text-xl sm:text-2xl font-black text-foreground leading-tight min-w-0">
                         {activeLesson.title}
                       </CardTitle>
 
@@ -1875,7 +1875,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <button
                             type="button"
                             onClick={() => handleToggleComplete(activeLesson.id)}
-                            className="inline-flex items-center h-6 px-2 bg-[#0d5c4d] hover:bg-[#083e34] text-white text-[10px] font-bold gap-1 shadow-2xs cursor-pointer rounded-md transition-all whitespace-nowrap"
+                            className="inline-flex items-center h-6 px-2 bg-primary hover:bg-primary-hover text-white text-[10px] font-bold gap-1 shadow-2xs cursor-pointer rounded-md transition-all whitespace-nowrap"
                           >
                             <Check className="h-3 w-3 shrink-0" />
                             <span>Mark Complete</span>
@@ -1891,8 +1891,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <button
                             onClick={() => setActiveTab("text")}
                             className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "text"
-                              ? "bg-[#0d5c4d] text-white shadow-2xs"
-                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              ? "bg-primary text-white shadow-2xs"
+                              : "bg-border text-slate-600 hover:bg-border"
                               }`}
                           >
                             <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -1904,8 +1904,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <button
                             onClick={() => setActiveTab("pdf")}
                             className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "pdf"
-                              ? "bg-[#0d5c4d] text-white shadow-2xs"
-                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              ? "bg-primary text-white shadow-2xs"
+                              : "bg-border text-slate-600 hover:bg-border"
                               }`}
                           >
                             <FileUp className="h-3.5 w-3.5 shrink-0" />
@@ -1917,8 +1917,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <button
                             onClick={() => setActiveTab("slides")}
                             className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "slides"
-                              ? "bg-[#0d5c4d] text-white shadow-2xs"
-                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              ? "bg-primary text-white shadow-2xs"
+                              : "bg-border text-slate-600 hover:bg-border"
                               }`}
                           >
                             <Presentation className="h-3.5 w-3.5 shrink-0" />
@@ -1930,8 +1930,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <button
                             onClick={() => setActiveTab("video")}
                             className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${activeTab === "video"
-                              ? "bg-[#0d5c4d] text-white shadow-2xs"
-                              : "bg-[#f0f4f1] text-slate-600 hover:bg-[#e4ece6]"
+                              ? "bg-primary text-white shadow-2xs"
+                              : "bg-border text-slate-600 hover:bg-border"
                               }`}
                           >
                             <PlayCircle className="h-3.5 w-3.5 shrink-0" />
@@ -1941,7 +1941,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                       </div>
                     ) : (
                       <div className="pt-3">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-[#ecf8f5] text-[#0d5c4d] border border-[#c4e9e0]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-primary-soft text-primary border border-primary-soft-border">
                           {hasPdf && <><FileUp className="h-3.5 w-3.5" /> PDF Coursework &amp; Study Material</>}
                           {hasVideo && <><PlayCircle className="h-3.5 w-3.5" /> Video Lecture</>}
                           {hasSlides && <><Presentation className="h-3.5 w-3.5" /> Slide Deck Presentation</>}
@@ -1960,21 +1960,21 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     )}
 
                     {activeTab === "pdf" && isFeatureEnabled("sub_syllabus_digital_books") && (
-                      <div className="rounded-2xl border border-[#c4e9e0] bg-[#f8fbf9] p-3 sm:p-5 space-y-3 sm:space-y-4">
+                      <div className="rounded-2xl border border-primary-soft-border bg-background p-3 sm:p-5 space-y-3 sm:space-y-4">
                         {activeLesson.attachments && activeLesson.attachments.some((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf")) ? (
                           activeLesson.attachments
                             .filter((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf"))
                             .map((att, idx) => (
                               <div
                                 key={idx}
-                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl bg-white border border-[#e2eae5] shadow-xs"
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl bg-white border border-border shadow-xs"
                               >
                                 <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0] flex items-center justify-center text-[#0d5c4d] shrink-0">
+                                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary shrink-0">
                                     <FileUp className="h-5 w-5 sm:h-6 sm:w-6" />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <h4 className="text-sm font-bold text-[#0d2b26] leading-snug break-words">
+                                    <h4 className="text-sm font-bold text-foreground leading-snug break-words">
                                       {att.name}
                                     </h4>
                                     <p className="text-xs text-slate-500 mt-0.5">
@@ -2010,7 +2010,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                       href={att.url}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
                                     >
                                       <Download className="h-3.5 w-3.5 shrink-0" />
                                       <span>Download PDF</span>
@@ -2022,15 +2022,15 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               </div>
                             ))
                         ) : (
-                          <div className="p-5 text-center text-xs text-slate-500 bg-white rounded-xl border border-[#e2eae5]">
+                          <div className="p-5 text-center text-xs text-slate-500 bg-white rounded-xl border border-border">
                             No PDF handout uploaded for this lesson yet.
                           </div>
                         )}
 
                         {/* Interactive Reader / Excerpt Container */}
-                        <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#e2eae5] space-y-2.5 sm:space-y-3">
+                        <div className="p-4 sm:p-5 rounded-xl bg-white border border-border space-y-2.5 sm:space-y-3">
                           <div className="flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 pb-2">
-                            <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0d5c4d]">
+                            <span className="font-semibold uppercase tracking-wider text-[11px] text-primary">
                               Lesson Content / Summary
                             </span>
                           </div>
@@ -2058,7 +2058,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                   download={slidesAttachment.name}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
                                 >
                                   <Download className="h-3.5 w-3.5" />
                                   <span>Download Slides</span>
@@ -2066,7 +2066,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               )}
                             </div>
                             {slidesAttachment.url && (
-                              <div className="w-full h-[620px] rounded-2xl overflow-hidden border border-[#c4e9e0] bg-slate-100 shadow-xs">
+                              <div className="w-full h-[620px] rounded-2xl overflow-hidden border border-primary-soft-border bg-slate-100 shadow-xs">
                                 <iframe
                                   src={slidesAttachment.url}
                                   className="w-full h-full border-0"
@@ -2104,7 +2104,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                   <a
                                     href={slidesAttachment.url}
                                     download={slidesAttachment.name}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                                   >
                                     <Download className="h-4 w-4" />
                                     <span>Download Slide Deck</span>
@@ -2136,9 +2136,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             )}
 
                             {/* Presentation Topic & Lecture Summary */}
-                            <div className="p-5 rounded-2xl bg-white border border-[#e2eae5] space-y-3">
+                            <div className="p-5 rounded-2xl bg-white border border-border space-y-3">
                               <div className="flex items-center justify-between text-xs text-slate-500 border-b border-slate-100 pb-2">
-                                <span className="font-semibold uppercase tracking-wider text-[11px] text-[#0d5c4d]">
+                                <span className="font-semibold uppercase tracking-wider text-[11px] text-primary">
                                   Slide Topics &amp; Lecture Highlights
                                 </span>
                                 <span className="text-slate-400">Tutor: {currentCourse?.teacherName || "Tutor"}</span>
@@ -2150,7 +2150,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           </div>
                         ) : (
                           /* Fallback presentation card if no file attached */
-                          <div className="p-6 text-center text-xs text-slate-500 bg-white rounded-xl border border-[#e2eae5]">
+                          <div className="p-6 text-center text-xs text-slate-500 bg-white rounded-xl border border-border">
                             No presentation slide deck uploaded for this lesson yet.
                           </div>
                         )}
@@ -2173,14 +2173,14 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                 <a
                                   href={videoAttachment.url}
                                   download={videoAttachment.name || "lecture_video.mp4"}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
                                 >
                                   <Download className="h-3.5 w-3.5" />
                                   <span>Download Video</span>
                                 </a>
                               )}
                             </div>
-                            <div className="w-full aspect-video rounded-2xl overflow-hidden border border-[#c4e9e0] bg-black shadow-md flex items-center justify-center">
+                            <div className="w-full aspect-video rounded-2xl overflow-hidden border border-primary-soft-border bg-black shadow-md flex items-center justify-center">
                               <video
                                 controls
                                 playsInline
@@ -2205,7 +2205,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                 </span>
                               )}
                             </div>
-                            <div className="w-full aspect-video rounded-2xl overflow-hidden border border-[#c4e9e0] bg-black shadow-md">
+                            <div className="w-full aspect-video rounded-2xl overflow-hidden border border-primary-soft-border bg-black shadow-md">
                               <iframe
                                 src={embedVideoUrl}
                                 className="w-full h-full border-0"
@@ -2217,8 +2217,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           </div>
                         ) : videoSourceUrl ? (
                           /* Other External Video Link */
-                          <div className="w-full aspect-video rounded-2xl overflow-hidden border border-[#c4e9e0] bg-slate-900 shadow-md flex flex-col items-center justify-center p-6 text-white text-center space-y-4">
-                            <div className="h-16 w-16 rounded-full bg-[#f3b738] flex items-center justify-center text-slate-950 shadow-lg">
+                          <div className="w-full aspect-video rounded-2xl overflow-hidden border border-primary-soft-border bg-slate-900 shadow-md flex flex-col items-center justify-center p-6 text-white text-center space-y-4">
+                            <div className="h-16 w-16 rounded-full bg-accent flex items-center justify-center text-slate-950 shadow-lg">
                               <PlayCircle className="h-10 w-10 text-slate-950 fill-current" />
                             </div>
                             <div className="max-w-md space-y-1">
@@ -2229,21 +2229,21 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               href={videoSourceUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
+                              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
                             >
                               <ExternalLink className="h-4 w-4" />
                               <span>Open Lecture Video</span>
                             </a>
                           </div>
                         ) : (
-                          <div className="h-48 rounded-xl bg-[#f0f4f1] border border-dashed border-[#c4e9e0] flex flex-col items-center justify-center text-slate-400 p-6 space-y-2">
+                          <div className="h-48 rounded-xl bg-border border border-dashed border-primary-soft-border flex flex-col items-center justify-center text-slate-400 p-6 space-y-2">
                             <PlayCircle className="h-10 w-10 text-slate-300" />
                             <p className="text-xs font-semibold text-slate-600">No Video Recording Available</p>
                             <p className="text-[11px] text-slate-400">The tutor has not uploaded a video recording for this lesson yet.</p>
                           </div>
                         )}
 
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white p-3.5 rounded-xl border border-[#e2eae5]">
+                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600 bg-white p-3.5 rounded-xl border border-border">
                           <span className="font-medium">
                             Tutor: {currentCourse?.teacherName || "Tutor"}
                           </span>
@@ -2252,7 +2252,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               href={videoSourceUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ecf8f5] hover:bg-[#d6f0ea] text-[#0d5c4d] font-bold border border-[#c4e9e0] transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-soft hover:bg-primary-soft-border text-primary font-bold border border-primary-soft-border transition-colors"
                             >
                               <ExternalLink className="h-3 w-3" />
                               <span>Open Video in New Tab</span>
@@ -2264,8 +2264,8 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
 
                     {/* Attachments */}
                     {activeLesson.attachments && activeLesson.attachments.length > 0 && (
-                      <div className="mt-4 pt-4 border-t border-[#e6ece8] space-y-2">
-                        <p className="text-xs font-extrabold text-[#0d2b26] uppercase tracking-wider">
+                      <div className="mt-4 pt-4 border-t border-border space-y-2">
+                        <p className="text-xs font-extrabold text-foreground uppercase tracking-wider">
                           Attached Resources &amp; Study Materials:
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2277,7 +2277,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             return (
                               <div
                                 key={i}
-                                className="flex items-center justify-between p-3 rounded-xl bg-[#f8faf9] border border-[#e6ece8] text-xs"
+                                className="flex items-center justify-between p-3 rounded-xl bg-background border border-border text-xs"
                               >
                                 <div className="flex items-center gap-2 text-slate-800 font-medium">
                                   {isPdf ? (
@@ -2287,7 +2287,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                   ) : isVid ? (
                                     <PlayCircle className="h-4 w-4 text-blue-500 shrink-0" />
                                   ) : (
-                                    <FileText className="h-4 w-4 text-[#0d5c4d] shrink-0" />
+                                    <FileText className="h-4 w-4 text-primary shrink-0" />
                                   )}
                                   <span className="truncate max-w-[200px]">{att.name}</span>
                                 </div>
@@ -2301,7 +2301,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                       download={att.name}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-[#0d5c4d] hover:text-[#0a473b] p-1 cursor-pointer"
+                                      className="text-primary hover:text-primary-hover p-1 cursor-pointer"
                                     >
                                       <Download className="h-3.5 w-3.5" />
                                     </a>
@@ -2315,12 +2315,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     )}
 
                     {/* Bottom Syllabus Progression Bar */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 sm:pt-6 border-t border-[#e6ece8]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 sm:pt-6 border-t border-border">
                       {prevItem ? (
                         <button
                           type="button"
                           onClick={() => setSelectedLessonId(prevItem.lesson.id)}
-                          className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-[#e2eae5] bg-[#f8fbf9] hover:bg-[#ecf8f5] text-left text-xs font-bold text-slate-700 hover:text-[#0d5c4d] transition-colors cursor-pointer min-w-0"
+                          className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border bg-background hover:bg-primary-soft text-left text-xs font-bold text-slate-700 hover:text-primary transition-colors cursor-pointer min-w-0"
                         >
                           <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                           <div className="min-w-0 flex-1">
@@ -2340,10 +2340,10 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         <button
                           type="button"
                           onClick={() => setSelectedLessonId(nextItem.lesson.id)}
-                          className="w-full flex items-center justify-end gap-2 px-3 py-2.5 rounded-xl border border-[#c4e9e0] bg-[#ecf8f5]/70 hover:bg-[#ecf8f5] text-right text-xs font-bold text-[#0d5c4d] hover:text-[#083e34] transition-colors cursor-pointer min-w-0"
+                          className="w-full flex items-center justify-end gap-2 px-3 py-2.5 rounded-xl border border-primary-soft-border bg-primary-soft/70 hover:bg-primary-soft text-right text-xs font-bold text-primary hover:text-primary-hover transition-colors cursor-pointer min-w-0"
                         >
                           <div className="min-w-0 flex-1">
-                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#0d5c4d]/70 leading-none">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-primary/70 leading-none">
                               Next Lesson
                             </span>
                             <span className="block truncate mt-0.5 leading-snug">
@@ -2357,7 +2357,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="p-12 text-center text-slate-400 border border-dashed border-[#e6ece8] rounded-2xl bg-white">
+                <div className="p-12 text-center text-slate-400 border border-dashed border-border rounded-2xl bg-white">
                   Select a lesson from the syllabus on the left to begin learning.
                 </div>
               )}
@@ -2383,7 +2383,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             aria-label="Search courses by title or code"
             value={catalogSearch}
             onChange={(e) => setCatalogSearch(e.target.value)}
-            className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs focus:border-[#0d5c4d] focus:outline-none focus:ring-1 focus:ring-[#0d5c4d]"
+            className="h-9 w-full rounded-xl border border-slate-200 px-3 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
 
           <div className="space-y-3">
@@ -2413,14 +2413,14 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                   return (
                     <div
                       key={catalogCourse.id}
-                      className="p-4 rounded-2xl border border-[#e2eae5] bg-[#fbfdfc] hover:bg-white flex items-center justify-between gap-4 transition-all"
+                      className="p-4 rounded-2xl border border-border bg-background hover:bg-white flex items-center justify-between gap-4 transition-all"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-[#ecf8f5] text-[#0d5c4d] font-mono font-bold text-[11px] border border-[#c4e9e0]">
+                          <span className="px-2 py-0.5 rounded-md bg-primary-soft text-primary font-mono font-bold text-[11px] border border-primary-soft-border">
                             {catalogCourse.code}
                           </span>
-                          <h4 className="text-sm font-black text-[#0d2b26]">{catalogCourse.title}</h4>
+                          <h4 className="text-sm font-black text-foreground">{catalogCourse.title}</h4>
                         </div>
                         <p className="text-xs text-slate-500 line-clamp-1">
                           Tutor:{" "}
@@ -2436,7 +2436,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         onClick={() => handleEnrollCourse(catalogCourse.id)}
                         className={`text-xs font-bold rounded-xl h-8.5 px-3.5 shrink-0 ${isAlreadyEnrolled
                           ? "bg-slate-100 text-slate-400 border border-slate-200"
-                          : "bg-[#0d5c4d] hover:bg-[#0a473b] text-white cursor-pointer"
+                          : "bg-primary hover:bg-primary-hover text-white cursor-pointer"
                           }`}
                       >
                         {isEnrollingId === catalogCourse.id
@@ -2456,7 +2456,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                       size="sm"
                       disabled={isLoadingMoreCatalog}
                       onClick={handleLoadMoreCatalogCourses}
-                      className="border-[#c4e9e0] text-[#0d5c4d] hover:bg-[#ecf8f5] text-xs font-bold rounded-xl cursor-pointer"
+                      className="border-primary-soft-border text-primary hover:bg-primary-soft text-xs font-bold rounded-xl cursor-pointer"
                     >
                       {isLoadingMoreCatalog ? "Loading more courses..." : "Load More Courses"}
                     </Button>
@@ -2484,7 +2484,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             name: currentCourse.teacherName || "Assigned Tutor",
             title: "Course Tutor",
             subject: currentCourse.title,
-            avatarColor: "bg-[#064E3B]",
+            avatarColor: "bg-primary",
             initials: (currentCourse.teacherName || "TU").substring(0, 2).toUpperCase(),
             avatarUrl: currentCourse.teacherAvatarUrl || null
           }}

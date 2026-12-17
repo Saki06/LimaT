@@ -773,15 +773,15 @@ export function SportsView({
       {currentRole !== "parent" && <>
       <SportsNotifications />
       {/* Top Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#0a2e26] via-[#0d5c4d] to-[#08241e] text-white p-4 sm:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-foreground via-primary to-foreground text-white p-4 sm:p-8 shadow-md">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-4 opacity-10 pointer-events-none">
           <Trophy className="h-72 w-72 text-white" />
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3.5 sm:gap-6">
           <div className="min-w-0 flex-1 basis-80 space-y-1.5 sm:space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10px] sm:text-xs font-semibold text-[#a5f3df] whitespace-nowrap">
-              <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#f3b738] shrink-0" />
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10px] sm:text-xs font-semibold text-primary-soft-border whitespace-nowrap">
+              <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-accent shrink-0" />
               <span>Athletics, Tournaments &amp; Sports Hub</span>
             </div>
 
@@ -798,7 +798,7 @@ export function SportsView({
           <div className="flex min-w-0 flex-1 basis-[36rem] flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
             <div className="grid grid-cols-3 divide-x divide-white/20 bg-white/10 backdrop-blur-md rounded-xl sm:rounded-2xl py-2.5 px-2 sm:p-4 border border-white/20 text-xs shrink-0 w-full sm:w-auto">
               <div className="text-center px-2 sm:px-3">
-                <p className="text-lg sm:text-xl font-extrabold text-[#f3b738] leading-tight">
+                <p className="text-lg sm:text-xl font-extrabold text-accent leading-tight">
                   {tournaments.length}
                 </p>
                 <p className="text-[10px] text-emerald-200 mt-0.5">
@@ -814,7 +814,7 @@ export function SportsView({
               </div>
 
               <div className="text-center px-2 sm:px-3">
-                <p className="text-lg sm:text-xl font-extrabold text-[#86efac] leading-tight">
+                <p className="text-lg sm:text-xl font-extrabold text-sky-300 leading-tight">
                   {fixtures.length}
                 </p>
                 <p className="text-[10px] text-emerald-200 mt-0.5">Fixtures</p>
@@ -829,7 +829,7 @@ export function SportsView({
                     variant="outline"
                     className="bg-white/10 hover:bg-white/20 border-white/30 text-white font-bold text-xs h-9 sm:h-10 px-3.5 rounded-xl cursor-pointer"
                   >
-                    <ClipboardCheck className="h-4 w-4 mr-1 text-[#a5f3df]" />
+                    <ClipboardCheck className="h-4 w-4 mr-1 text-primary-soft-border" />
                     <span>Approvals Desk</span>
                   </Button>
 
@@ -841,15 +841,15 @@ export function SportsView({
                     variant="outline"
                     className="bg-white/10 hover:bg-white/20 border-white/30 text-white font-bold text-xs h-9 sm:h-10 px-3.5 rounded-xl cursor-pointer"
                   >
-                    <Calendar className="h-4 w-4 mr-1 text-[#a5f3df]" />
+                    <Calendar className="h-4 w-4 mr-1 text-primary-soft-border" />
                     <span>Schedule Match</span>
                   </Button>
 
                   <Button
                     onClick={() => setIsCreateTournamentModalOpen(true)}
-                    className="bg-[#f3b738] hover:bg-[#dfa224] text-[#0d2b26] font-black text-xs shadow-md flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 rounded-xl cursor-pointer"
+                    className="bg-accent hover:bg-[#dfa224] text-foreground font-black text-xs shadow-md flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 rounded-xl cursor-pointer"
                   >
-                    <Plus className="h-4 w-4 text-[#0d2b26]" />
+                    <Plus className="h-4 w-4 text-foreground" />
                     <span>
                       {t.sports.createTournament || "New Tournament"}
                     </span>
@@ -859,7 +859,7 @@ export function SportsView({
                 <button
                   type="button"
                   onClick={() => setActiveTab("registration")}
-                  className="w-full sm:w-auto bg-[#f3b738] hover:bg-[#dfa224] text-[#0d2b26] font-black text-xs shadow-md inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 rounded-xl cursor-pointer transition-colors whitespace-nowrap"
+                  className="w-full sm:w-auto bg-accent hover:bg-[#dfa224] text-foreground font-black text-xs shadow-md inline-flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 rounded-xl cursor-pointer transition-colors whitespace-nowrap"
                 >
                   <span>+ Register for Championship</span>
                 </button>
@@ -870,15 +870,15 @@ export function SportsView({
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar border-b border-[#e6ece8]">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar border-b border-border">
         {isAdminOrTeacher ? (
           <>
             <button
               onClick={() => setActiveTab("tournaments")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "tournaments"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Trophy className="h-4 w-4" />
@@ -889,8 +889,8 @@ export function SportsView({
               onClick={() => setActiveTab("teams")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "teams"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Users className="h-4 w-4" />
@@ -899,7 +899,7 @@ export function SportsView({
                 className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
                   activeTab === "teams"
                     ? "bg-white/20 text-white"
-                    : "bg-emerald-100 text-[#0d5c4d]"
+                    : "bg-emerald-100 text-primary"
                 }`}
               >
                 {teams.length}
@@ -910,8 +910,8 @@ export function SportsView({
               onClick={() => setActiveTab("admin_registrations")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "admin_registrations"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <ClipboardCheck className="h-4 w-4" />
@@ -920,7 +920,7 @@ export function SportsView({
                 className={`text-[10px] px-2 py-0.5 rounded-full font-black ${
                   activeTab === "admin_registrations"
                     ? "bg-white/20 text-white"
-                    : "bg-emerald-100 text-[#0d5c4d]"
+                    : "bg-emerald-100 text-primary"
                 }`}
               >
                 {athleteRegistrations.length}
@@ -931,8 +931,8 @@ export function SportsView({
               onClick={() => setActiveTab("fixtures")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "fixtures"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Calendar className="h-4 w-4" />
@@ -943,8 +943,8 @@ export function SportsView({
               onClick={() => setActiveTab("standings")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "standings"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Award className="h-4 w-4" />
@@ -957,8 +957,8 @@ export function SportsView({
               onClick={() => setActiveTab("tournaments")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "tournaments"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Trophy className="h-4 w-4" />
@@ -969,8 +969,8 @@ export function SportsView({
               onClick={() => setActiveTab("teams")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "teams"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Users className="h-4 w-4" />
@@ -981,8 +981,8 @@ export function SportsView({
               onClick={() => setActiveTab("registration")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "registration"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Sparkles className="h-4 w-4 text-amber-500" />
@@ -993,8 +993,8 @@ export function SportsView({
               onClick={() => setActiveTab("check_registration")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "check_registration"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Search className="h-4 w-4" />
@@ -1005,8 +1005,8 @@ export function SportsView({
               onClick={() => setActiveTab("fixtures")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "fixtures"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Calendar className="h-4 w-4" />
@@ -1017,8 +1017,8 @@ export function SportsView({
               onClick={() => setActiveTab("standings")}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
                 activeTab === "standings"
-                  ? "bg-[#0d5c4d] text-white shadow-xs"
-                  : "bg-white text-slate-600 hover:bg-[#ecf8f5] hover:text-[#0d5c4d] border border-slate-200"
+                  ? "bg-primary text-white shadow-xs"
+                  : "bg-white text-slate-600 hover:bg-primary-soft hover:text-primary border border-slate-200"
               }`}
             >
               <Award className="h-4 w-4" />
@@ -1031,9 +1031,9 @@ export function SportsView({
       </>}
       {currentRole === "parent" && (
         <div className="space-y-5">
-          <h1 className="text-xl font-black text-[#0d2b26]">Children&apos;s Sports Achievements</h1>
+          <h1 className="text-xl font-black text-foreground">Children&apos;s Sports Achievements</h1>
           {parentAchievementsLoading ? (
-            <Card className="border-[#e6ece8] bg-white p-10 text-center">
+            <Card className="border-border bg-white p-10 text-center">
               <p className="text-xs font-bold text-slate-500">Loading children&apos;s sports achievements...</p>
             </Card>
           ) : parentAchievementsError ? (
@@ -1041,9 +1041,9 @@ export function SportsView({
               <p role="alert" className="text-xs font-bold text-rose-700">{parentAchievementsError}</p>
             </Card>
           ) : parentAchievements.length === 0 ? (
-            <Card className="border-[#e6ece8] bg-white p-10 text-center space-y-2">
+            <Card className="border-border bg-white p-10 text-center space-y-2">
               <Award className="mx-auto h-8 w-8 text-amber-500" />
-              <h2 className="text-base font-black text-[#0d2b26]">No linked children found</h2>
+              <h2 className="text-base font-black text-foreground">No linked children found</h2>
               <p className="text-xs text-slate-500">Sports achievements are available only after a student link is approved.</p>
             </Card>
           ) : (
@@ -1057,8 +1057,8 @@ export function SportsView({
                       onClick={() => setSelectedChildId(child.childId)}
                       className={`shrink-0 rounded-xl border px-4 py-2 text-xs font-bold transition-all ${
                         selectedChildId === child.childId
-                          ? "border-[#0d5c4d] bg-[#0d5c4d] text-white"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-[#0d5c4d]"
+                          ? "border-primary bg-primary text-white"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-primary"
                       }`}
                     >
                       {child.name}
@@ -1071,14 +1071,14 @@ export function SportsView({
                 const child = parentAchievements.find((item) => item.childId === selectedChildId) || parentAchievements[0];
                 return (
                   <div className="space-y-4">
-                    <Card className="border-[#e6ece8] bg-gradient-to-r from-white to-[#f5fbf8]">
+                    <Card className="border-border bg-gradient-to-r from-white to-background">
                       <CardContent className="p-5">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0d5c4d] text-sm font-black text-white">
+                          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-sm font-black text-white">
                             {(child.name || "Student").split(" ").filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "ST"}
                           </div>
                           <div>
-                            <p className="text-base font-black text-[#0d2b26]">{child.name || "Student"}</p>
+                            <p className="text-base font-black text-foreground">{child.name || "Student"}</p>
                             <p className="text-[11px] font-bold text-slate-500">{child.studentIdNo || ""}</p>
                           </div>
                         </div>
@@ -1086,9 +1086,9 @@ export function SportsView({
                     </Card>
 
                     {(child.achievements || []).length === 0 ? (
-                      <Card className="border-[#e6ece8] bg-white p-10 text-center space-y-2">
+                      <Card className="border-border bg-white p-10 text-center space-y-2">
                         <Trophy className="mx-auto h-8 w-8 text-slate-300" />
-                        <h3 className="text-sm font-black text-[#0d2b26]">No achievements recorded</h3>
+                        <h3 className="text-sm font-black text-foreground">No achievements recorded</h3>
                         <p className="text-xs text-slate-500">No sports achievements have been added for {child.name}.</p>
                       </Card>
                     ) : (
@@ -1109,7 +1109,7 @@ export function SportsView({
                                     <Trophy className="h-5 w-5" />
                                   </div>
                                   <div className="min-w-0">
-                                    <p className="text-sm font-black text-[#0d2b26]">{record.title || "Sports Achievement"}</p>
+                                    <p className="text-sm font-black text-foreground">{record.title || "Sports Achievement"}</p>
                                     {record.category && (
                                       <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">{record.category}</p>
                                     )}
@@ -1135,7 +1135,7 @@ export function SportsView({
       {/* TAB 1: TOURNAMENTS */}
       {activeTab === "tournaments" && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-[#e6ece8] shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 bg-white p-3.5 sm:p-4 rounded-2xl border border-border shadow-xs">
             <div className="relative flex-1 w-full sm:max-w-md">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <input
@@ -1143,7 +1143,7 @@ export function SportsView({
                 placeholder="Search tournaments, venues, trophies..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#0d5c4d] bg-[#fbfcfb]"
+                className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-primary bg-background"
               />
             </div>
 
@@ -1156,7 +1156,7 @@ export function SportsView({
                 <CustomSelect
                   value={selectedSport}
                   onChange={(e) => setSelectedSport(e.target.value)}
-                  className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
+                  className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-background text-slate-700 text-xs font-semibold focus:outline-none"
                 >
                   <option value="All">All Disciplines</option>
                   {sports.map((sp) => (
@@ -1172,7 +1172,7 @@ export function SportsView({
                 <CustomSelect
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-[#fbfcfb] text-slate-700 text-xs font-semibold focus:outline-none"
+                  className="w-full sm:w-auto min-w-0 max-w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-slate-200 bg-background text-slate-700 text-xs font-semibold focus:outline-none"
                 >
                   <option value="All">All Statuses</option>
                   <option value="ongoing">Ongoing</option>
@@ -1185,13 +1185,13 @@ export function SportsView({
           </div>
 
           {filteredTournaments.length === 0 ? (
-            <Card className="border-[#e6ece8] bg-white p-12 text-center space-y-4">
+            <Card className="border-border bg-white p-12 text-center space-y-4">
               <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
                 <Trophy className="w-8 h-8" />
               </div>
 
               <div className="space-y-1 max-w-sm mx-auto">
-                <h2 className="text-base font-black text-[#0d2b26]">
+                <h2 className="text-base font-black text-foreground">
                   No Tournaments Found
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1206,22 +1206,22 @@ export function SportsView({
               {filteredTournaments.map((tr) => (
                 <Card
                   key={tr.id}
-                  className="border-[#e6ece8] bg-white shadow-xs hover:border-[#0d5c4d]/40 transition-all overflow-hidden flex flex-col justify-between"
+                  className="border-border bg-white shadow-xs hover:border-primary/40 transition-all overflow-hidden flex flex-col justify-between"
                 >
                   <div>
-                    <div className="p-4 sm:p-5 border-b border-[#f0f4f1] bg-[#fafcfb] space-y-2.5">
+                    <div className="p-4 sm:p-5 border-b border-border bg-background space-y-2.5">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3 min-w-0 flex-1">
-                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center shrink-0 border border-[#c4e9e0] shadow-xs">
-                            <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-[#b47a16]" />
+                          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center shrink-0 border border-primary-soft-border shadow-xs">
+                            <Trophy className="h-5 w-5 sm:h-6 sm:w-6 text-accent-hover" />
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-sm sm:text-base font-black text-[#0d2b26] leading-snug break-words">
+                            <h3 className="text-sm sm:text-base font-black text-foreground leading-snug break-words">
                               {tr.name}
                             </h3>
 
-                            <p className="text-xs text-[#b47a16] font-bold flex items-center gap-1 mt-0.5 min-w-0">
+                            <p className="text-xs text-accent-hover font-bold flex items-center gap-1 mt-0.5 min-w-0">
                               <Crown className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{tr.trophyTitle}</span>
                             </p>
@@ -1245,7 +1245,7 @@ export function SportsView({
                       </div>
 
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0d5c4d] text-white leading-tight">
+                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-primary text-white leading-tight">
                           {tr.sportName}
                         </span>
                         <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md whitespace-nowrap">
@@ -1259,13 +1259,13 @@ export function SportsView({
                         {tr.description}
                       </p>
 
-                      <div className="grid grid-cols-2 gap-2 bg-[#f8faf9] p-3 rounded-xl border border-[#eef4f1]">
+                      <div className="grid grid-cols-2 gap-2 bg-background p-3 rounded-xl border border-border">
                         <div className="space-y-0.5">
                           <span className="text-[10px] text-slate-400 font-bold uppercase block">
                             Dates
                           </span>
                           <span className="font-bold text-slate-700 flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-[#0d5c4d]" />
+                            <Calendar className="w-3 h-3 text-primary" />
                             {tr.startDate} → {tr.endDate}
                           </span>
                         </div>
@@ -1298,7 +1298,7 @@ export function SportsView({
                           </span>
 
                           {tr.currentRound && (
-                            <span className="text-[#0d5c4d] bg-[#ecf8f5] px-2 py-0.5 rounded-md font-black">
+                            <span className="text-primary bg-primary-soft px-2 py-0.5 rounded-md font-black">
                               {tr.currentRound}
                             </span>
                           )}
@@ -1310,7 +1310,7 @@ export function SportsView({
                               key={idx}
                               className={`text-[10px] font-bold px-2 py-1 rounded-lg border ${
                                 tmName.toLowerCase().includes("st. michael")
-                                  ? "bg-emerald-50 text-[#0d5c4d] border-emerald-300 ring-1 ring-emerald-300"
+                                  ? "bg-emerald-50 text-primary border-emerald-300 ring-1 ring-emerald-300"
                                   : "bg-white text-slate-700 border-slate-200"
                               }`}
                             >
@@ -1339,7 +1339,7 @@ export function SportsView({
                     </CardContent>
                   </div>
 
-                  <div className="p-4 bg-[#fbfcfb] border-t border-[#eef4f1] flex items-center justify-between gap-2">
+                  <div className="p-4 bg-background border-t border-border flex items-center justify-between gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -1347,7 +1347,7 @@ export function SportsView({
                         setSelectedSport(tr.sportName);
                         setActiveTab("fixtures");
                       }}
-                      className="text-xs font-bold text-[#0d5c4d] border-[#0d5c4d]/30 hover:bg-[#ecf8f5]"
+                      className="text-xs font-bold text-primary border-primary/30 hover:bg-primary-soft"
                     >
                       View Tournament Fixtures →
                     </Button>
@@ -1381,7 +1381,7 @@ export function SportsView({
                           onClick={() =>
                             handleOpenTournamentEditor(tr)
                           }
-                          className="text-slate-500 hover:text-[#0d5c4d] hover:border-[#0d5c4d] p-2"
+                          className="text-slate-500 hover:text-primary hover:border-primary p-2"
                           title="Edit Tournament"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -1431,7 +1431,7 @@ export function SportsView({
           {(isAdminOrTeacher || currentRole === "student") && (
             <TeamInvitations manager={isAdminOrTeacher} teams={teams} />
           )}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#e6ece8]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               {[
                 "All",
@@ -1447,8 +1447,8 @@ export function SportsView({
                   onClick={() => setSelectedSportForTeams(sportName)}
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                     selectedSportForTeams === sportName
-                      ? "bg-[#0d5c4d] text-white shadow-xs"
-                      : "bg-white text-slate-600 hover:text-[#0d5c4d] border border-slate-200"
+                      ? "bg-primary text-white shadow-xs"
+                      : "bg-white text-slate-600 hover:text-primary border border-slate-200"
                   }`}
                 >
                   {sportName}
@@ -1464,14 +1464,14 @@ export function SportsView({
                   value={teamSearchQuery}
                   onChange={(e) => setTeamSearchQuery(e.target.value)}
                   placeholder="Search squad or coach..."
-                  className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-9 pl-9 pr-3 rounded-xl border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary"
                 />
               </div>
 
               {isAdminOrTeacher && (
                 <Button
                   onClick={() => setIsCreateTeamModalOpen(true)}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-black h-9 px-3.5 rounded-xl shadow-xs shrink-0 flex items-center gap-1.5"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-black h-9 px-3.5 rounded-xl shadow-xs shrink-0 flex items-center gap-1.5"
                 >
                   <Plus className="h-4 w-4" />
                   <span>New Squad</span>
@@ -1512,7 +1512,7 @@ export function SportsView({
               {isAdminOrTeacher && (
                 <Button
                   onClick={() => setIsCreateTeamModalOpen(true)}
-                  className="bg-[#0d5c4d] hover:bg-[#083e34] text-white text-xs font-bold rounded-xl mt-2"
+                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-xl mt-2"
                 >
                   + Create First Squad
                 </Button>
@@ -1542,10 +1542,10 @@ export function SportsView({
                 .map((team) => (
                   <Card
                     key={team.id}
-                    className="border-[#e6ece8] bg-white shadow-xs overflow-hidden flex flex-col justify-between"
+                    className="border-border bg-white shadow-xs overflow-hidden flex flex-col justify-between"
                   >
                     <div>
-                      <CardHeader className="p-5 pb-3 border-b border-[#eef4f1]">
+                      <CardHeader className="p-5 pb-3 border-b border-border">
                         <div className="flex items-center justify-between gap-2">
                           <Badge
                             variant="success"
@@ -1562,11 +1562,11 @@ export function SportsView({
                           </span>
                         </div>
 
-                        <CardTitle className="text-base font-black text-[#0d2b26] mt-2">
+                        <CardTitle className="text-base font-black text-foreground mt-2">
                           {team.name}
                         </CardTitle>
 
-                        <p className="text-xs text-[#0d5c4d] font-bold flex items-center gap-1.5 mt-0.5">
+                        <p className="text-xs text-primary font-bold flex items-center gap-1.5 mt-0.5">
                           <Trophy className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                           <span>{team.sportName}</span>
                           {team.coachName && (
@@ -1579,7 +1579,7 @@ export function SportsView({
 
                       <CardContent className="p-5 space-y-3">
                         {team.trainingSchedule && (
-                          <div className="p-2.5 rounded-xl bg-[#f8faf9] border border-[#eef4f1] text-[11px] text-slate-700">
+                          <div className="p-2.5 rounded-xl bg-background border border-border text-[11px] text-slate-700">
                             <span className="text-[10px] font-black uppercase text-slate-400 block">
                               Training Routine
                             </span>
@@ -1601,7 +1601,7 @@ export function SportsView({
                                   key={player.id || idx}
                                   className="flex items-center justify-between p-2 rounded-lg bg-slate-50 text-xs"
                                 >
-                                  <span className="font-bold text-[#0d2b26]">
+                                  <span className="font-bold text-foreground">
                                     {player.name}
                                   </span>
                                   <span className="text-[11px] text-slate-500 font-medium">
@@ -1620,7 +1620,7 @@ export function SportsView({
                     </div>
 
                     {isAdminOrTeacher && (
-                      <div className="p-3 bg-[#fbfcfb] border-t border-[#eef4f1] flex justify-end gap-2">
+                      <div className="p-3 bg-background border-t border-border flex justify-end gap-2">
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1711,7 +1711,7 @@ export function SportsView({
                     name: e.target.value,
                   })
                 }
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -1729,7 +1729,7 @@ export function SportsView({
                       sportName: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 >
                   <option value="">Select a sport</option>
                   {sports.map((sp) => (
@@ -1754,7 +1754,7 @@ export function SportsView({
                       category: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -1772,7 +1772,7 @@ export function SportsView({
                       format: e.target.value as TournamentFormat,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 >
                   <option value="group_stage_knockout">
                     Group Stage + Knockout
@@ -1797,7 +1797,7 @@ export function SportsView({
                       startDate: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -1815,7 +1815,7 @@ export function SportsView({
                       endDate: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -1836,7 +1836,7 @@ export function SportsView({
                       venue: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -1854,7 +1854,7 @@ export function SportsView({
                       trophyTitle: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -1873,7 +1873,7 @@ export function SportsView({
                   })
                 }
                 placeholder="Enter school or team names, separated by commas"
-                className="w-full p-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full p-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-primary"
               />
               <span className="text-[10px] text-slate-400 mt-1 block">
                 Type team names separated by commas. Each will be
@@ -1894,7 +1894,7 @@ export function SportsView({
                       status: e.target.value as TournamentStatus,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 >
                   <option value="upcoming">Upcoming</option>
                   <option value="ongoing">Ongoing</option>
@@ -1919,7 +1919,7 @@ export function SportsView({
                       currentRound: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -1938,7 +1938,7 @@ export function SportsView({
                   })
                 }
                 placeholder="Brief summary of tournament rules, qualifications, and live stream coverage."
-                className="w-full p-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full p-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -1962,7 +1962,7 @@ export function SportsView({
               </Button>
               <Button
                 type="submit"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-black text-xs px-5 shadow-sm"
+                className="bg-primary hover:bg-primary-hover text-white font-black text-xs px-5 shadow-sm"
               >
                 Publish &amp; Create Tournament 🏆
               </Button>
@@ -2020,7 +2020,7 @@ export function SportsView({
                       : {}),
                   });
                 }}
-                className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm"
+                className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm"
               >
                 <option value="">
                   Independent fixture / friendly
@@ -2048,7 +2048,7 @@ export function SportsView({
                     competitionName: e.target.value,
                   })
                 }
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -2068,7 +2068,7 @@ export function SportsView({
                       homeTeamId: "",
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
                 <CustomSelect aria-label="Link home team" value={fixtureForm.homeTeamId}
                   onChange={(e) => {
@@ -2097,7 +2097,7 @@ export function SportsView({
                       awayTeamId: "",
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
                 <CustomSelect aria-label="Link away team" value={fixtureForm.awayTeamId}
                   onChange={(e) => {
@@ -2130,7 +2130,7 @@ export function SportsView({
                       awayTeamId: "",
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none"
+                  className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none"
                 >
                   <option value="">Select a sport</option>
                   {sports.map((sp) => (
@@ -2155,7 +2155,7 @@ export function SportsView({
                       date: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none"
                 />
               </div>
 
@@ -2174,7 +2174,7 @@ export function SportsView({
                       time: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none"
                 />
               </div>
             </div>
@@ -2194,7 +2194,7 @@ export function SportsView({
                     venue: e.target.value,
                   })
                 }
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -2212,7 +2212,7 @@ export function SportsView({
 
               <Button
                 type="submit"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold"
+                className="bg-primary hover:bg-primary-hover text-white font-bold"
               >
                 {editingFixture ? "Save Fixture" : "Confirm Match Schedule"}
               </Button>
@@ -2240,7 +2240,7 @@ export function SportsView({
                   required
                   value={homeScore}
                   onChange={(e) => setHomeScore(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -2253,7 +2253,7 @@ export function SportsView({
                   required
                   value={awayScore}
                   onChange={(e) => setAwayScore(e.target.value)}
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -2268,7 +2268,7 @@ export function SportsView({
                 value={outcome}
                 onChange={(e) => setOutcome(e.target.value)}
                 placeholder="e.g. St. Michael Won by 17 runs"
-                className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -2283,7 +2283,7 @@ export function SportsView({
 
               <Button
                 type="submit"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold"
+                className="bg-primary hover:bg-primary-hover text-white font-bold"
               >
                 Publish Result
               </Button>
@@ -2319,7 +2319,7 @@ export function SportsView({
                       name: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -2337,7 +2337,7 @@ export function SportsView({
                       sportName: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -2355,7 +2355,7 @@ export function SportsView({
                       status: e.target.value as TournamentStatus,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none"
+                  className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none"
                 >
                   <option value="upcoming">Upcoming</option>
                   <option value="registration_open">Registration Open</option>
@@ -2379,7 +2379,7 @@ export function SportsView({
                       currentRound: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -2396,7 +2396,7 @@ export function SportsView({
                       venue: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -2416,7 +2416,7 @@ export function SportsView({
                       champion: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -2434,7 +2434,7 @@ export function SportsView({
                       runnerUp: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -2460,7 +2460,7 @@ export function SportsView({
 
               <Button
                 type="submit"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold"
+                className="bg-primary hover:bg-primary-hover text-white font-bold"
               >
                 Save Changes
               </Button>
@@ -2497,7 +2497,7 @@ export function SportsView({
                       name: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
 
@@ -2514,7 +2514,7 @@ export function SportsView({
                       sportName: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none"
+                  className="w-full h-10 px-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none"
                 >
                   <option value="Cricket">Cricket</option>
                   <option value="Football">Football</option>
@@ -2540,7 +2540,7 @@ export function SportsView({
                         coachId: e.target.value,
                       })
                     }
-                    className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                   >
                     <option value="">No coach assigned</option>
                     {sportsCoaches.map((coach) => (
@@ -2560,7 +2560,7 @@ export function SportsView({
                         coachName: e.target.value,
                       })
                     }
-                    className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                    className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                   />
                 )}
               </div>
@@ -2579,7 +2579,7 @@ export function SportsView({
                       trainingSchedule: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3.5 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-[#0d5c4d]"
+                  className="w-full h-10 px-3.5 rounded-xl bg-background border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
@@ -2600,7 +2600,7 @@ export function SportsView({
                     playersText: e.target.value,
                   })
                 }
-                className="w-full p-3 rounded-xl bg-[#f8faf9] border border-slate-300 text-slate-900 text-xs font-mono focus:outline-none focus:border-[#0d5c4d]"
+                className="w-full p-3 rounded-xl bg-background border border-slate-300 text-slate-900 text-xs font-mono focus:outline-none focus:border-primary"
               />
             </div>
 
@@ -2615,7 +2615,7 @@ export function SportsView({
 
               <Button
                 type="submit"
-                className="bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold"
+                className="bg-primary hover:bg-primary-hover text-white font-bold"
               >
                 Create Squad 🛡️
               </Button>

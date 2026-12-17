@@ -118,7 +118,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                       ? "e.g. admin@apex.edu"
                       : "e.g. teacher@apex.edu or 077 987 6543"
                   }
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
+                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
                 />
               </div>
             </div>
@@ -129,7 +129,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                 <button
                   type="button"
                   onClick={() => setIsForgotModalOpen(true)}
-                  className="text-[11px] font-bold text-[#0d5c4d] hover:underline cursor-pointer"
+                  className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
                 >
                   Forgot password?
                 </button>
@@ -142,7 +142,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                   value={loginPassword}
                   onChange={(e) => setLoginPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full h-10 pl-9 pr-10 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#0d5c4d] focus:ring-2 focus:ring-[#0d5c4d]/10 transition-all font-medium"
+                  className="w-full h-10 pl-9 pr-10 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
                 />
                 <button
                   type="button"
@@ -161,7 +161,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded text-[#0d5c4d] focus:ring-0"
+                  className="rounded text-primary focus:ring-0"
                 />
                 <span>Remember me on this device</span>
               </label>
@@ -174,14 +174,14 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
                 isLoading ? "opacity-75 cursor-not-allowed" : ""
               } ${
                 selectedRole === "parent"
-                  ? "bg-[#1e3a5f] hover:bg-[#152a45]"
+                  ? "bg-foreground hover:bg-foreground"
                   : selectedRole === "teacher"
-                  ? "bg-[#b47a16] hover:bg-[#96640f]"
+                  ? "bg-accent-hover hover:bg-accent-hover"
                   : selectedRole === "admin"
                   ? "bg-slate-800 hover:bg-slate-900"
                   : selectedRole === "super_admin"
                   ? "bg-slate-900 hover:bg-black text-amber-300 border border-amber-400/40"
-                  : "bg-[#0d5c4d] hover:bg-[#083e34]"
+                  : "bg-primary hover:bg-primary-hover"
               }`}
             >
               {isLoading ? (

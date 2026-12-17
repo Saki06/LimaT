@@ -1,34 +1,24 @@
 /**
- * Premium Emerald Design System — Design Tokens & Styling Utilities
+ * Student workspace styling utilities backed by the Newtoz design tokens.
  * Scoped to the Newtoz LMS Student Portal & Dashboard
  *
- * Design Palette:
- * - Primary:         #064E3B (Deep Forest Emerald)
- * - Accent:          #059669 (Vibrant Emerald)
- * - Hover:           #047857 (Rich Dark Emerald)
- * - Soft Emerald:    #D1FAE5 (Mint Wash / Pill Fill)
- * - Page Background: #F8FAFC (Clean Crisp Slate 50)
- * - Card Background: #FFFFFF (Pure White)
- * - Main Text:       #0F172A (Deep Slate 900)
- * - Secondary Text:  #64748B (Slate 500)
- * - Border:          #E2E8F0 (Subtle Slate 200)
  */
 
 export const EMERALD_TOKENS = {
   colors: {
-    primary: "#064E3B",
-    accent: "#059669",
-    hover: "#047857",
-    softEmerald: "#D1FAE5",
-    softBorder: "#A7F3D0",
-    pageBg: "#F8FAFC",
-    cardBg: "#FFFFFF",
-    mainText: "#0F172A",
-    secondaryText: "#64748B",
-    border: "#E2E8F0",
-    borderHover: "rgba(5, 150, 105, 0.4)",
+    primary: "var(--color-primary)",
+    accent: "var(--color-primary)",
+    hover: "var(--color-primary-hover)",
+    softEmerald: "var(--color-primary-soft)",
+    softBorder: "var(--color-primary-soft-border)",
+    pageBg: "var(--color-background)",
+    cardBg: "var(--color-surface)",
+    mainText: "var(--color-foreground)",
+    secondaryText: "var(--color-muted)",
+    border: "var(--color-border)",
+    borderHover: "color-mix(in srgb, var(--color-secondary) 40%, transparent)",
     shadowSubtle: "0 1px 2px 0 rgba(0, 0, 0, 0.04)",
-    shadowHover: "0 4px 12px -2px rgba(6, 78, 59, 0.08)",
+    shadowHover: "0 4px 12px -2px rgb(23 55 101 / 8%)",
   },
   radius: {
     badge: "9999px",
@@ -44,11 +34,11 @@ export const EMERALD_TOKENS = {
  */
 export const EMERALD_STYLES = {
   // Page Shell Layout
-  pageShell: "min-h-screen bg-[#F8FAFC] text-[#0F172A] space-y-6 animate-in fade-in duration-300 pb-12",
+  pageShell: "min-h-screen bg-background text-foreground space-y-6 animate-in fade-in duration-300 pb-12",
 
   // Top Welcome Cockpit Banner
   cockpit: {
-    wrapper: "relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#064E3B] via-[#059669] to-[#047857] p-5 sm:p-6 lg:p-7 text-white shadow-sm border border-emerald-900/30 flex flex-col md:flex-row md:items-center justify-between gap-5",
+    wrapper: "relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary via-primary to-primary-hover p-5 sm:p-6 lg:p-7 text-white shadow-sm border border-emerald-900/30 flex flex-col md:flex-row md:items-center justify-between gap-5",
     pillTag: "px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/20 text-white backdrop-blur-xs border border-white/25",
     greeting: "text-xs text-white/90 font-medium",
     heading: "text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight",
@@ -58,39 +48,39 @@ export const EMERALD_STYLES = {
 
   // Cards
   card: {
-    base: "bg-white border border-[#E2E8F0] rounded-2xl shadow-2xs transition-all duration-200 text-[#0F172A]",
-    hoverable: "bg-white border border-[#E2E8F0] rounded-2xl shadow-2xs hover:shadow-md hover:border-[#059669]/40 transition-all duration-200 cursor-pointer group text-[#0F172A]",
+    base: "bg-white border border-border rounded-2xl shadow-2xs transition-all duration-200 text-foreground",
+    hoverable: "bg-white border border-border rounded-2xl shadow-2xs hover:shadow-md hover:border-primary/40 transition-all duration-200 cursor-pointer group text-foreground",
     header: "p-4 sm:p-5 pb-2 flex items-center justify-between",
     body: "p-4 sm:p-5 pt-1",
-    title: "text-sm sm:text-base font-extrabold text-[#0F172A] tracking-tight flex items-center gap-2",
-    description: "text-xs text-[#64748B] leading-relaxed"
+    title: "text-sm sm:text-base font-extrabold text-foreground tracking-tight flex items-center gap-2",
+    description: "text-xs text-muted leading-relaxed"
   },
 
   // KPI Metric Cards
   kpi: {
     grid: "grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4.5",
-    card: "border border-[#E2E8F0] bg-white rounded-2xl hover:border-[#059669]/50 hover:bg-[#F8FAFC] transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer p-4 sm:p-5 flex items-center justify-between",
-    label: "text-[11px] font-bold uppercase tracking-wider text-[#64748B]",
-    value: "text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight",
-    iconBox: "h-11 w-11 rounded-2xl bg-[#D1FAE5] text-[#064E3B] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-2xs",
-    actionLink: "text-[11px] text-[#059669] font-bold flex items-center gap-1 group-hover:text-[#047857]"
+    card: "border border-border bg-white rounded-2xl hover:border-primary/50 hover:bg-background transition-all duration-200 shadow-2xs hover:shadow-xs group cursor-pointer p-4 sm:p-5 flex items-center justify-between",
+    label: "text-[11px] font-bold uppercase tracking-wider text-muted",
+    value: "text-2xl sm:text-3xl font-black text-foreground tracking-tight",
+    iconBox: "h-11 w-11 rounded-2xl bg-primary-soft text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-2xs",
+    actionLink: "text-[11px] text-primary font-bold flex items-center gap-1 group-hover:text-primary-hover"
   },
 
   // Buttons
   buttons: {
-    primary: "bg-[#064E3B] hover:bg-[#047857] text-white font-extrabold text-xs shadow-xs cursor-pointer h-9 px-4 rounded-xl transition-all active:scale-[0.98]",
-    accent: "bg-[#059669] hover:bg-[#047857] text-white font-extrabold text-xs shadow-xs cursor-pointer h-9 px-4 rounded-xl transition-all active:scale-[0.98]",
-    outline: "bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] hover:border-[#059669]/60 font-bold text-xs cursor-pointer h-9 px-4 rounded-xl transition-all shadow-2xs",
-    ghost: "bg-transparent hover:bg-[#D1FAE5]/50 text-[#064E3B] font-bold text-xs cursor-pointer h-9 px-3 rounded-xl transition-colors",
+    primary: "bg-primary hover:bg-primary-hover text-white font-extrabold text-xs shadow-xs cursor-pointer h-9 px-4 rounded-xl transition-all active:scale-[0.98]",
+    accent: "bg-primary hover:bg-primary-hover text-white font-extrabold text-xs shadow-xs cursor-pointer h-9 px-4 rounded-xl transition-all active:scale-[0.98]",
+    outline: "bg-white hover:bg-background text-foreground border border-border hover:border-primary/60 font-bold text-xs cursor-pointer h-9 px-4 rounded-xl transition-all shadow-2xs",
+    ghost: "bg-transparent hover:bg-primary-soft/50 text-primary font-bold text-xs cursor-pointer h-9 px-3 rounded-xl transition-colors",
     glass: "bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-4 rounded-xl transition-all"
   },
 
   // Badges
   badges: {
-    emerald: "bg-[#064E3B] text-white border-transparent text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-2xs",
-    accent: "bg-[#059669] text-white border-transparent text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full",
-    soft: "bg-[#D1FAE5] text-[#064E3B] border border-[#A7F3D0] text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full",
-    outline: "bg-white text-[#064E3B] border border-[#E2E8F0] text-[10px] font-bold px-2 py-0.5 rounded-full"
+    emerald: "bg-primary text-white border-transparent text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-2xs",
+    accent: "bg-primary text-white border-transparent text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full",
+    soft: "bg-primary-soft text-primary border border-primary-soft-border text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full",
+    outline: "bg-white text-primary border border-border text-[10px] font-bold px-2 py-0.5 rounded-full"
   },
 
   // Layout Grids & Columns (Responsive Rules)
@@ -102,11 +92,11 @@ export const EMERALD_STYLES = {
 
   // Typography Tokens
   typography: {
-    h1: "text-2xl sm:text-3xl font-black text-[#0F172A] tracking-tight",
-    h2: "text-lg sm:text-xl font-black text-[#0F172A] tracking-tight",
-    h3: "text-base font-extrabold text-[#0F172A]",
-    body: "text-xs sm:text-sm text-[#0F172A] leading-relaxed",
-    muted: "text-xs text-[#64748B]",
-    label: "text-[11px] font-bold uppercase tracking-wider text-[#64748B]"
+    h1: "text-2xl sm:text-3xl font-black text-foreground tracking-tight",
+    h2: "text-lg sm:text-xl font-black text-foreground tracking-tight",
+    h3: "text-base font-extrabold text-foreground",
+    body: "text-xs sm:text-sm text-foreground leading-relaxed",
+    muted: "text-xs text-muted",
+    label: "text-[11px] font-bold uppercase tracking-wider text-muted"
   }
 } as const;

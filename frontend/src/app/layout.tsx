@@ -39,7 +39,7 @@ export default function RootLayout({
         <link rel="icon" href="/images/tozy_icon.png" type="image/png" />
         <link rel="apple-touch-icon" href="/images/tozy_icon.png" />
       </head>
-      <body suppressHydrationWarning className="min-h-full bg-[#fbfcfb] text-slate-900 font-sans selection:bg-[#0d5c4d] selection:text-white flex flex-col">
+      <body suppressHydrationWarning className="min-h-full bg-background text-slate-900 font-sans selection:bg-primary selection:text-white flex flex-col">
         <Providers>{children}</Providers>
       </body>
     </html>

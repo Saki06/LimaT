@@ -49,7 +49,7 @@ export default function HomePage() {
     return (
       <div className={`flex h-screen w-screen items-center justify-center ${theme === "dark" ? "dark bg-slate-950" : "bg-slate-50"}`}>
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#0d5c4d] border-t-transparent" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           <p className="text-xs font-semibold text-slate-500">Loading...</p>
         </div>
       </div>
@@ -282,13 +282,13 @@ export default function HomePage() {
   // Dedicated Two-Level Horizontal Navigation for Student Portal (SLIIT CourseWeb Inspired)
   if (currentRole === "student") {
     return (
-      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-background text-foreground">
         {/* Two-Level Student Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
         <StudentNavbar />
 
         {/* Full-width Learning Workspace without redundant sidebar */}
-        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
-          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+        <div className="flex-1 flex overflow-hidden bg-background">
+          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-background">
             <div className="max-w-[1600px] mx-auto">{renderCurrentView()}</div>
           </main>
         </div>
@@ -305,13 +305,13 @@ export default function HomePage() {
   // Dedicated Two-Level Horizontal Navigation for Teacher Portal (Matching Student Portal Layout)
   if (currentRole === "teacher") {
     return (
-      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-background text-foreground">
         {/* Two-Level Teacher Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
         <TeacherNavbar />
 
         {/* Full-width Teaching Workspace without redundant sidebar */}
-        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
-          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+        <div className="flex-1 flex overflow-hidden bg-background">
+          <main className="flex-1 overflow-y-auto p-3 pb-24 sm:p-5 lg:p-6 bg-background">
             <div className="max-w-[1600px] mx-auto">{renderCurrentView()}</div>
           </main>
         </div>
@@ -328,13 +328,13 @@ export default function HomePage() {
   // Dedicated Two-Level Horizontal Navigation for Parent Portal (Matching Student Portal Layout)
   if (currentRole === "parent") {
     return (
-      <div className="h-screen w-full flex flex-col overflow-hidden bg-[#F8FAFC] text-[#0F172A]">
+      <div className="h-screen w-full flex flex-col overflow-hidden bg-background text-foreground">
         {/* Two-Level Parent Navbar: Level 1 White Branding + Level 2 Premium Emerald Bar */}
         <ParentNavbar />
 
         {/* Full-width Parent Workspace without redundant sidebar */}
-        <div className="flex-1 flex overflow-hidden bg-[#F8FAFC]">
-          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#F8FAFC]">
+        <div className="flex-1 flex overflow-hidden bg-background">
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-background">
             <div className="max-w-[1600px] mx-auto">{renderCurrentView()}</div>
           </main>
         </div>
@@ -346,18 +346,18 @@ export default function HomePage() {
   }
 
   return (
-    <div className="h-screen w-full flex flex-col overflow-hidden bg-[#fbfcfb] text-[#0d2b26]">
+    <div className="h-screen w-full flex flex-col overflow-hidden bg-background text-foreground">
       {/* Navbar - Permanently Anchored & Fixed at top */}
       <Navbar onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)} />
 
       {/* Main Content Layout with Sidebar */}
-      <div className="flex-1 flex overflow-hidden bg-[#f4f7f5]">
+      <div className="flex-1 flex overflow-hidden bg-background">
         <Sidebar
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
         />
 
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-[#f4f7f5]">
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 bg-background">
           <div className="max-w-[1600px] mx-auto">{renderCurrentView()}</div>
         </main>
       </div>
