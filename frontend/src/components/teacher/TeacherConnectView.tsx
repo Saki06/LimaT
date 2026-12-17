@@ -195,7 +195,10 @@ interface BackendPackageItem {
   id: string;
   teacherId?: string;
   title: string;
+  subject?: string | null;
+  gradeLevel?: string | null;
   grade?: string;
+  priceLkr?: number | string | null;
   price?: number | string | null;
   billingCycle?: string;
   description?: string | null;
@@ -218,13 +221,20 @@ export function TeacherConnectView() {
 
   // Fall back to first available enabled tab if active tab is disabled by admin
   useEffect(() => {
-    if (activeTab === "packages" && !isFeatureEnabled("sub_tuition_plans")) {
-      setActiveTab(isFeatureEnabled("sub_connect_subscriptions") ? "subscribers" : isFeatureEnabled("sub_tuition_slips") ? "slips" : "packages");
-    } else if (activeTab === "subscribers" && !isFeatureEnabled("sub_connect_subscriptions")) {
-      setActiveTab(isFeatureEnabled("sub_tuition_plans") ? "packages" : isFeatureEnabled("sub_tuition_slips") ? "slips" : "subscribers");
-    } else if (activeTab === "slips" && !isFeatureEnabled("sub_tuition_slips")) {
-      setActiveTab(isFeatureEnabled("sub_tuition_plans") ? "packages" : isFeatureEnabled("sub_connect_subscriptions") ? "subscribers" : "slips");
-    }
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (activeTab === "packages" && !isFeatureEnabled("sub_tuition_plans")) {
+        setActiveTab(isFeatureEnabled("sub_connect_subscriptions") ? "subscribers" : isFeatureEnabled("sub_tuition_slips") ? "slips" : "packages");
+      } else if (activeTab === "subscribers" && !isFeatureEnabled("sub_connect_subscriptions")) {
+        setActiveTab(isFeatureEnabled("sub_tuition_plans") ? "packages" : isFeatureEnabled("sub_tuition_slips") ? "slips" : "subscribers");
+      } else if (activeTab === "slips" && !isFeatureEnabled("sub_tuition_slips")) {
+        setActiveTab(isFeatureEnabled("sub_tuition_plans") ? "packages" : isFeatureEnabled("sub_connect_subscriptions") ? "subscribers" : "slips");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab, isFeatureEnabled]);
 
   useEffect(() => {
@@ -262,22 +272,25 @@ export function TeacherConnectView() {
     }
   };
 
-  const mapBackendPackageToFrontend = (pkg: BackendPackageItem): TutorPackage => ({
-    id: pkg.id,
-    teacherId: pkg.teacherId || "",
-    title: pkg.title,
-    subject: pkg.courses?.[0]?.course?.title || pkg.title || "Tuition Package",
-    grade: pkg.grade || pkg.courses?.[0]?.course?.gradeName || "All Grades",
-    monthlyFeeLkr: Number(pkg.price) || 0,
-    billingCycle: pkg.billingCycle === "ONE_TIME" ? "Full Syllabus Pass" : "Monthly",
-    description: pkg.description || "",
-    features: Array.isArray(pkg.features) && pkg.features.length > 0 ? pkg.features : [],
-    liveClassesPerWeek: pkg.liveClassesPerWeek || (pkg.liveClasses?.length || 0),
-    status: pkg.isPublished ? "active" : "draft",
-    enrolledCount: pkg._count?.subscriptions || pkg.subscriptions?.length || 0,
-    badge: Number(pkg.price) > 0 ? undefined : "FREE",
-    createdAt: pkg.createdAt ? new Date(pkg.createdAt).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
-  });
+  const mapBackendPackageToFrontend = (pkg: BackendPackageItem): TutorPackage => {
+    const resolvedFee = Number(pkg.priceLkr ?? pkg.price ?? 0) || 0;
+    return {
+      id: pkg.id,
+      teacherId: pkg.teacherId || "",
+      title: pkg.title,
+      subject: pkg.subject || pkg.courses?.[0]?.course?.title || pkg.title || "Tuition Package",
+      grade: pkg.gradeLevel || pkg.grade || pkg.courses?.[0]?.course?.gradeName || "All Grades",
+      monthlyFeeLkr: resolvedFee,
+      billingCycle: pkg.billingCycle === "ONE_TIME" ? "Full Syllabus Pass" : "Monthly",
+      description: pkg.description || "",
+      features: Array.isArray(pkg.features) && pkg.features.length > 0 ? pkg.features : [],
+      liveClassesPerWeek: pkg.liveClassesPerWeek || (pkg.liveClasses?.length || 0),
+      status: pkg.isPublished ? "active" : "draft",
+      enrolledCount: pkg._count?.subscriptions || pkg.subscriptions?.length || 0,
+      badge: resolvedFee > 0 ? undefined : "FREE",
+      createdAt: pkg.createdAt ? new Date(pkg.createdAt).toISOString().split("T")[0] : new Date().toISOString().split("T")[0],
+    };
+  };
 
   // Packages CRUD state
   const [packages, setPackages] = useState<TutorPackage[]>([]);
@@ -344,7 +357,67 @@ export function TeacherConnectView() {
       setIsSubscribersLoading(true);
       const res = await api.packages.getTeacherSubscribers();
       if (res && res.success && Array.isArray(res.data)) {
-        setSubscribers(res.data);
+        const normalized = (res.data as Array<Record<string, unknown>>).map((row) => {
+          const studentObj = row.student as { user?: { firstName?: string; lastName?: string; email?: string; id?: string }; id?: string; school?: string; grade?: string } | undefined;
+          const pkgObj = row.package as { title?: string; id?: string; priceLkr?: number | string } | undefined;
+          const rawStatus = String(row.status || 'active').toUpperCase();
+          const mappedStatus =
+            rawStatus === 'ACTIVE'
+              ? 'active'
+              : rawStatus === 'PENDING' || rawStatus === 'PENDING_VERIFICATION' || rawStatus === 'PENDING_APPROVAL' || rawStatus === 'PENDING_PAYMENT' || rawStatus === 'PENDING_SLIP'
+                ? 'pending_slip'
+                : rawStatus === 'REJECTED' || rawStatus === 'CANCELLED' || rawStatus === 'EXPIRED'
+                  ? 'expired'
+                  : 'expired';
+          const fallbackName = studentObj?.user
+            ? `${studentObj.user.firstName || ''} ${studentObj.user.lastName || ''}`.trim()
+            : '';
+          const studentName = String(row.studentName || fallbackName || 'Student');
+          const initials = studentName
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() || '')
+            .join('') || 'ST';
+          const resolvedAmount = Number(row.amount ?? row.paidAmountLkr ?? row.amountLkr ?? row.monthlyFeeLkr ?? pkgObj?.priceLkr ?? 0);
+          const safeAmount = Number.isFinite(resolvedAmount) ? resolvedAmount : 0;
+          const resolvedPlanName = String(row.planName || row.packageTitle || pkgObj?.title || 'Tuition Package');
+          const resolvedSlipFileAssetId = row.slipFileAssetId ? String(row.slipFileAssetId) : undefined;
+          const resolvedSlipRef = row.slipReference ? String(row.slipReference) : (row.bankRefNo ? String(row.bankRefNo) : undefined);
+          const resolvedValidUntil = String(row.validUntil || row.endDate || row.nextBillingDate || row.expiresAt || '').split('T')[0] || '—';
+          return {
+            ...(row as unknown as TeacherSubscriber),
+            id: String(row.id || ''),
+            studentId: String(row.studentId || studentObj?.id || ''),
+            studentUserId: String(row.studentUserId || studentObj?.user?.id || ''),
+            studentName,
+            studentInitials: String(row.studentInitials || initials),
+            avatarColor: String(row.avatarColor || 'bg-[#0d5c4d]'),
+            studentEmail: String(row.studentEmail || studentObj?.user?.email || ''),
+            school: String(row.school || studentObj?.school || ''),
+            grade: String(row.grade || row.studentGrade || studentObj?.grade || 'Active Batch'),
+            studentGrade: String(row.studentGrade || row.grade || studentObj?.grade || 'Active Batch'),
+            studentPhone: String(row.studentPhone || ''),
+            packageId: String(row.packageId || pkgObj?.id || ''),
+            packageTitle: resolvedPlanName,
+            planName: resolvedPlanName,
+            currency: String(row.currency || 'LKR'),
+            amount: safeAmount,
+            monthlyFeeLkr: safeAmount,
+            amountLkr: safeAmount,
+            status: mappedStatus as TeacherSubscriber['status'],
+            enrolledDate: String(row.enrolledDate || row.startDate || row.createdAt || new Date().toISOString()).split('T')[0],
+            lastPaymentDate: String(row.lastPaymentDate || row.updatedAt || row.createdAt || new Date().toISOString()).split('T')[0],
+            nextBillingDate: resolvedValidUntil,
+            validUntil: resolvedValidUntil,
+            paymentMethod: (String(row.paymentMethod || '').toUpperCase() === 'CARD' ? 'Card' : 'Bank Slip') as TeacherSubscriber['paymentMethod'],
+            bankRefNo: resolvedSlipRef,
+            slipReference: resolvedSlipRef,
+            slipFileAssetId: resolvedSlipFileAssetId,
+            hasSlip: Boolean(row.hasSlip || row.slipUrl || resolvedSlipFileAssetId),
+          };
+        });
+        setSubscribers(normalized);
       } else {
         setSubscribers([]);
       }
@@ -374,63 +447,123 @@ export function TeacherConnectView() {
 
   // Selected slip for approval modal
   const [selectedSlipSub, setSelectedSlipSub] = useState<TeacherSubscriber | null>(null);
-  const [slipCache, setSlipCache] = useState<Record<string, string | null>>({});
+  const [slipCache, setSlipCache] = useState<Record<string, { url: string | null; error?: string | null; errorMessage?: string | null; fileName?: string | null }>>({});
   const [isLoadingSelectedSlip, setIsLoadingSelectedSlip] = useState(false);
+  const [slipLoadError, setSlipLoadError] = useState<{ code: string; message: string } | null>(null);
+  const [slipImageFailed, setSlipImageFailed] = useState(false);
+  const [slipRefreshNonce, setSlipRefreshNonce] = useState(0);
   const [activeChatSub, setActiveChatSub] = useState<TeacherSubscriber | null>(null);
   const [isSlipLightboxOpen, setIsSlipLightboxOpen] = useState(false);
   const [slipZoom, setSlipZoom] = useState(100);
 
+  const handleRefreshSlipUrl = useCallback(() => {
+    const subId = selectedSlipSub?.id;
+    if (!subId) return;
+    setSlipImageFailed(false);
+    setSlipLoadError(null);
+    setSlipCache((prev) => {
+      const next = { ...prev };
+      delete next[subId];
+      return next;
+    });
+    setSelectedSlipSub((prev) => (prev && prev.id === subId ? { ...prev, slipUrl: undefined } : prev));
+    setSlipRefreshNonce((n) => n + 1);
+  }, [selectedSlipSub?.id]);
+
   // Fetch payment slip on demand when the teacher opens a subscriber's slip modal
   useEffect(() => {
-    const subId = selectedSlipSub?.id;
-    if (!subId) {
-      setIsLoadingSelectedSlip(false);
-      return;
-    }
-    if (selectedSlipSub.slipUrl) {
-      setIsLoadingSelectedSlip(false);
-      return;
-    }
-    if (Object.prototype.hasOwnProperty.call(slipCache, subId)) {
-      const cachedUrl = slipCache[subId];
-      if (cachedUrl) {
-        setSelectedSlipSub((prev) => prev && prev.id === subId ? { ...prev, slipUrl: cachedUrl } : prev);
-      }
-      setIsLoadingSelectedSlip(false);
-      return;
-    }
-
     let cancelled = false;
-    setIsLoadingSelectedSlip(true);
-    api.packages
-      .getSubscriptionSlip(subId)
-      .then((res) => {
-        if (cancelled) return;
-        const fetchedUrl = res?.success ? (res.data?.slipUrl || null) : null;
-        setSlipCache((prev) => ({ ...prev, [subId]: fetchedUrl }));
-        if (fetchedUrl) {
+    const subId = selectedSlipSub?.id;
+
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (!subId) {
+        setIsLoadingSelectedSlip(false);
+        setSlipLoadError(null);
+        setSlipImageFailed(false);
+        return;
+      }
+      if (selectedSlipSub.slipUrl) {
+        setIsLoadingSelectedSlip(false);
+        setSlipLoadError(null);
+        return;
+      }
+      if (Object.prototype.hasOwnProperty.call(slipCache, subId)) {
+        const cached = slipCache[subId];
+        if (cached?.url) {
           setSelectedSlipSub((prev) =>
             prev && prev.id === subId
-              ? { ...prev, slipUrl: fetchedUrl, slipFileName: res.data?.slipFileName || prev.slipFileName }
+              ? { ...prev, slipUrl: cached.url || undefined, slipFileName: cached.fileName || prev.slipFileName }
               : prev
           );
+          setSlipLoadError(null);
+        } else if (cached?.error) {
+          setSlipLoadError({
+            code: cached.error,
+            message: cached.errorMessage || "Bank deposit slip could not be loaded.",
+          });
         }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          console.warn("Could not load payment slip on demand:", err);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingSelectedSlip(false);
-        }
-      });
+        setIsLoadingSelectedSlip(false);
+        return;
+      }
+
+      setIsLoadingSelectedSlip(true);
+      setSlipLoadError(null);
+      setSlipImageFailed(false);
+      api.packages
+        .getSubscriptionSlip(subId)
+        .then((res) => {
+          if (cancelled) return;
+          const fetchedUrl = res?.success ? (res.data?.slipUrl || null) : null;
+          const errCode = res?.success
+            ? (res.data?.slipError || (!fetchedUrl ? "missing_file" : null))
+            : "unavailable";
+          const errMsg = res?.success
+            ? (res.data?.slipErrorMessage || (!fetchedUrl ? "No bank deposit slip file has been uploaded for this subscription." : null))
+            : (res?.message || "Failed to load bank deposit slip.");
+          setSlipCache((prev) => ({
+            ...prev,
+            [subId]: {
+              url: fetchedUrl,
+              error: errCode,
+              errorMessage: errMsg,
+              fileName: res?.data?.slipFileName || null,
+            },
+          }));
+          if (fetchedUrl) {
+            setSelectedSlipSub((prev) =>
+              prev && prev.id === subId
+                ? { ...prev, slipUrl: fetchedUrl, slipFileName: res.data?.slipFileName || prev.slipFileName }
+                : prev
+            );
+            setSlipLoadError(null);
+          } else if (errCode) {
+            setSlipLoadError({
+              code: errCode,
+              message: errMsg || "Bank deposit slip could not be loaded.",
+            });
+          }
+        })
+        .catch((err) => {
+          if (!cancelled) {
+            console.warn("Could not load payment slip on demand:", err);
+            setSlipLoadError({
+              code: "unavailable",
+              message: "Unable to load bank deposit slip. Please retry.",
+            });
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setIsLoadingSelectedSlip(false);
+          }
+        });
+    });
 
     return () => {
       cancelled = true;
     };
-  }, [selectedSlipSub?.id, selectedSlipSub?.slipUrl, slipCache]);
+  }, [selectedSlipSub?.id, selectedSlipSub?.slipUrl, slipCache, slipRefreshNonce]);
 
   const handleOpenSlipExternal = (url?: string) => {
     if (!url) return;
@@ -438,7 +571,7 @@ export function TeacherConnectView() {
       void api.privateFiles.open(url);
       return;
     }
-    if (/^https:\/\//i.test(url)) {
+    if (/^https?:\/\//i.test(url)) {
       window.open(url, "_blank", "noopener,noreferrer");
     }
   };
@@ -449,7 +582,7 @@ export function TeacherConnectView() {
       void api.privateFiles.open(url, filename);
       return;
     }
-    if (!/^https:\/\//i.test(url)) return;
+    if (!/^https?:\/\//i.test(url)) return;
     const a = document.createElement("a");
     a.href = url;
     a.download = filename || `Bank_Slip_${Date.now()}.jpg`;
@@ -513,11 +646,12 @@ export function TeacherConnectView() {
     try {
       const res = await api.packages.create({
         title: packageFormData.title.trim(),
-        description: packageFormData.description.trim(),
-        price: Number(packageFormData.monthlyFeeLkr) || 2500,
+        description: packageFormData.description.trim() || null,
+        subject: packageFormData.subject?.trim() || null,
+        gradeLevel: packageFormData.grade?.trim() || null,
+        priceLkr: Number(packageFormData.monthlyFeeLkr) || 0,
         billingCycle: packageFormData.billingCycle === "Full Syllabus Pass" ? "ONE_TIME" : "MONTHLY",
         durationDays: packageFormData.billingCycle === "Term (3 Months)" ? 90 : packageFormData.billingCycle === "Full Syllabus Pass" ? 365 : 30,
-        features: packageFormData.features.length > 0 ? packageFormData.features : ["Live Interactive Classes / Week", "Recorded Video Access"],
         isPublished: packageFormData.status === "active",
       });
 
@@ -536,8 +670,8 @@ export function TeacherConnectView() {
         showToast(errMsg);
       }
       return;
-    } catch (err: any) {
-      const errMsg = err?.message || "Could not create package.";
+    } catch (err: unknown) {
+      const errMsg = (err instanceof Error ? err.message : "") || "Could not create package.";
       if (addToast) {
         addToast({ type: "warning", title: "Cannot Create Package", message: errMsg });
       } else {
@@ -577,10 +711,13 @@ export function TeacherConnectView() {
       if (!editingPackage.id.startsWith("pkg_")) {
         const res = await api.packages.update(editingPackage.id, {
           title: packageFormData.title.trim(),
-          description: packageFormData.description.trim(),
-          price: Number(packageFormData.monthlyFeeLkr),
+          description: packageFormData.description.trim() || null,
+          subject: packageFormData.subject?.trim() || null,
+          gradeLevel: packageFormData.grade?.trim() || null,
+          priceLkr: Number(packageFormData.monthlyFeeLkr) || 0,
+          billingCycle: packageFormData.billingCycle === "Full Syllabus Pass" ? "ONE_TIME" : "MONTHLY",
+          durationDays: packageFormData.billingCycle === "Term (3 Months)" ? 90 : packageFormData.billingCycle === "Full Syllabus Pass" ? 365 : 30,
           isPublished: packageFormData.status === "active",
-          features: packageFormData.features,
         });
         if (res && res.success === false) {
           const errMsg = res.message || "Failed to update package.";
@@ -592,8 +729,8 @@ export function TeacherConnectView() {
           return;
         }
       }
-    } catch (err: any) {
-      const errMsg = err?.message || "Failed to update package.";
+    } catch (err: unknown) {
+      const errMsg = (err instanceof Error ? err.message : "") || "Failed to update package.";
       if (addToast) {
         addToast({ type: "warning", title: "Cannot Update Package", message: errMsg });
       } else {
@@ -651,9 +788,9 @@ export function TeacherConnectView() {
       }
       setPackages((prev) => prev.filter((p) => p.id !== deletingPackage.id));
       showToast(`Package "${deletingPackage.title}" deleted.`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.warn("Backend error deleting package:", err);
-      const errMsg = err?.message || "Failed to delete package.";
+      const errMsg = (err instanceof Error ? err.message : "") || "Failed to delete package.";
       showToast(errMsg);
       if (addToast) {
         addToast({
@@ -690,8 +827,8 @@ export function TeacherConnectView() {
         prev.map((p) => (p.id === pkgId ? { ...p, status: nextStatus } : p))
       );
       showToast(`Package "${target.title}" status changed to ${nextStatus.toUpperCase()}`);
-    } catch (err: any) {
-      const errMsg = err?.message || "Could not update package status.";
+    } catch (err: unknown) {
+      const errMsg = (err instanceof Error ? err.message : "") || "Could not update package status.";
       if (addToast) {
         addToast({ type: "warning", title: "Cannot Publish Package", message: errMsg });
       } else {
@@ -779,12 +916,15 @@ export function TeacherConnectView() {
 
   // Filtered subscribers
   const filteredSubscribers = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return subscribers.filter((s) => {
       const matchQuery =
-        !searchQuery.trim() ||
-        s.studentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.school.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.grade.toLowerCase().includes(searchQuery.toLowerCase());
+        !q ||
+        (s.studentName || "").toLowerCase().includes(q) ||
+        (s.school || "").toLowerCase().includes(q) ||
+        (s.grade || "").toLowerCase().includes(q) ||
+        (s.planName || "").toLowerCase().includes(q) ||
+        (s.slipReference || "").toLowerCase().includes(q);
       const matchStatus = statusFilter === "all" || s.status === statusFilter;
       return matchQuery && matchStatus;
     });
@@ -1280,8 +1420,8 @@ export function TeacherConnectView() {
 
                         {/* Plan */}
                         <td className="p-4">
-                          <p className="font-bold text-[#0d2b26]">{sub.currency} {sub.amount.toLocaleString()}</p>
-                          <p className="text-[10px] text-slate-500 truncate max-w-[140px]">{sub.planName}</p>
+                          <p className="font-bold text-[#0d2b26]">{sub.currency || "LKR"} {Number(sub.amount ?? 0).toLocaleString()}</p>
+                          <p className="text-[10px] text-slate-500 truncate max-w-[140px]">{sub.planName || "Tuition Package"}</p>
                         </td>
 
                         {/* Payment Method */}
@@ -1333,7 +1473,7 @@ export function TeacherConnectView() {
                             {sub.status === "pending_slip" ? (
                               <Button
                                 size="sm"
-                                onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id] ? sub : { ...sub, slipUrl: slipCache[sub.id] || undefined })}
+                                onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id]?.url ? sub : { ...sub, slipUrl: slipCache[sub.id]?.url || undefined })}
                                 className="bg-[#b47a16] hover:bg-[#8f6110] text-white text-[11px] font-bold h-7 px-2.5 shadow-2xs cursor-pointer"
                               >
                                 Review Slip
@@ -1342,7 +1482,7 @@ export function TeacherConnectView() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id] ? sub : { ...sub, slipUrl: slipCache[sub.id] || undefined })}
+                                onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id]?.url ? sub : { ...sub, slipUrl: slipCache[sub.id]?.url || undefined })}
                                 className="border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] font-bold h-7 px-2.5 shadow-2xs cursor-pointer"
                               >
                                 View Slip
@@ -1388,7 +1528,7 @@ export function TeacherConnectView() {
                       Pending Approval
                     </span>
                     <span className="text-xs font-mono font-bold text-[#0d5c4d]">
-                      {sub.currency} {sub.amount.toLocaleString()}
+                      {sub.currency || "LKR"} {Number(sub.amount ?? 0).toLocaleString()}
                     </span>
                   </div>
                   <CardTitle className="text-base font-black text-[#0d2b26] mt-2 flex items-center gap-2">
@@ -1414,26 +1554,34 @@ export function TeacherConnectView() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500">Transaction Ref:</span>
-                      <span className="font-mono font-bold text-[#0d5c4d]">{sub.slipReference || "BOC-TXN-994102"}</span>
+                      <span className="font-mono font-bold text-[#0d5c4d]">{sub.slipReference || "N/A"}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-slate-500">Uploaded Slip Document:</span>
-                      <span className="font-mono text-slate-700 underline flex items-center gap-1 cursor-pointer">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id]?.url ? sub : { ...sub, slipUrl: slipCache[sub.id]?.url || undefined })}
+                        className="font-mono text-[#0d5c4d] hover:underline flex items-center gap-1 cursor-pointer font-semibold"
+                      >
                         <FileCheck className="h-3 w-3 text-emerald-600" />
-                        {sub.slipFileName || "Deposit_Slip.jpg"}
-                      </span>
+                        {sub.slipFileName || (sub.hasSlip ? "Preview Uploaded Slip" : "View Slip Details")}
+                      </button>
                     </div>
                   </div>
 
-                  {/* Simulated Bank Slip Preview Card */}
-                  <div className="p-3 rounded-xl border-2 border-dashed border-emerald-300 bg-[#ecf8f5]/40 text-center space-y-1">
+                  {/* Authorized Slip Preview Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSlipSub(sub.slipUrl || !slipCache[sub.id]?.url ? sub : { ...sub, slipUrl: slipCache[sub.id]?.url || undefined })}
+                    className="w-full p-3 rounded-xl border-2 border-dashed border-emerald-300 bg-[#ecf8f5]/40 hover:bg-[#ecf8f5]/80 transition-colors text-center space-y-1 cursor-pointer"
+                  >
                     <p className="text-[10px] font-bold text-emerald-900 uppercase tracking-wider">
-                      Bank of Ceylon (BOC) Super Grade Branch Slip
+                      {sub.hasSlip ? "Authorized Bank Deposit Slip Ready" : "Bank Deposit Verification Record"}
                     </p>
                     <p className="text-xs text-slate-600 font-mono">
-                      Acct: 70291048 &bull; Amount: LKR 2,500.00 &bull; Stamp Verified
+                      Ref: {sub.slipReference || "N/A"} &bull; {sub.currency || "LKR"} {Number(sub.amount ?? 0).toLocaleString()} &bull; Click to Preview Slip
                     </p>
-                  </div>
+                  </button>
 
                   <div className="flex items-center justify-end gap-2 pt-2">
                     <Button
@@ -1513,11 +1661,11 @@ export function TeacherConnectView() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-semibold">Amount Paid:</span>
-                <span className="font-mono font-bold text-slate-900">{selectedSlipSub.currency} {selectedSlipSub.amount.toLocaleString()}</span>
+                <span className="font-mono font-bold text-slate-900">{selectedSlipSub.currency || "LKR"} {Number(selectedSlipSub.amount ?? 0).toLocaleString()}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-semibold">Bank Reference #:</span>
-                <span className="font-mono font-bold text-emerald-800">{selectedSlipSub.slipReference || "BOC-TXN-994102"}</span>
+                <span className="font-mono font-bold text-emerald-800">{selectedSlipSub.slipReference || "N/A"}</span>
               </div>
               {selectedSlipSub.validUntil && (
                 <div className="flex items-center justify-between">
@@ -1534,7 +1682,7 @@ export function TeacherConnectView() {
                   <div className="h-6 w-6 rounded-full border-2 border-[#0d5c4d] border-t-transparent animate-spin" />
                   <p className="text-xs font-semibold">Loading bank deposit slip...</p>
                 </div>
-              ) : selectedSlipSub.slipUrl ? selectedSlipSub.slipUrl.startsWith('/api/') ? (
+              ) : selectedSlipSub.slipUrl && !slipImageFailed ? selectedSlipSub.slipUrl.startsWith('/api/') ? (
                 <div className="space-y-3">
                   <Receipt className="h-10 w-10 text-[#0d5c4d] mx-auto" />
                   <p className="text-xs font-bold text-slate-800">Private payment evidence</p>
@@ -1559,6 +1707,13 @@ export function TeacherConnectView() {
                       width={480}
                       height={220}
                       unoptimized
+                      onError={() => {
+                        setSlipImageFailed(true);
+                        setSlipLoadError({
+                          code: "expired_url",
+                          message: "The secure bank slip link has expired or the image could not be loaded.",
+                        });
+                      }}
                       className="max-h-52 w-auto mx-auto rounded-xl object-contain transition-transform group-hover:scale-[1.02]"
                     />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-bold gap-1.5 backdrop-blur-[1px]">
@@ -1604,13 +1759,38 @@ export function TeacherConnectView() {
                   </div>
                 </div>
               ) : (
-                <>
-                  <Receipt className="h-10 w-10 text-[#0d5c4d] mx-auto" />
-                  <p className="text-xs font-bold text-slate-800">Bank Official Deposit Receipt</p>
-                  <p className="text-[11px] text-slate-500 font-mono">
-                    Reference: {selectedSlipSub.slipReference || "TXN-VERIFIED"} &bull; Stamp: VERIFIED
+                <div className="py-4 space-y-2">
+                  <AlertCircle className="h-9 w-9 text-amber-600 mx-auto" />
+                  <p className="text-xs font-bold text-slate-800">
+                    {slipLoadError?.code === "unauthorized"
+                      ? "Access Restricted"
+                      : slipLoadError?.code === "expired_url"
+                        ? "Slip Preview Link Expired"
+                        : slipLoadError?.code === "unavailable"
+                          ? "Slip Preview Unavailable"
+                          : "No Bank Deposit Slip Uploaded"}
                   </p>
-                </>
+                  <p className="text-[11px] text-slate-600 max-w-sm mx-auto">
+                    {slipLoadError?.message || "No bank deposit slip file is attached to this subscription yet."}
+                  </p>
+                  <p className="text-[11px] text-slate-500 font-mono">
+                    Reference: {selectedSlipSub.slipReference || "N/A"}
+                  </p>
+                  {slipLoadError?.code !== "missing_file" && slipLoadError?.code !== "unauthorized" && (
+                    <div className="pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleRefreshSlipUrl}
+                        className="text-xs font-bold text-[#0d5c4d] border-[#c4e9e0] hover:bg-[#ecf8f5] cursor-pointer"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                        Refresh Slip Link
+                      </Button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 
@@ -1677,7 +1857,7 @@ export function TeacherConnectView() {
                 <span>{selectedSlipSub.studentName}&apos;s Deposit Slip</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {selectedSlipSub.planName} &bull; {selectedSlipSub.currency} {selectedSlipSub.amount.toLocaleString()} &bull; Ref: {selectedSlipSub.slipReference || "N/A"}
+                {selectedSlipSub.planName || "Tuition Package"} &bull; {selectedSlipSub.currency || "LKR"} {Number(selectedSlipSub.amount ?? 0).toLocaleString()} &bull; Ref: {selectedSlipSub.slipReference || "N/A"}
               </p>
             </div>
 

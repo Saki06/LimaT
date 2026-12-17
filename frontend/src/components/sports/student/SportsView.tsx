@@ -134,16 +134,43 @@ export function SportsView({
         setParentAchievementsError(null);
         return api.parents.getSportsAchievements();
       })
-      .then((result: { success?: boolean; data?: typeof parentAchievements; message?: string }) => {
+      .then((result: { success?: boolean; data?: unknown; message?: string } | null) => {
         if (cancelled) return;
-        if (!result?.success || !Array.isArray(result.data)) {
+        const rawList = Array.isArray(result?.data)
+          ? (result.data as Array<Record<string, unknown>>)
+          : result?.data && typeof result.data === "object" && Array.isArray((result.data as { children?: unknown[] }).children)
+            ? ((result.data as { children: Array<Record<string, unknown>> }).children)
+            : null;
+        if (!result?.success || !rawList) {
           throw new Error(result?.message || "Unable to load child sports achievements.");
         }
-        setParentAchievements(result.data);
+        const normalized = rawList.map((row, idx) => {
+          const userObj = row.user as { firstName?: string; lastName?: string } | undefined;
+          const fallbackName = userObj ? `${userObj.firstName || ""} ${userObj.lastName || ""}`.trim() : "";
+          const achievements = Array.isArray(row.achievements)
+            ? row.achievements
+            : Array.isArray(row.registrations)
+              ? row.registrations
+              : [];
+          return {
+            childId: String(row.childId || row.studentId || row.id || `child_${idx}`),
+            name: String(row.name || row.studentName || fallbackName || "Student"),
+            studentIdNo: String(row.studentIdNo || ""),
+            avatarUrl: typeof row.avatarUrl === "string" ? row.avatarUrl : null,
+            achievements: achievements as Record<string, unknown>[],
+            participationHistory: Array.isArray(row.participationHistory)
+              ? (row.participationHistory as Record<string, unknown>[])
+              : [],
+            sportsInterests: Array.isArray(row.sportsInterests)
+              ? (row.sportsInterests as string[])
+              : [],
+          };
+        });
+        setParentAchievements(normalized);
         setSelectedChildId((previous) =>
-          result.data!.some((child) => child.childId === previous)
+          normalized.some((child) => child.childId === previous)
             ? previous
-            : result.data![0]?.childId || ""
+            : normalized[0]?.childId || ""
         );
       })
       .catch((error: unknown) => {
@@ -459,7 +486,7 @@ export function SportsView({
   });
 
   const isAdminOrTeacher =
-    currentRole === "admin" || currentRole === "teacher";
+    currentRole === "admin" || currentRole === "super_admin";
 
   const handleOpenTournamentEditor = (tournament: Tournament) => {
     setEditTournamentForm({
@@ -1048,17 +1075,17 @@ export function SportsView({
                       <CardContent className="p-5">
                         <div className="flex items-center gap-3">
                           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0d5c4d] text-sm font-black text-white">
-                            {child.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                            {(child.name || "Student").split(" ").filter(Boolean).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "ST"}
                           </div>
                           <div>
-                            <p className="text-base font-black text-[#0d2b26]">{child.name}</p>
-                            <p className="text-[11px] font-bold text-slate-500">{child.studentIdNo}</p>
+                            <p className="text-base font-black text-[#0d2b26]">{child.name || "Student"}</p>
+                            <p className="text-[11px] font-bold text-slate-500">{child.studentIdNo || ""}</p>
                           </div>
                         </div>
                       </CardContent>
                     </Card>
 
-                    {child.achievements.length === 0 ? (
+                    {(child.achievements || []).length === 0 ? (
                       <Card className="border-[#e6ece8] bg-white p-10 text-center space-y-2">
                         <Trophy className="mx-auto h-8 w-8 text-slate-300" />
                         <h3 className="text-sm font-black text-[#0d2b26]">No achievements recorded</h3>

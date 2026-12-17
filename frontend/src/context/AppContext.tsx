@@ -37,7 +37,16 @@ import {
   SportsStandingRecord,
   SportsTeamRecord,
   SportsTournamentRecord,
+  apiRequestEnvelope,
+  onSessionInvalidated,
 } from '@/lib/api';
+import {
+  extractBackendFeatureFlags,
+  LOADING_FAIL_CLOSED_FEATURES,
+  mapBackendFeaturesToPortalMap,
+  SAFE_DEFAULT_FEATURE_FLAGS,
+} from '@/lib/featureFlags';
+import { disconnectChatSocket } from '@/lib/socket';
 import {
   ChampionshipSportItem,
   StoredAthleteRegistration,
@@ -110,11 +119,15 @@ interface AppContextType {
     specialization?: string;
     childStudentId?: string;
     referralCode?: string;
+    challengeToken?: string;
+    studioName?: string;
+    slug?: string;
   }) => Promise<{
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
     requiresActivation?: boolean;
+    requiresLogin?: boolean;
     email?: string;
   }>;
   completeVerifiedSession: (token: string, user: NonNullable<AuthResponse['user']>) => UserRole;
@@ -182,7 +195,11 @@ interface AppContextType {
   markLessonComplete: (lessonId: string) => void;
   submitAssignment: (assignmentId: string, text: string, fileName?: string, file?: File) => Promise<void>;
   gradeSubmission: (submissionId: string, marks: number, feedback: string, release: boolean) => void;
-  submitQuizAttempt: (quizId: string, answers: QuizAttemptRecord['answers']) => Promise<number>;
+  submitQuizAttempt: (
+    quizId: string,
+    answers: QuizAttemptRecord['answers'],
+    options?: { attemptToken?: string; timeSpentSeconds?: number; idempotencyKey?: string }
+  ) => Promise<number>;
   createQuiz: (quiz: Partial<Quiz>) => void;
   updateQuiz: (id: string, updates: Partial<Quiz>) => void;
   deleteQuiz: (id: string) => void;
@@ -219,7 +236,7 @@ interface AppContextType {
   updateTopic: (courseId: string, unitId: string, topicId: string, updates: { title?: string; description?: string }) => void;
   deleteUnit: (courseId: string, unitId: string) => void;
   deleteTopic: (courseId: string, unitId: string, topicId: string) => void;
-  createLesson: (courseId: string, unitId: string, topicId: string, lesson: Partial<Lesson>) => void;
+  createLesson: (courseId: string, unitId: string, topicId: string, lesson: Partial<Lesson>, attachmentFile?: File | null) => void;
   updateLesson: (
     courseId: string,
     unitId: string,
@@ -227,7 +244,8 @@ interface AppContextType {
     lessonId: string,
     updates: Partial<Lesson>,
     newUnitId?: string,
-    newTopicId?: string
+    newTopicId?: string,
+    attachmentFile?: File | null
   ) => void;
   deleteLesson: (courseId: string, unitId: string, topicId: string, lessonId: string) => void;
   createAnnouncement: (announcement: Partial<Announcement>) => void;
@@ -247,7 +265,7 @@ interface AppContextType {
   fetchSubjects: () => Promise<void>;
   createEvent: (event: Partial<SchoolEvent>) => Promise<void>;
   toggleSaveResource: (resourceId: string) => void;
-  createLibraryResource: (resource: Partial<LibraryResource>) => void;
+  createLibraryResource: (resource: Partial<LibraryResource> & { file?: File }) => void;
   updateLibraryResource: (id: string, updates: Partial<LibraryResource>) => void;
   deleteLibraryResource: (id: string) => void;
   recordResourceView: (id: string) => void;
@@ -450,11 +468,15 @@ interface BackendAssignmentRecord {
   subjectName?: string;
   title: string;
   instructions?: string | null;
+  description?: string | null;
   topicName?: string | null;
   maxMarks?: number | string | null;
   dueDate?: string | null;
   status?: string | null;
   attachmentName?: string | null;
+  attachmentUrl?: string | null;
+  attachmentFileAssetId?: string | null;
+  attachmentFileAsset?: { id?: string; originalFileName?: string | null } | null;
   submissionsCount?: number | null;
   _count?: { submissions?: number } | null;
   pendingReviewCount?: number | null;
@@ -564,12 +586,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    try {
-      const savedTheme = localStorage.getItem('lms_theme');
-      if (savedTheme === 'dark' || savedTheme === 'light') {
-        setThemeState(savedTheme);
-      }
-    } catch { }
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const savedTheme = localStorage.getItem('lms_theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          setThemeState(savedTheme);
+        }
+      } catch { }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
   const [deviceMode, setDeviceMode] = useState<DeviceViewMode>('responsive');
   const [currentView, setCurrentView] = useState<string>('dashboard');
@@ -712,22 +741,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const updatePaymentSettings = useCallback((updates: Partial<{ enableCardPayment: boolean; enableBankSlip: boolean }>) => {
-    setPaymentSettings((prev) => {
-      const next = { ...prev, ...updates };
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(next));
-        } catch { }
-      }
-      // Persist to backend database only for Super Admin (other roles just sync local cache)
-      if (currentRole === 'super_admin') {
-        void api.subscription.updatePaymentMethods(next).catch((err) => {
+    const next = { ...paymentSettings, ...updates };
+    setPaymentSettings(next);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(next));
+      } catch { }
+    }
+    // Persist to backend database only for Super Admin (other roles just sync local cache)
+    if (currentRole === 'super_admin') {
+      void api.subscription
+        .updatePaymentMethods({
+          ...next,
+          tenantId: activeTenantId || tenants[0]?.id || undefined,
+        })
+        .catch((err) => {
           console.warn('Failed to persist payment settings to database:', err);
         });
-      }
-      return next;
-    });
-  }, [currentRole]);
+    }
+  }, [currentRole, paymentSettings, setPaymentSettings, activeTenantId, tenants]);
 
   // Deduplicated payment methods query (eliminates StrictMode double-fetch and window.focus refetches)
   const paymentMethodsQuery = useQuery({
@@ -740,14 +772,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const data = paymentMethodsQuery.data?.data;
     if (!data) return;
-    setPaymentSettings((prev) =>
-      prev.enableCardPayment === data.enableCardPayment && prev.enableBankSlip === data.enableBankSlip
-        ? prev
-        : data
-    );
-    try {
-      localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(data));
-    } catch { }
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setPaymentSettings((prev) =>
+        prev.enableCardPayment === data.enableCardPayment && prev.enableBankSlip === data.enableBankSlip
+          ? prev
+          : data
+      );
+      try {
+        localStorage.setItem('newtoz_payment_methods_settings', JSON.stringify(data));
+      } catch { }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [paymentMethodsQuery.data]);
 
   // Cross-tab localStorage sync only (no network refetch on window.focus)
@@ -767,15 +806,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
+    const id = crypto.randomUUID();
+    setToasts((prev) => {
+      // Prevent duplicate identical toast notifications within active stack
+      const isDuplicate = prev.some(
+        (t) => t.title === toast.title && t.message === toast.message && t.type === toast.type
+      );
+      if (isDuplicate) return prev;
+      return [...prev, { ...toast, id }];
+    });
+    setTimeout(() => {
+      setToasts((current) => current.filter((t) => t.id !== id));
+    }, 4500);
+  }, [setToasts]);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
   const authUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || '';
   const authUserRole = authUser?.role || '';
 
-  // Student / Parent: load the feature flags that Super Admin set for their tenant
+  // Student / Parent / Teacher: load typed 5-flag feature config from GET /api/v1/tenants/my-features
   const [memberFeatures, setMemberFeatures] = useState<Record<string, boolean> | null>(null);
+  const [isLoadingFeatures, setIsLoadingFeatures] = useState<boolean>(false);
 
   const isFeatureEnabled = useCallback((feature: string): boolean => {
+    if (isLoadingFeatures && feature in LOADING_FAIL_CLOSED_FEATURES) {
+      return LOADING_FAIL_CLOSED_FEATURES[feature];
+    }
+
     if (feature === 'sub_tuition_online_pay' && !paymentSettings.enableCardPayment) {
       return false;
     }
@@ -783,11 +841,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
 
-    if (memberFeatures && (authUserRole === 'STUDENT' || authUserRole === 'PARENT')) {
+    if (memberFeatures && (authUserRole === 'STUDENT' || authUserRole === 'PARENT' || authUserRole === 'TEACHER')) {
       if (feature === 'past_papers_library' || feature === 'sub_syllabus_past_papers') {
         return memberFeatures['past_papers_library'] ?? memberFeatures['sub_syllabus_past_papers'] ?? true;
       }
-      return memberFeatures[feature] ?? true;
+      if (feature in memberFeatures) {
+        return memberFeatures[feature];
+      }
+      // Explicitly unsupported legacy keys default to false
+      if (feature === 'sub_brand_custom_domain' || feature === 'sub_brand_whatsapp_bot' || feature === 'academic_erp') {
+        return false;
+      }
+      return true;
     }
 
     if (authUserRole === 'SUPER_ADMIN' && !activeTenant) {
@@ -807,27 +872,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     return activeTenant.enabledFeatures[feature] ?? true;
-  }, [paymentSettings.enableCardPayment, paymentSettings.enableBankSlip, memberFeatures, authUserRole, activeTenant]);
+  }, [isLoadingFeatures, paymentSettings.enableCardPayment, paymentSettings.enableBankSlip, memberFeatures, authUserRole, activeTenant]);
 
   useEffect(() => {
     const role = authUser?.role;
-    if (!authToken || (role !== 'STUDENT' && role !== 'PARENT')) {
-      setMemberFeatures(null);
-      return;
-    }
     let cancelled = false;
+    if (!authToken || (role !== 'STUDENT' && role !== 'PARENT' && role !== 'TEACHER')) {
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setMemberFeatures(null);
+        setIsLoadingFeatures(false);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    const controller = new AbortController();
+    Promise.resolve().then(() => {
+      if (!cancelled) setIsLoadingFeatures(true);
+    });
     (async () => {
       try {
-        const result = await api.tenants.getMyFeatures();
+        const result = await api.tenants.getMyFeatures(controller.signal);
         if (cancelled) return;
-        const flags = result?.data?.enabledFeatures || {};
-        setMemberFeatures(Object.keys(flags).length > 0 ? buildFullFeatures(flags) : null);
+        const typedFlags = extractBackendFeatureFlags(result?.data?.enabledFeatures);
+        setMemberFeatures(mapBackendFeaturesToPortalMap(typedFlags));
+        setPaymentSettings({
+          enableCardPayment: typedFlags.enableCardPayment,
+          enableBankSlip: typedFlags.enableBankSlip,
+        });
       } catch (error) {
-        if (!cancelled) console.warn('Could not load tenant features:', error);
+        if (!cancelled) {
+          console.warn('Could not load tenant features; applying safe defaults:', error);
+          setMemberFeatures(mapBackendFeaturesToPortalMap({ ...SAFE_DEFAULT_FEATURE_FLAGS }));
+        }
+      } finally {
+        if (!cancelled) setIsLoadingFeatures(false);
       }
     })();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [authToken, authUser?.role]);
 
@@ -850,7 +935,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!authToken || (authUser?.role !== 'TEACHER' && authUser?.role !== 'ADMIN')) {
+    if (!authToken || authUser?.role !== 'TEACHER') {
       return;
     }
 
@@ -953,14 +1038,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       superAdminProfileQuery.data.data?.superAdminProfile?.preferredName?.trim();
 
     if (preferredName) {
-      setAuthUser((previous: AppAuthUser | null) => {
-        if (!previous || previous.id !== authUserId || previous.preferredName === preferredName) {
-          return previous;
-        }
-        const updated = { ...previous, preferredName };
-        api.user.set(updated);
-        return updated;
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (cancelled) return;
+        setAuthUser((previous: AppAuthUser | null) => {
+          if (!previous || previous.id !== authUserId || previous.preferredName === preferredName) {
+            return previous;
+          }
+          const updated = { ...previous, preferredName };
+          api.user.set(updated);
+          return updated;
+        });
       });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [isSuperAdminActive, authUserId, superAdminProfileQuery.data]);
 
@@ -970,7 +1062,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let objectUrl: string | null = null;
 
     if (!isSuperAdminActive) {
-      setSuperAdminAvatarUrl(null);
+      Promise.resolve().then(() => {
+        if (!cancelled) setSuperAdminAvatarUrl(null);
+      });
       return () => {
         cancelled = true;
       };
@@ -978,14 +1072,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const avatarUrl = superAdminProfileQuery.data?.data?.avatarUrl;
     if (!avatarUrl) {
-      setSuperAdminAvatarUrl(null);
+      Promise.resolve().then(() => {
+        if (!cancelled) setSuperAdminAvatarUrl(null);
+      });
       return () => {
         cancelled = true;
       };
     }
 
     if (!avatarUrl.startsWith('/api/super-admin/avatars/')) {
-      setSuperAdminAvatarUrl(avatarUrl);
+      Promise.resolve().then(() => {
+        if (!cancelled) setSuperAdminAvatarUrl(avatarUrl);
+      });
       return () => {
         cancelled = true;
       };
@@ -1012,6 +1110,60 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     };
   }, [isSuperAdminActive, superAdminProfileQuery.data, superAdminAvatarVersion]);
+
+  // Hydrate user-plane profile fields (avatarUrl, firstName, lastName) from GET /api/v1/users/me
+  // so uploaded avatars persist across logout/login and across devices/browsers.
+  useEffect(() => {
+    const role = authUser?.role;
+    if (!authToken || !authUserId || (role !== 'STUDENT' && role !== 'PARENT' && role !== 'TEACHER')) {
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+
+    void apiRequestEnvelope<{
+      firstName?: string;
+      lastName?: string;
+      avatarUrl?: string | null;
+    }>('/users/me', {
+      method: 'GET',
+      signal: controller.signal,
+    }).then((res) => {
+      if (cancelled || !res.success || !res.data) return;
+      const u = res.data;
+      setAuthUser((prev: AppAuthUser | null) => {
+        if (!prev || prev.id !== authUserId) return prev;
+        const nextFirst = u.firstName ?? prev.firstName;
+        const nextLast = u.lastName ?? prev.lastName;
+        const nextAvatar = u.avatarUrl !== undefined ? u.avatarUrl : prev.avatarUrl;
+        if (nextFirst === prev.firstName && nextLast === prev.lastName && nextAvatar === prev.avatarUrl) {
+          return prev;
+        }
+        const merged: StoredUser = {
+          ...prev,
+          firstName: nextFirst,
+          lastName: nextLast,
+          avatarUrl: nextAvatar,
+        };
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem('lms_user', JSON.stringify(merged));
+            if (nextAvatar) {
+              localStorage.setItem(`lms_avatar_${authUserId}`, nextAvatar);
+            }
+          } catch {
+            // Ignore storage quota errors for large base64 avatars
+          }
+        }
+        return merged;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [authToken, authUserId, authUser?.role]);
 
   // Restore session & navigation state from URL query or localStorage on initial load
   useEffect(() => {
@@ -1129,32 +1281,45 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
-      const res = await api.assignments.getAll();
+      const res =
+        currentRole === 'student'
+          ? await api.students.getMyAssignments()
+          : await api.assignments.getAll();
       if (res.success && Array.isArray(res.data)) {
         const loaded: Assignment[] = res.data.map((a: BackendAssignmentRecord) => ({
           id: a.id,
           courseId: a.courseId || a.course?.id || '',
           subjectName: a.subjectName || a.course?.title || 'Combined Mathematics',
           title: a.title,
-          instructions: a.instructions || '',
+          instructions: a.instructions || a.description || '',
           topicName: a.topicName || 'General Topic',
           maxMarks: Number(a.maxMarks) || 100,
           dueDate: a.dueDate
             ? new Date(a.dueDate).toISOString().replace('T', ' ').substring(0, 16)
             : '',
           status: a.status?.toLowerCase() === 'draft' ? 'draft' : 'published',
-          attachmentName: a.attachmentName || undefined,
+          attachmentName:
+            a.attachmentName ||
+            a.attachmentFileAsset?.originalFileName ||
+            (a.attachmentFileAssetId ? 'Assignment Brief Attachment' : undefined),
+          attachmentUrl:
+            a.attachmentUrl ||
+            (a.attachmentFileAssetId ? `file-asset:${a.attachmentFileAssetId}` : undefined),
+          attachmentFileAssetId: a.attachmentFileAssetId || undefined,
           submissionsCount: a.submissionsCount || a._count?.submissions || 0,
           pendingReviewCount: a.pendingReviewCount || 0,
-          mySubmission: (a as any).mySubmission || undefined,
-          teacherName: (a as any).teacherName || undefined,
+          mySubmission:
+            (a as { mySubmission?: Assignment['mySubmission']; submission?: Assignment['mySubmission'] }).mySubmission ||
+            (a as { mySubmission?: Assignment['mySubmission']; submission?: Assignment['mySubmission'] }).submission ||
+            undefined,
+          teacherName: (a as { teacherName?: string }).teacherName || undefined,
         }));
         setAssignments(loaded);
       }
     } catch (err) {
       console.warn('Backend assignments API not reachable yet:', err);
     }
-  }, []);
+  }, [currentRole]);
 
   const fetchSubmissions = useCallback(async () => {
     const token = api.token.get();
@@ -1207,19 +1372,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    try {
-      const saved = localStorage.getItem(announcementReadStorageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setReadAnnouncementIds(parsed);
-          return;
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        const saved = localStorage.getItem(announcementReadStorageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setReadAnnouncementIds(parsed);
+            return;
+          }
         }
+      } catch {
+        // ignore storage parse error
       }
-    } catch {
-      // ignore storage parse error
-    }
-    setReadAnnouncementIds([]);
+      setReadAnnouncementIds([]);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [announcementReadStorageKey]);
 
   const markAnnouncementsRead = useCallback(
@@ -1266,7 +1438,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         tenantId: activeTenantIdRef.current || undefined,
       });
       if (res.success && Array.isArray(res.data)) {
-        const list = res.data as Announcement[];
+        const list = (res.data as Array<Announcement & { content?: string; createdAt?: string; author?: { firstName?: string; lastName?: string; role?: string } }>).map((a) => {
+          const rawPublished = a.publishedAt || a.createdAt || "";
+          const parsedPublished = rawPublished ? new Date(rawPublished) : null;
+          const formattedPublishedAt =
+            parsedPublished && !Number.isNaN(parsedPublished.getTime())
+              ? `${parsedPublished.toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}, ${parsedPublished.toLocaleTimeString("en-US", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12: true,
+                })}`
+              : rawPublished;
+          return {
+            ...a,
+            message: a.message ?? a.content ?? "",
+            priority: (String(a.priority || "normal").toLowerCase() as Announcement["priority"]),
+            targetAudience: a.targetAudience || "ALL",
+            publishedAt: formattedPublishedAt,
+            authorName:
+              a.authorName ||
+              (a.author ? `${a.author.firstName || ""} ${a.author.lastName || ""}`.trim() : "") ||
+              "Studio Educator",
+            authorRole: a.authorRole || a.author?.role || "Tutor",
+          };
+        });
         setAnnouncements(list);
 
         // Merge DB-persisted read IDs so read status survives new browsers / incognito / devices
@@ -1310,9 +1509,142 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       syllabusObj = c.syllabus;
     }
 
+    const rawModules = (c as BackendCourseRecord & {
+      modules?: Array<{
+        id: string;
+        title: string;
+        description?: string | null;
+        orderIndex?: number;
+        lessons?: Array<{
+          id: string;
+          title: string;
+          contentType?: string;
+          contentBody?: string | null;
+          videoUrl?: string | null;
+          fileAssetId?: string | null;
+          durationMinutes?: number | null;
+          orderIndex?: number;
+          isPublished?: boolean;
+        }>;
+      }>;
+    }).modules;
+
+    const TOPICS_META_PREFIX = "__NEWTOZ_TOPICS_V1__:";
+    const parseModuleTopics = (
+      moduleId: string,
+      rawDescription: string | null | undefined,
+      rawLessons: Array<{
+        id: string;
+        title: string;
+        contentType?: string;
+        contentBody?: string | null;
+        videoUrl?: string | null;
+        fileAssetId?: string | null;
+        durationMinutes?: number | null;
+        orderIndex?: number;
+        isPublished?: boolean;
+      }>
+    ): Topic[] => {
+      const mappedLessons = (Array.isArray(rawLessons) ? rawLessons : []).map((l, lIdx) => ({
+        id: l.id,
+        topicId: `${moduleId}_topic_1`,
+        title: l.title,
+        description: l.contentBody || "",
+        status: l.isPublished ? ("published" as const) : ("draft" as const),
+        contentType:
+          l.contentType === "VIDEO"
+            ? ("video" as const)
+            : l.contentType === "PDF"
+              ? ("pdf" as const)
+              : ("rich_text" as const),
+        contentBody: l.contentBody || "",
+        duration: l.durationMinutes ? `${l.durationMinutes} min` : "15 min",
+        order: l.orderIndex ?? lIdx + 1,
+        videoUrl: l.videoUrl || undefined,
+        fileAssetId: l.fileAssetId || undefined,
+        attachments: l.fileAssetId
+          ? [
+            {
+              name: `${l.title.replace(/\.pdf$/i, "")}.pdf`,
+              size: "PDF Document",
+              type: "PDF",
+              fileAssetId: l.fileAssetId,
+            },
+          ]
+          : undefined,
+        completedByStudentIds: [] as string[],
+      }));
+
+      if (typeof rawDescription === "string" && rawDescription.startsWith(TOPICS_META_PREFIX)) {
+        try {
+          const parsed = JSON.parse(rawDescription.slice(TOPICS_META_PREFIX.length)) as Array<{
+            id?: string;
+            title?: string;
+            description?: string;
+            order?: number;
+            lessonIds?: string[];
+          }>;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const lessonById = new Map(mappedLessons.map((l) => [l.id, l]));
+            const assignedIds = new Set<string>();
+            const hydratedTopics: Topic[] = parsed.map((t, tIdx) => {
+              const tId = String(t.id || `${moduleId}_topic_${tIdx + 1}`);
+              const tLessons: Lesson[] = [];
+              if (Array.isArray(t.lessonIds)) {
+                for (const lId of t.lessonIds) {
+                  const found = lessonById.get(lId);
+                  if (found && !assignedIds.has(found.id)) {
+                    assignedIds.add(found.id);
+                    tLessons.push({ ...found, topicId: tId });
+                  }
+                }
+              }
+              return {
+                id: tId,
+                unitId: moduleId,
+                title: String(t.title || `Topic ${tIdx + 1}`),
+                description: String(t.description || ""),
+                order: typeof t.order === "number" ? t.order : tIdx + 1,
+                lessons: tLessons,
+              };
+            });
+            // Attach any unassigned lessons to the first topic so no lesson is ever lost
+            const unassigned = mappedLessons.filter((l) => !assignedIds.has(l.id));
+            if (unassigned.length > 0 && hydratedTopics[0]) {
+              hydratedTopics[0].lessons.push(
+                ...unassigned.map((l) => ({ ...l, topicId: hydratedTopics[0].id }))
+              );
+            }
+            return hydratedTopics;
+          }
+        } catch {
+          // Fall back to default single topic below
+        }
+      }
+
+      return [
+        {
+          id: `${moduleId}_topic_1`,
+          unitId: moduleId,
+          title: rawDescription?.trim() || "Lessons & Materials",
+          description: rawDescription?.trim() || "",
+          order: 1,
+          lessons: mappedLessons,
+        },
+      ];
+    };
+
     const units: SyllabusUnit[] = Array.isArray(syllabusObj?.units)
       ? syllabusObj.units
-      : [];
+      : Array.isArray(rawModules) && rawModules.length > 0
+        ? rawModules.map((m, idx) => ({
+          id: m.id,
+          subjectId: c.id,
+          title: m.title,
+          order: m.orderIndex ?? idx + 1,
+          topics: parseModuleTopics(m.id, m.description, m.lessons || []),
+        }))
+        : [];
 
     const studentKey = String(authUserId || 'student');
     let storedCompleted: string[] = [];
@@ -1444,12 +1776,70 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.quizzes.getAll();
       if (res.success && Array.isArray(res.data)) {
-        setQuizzes(res.data);
+        const baseList = (
+          res.data as Array<
+            Quiz & {
+              maxMarks?: number;
+              maxAttempts?: number;
+              description?: string | null;
+              _count?: { questions?: number; attempts?: number };
+            }
+          >
+        ).map((q) => ({
+          ...q,
+          instructions: q.instructions ?? q.description ?? "",
+          totalMarks: q.totalMarks ?? q.maxMarks ?? 0,
+          totalQuestions: q.totalQuestions ?? q._count?.questions ?? (Array.isArray(q.questions) ? q.questions.length : 0),
+          questions: Array.isArray(q.questions) ? q.questions : [],
+          attempts: Array.isArray(q.attempts) ? q.attempts : [],
+          allowRetake: (q.maxAttempts ?? 1) > 1,
+          status: (String(q.status || "draft").toLowerCase() as Quiz["status"]),
+        }));
+
+        const storedUser = api.user.get();
+        const isStudentUser = String(storedUser?.role || currentRole).toUpperCase() === "STUDENT";
+        if (isStudentUser && baseList.length > 0) {
+          const attemptResults = await Promise.allSettled(
+            baseList.map((q) => api.quizzes.listAttempts(q.id))
+          );
+          const hydrated = baseList.map((q, idx) => {
+            const settled = attemptResults[idx];
+            if (settled.status !== "fulfilled" || !settled.value?.success) return q;
+            const rawData = settled.value.data as
+              | Array<{ id?: string; attemptNumber?: number; score?: number | string; submittedAt?: string; createdAt?: string }>
+              | { items?: Array<{ id?: string; attemptNumber?: number; score?: number | string; submittedAt?: string; createdAt?: string }> }
+              | undefined;
+            const attemptItems = Array.isArray(rawData)
+              ? rawData
+              : Array.isArray(rawData?.items)
+                ? rawData.items
+                : [];
+            if (attemptItems.length === 0) return q;
+            const sorted = [...attemptItems].sort(
+              (a, b) => Number(b.attemptNumber || 0) - Number(a.attemptNumber || 0)
+            );
+            const latest = sorted[0];
+            const maxAllowed = Number((q as { maxAttempts?: number }).maxAttempts ?? 1);
+            return {
+              ...q,
+              allowRetake: attemptItems.length < maxAllowed,
+              userAttempt: {
+                status: "result_released" as const,
+                score: Number(latest.score ?? 0),
+                completedAt: latest.submittedAt || latest.createdAt || undefined,
+              },
+            };
+          });
+          setQuizzes(hydrated);
+          return;
+        }
+
+        setQuizzes(baseList);
       }
     } catch (err) {
       console.warn('Backend quizzes API not reachable yet:', err);
     }
-  }, []);
+  }, [currentRole]);
 
   const fetchTimetable = useCallback(async () => {
     try {
@@ -1543,16 +1933,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // Announcements power the navbar notification bell across all portals
       void fetchAnnouncements();
 
-      // Courses, assignments, and quizzes are only needed for Student, Teacher, and Admin portals
-      // (Parent portal uses /parents/children; Super Admin portal uses /tenants & /super-admin/profile)
-      if (currentRole === 'student' || currentRole === 'teacher' || currentRole === 'admin') {
+      // Courses, assignments, and quizzes are user-plane endpoints (verifiedActorMiddleware / nonce-broker).
+      // Only Student and Teacher portals should fetch them on bootstrap; Parent uses /parents/me/children,
+      // Admin uses /admin/*, and Super Admin uses /super-admin/* & /tenants/*.
+      if (currentRole === 'student' || currentRole === 'teacher') {
         void fetchCourses();
         void fetchAssignments();
         void fetchQuizzes();
       }
 
-      // Teacher/Admin grading badges use submissions; Student/Parent/Super Admin do not need them on login
-      if (currentRole === 'teacher' || currentRole === 'admin') {
+      // Teacher grading badges use /assignments/teacher/submissions (TEACHER-only)
+      if (currentRole === 'teacher') {
         void fetchSubmissions();
       }
     });
@@ -1572,40 +1963,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     fetchQuizzes,
   ]);
 
-  // Admin-only classes & subjects (never fetched for Student, Parent, Teacher, or Super Admin)
+  // Legacy school-only classes & subjects bootstrap disabled for Central Admin (BUG-ADMIN-E2E-003):
+  // /classes and /courses are user-plane endpoints (verifiedActorMiddleware / nonce-broker) that reject ADMIN.
   useEffect(() => {
     let cancelled = false;
-    if (!authToken || currentRole !== 'admin') {
-      if (!authToken) {
-        Promise.resolve().then(() => {
-          if (!cancelled) {
-            setClasses([]);
-            setSubjects([]);
-          }
-        });
-      }
-      return () => {
-        cancelled = true;
-      };
+    if (!authToken) {
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setClasses([]);
+          setSubjects([]);
+        }
+      });
     }
-
-    const adminKey = `${authToken}:${authUserId}:admin`;
-    if (adminMetaLoadedKeyRef.current === adminKey) {
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    Promise.resolve().then(() => {
-      if (cancelled) return;
-      adminMetaLoadedKeyRef.current = adminKey;
-      void fetchClasses();
-      void fetchSubjects();
-    });
     return () => {
       cancelled = true;
     };
-  }, [authToken, authUserId, currentRole, fetchClasses, fetchSubjects]);
+  }, [authToken]);
 
   // View-based lazy loading: Library resources only load when a Library / Resources view opens
   useEffect(() => {
@@ -1730,6 +2103,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const res = await api.auth.login({ email, password, expectedRole });
       if (res.success && res.token && res.user) {
         api.token.set(res.token);
+        if (res.refreshToken) {
+          api.token.setRefresh(res.refreshToken);
+        }
         api.user.set(res.user);
         setEvents((prev) => prev.filter((event) => event.organizer !== sportsEventOrganizer));
         setAuthToken(res.token);
@@ -1842,16 +2218,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     specialization?: string;
     childStudentId?: string;
     referralCode?: string;
+    challengeToken?: string;
+    studioName?: string;
+    slug?: string;
   }): Promise<{
     success: boolean;
     message?: string;
     requiresEmailVerification?: boolean;
+    requiresLogin?: boolean;
     email?: string;
   }> => {
     try {
       let res: AuthResponse | undefined;
       if (input.role === 'student') {
         res = await api.auth.registerStudent({
+          challengeToken: input.challengeToken,
           firstName: input.firstName,
           lastName: input.lastName,
           email: input.email,
@@ -1867,14 +2248,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
       } else if (input.role === 'teacher') {
         res = await api.auth.registerTutor({
+          challengeToken: input.challengeToken,
           firstName: input.firstName,
           lastName: input.lastName,
           email: input.email,
           password: input.password,
+          studioName: input.studioName,
+          slug: input.slug,
           specialization: input.specialization,
+          district: input.district,
+          contactPhone: input.phoneNumber,
+          mediums: input.medium ? [input.medium] : undefined,
         });
       } else if (input.role === 'parent') {
         res = await api.auth.registerParent({
+          challengeToken: input.challengeToken,
           firstName: input.firstName,
           lastName: input.lastName,
           email: input.email,
@@ -1906,15 +2294,80 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      if (res && res.success && res.token && res.user) {
-        completeVerifiedSession(res.token, res.user);
+      if (res && res.success && !res.requiresEmailVerification) {
+        if (input.role === 'parent' && (input.phoneNumber?.trim() || input.childStudentId?.trim())) {
+          try {
+            let activeToken = res.token;
+            let activeRefresh = res.refreshToken;
+            let activeUser = res.user;
+            if (!activeToken) {
+              const loginRes = await api.auth.login({ email: input.email, password: input.password });
+              if (loginRes.success && loginRes.token && loginRes.user) {
+                activeToken = loginRes.token;
+                activeRefresh = loginRes.refreshToken;
+                activeUser = loginRes.user;
+              }
+            }
+            if (activeToken && activeUser) {
+              api.token.set(activeToken);
+              if (activeRefresh) api.token.setRefresh(activeRefresh);
+              if (input.phoneNumber?.trim()) {
+                await api.parents.updateMyProfile({ phoneNumber: input.phoneNumber.trim() }).catch(() => { });
+              }
+              let linkSentMessage = '';
+              if (input.childStudentId?.trim()) {
+                try {
+                  await api.parents.linkChild(input.childStudentId.trim());
+                  linkSentMessage = ` Link request sent to Student ID ${input.childStudentId.trim()} (waiting for student acceptance).`;
+                } catch (linkErr: unknown) {
+                  addToast({
+                    type: 'warning',
+                    title: 'Student Link Pending',
+                    message:
+                      linkErr instanceof Error
+                        ? `${linkErr.message} You can link your child anytime from your Parent Portal.`
+                        : 'Could not link that Student ID automatically. You can link your child from your Parent Portal.',
+                  });
+                }
+              }
+              completeVerifiedSession(activeToken, activeUser);
+              addToast({
+                type: 'success',
+                title: 'Account Created',
+                message: `Welcome, ${activeUser.firstName || 'Parent'}!${linkSentMessage || ' Your profile has been initialized.'}`,
+              });
+              return { success: true };
+            }
+          } catch {
+            // Fall back to standard sign-in redirect below
+          }
+        }
+        if (res.token && res.user) {
+          if (res.refreshToken) {
+            api.token.setRefresh(res.refreshToken);
+          }
+          completeVerifiedSession(res.token, res.user);
+          addToast({
+            type: 'success',
+            title: 'Account Created',
+            message: `Welcome, ${res.user.firstName || 'User'}! Your profile has been initialized.`
+          });
+          return { success: true };
+        }
+        api.token.remove();
         addToast({
           type: 'success',
           title: 'Account Created',
-          message: `Welcome, ${res.user.firstName || 'User'}! Your profile has been initialized.`
+          message: res.message || 'Your account has been created. Please sign in to continue.',
         });
-        return { success: true };
+        return {
+          success: true,
+          requiresLogin: true,
+          email: res.user?.email || res.email || input.email,
+          message: res.message || 'Account created. Please sign in to continue.',
+        };
       }
+
       return {
         success: false,
         requiresEmailVerification: Boolean(res?.requiresEmailVerification),
@@ -1927,8 +2380,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logoutUser = () => {
+    disconnectChatSocket();
     clearStudentCaches();
     queryClient.clear();
+    setMemberFeatures(null);
+    setIsLoadingFeatures(false);
     coreLoadedKeyRef.current = '';
     adminMetaLoadedKeyRef.current = '';
     libraryLoadedKeyRef.current = '';
@@ -1976,6 +2432,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       message: 'You have been successfully signed out.'
     });
   };
+
+  // Automatically clear stale auth/tenant state when single-flight token refresh detects revoked/expired session
+  const sessionInvalidLogoutRef = useRef(logoutUser);
+  useEffect(() => {
+    sessionInvalidLogoutRef.current = logoutUser;
+  });
+  useEffect(() => {
+    return onSessionInvalidated(() => {
+      sessionInvalidLogoutRef.current();
+    });
+  }, []);
 
   const updateAuthUser = useCallback((updates: Partial<AppAuthUser>) => {
     setAuthUser((prev: AppAuthUser | null) => {
@@ -2039,23 +2506,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
   ), [authUser, currentRole, userAvatar]);
 
-  const addToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
-    setToasts((prev) => {
-      // Prevent duplicate identical toast notifications within active stack
-      const isDuplicate = prev.some(
-        (t) => t.title === toast.title && t.message === toast.message && t.type === toast.type
-      );
-      if (isDuplicate) return prev;
-
-      const id = Math.random().toString(36).substring(2, 9);
-      setTimeout(() => {
-        setToasts((current) => current.filter((t) => t.id !== id));
-      }, 4500);
-
-      return [...prev, { ...toast, id }];
-    });
-  }, [setToasts]);
-
   const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, [setToasts]);
@@ -2074,65 +2524,77 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await sportsEventsInFlightRef.current;
     }
     const run = (async () => {
-    try {
-      const [fetchedEvents, disciplines] = await Promise.all([
-        api.sports.getEvents(),
-        api.sports.getDisciplines(),
-      ]);
-      sportsEventsLastAtRef.current = Date.now();
+      try {
+        const [fetchedEvents, disciplines] = await Promise.all([
+          api.sports.getEvents(),
+          api.sports.getDisciplines(),
+        ]);
+        sportsEventsLastAtRef.current = Date.now();
 
-      setSportsEvents(fetchedEvents);
-      setEvents(fetchedEvents.map(mapBackendEventToSchoolEvent));
-      setChampionshipSports(disciplines.map((discipline) => ({
-        id: discipline.id,
-        name: discipline.name,
-        category: discipline.category,
-        iconName: discipline.iconName,
-        description: discipline.description,
-        ageGroups: Array.from(new Set(discipline.events
-          .map((event) => event.ageCategory)
-          .filter((age): age is NonNullable<typeof age> => Boolean(age)))) as ChampionshipSportItem['ageGroups'],
-        gender: 'all',
-        isTeamSport: discipline.isTeamSport,
-        registrationStatus: 'Open',
-        events: discipline.events.map((event) => ({
-          id: event.id,
-          name: event.title,
-          ageCategory: (event.ageCategory || 'Open') as ChampionshipSportItem['events'][number]['ageCategory'],
-          gender: (event.gender || 'All') as ChampionshipSportItem['events'][number]['gender'],
-          fee: event.fee,
-          maxParticipants: event.maxParticipants ?? 0,
-        })),
-      })));
+        setSportsEvents(fetchedEvents);
+        setEvents(fetchedEvents.map(mapBackendEventToSchoolEvent));
+        setChampionshipSports((Array.isArray(disciplines) ? disciplines : []).map((discipline) => {
+          type EventWithFeeLkr = SportsEvent & { feeLkr?: number | string | null };
+          const rawNested = (discipline as { events?: EventWithFeeLkr[] }).events;
+          const nestedEvents =
+            Array.isArray(rawNested) && rawNested.length > 0
+              ? rawNested
+              : (Array.isArray(fetchedEvents) ? (fetchedEvents as EventWithFeeLkr[]) : []).filter(
+                  (ev) =>
+                    ev.disciplineId === discipline.id ||
+                    (ev.sportType || '').toLowerCase() === (discipline.name || '').toLowerCase()
+                );
+          return {
+            id: discipline.id,
+            name: discipline.name,
+            category: discipline.category,
+            iconName: discipline.iconName,
+            description: discipline.description,
+            ageGroups: Array.from(new Set(nestedEvents
+              .map((event) => event.ageCategory)
+              .filter((age): age is NonNullable<typeof age> => Boolean(age)))) as ChampionshipSportItem['ageGroups'],
+            gender: 'all',
+            isTeamSport: discipline.isTeamSport,
+            registrationStatus: 'Open',
+            events: nestedEvents.map((event) => ({
+              id: event.id,
+              name: event.title,
+              ageCategory: (event.ageCategory || 'Open') as ChampionshipSportItem['events'][number]['ageCategory'],
+              gender: (event.gender || 'All') as ChampionshipSportItem['events'][number]['gender'],
+              fee: Number(event.fee ?? event.feeLkr ?? 0),
+              maxParticipants: event.maxParticipants ?? 0,
+            })),
+          };
+        }));
 
-      const sportsByType = new Map<string, Sport>();
-      disciplines.forEach((discipline) => {
-        sportsByType.set(discipline.name.toLowerCase(), {
-          id: discipline.id,
-          name: discipline.name,
-          category: discipline.category,
-          iconName: discipline.iconName,
-          activeTeamsCount: 0,
+        const sportsByType = new Map<string, Sport>();
+        disciplines.forEach((discipline) => {
+          sportsByType.set(discipline.name.toLowerCase(), {
+            id: discipline.id,
+            name: discipline.name,
+            category: discipline.category,
+            iconName: discipline.iconName,
+            activeTeamsCount: 0,
+          });
         });
-      });
-      fetchedEvents.forEach((event) => {
-        const name = event.sportType.trim();
-        if (!name || sportsByType.has(name.toLowerCase())) return;
-        sportsByType.set(name.toLowerCase(), {
-          id: `sport_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
-          name,
-          category: 'Sport',
-          iconName: 'Trophy',
-          activeTeamsCount: 0,
+        fetchedEvents.forEach((event) => {
+          const name = event.sportType.trim();
+          if (!name || sportsByType.has(name.toLowerCase())) return;
+          sportsByType.set(name.toLowerCase(), {
+            id: `sport_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`,
+            name,
+            category: 'Sport',
+            iconName: 'Trophy',
+            activeTeamsCount: 0,
+          });
         });
-      });
-      setSports(Array.from(sportsByType.values()));
-    } catch (err) {
-      console.warn('Failed to load sports events:', err);
-      throw err;
-    } finally {
-      sportsEventsInFlightRef.current = null;
-    }
+        setSports(Array.from(sportsByType.values()));
+      } catch (err) {
+        console.warn('Failed to load sports events:', err);
+        throw err;
+      } finally {
+        sportsEventsInFlightRef.current = null;
+      }
     })();
     sportsEventsInFlightRef.current = run;
     return run;
@@ -2140,7 +2602,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fetchMySportsRegistrations = useCallback(async () => {
     const token = api.token.get();
-    if (!token) {
+    if (!token || (currentRole !== 'student' && currentRole !== 'parent')) {
       setSportsRegistrations([]);
       return;
     }
@@ -2152,7 +2614,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       console.warn('Failed to load my sports registrations:', err);
       throw err;
     }
-  }, [setSportsRegistrations]);
+  }, [currentRole, setSportsRegistrations]);
 
   const fetchSportsOperations = useCallback(async (force = false) => {
     if (!force && Date.now() - sportsOpsLastAtRef.current < 60_000) {
@@ -2163,74 +2625,84 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await sportsOpsInFlightRef.current;
     }
     const run = (async () => {
-    setStandingsStatus('loading');
-    try {
-      const [records, tournamentsData, fixturesData, standingsData] = await Promise.all([
-        api.sports.getTeams(),
-        api.sports.getTournaments(),
-        api.sports.getFixtures(),
-        api.sports.getStandings(),
-      ]);
-      sportsOpsLastAtRef.current = Date.now();
+      setStandingsStatus('loading');
+      try {
+        const [records, tournamentsData, fixturesData, standingsData] = await Promise.all([
+          api.sports.getTeams(),
+          api.sports.getTournaments(),
+          api.sports.getFixtures(),
+          api.sports.getStandings(),
+        ]);
+        sportsOpsLastAtRef.current = Date.now();
 
-      setTeams(records.map((team: SportsTeamRecord) => ({
-        id: team.id,
-        sportId: team.sportName,
-        sportName: team.sportName,
-        name: team.name,
-        coachId: team.coachId || '',
-        coachName: team.coachName,
-        playersCount: team.playersCount,
-        status: team.status,
-        trainingSchedule: team.trainingSchedule,
-        players: team.players,
-      })));
-      setTournaments(tournamentsData.map((tournament: SportsTournamentRecord) => ({
-        ...tournament,
-        sportId: tournament.sportName,
-        format: tournament.format as Tournament['format'],
-        startDate: tournament.startDate.substring(0, 10),
-        endDate: tournament.endDate.substring(0, 10),
-        status: tournament.status as Tournament['status'],
-        rules: tournament.rules || undefined,
-        currentRound: tournament.currentRound || undefined,
-        champion: tournament.champion || undefined,
-        runnerUp: tournament.runnerUp || undefined,
-      })));
-      setFixtures(fixturesData.map((fixture: SportsFixtureRecord) => ({
-        id: fixture.id,
-        teamId: '',
-        tournamentId: fixture.tournamentId,
-        homeTeamId: fixture.homeTeamId,
-        awayTeamId: fixture.awayTeamId,
-        sportName: fixture.sportName,
-        homeTeam: fixture.homeTeam,
-        awayTeam: fixture.awayTeam,
-        date: fixture.date.substring(0, 10),
-        time: fixture.time,
-        venue: fixture.venue,
-        competitionName: fixture.competitionName,
-        status: fixture.status === 'COMPLETED' ? 'completed' : fixture.status === 'LIVE' ? 'in_progress' : fixture.status === 'CANCELLED' ? 'cancelled' : 'scheduled',
-        ...(fixture.homeScore && fixture.awayScore && fixture.outcome
-          ? {
-            result: {
-              homeScore: fixture.homeScore,
-              awayScore: fixture.awayScore,
-              outcome: fixture.outcome,
-              recordedAt: fixture.recordedAt || '',
-            }
-          }
-          : {}),
-      })));
-      setStandings(standingsData);
-      setStandingsStatus('ready');
-    } catch (err) {
-      console.warn('Failed to load sports operations:', err);
-      setStandingsStatus('error');
-      throw err;
-    } finally {
-      sportsOpsInFlightRef.current = null;
-    }
+        setTeams((Array.isArray(records) ? records : []).map((team: SportsTeamRecord) => ({
+          id: team.id,
+          sportId: team.sportName,
+          sportName: team.sportName,
+          name: team.name,
+          coachId: team.coachId || '',
+          coachName: team.coachName,
+          playersCount: team.playersCount ?? (Array.isArray(team.players) ? team.players.length : 0),
+          status: team.status || 'active',
+          trainingSchedule: team.trainingSchedule || '',
+          players: Array.isArray(team.players) ? team.players : [],
+        })));
+        setTournaments((Array.isArray(tournamentsData) ? tournamentsData : []).map((tournament: SportsTournamentRecord) => ({
+          ...tournament,
+          sportId: tournament.sportName,
+          format: tournament.format as Tournament['format'],
+          startDate: (tournament.startDate || '').substring(0, 10),
+          endDate: (tournament.endDate || '').substring(0, 10),
+          status: tournament.status as Tournament['status'],
+          rules: tournament.rules || undefined,
+          currentRound: tournament.currentRound || undefined,
+          champion: tournament.champion || undefined,
+          runnerUp: tournament.runnerUp || undefined,
+        })));
+        setFixtures((Array.isArray(fixturesData) ? fixturesData : []).map((fixture: SportsFixtureRecord & { startTime?: string | null }) => {
+          const rawIso = fixture.date || fixture.startTime || '';
+          const parsedDate = rawIso ? new Date(rawIso) : null;
+          const derivedDate = rawIso ? rawIso.substring(0, 10) : '';
+          const derivedTime =
+            fixture.time ||
+            (parsedDate && !Number.isNaN(parsedDate.getTime())
+              ? parsedDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+              : 'TBD');
+          return {
+            id: fixture.id,
+            teamId: fixture.homeTeamId || '',
+            tournamentId: fixture.tournamentId,
+            homeTeamId: fixture.homeTeamId,
+            awayTeamId: fixture.awayTeamId,
+            sportName: fixture.sportName,
+            homeTeam: fixture.homeTeam,
+            awayTeam: fixture.awayTeam,
+            date: derivedDate,
+            time: derivedTime,
+            venue: fixture.venue,
+            competitionName: fixture.competitionName,
+            status: fixture.status === 'COMPLETED' ? 'completed' : fixture.status === 'LIVE' ? 'in_progress' : fixture.status === 'CANCELLED' ? 'cancelled' : 'scheduled',
+            ...(fixture.homeScore && fixture.awayScore && fixture.outcome
+              ? {
+                result: {
+                  homeScore: fixture.homeScore,
+                  awayScore: fixture.awayScore,
+                  outcome: fixture.outcome,
+                  recordedAt: fixture.recordedAt || '',
+                }
+              }
+              : {}),
+          };
+        }));
+        setStandings(Array.isArray(standingsData) ? standingsData : []);
+        setStandingsStatus('ready');
+      } catch (err) {
+        console.warn('Failed to load sports operations:', err);
+        setStandingsStatus('error');
+        throw err;
+      } finally {
+        sportsOpsInFlightRef.current = null;
+      }
     })();
     sportsOpsInFlightRef.current = run;
     return run;
@@ -2426,7 +2898,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Mark lesson as complete
   const markLessonComplete = (lessonId: string) => {
-    const studentId = String(currentUser?.id || (authUser as any)?.userId || authUser?.id || 'student');
+    const studentId = String(currentUser?.id || (authUser as { userId?: string } | null)?.userId || authUser?.id || 'student');
     let storedCompleted: string[] = [];
     if (typeof window !== 'undefined') {
       try {
@@ -2590,7 +3062,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               textContent: text,
               fileAttachmentName: resolvedFileName,
               fileAttachmentUrl: fileAttachmentUrl || undefined,
-            } as any,
+            },
           }
           : a
       )
@@ -2635,7 +3107,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     try {
+      const targetSub = submissions.find((s) => s.id === submissionId);
       await api.assignments.gradeSubmission(submissionId, {
+        assignmentId: targetSub?.assignmentId,
         marksObtained: marks,
         teacherFeedback: feedback,
         status: release ? 'RESULT_RELEASED' : 'MARKED',
@@ -2645,18 +3119,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Student submits quiz attempt
+  // Student submits quiz attempt using backend-new signed attemptToken lifecycle
   const submitQuizAttempt = async (
     quizId: string,
-    answers: QuizAttemptRecord['answers']
+    answers: QuizAttemptRecord['answers'],
+    options?: { attemptToken?: string; timeSpentSeconds?: number; idempotencyKey?: string }
   ): Promise<number> => {
     const quiz = validateSubmissionTarget(quizId, quizzes, 'Quiz');
 
     let score: number;
     let completedAt: string;
     try {
-      const response = await api.quizzes.submitAttempt(quiz.id, { answers, timeSpentSeconds: 420 });
-      score = Number(response?.data?.score);
+      let attemptToken = options?.attemptToken;
+      if (!attemptToken) {
+        const started = await api.quizzes.startAttempt(quiz.id);
+        attemptToken = started?.data?.attemptToken;
+      }
+      if (!attemptToken) {
+        throw new Error('Could not obtain a signed quiz attempt token from the server.');
+      }
+      const response = await api.quizzes.submitAttempt(quiz.id, {
+        attemptToken,
+        answers,
+        timeSpentSeconds: options?.timeSpentSeconds,
+        idempotencyKey: options?.idempotencyKey,
+      });
+      const rawScore = response?.data?.attempt?.score ?? response?.data?.score;
+      score = rawScore !== null && rawScore !== undefined ? Number(rawScore) : Number.NaN;
       if (!response?.success || !Number.isFinite(score)) {
         throw new Error('The quiz service returned an invalid result.');
       }
@@ -3518,26 +4007,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!target) return;
 
       if (!courseId.startsWith("crs_")) {
-        // Safety guard: never overwrite DB syllabus from an unhydrated list course record
+        // backend-new uses normalized /courses/:id/modules and /lessons endpoints
+        // rather than legacy monolithic PATCH /courses/:id { syllabus }.
         if (!target.syllabusLoaded) {
-          console.warn(`Blocked syllabus sync for unhydrated course ${courseId} to prevent data loss.`);
           return;
         }
-        await api.courses.update(courseId, { syllabus: { units: target.units } });
+        return;
       } else {
         const existing = courseList.find(
           (c) => !c.id.startsWith("crs_") && (c.title === target.title || c.code === target.code)
         );
-        if (existing) {
-          await api.courses.update(existing.id, { syllabus: { units: target.units } });
-        } else {
+        if (!existing) {
           const res = await api.courses.create({
             title: target.title,
             code: target.code || `CRS-${Date.now().toString().slice(-4)}`,
-            description: `A/L Curriculum Batch for ${target.title}`
+            description: `Curriculum Batch for ${target.title}`
           });
           if (res.success && res.data) {
-            await api.courses.update(res.data.id, { syllabus: { units: target.units } });
             setCourses((prev) =>
               prev.map((c) => (c.id === courseId ? { ...c, id: res.data.id } : c))
             );
@@ -3552,19 +4038,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const createUnit = (courseId: string, unitTitle: string): string => {
     const newUnitId = `unt_${Date.now()}`;
     const newTopicId = `top_${Date.now()}`;
+    let nextOrder = 1;
     setCourses((prev) => {
       const updated = prev.map((c) => {
         if (c.id !== courseId) return c;
+        nextOrder = c.units.length + 1;
         const newUnit: SyllabusUnit = {
           id: newUnitId,
           subjectId: c.subjectId,
           title: unitTitle,
-          order: c.units.length + 1,
+          order: nextOrder,
           topics: [
             {
               id: newTopicId,
               unitId: newUnitId,
-              title: 'Topic 1: Overview & Foundation',
+              title: 'Lessons & Materials',
               description: '',
               order: 1,
               lessons: []
@@ -3576,9 +4064,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           units: [...c.units, newUnit]
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (!courseId.startsWith('crs_')) {
+      void api.courses
+        .createModule(courseId, { title: unitTitle, orderIndex: nextOrder, isPublished: true })
+        .then((res) => {
+          const savedId = (res?.data as { id?: string } | undefined)?.id;
+          if (res?.success && savedId) {
+            setCourses((prev) =>
+              prev.map((c) =>
+                c.id !== courseId
+                  ? c
+                  : {
+                    ...c,
+                    units: c.units.map((u) =>
+                      u.id === newUnitId
+                        ? {
+                          ...u,
+                          id: savedId,
+                          topics: u.topics.map((t) => ({ ...t, unitId: savedId })),
+                        }
+                        : u
+                    ),
+                  }
+              )
+            );
+          }
+        })
+        .catch((err) => console.warn('Failed to persist module:', err));
+    }
     addToast({
       type: 'success',
       title: 'Unit Added to Syllabus!',
@@ -3603,9 +4118,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           })
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (!courseId.startsWith('crs_') && !unitId.startsWith('unt_')) {
+      void api.courses
+        .updateModule(courseId, unitId, {
+          ...(updates.title !== undefined ? { title: updates.title } : {}),
+          ...(updates.order !== undefined ? { orderIndex: updates.order } : {}),
+        })
+        .catch((err) => console.warn('Failed to update module:', err));
+    }
     addToast({
       type: 'success',
       title: 'Unit Updated!',
@@ -3613,8 +4135,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  const persistModuleTopicsMeta = (courseId: string, unitId: string, topics: Topic[]) => {
+    if (courseId.startsWith('crs_') || unitId.startsWith('unt_')) return;
+    const serialized = `__NEWTOZ_TOPICS_V1__:${JSON.stringify(
+      topics.map((t, idx) => ({
+        id: t.id,
+        title: t.title,
+        description: t.description || '',
+        order: t.order ?? idx + 1,
+        lessonIds: t.lessons.map((l) => l.id),
+      }))
+    )}`;
+    void api.courses
+      .updateModule(courseId, unitId, { description: serialized })
+      .catch((err) => console.warn('Failed to persist module topics metadata:', err));
+  };
+
   const createTopic = (courseId: string, unitId: string, topicTitle: string, description?: string): string => {
     const newTopicId = `top_${Date.now()}`;
+    let nextTopicsForUnit: Topic[] | null = null;
     setCourses((prev) => {
       const updated = prev.map((c) => {
         if (c.id !== courseId) return c;
@@ -3630,16 +4169,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               order: u.topics.length + 1,
               lessons: []
             };
+            nextTopicsForUnit = [...u.topics, newTopic];
             return {
               ...u,
-              topics: [...u.topics, newTopic]
+              topics: nextTopicsForUnit
             };
           })
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (nextTopicsForUnit) {
+      persistModuleTopicsMeta(courseId, unitId, nextTopicsForUnit);
+    }
     addToast({
       type: 'success',
       title: 'Topic Added to Unit!',
@@ -3649,6 +4191,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateTopic = (courseId: string, unitId: string, topicId: string, updates: { title?: string; description?: string }) => {
+    let nextTopicsForUnit: Topic[] | null = null;
     setCourses((prev) => {
       const updated = prev.map((c) => {
         if (c.id !== courseId) return c;
@@ -3656,23 +4199,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...c,
           units: c.units.map((u) => {
             if (u.id !== unitId) return u;
+            nextTopicsForUnit = u.topics.map((t) => {
+              if (t.id !== topicId) return t;
+              return {
+                ...t,
+                ...(updates.title !== undefined ? { title: updates.title } : {}),
+                ...(updates.description !== undefined ? { description: updates.description } : {})
+              };
+            });
             return {
               ...u,
-              topics: u.topics.map((t) => {
-                if (t.id !== topicId) return t;
-                return {
-                  ...t,
-                  ...(updates.title !== undefined ? { title: updates.title } : {}),
-                  ...(updates.description !== undefined ? { description: updates.description } : {})
-                };
-              })
+              topics: nextTopicsForUnit
             };
           })
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (nextTopicsForUnit) {
+      persistModuleTopicsMeta(courseId, unitId, nextTopicsForUnit);
+    }
     addToast({
       type: 'success',
       title: 'Topic Updated!',
@@ -3695,9 +4241,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           units: c.units.filter((u) => u.id !== unitId)
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (!courseId.startsWith('crs_') && !unitId.startsWith('unt_')) {
+      void api.courses.deleteModule(courseId, unitId).catch((err) => console.warn('Failed to delete module:', err));
+    }
     addToast({
       type: 'info',
       title: 'Unit Removed',
@@ -3706,6 +4254,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTopic = (courseId: string, unitId: string, topicId: string) => {
+    let nextTopicsForUnit: Topic[] | null = null;
     setCourses((prev) => {
       const updated = prev.map((c) => {
         if (c.id !== courseId) return c;
@@ -3713,16 +4262,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...c,
           units: c.units.map((u) => {
             if (u.id !== unitId) return u;
+            nextTopicsForUnit = u.topics.filter((t) => t.id !== topicId);
             return {
               ...u,
-              topics: u.topics.filter((t) => t.id !== topicId)
+              topics: nextTopicsForUnit
             };
           })
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (nextTopicsForUnit) {
+      persistModuleTopicsMeta(courseId, unitId, nextTopicsForUnit);
+    }
     addToast({
       type: 'info',
       title: 'Topic Removed',
@@ -3730,7 +4282,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const createLesson = (courseId: string, unitId: string, topicId: string, lesson: Partial<Lesson>) => {
+  const createLesson = (
+    courseId: string,
+    unitId: string,
+    topicId: string,
+    lesson: Partial<Lesson>,
+    attachmentFile?: File | null
+  ) => {
+    const tempLessonId = `les_${Date.now()}`;
+    let nextOrder = 1;
     setCourses((prev) => {
       const updated = prev.map((c) => {
         if (c.id !== courseId) return c;
@@ -3743,12 +4303,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ...u,
               topics: u.topics.map((t) => {
                 if (t.id !== topicId) return t;
+                nextOrder = t.lessons.length + 1;
                 const newLes: Lesson = {
-                  id: `les_${Date.now()}`,
+                  id: tempLessonId,
                   topicId: t.id,
                   title: lesson.title || 'New Lesson',
                   description: lesson.description || '',
-                  order: t.lessons.length + 1,
+                  order: nextOrder,
                   status: lesson.status || 'published',
                   contentType: lesson.contentType || 'rich_text',
                   contentBody: lesson.contentBody || 'Lecture content and study notes.',
@@ -3766,9 +4327,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           })
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (!courseId.startsWith('crs_') && !unitId.startsWith('unt_')) {
+      const mappedType: 'VIDEO' | 'TEXT' | 'PDF' | 'LINK' =
+        lesson.contentType === 'video' ? 'VIDEO' : lesson.contentType === 'pdf' ? 'PDF' : 'TEXT';
+      void api.courses
+        .createLesson(courseId, unitId, {
+          title: lesson.title || 'New Lesson',
+          contentType: mappedType,
+          contentBody: lesson.contentBody || lesson.description || null,
+          videoUrl: lesson.videoUrl || null,
+          orderIndex: nextOrder,
+          isPublished: (lesson.status || 'published') === 'published',
+        })
+        .then(async (res) => {
+          const savedId = (res?.data as { id?: string } | undefined)?.id;
+          if (res?.success && savedId) {
+            let uploadedFileAssetId: string | undefined;
+            if (attachmentFile) {
+              try {
+                const uploaded = await api.files.upload({
+                  file: attachmentFile,
+                  category: 'LESSON_MATERIAL',
+                  entityId: savedId,
+                });
+                uploadedFileAssetId = uploaded?.id;
+                if (uploadedFileAssetId) {
+                  await api.courses.updateLesson(courseId, unitId, savedId, {
+                    fileAssetId: uploadedFileAssetId,
+                  });
+                }
+              } catch (uploadErr) {
+                console.warn('Failed to upload lesson PDF attachment:', uploadErr);
+                addToast({
+                  type: 'warning',
+                  title: 'Lesson Created Without File',
+                  message: 'Lesson was saved, but the attached file could not be uploaded. Try editing the lesson to re-upload.',
+                });
+              }
+            }
+            let topicsToPersist: Topic[] | null = null;
+            setCourses((prev) =>
+              prev.map((c) =>
+                c.id !== courseId
+                  ? c
+                  : {
+                    ...c,
+                    units: c.units.map((u) => {
+                      if (u.id !== unitId) return u;
+                      const nextTopics = u.topics.map((t) => ({
+                        ...t,
+                        lessons: t.lessons.map((l) =>
+                          l.id === tempLessonId
+                            ? {
+                              ...l,
+                              id: savedId,
+                              ...(uploadedFileAssetId
+                                ? {
+                                  fileAssetId: uploadedFileAssetId,
+                                  attachments: (l.attachments || []).map((att, idx) =>
+                                    idx === 0 ? { ...att, fileAssetId: uploadedFileAssetId } : att
+                                  ),
+                                }
+                                : {}),
+                            }
+                            : l
+                        ),
+                      }));
+                      topicsToPersist = nextTopics;
+                      return { ...u, topics: nextTopics };
+                    }),
+                  }
+              )
+            );
+            if (topicsToPersist) {
+              persistModuleTopicsMeta(courseId, unitId, topicsToPersist);
+            }
+          }
+        })
+        .catch((err) => console.warn('Failed to persist lesson:', err));
+    }
     addToast({
       type: 'success',
       title: 'Lesson Added to Syllabus!',
@@ -3783,7 +4422,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     lessonId: string,
     updates: Partial<Lesson>,
     newUnitId?: string,
-    newTopicId?: string
+    newTopicId?: string,
+    attachmentFile?: File | null
   ) => {
     setCourses((prev) => {
       const updated = prev.map((c) => {
@@ -3851,9 +4491,65 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           })
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (!courseId.startsWith('crs_') && !unitId.startsWith('unt_') && !lessonId.startsWith('les_')) {
+      const mappedType: 'VIDEO' | 'TEXT' | 'PDF' | 'LINK' | undefined =
+        updates.contentType === 'video'
+          ? 'VIDEO'
+          : updates.contentType === 'pdf'
+            ? 'PDF'
+            : updates.contentType
+              ? 'TEXT'
+              : undefined;
+      void (async () => {
+        let uploadedFileAssetId: string | undefined = updates.fileAssetId;
+        if (attachmentFile) {
+          const uploaded = await api.files.upload({
+            file: attachmentFile,
+            category: 'LESSON_MATERIAL',
+            entityId: lessonId,
+          });
+          uploadedFileAssetId = uploaded?.id;
+        }
+        await api.courses.updateLesson(courseId, unitId, lessonId, {
+          ...(updates.title !== undefined ? { title: updates.title } : {}),
+          ...(mappedType ? { contentType: mappedType } : {}),
+          ...(updates.contentBody !== undefined ? { contentBody: updates.contentBody } : {}),
+          ...(updates.videoUrl !== undefined ? { videoUrl: updates.videoUrl || null } : {}),
+          ...(uploadedFileAssetId !== undefined ? { fileAssetId: uploadedFileAssetId } : {}),
+          ...(updates.status !== undefined ? { isPublished: updates.status === 'published' } : {}),
+        });
+        if (uploadedFileAssetId) {
+          setCourses((prev) =>
+            prev.map((c) =>
+              c.id !== courseId
+                ? c
+                : {
+                  ...c,
+                  units: c.units.map((u) => ({
+                    ...u,
+                    topics: u.topics.map((t) => ({
+                      ...t,
+                      lessons: t.lessons.map((l) =>
+                        l.id === lessonId
+                          ? {
+                            ...l,
+                            fileAssetId: uploadedFileAssetId,
+                            attachments: (l.attachments || []).map((att, idx) =>
+                              idx === 0 ? { ...att, fileAssetId: uploadedFileAssetId } : att
+                            ),
+                          }
+                          : l
+                      ),
+                    })),
+                  })),
+                }
+            )
+          );
+        }
+      })().catch((err) => console.warn('Failed to update lesson:', err));
+    }
     addToast({
       type: 'success',
       title: 'Lesson Updated!',
@@ -3883,9 +4579,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           })
         };
       });
-      syncCourseSyllabus(courseId, updated);
       return updated;
     });
+    if (!courseId.startsWith('crs_') && !unitId.startsWith('unt_') && !lessonId.startsWith('les_')) {
+      void api.courses.deleteLesson(courseId, unitId, lessonId).catch((err) => console.warn('Failed to delete lesson:', err));
+    }
     addToast({
       type: 'info',
       title: 'Lesson Removed',
@@ -3904,7 +4602,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         authorRole: ann.authorRole,
       });
       if (res.success && res.data) {
-        setAnnouncements((prev) => [res.data, ...prev]);
+        const raw = res.data as Announcement & { content?: string; createdAt?: string };
+        const normalizedCreated: Announcement = {
+          ...raw,
+          title: raw.title || ann.title || 'Official Announcement',
+          message: raw.message ?? raw.content ?? ann.message ?? '',
+          priority: (String(raw.priority || ann.priority || 'normal').toLowerCase() as Announcement['priority']),
+          targetAudience: raw.targetAudience || ann.targetAudience || 'ALL',
+          publishedAt: raw.publishedAt || raw.createdAt || 'Just now',
+          authorName: raw.authorName || ann.authorName || currentUser.name || 'Studio Educator',
+          authorRole:
+            raw.authorRole ||
+            ann.authorRole ||
+            (currentUser.role === 'teacher' ? 'Tutor' : currentUser.role === 'admin' ? 'Admin' : 'Educator'),
+        };
+        setAnnouncements((prev) => [normalizedCreated, ...prev]);
         addToast({
           type: 'success',
           title: 'Announcement Published!',
@@ -3982,7 +4694,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createLibraryResource = (resource: Partial<LibraryResource>) => {
+  const createLibraryResource = (resource: Partial<LibraryResource> & { file?: File }) => {
     const isBook = resource.resourceType === 'book';
     const isPastPaper = resource.resourceType === 'past_paper';
     const tempId = resource.id || `lib_${Date.now()}`;
@@ -4071,6 +4783,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         fileSize: newRes.fileSize,
         fileUrl: newRes.fileUrl,
         fileName: newRes.fileName,
+        file: resource.file,
         coverImage: newRes.coverImage,
         hasMarkingScheme: newRes.hasMarkingScheme,
         markingSchemeNotes: newRes.markingSchemeNotes,
@@ -4082,13 +4795,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       })
       .then((backendRes) => {
         if (backendRes.success && backendRes.data?.id) {
+          const uploadedAssetId = typeof backendRes.data.fileAssetId === 'string' ? backendRes.data.fileAssetId : null;
           setLibraryResources((prev) =>
-            prev.map((r) => (r.id === tempId ? { ...r, id: backendRes.data.id } : r))
+            prev.map((r) =>
+              r.id === tempId
+                ? {
+                  ...r,
+                  id: backendRes.data.id,
+                  ...(uploadedAssetId ? { fileUrl: `/api/resources/files/${uploadedAssetId}` } : {}),
+                }
+                : r
+            )
           );
         }
       })
       .catch((err) => {
         console.warn('Backend sync for created resource skipped or failed:', err?.message);
+        addToast({
+          type: 'error',
+          title: 'Resource Upload Failed',
+          message: err instanceof Error ? err.message : 'Could not upload file to storage.'
+        });
       });
   };
 
@@ -4103,9 +4830,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
 
     // Asynchronous backend update sync
+    const uuidMatch = typeof updates.fileUrl === 'string'
+      ? /([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/i.exec(updates.fileUrl)
+      : null;
     api.resources
       .update(id, {
         ...updates,
+        ...(uuidMatch ? { fileAssetId: uuidMatch[1] } : {}),
         visibility:
           updates.visibility === 'subscribers_only' || updates.visibility === 'private'
             ? 'SUBSCRIBERS_ONLY'
@@ -4273,12 +5004,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isSessionLoaded && authToken && currentRole === 'teacher') {
-      void refreshTeacherProfile();
+      let cancelled = false;
+      Promise.resolve().then(() => {
+        if (!cancelled) void refreshTeacherProfile();
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [isSessionLoaded, authToken, currentRole, refreshTeacherProfile]);
 
   const logoutUserRef = useRef(logoutUser);
-  logoutUserRef.current = logoutUser;
+  useEffect(() => {
+    logoutUserRef.current = logoutUser;
+  }, [logoutUser]);
   const stableLogoutUser = useCallback(() => logoutUserRef.current(), []);
 
   const authContextValue = useMemo<AppAuthContextType>(

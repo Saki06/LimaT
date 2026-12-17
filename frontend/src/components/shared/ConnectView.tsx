@@ -60,6 +60,7 @@ interface TeacherBankMeta {
 interface MarketplaceTeacher extends Omit<ConnectTeacher, "rating"> {
   rating?: number;
   userId?: string;
+  publicSlug?: string;
   avatarUrl?: string | null;
   packageId?: string;
   bankName?: string;
@@ -113,17 +114,21 @@ interface BackendMarketplaceTeacher {
   id: string;
   userId?: string;
   name?: string;
+  publicSlug?: string;
+  tenant?: { id?: string; name?: string; slug?: string; status?: string };
+  user?: { firstName?: string; lastName?: string; avatarUrl?: string | null };
   avatarUrl?: string | null;
   isVerified?: boolean;
   title?: string;
   specialization?: string;
+  district?: string;
   studentsCount?: number;
   coursesCount?: number;
   courses?: unknown[];
   liveClassesCount?: number;
-  packages?: { price?: number }[];
-  monthlyFeeLkr?: number;
-  rating?: number;
+  packages?: { price?: number | string; priceLkr?: number | string }[];
+  monthlyFeeLkr?: number | string;
+  rating?: number | string;
   mediums?: string[];
   websiteUrl?: string;
   bio?: string;
@@ -144,8 +149,12 @@ interface BackendMarketplacePackage {
   id: string;
   teacherId?: string;
   title: string;
+  subject?: string | null;
+  gradeLevel?: string | null;
   price?: number | string;
-  description?: string;
+  priceLkr?: number | string;
+  durationDays?: number;
+  description?: string | null;
   features?: string[] | string;
   billingCycle?: string;
   createdAt?: string;
@@ -232,19 +241,22 @@ export function ConnectView() {
 
   const mapMarketplacePackages = useCallback((rawPackages: BackendMarketplacePackage[]): MarketplacePackage[] => {
     return rawPackages.map((pkg) => {
-      const fee = Number(pkg.price) || 0;
+      const fee = Number(pkg.priceLkr ?? pkg.price) || 0;
+      const rawCycle = String(pkg.billingCycle || "").toUpperCase();
       const normalizedBillingCycle: TutorPackage["billingCycle"] =
-        pkg.billingCycle === "Term (3 Months)" || pkg.billingCycle === "Full Syllabus Pass"
-          ? pkg.billingCycle
-          : "Monthly";
+        pkg.billingCycle === "Term (3 Months)" || rawCycle === "QUARTERLY" || rawCycle === "TERM"
+          ? "Term (3 Months)"
+          : pkg.billingCycle === "Full Syllabus Pass" || rawCycle === "YEARLY" || rawCycle === "ONE_TIME"
+            ? "Full Syllabus Pass"
+            : "Monthly";
       const courseIds = (pkg.courses || []).map((c) => c.courseId || c.course?.id).filter(Boolean) as string[];
       const courseTitles = (pkg.courses || []).map((c) => c.course?.title).filter(Boolean) as string[];
       return {
         id: pkg.id,
         teacherId: pkg.teacherId,
         title: pkg.title,
-        subject: pkg.teacher?.specialization || "General",
-        grade: pkg.courses?.[0]?.course?.title || "All Grades",
+        subject: pkg.subject || pkg.teacher?.specialization || "General",
+        grade: pkg.gradeLevel || pkg.courses?.[0]?.course?.title || "All Grades",
         monthlyFeeLkr: fee,
         monthlyFee: fee,
         currency: "LKR",
@@ -283,34 +295,49 @@ export function ConnectView() {
 
         if (!isMounted) return;
 
+        const fetchedRawPackages: BackendMarketplacePackage[] =
+          packagesRes?.success && Array.isArray(packagesRes.data)
+            ? (packagesRes.data as BackendMarketplacePackage[])
+            : [];
+
         if (teachersRes?.success && Array.isArray(teachersRes.data)) {
           const mappedTutors: MarketplaceTeacher[] = (teachersRes.data as BackendMarketplaceTeacher[]).map((t) => {
-            const nameParts = (t.name || "Tutor").trim().split(" ");
+            const resolvedName =
+              (t.name && t.name.trim()) ||
+              (t.user ? `${t.user.firstName || ""} ${t.user.lastName || ""}`.trim() : "") ||
+              (t.tenant?.name && t.tenant.name.trim()) ||
+              (t.publicSlug ? t.publicSlug.replace(/-/g, " ") : "") ||
+              "Tutor";
+            const nameParts = resolvedName.trim().split(/\s+/);
             const initials = nameParts.length > 1
               ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
               : (nameParts[0] || "TU").substring(0, 2).toUpperCase();
 
-            // Find fee from teacher's own packages if available
+            // Find fee from teacher's embedded packages or matched marketplace packages
             const teacherPackages = Array.isArray(t.packages) ? t.packages : [];
+            const matchedPkg = fetchedRawPackages.find((p) => p.teacherId === t.id);
             const primaryPackage = teacherPackages[0];
-            const fee = primaryPackage?.price || t.monthlyFeeLkr || 0;
+            const fee =
+              Number(primaryPackage?.priceLkr ?? primaryPackage?.price ?? matchedPkg?.priceLkr ?? matchedPkg?.price ?? t.monthlyFeeLkr) || 0;
+            const parsedRating = Number(t.rating);
 
             return {
               id: t.id,
               userId: t.userId,
-              name: t.name || "Tutor",
+              publicSlug: t.publicSlug || t.tenant?.slug,
+              name: resolvedName,
               initials,
-              avatarUrl: t.avatarUrl || null,
+              avatarUrl: t.avatarUrl || t.user?.avatarUrl || null,
               avatarColor: "bg-[#0d5c4d]",
               verified: Boolean(t.isVerified),
-              title: t.title || "Specialist Educator",
-              subject: t.specialization || "General Subjects",
+              title: t.title || (t.specialization ? `${t.specialization} Specialist` : "Specialist Educator"),
+              subject: t.specialization || matchedPkg?.subject || "General Subjects",
               studentsCount: t.studentsCount || 0,
               lessonsCount: t.coursesCount || (Array.isArray(t.courses) ? t.courses.length : 0),
               liveClassesCount: t.liveClassesCount || 0,
               monthlyFee: fee,
               currency: "LKR",
-              rating: typeof t.rating === "number" && t.rating > 0 ? t.rating : undefined,
+              rating: Number.isFinite(parsedRating) && parsedRating > 0 ? parsedRating : undefined,
               tags: Array.isArray(t.mediums) && t.mediums.length > 0
                 ? t.mediums
                 : [t.specialization || "Tuition"],
@@ -379,13 +406,70 @@ export function ConnectView() {
       setPackagesNextCursor(null);
       setPackagesHasMore(false);
       try {
-        const res = await api.packages.getAll({
-          limit: PACKAGES_PAGE_LIMIT,
-          search: searchQuery.trim() || undefined,
-        });
+        const [teachersRes, res] = await Promise.all([
+          api.teachers.getMarketplace({
+            limit: 100,
+            search: searchQuery.trim() || undefined,
+          }).catch(() => ({ success: false, data: [] })),
+          api.packages.getAll({
+            limit: PACKAGES_PAGE_LIMIT,
+            search: searchQuery.trim() || undefined,
+          }),
+        ]);
         if (reqSeq !== packagesReqSeqRef.current) return;
+        const fetchedRawPackages: BackendMarketplacePackage[] =
+          res?.success && Array.isArray(res.data) ? (res.data as BackendMarketplacePackage[]) : [];
+        if (teachersRes?.success && Array.isArray(teachersRes.data)) {
+          const mappedTutors: MarketplaceTeacher[] = (teachersRes.data as BackendMarketplaceTeacher[]).map((t) => {
+            const resolvedName =
+              (t.name && t.name.trim()) ||
+              (t.user ? `${t.user.firstName || ""} ${t.user.lastName || ""}`.trim() : "") ||
+              (t.tenant?.name && t.tenant.name.trim()) ||
+              (t.publicSlug ? t.publicSlug.replace(/-/g, " ") : "") ||
+              "Tutor";
+            const nameParts = resolvedName.trim().split(/\s+/);
+            const initials = nameParts.length > 1
+              ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`.toUpperCase()
+              : (nameParts[0] || "TU").substring(0, 2).toUpperCase();
+            const matchedPkg = fetchedRawPackages.find((p) => p.teacherId === t.id);
+            const primaryPackage = Array.isArray(t.packages) ? t.packages[0] : undefined;
+            const fee =
+              Number(primaryPackage?.priceLkr ?? primaryPackage?.price ?? matchedPkg?.priceLkr ?? matchedPkg?.price ?? t.monthlyFeeLkr) || 0;
+            const parsedRating = Number(t.rating);
+            return {
+              id: t.id,
+              userId: t.userId,
+              publicSlug: t.publicSlug || t.tenant?.slug,
+              name: resolvedName,
+              initials,
+              avatarUrl: t.avatarUrl || t.user?.avatarUrl || null,
+              avatarColor: "bg-[#0d5c4d]",
+              verified: Boolean(t.isVerified),
+              title: t.title || (t.specialization ? `${t.specialization} Specialist` : "Specialist Educator"),
+              subject: t.specialization || matchedPkg?.subject || "General Subjects",
+              studentsCount: t.studentsCount || 0,
+              lessonsCount: t.coursesCount || (Array.isArray(t.courses) ? t.courses.length : 0),
+              liveClassesCount: t.liveClassesCount || 0,
+              monthlyFee: fee,
+              currency: "LKR",
+              rating: Number.isFinite(parsedRating) && parsedRating > 0 ? parsedRating : undefined,
+              tags: Array.isArray(t.mediums) && t.mediums.length > 0 ? t.mediums : [t.specialization || "Tuition"],
+              meetUrl: t.websiteUrl || "",
+              bio: t.bio || "Registered specialist educator on Newtoz.",
+              qualifications: Array.isArray(t.qualifications) && t.qualifications.length > 0
+                ? t.qualifications.map((q) => `${q.degree || q.title || "Degree"} (${q.institution || "University"})`).join(", ")
+                : (typeof t.qualifications === "string" ? t.qualifications : ""),
+              sampleVideoTitle: t.youtubeUrl ? "Sample Lesson / Masterclass" : "",
+              bankName: t.bankName || "",
+              bankAccountName: t.bankAccountName || "",
+              bankAccountNumber: t.bankAccountNumber || "",
+              bankBranch: t.bankBranch || ""
+            };
+          });
+          setTeachers(mappedTutors);
+        }
         if (res?.success && Array.isArray(res.data)) {
-          setPackages(mapMarketplacePackages(res.data as BackendMarketplacePackage[]));
+          setPackages(mapMarketplacePackages(fetchedRawPackages));
           setPackagesHasMore(Boolean(res.pagination?.hasMore));
           setPackagesNextCursor(res.pagination?.nextCursor ?? null);
         }
@@ -439,17 +523,26 @@ export function ConnectView() {
         if (currentRole === "parent") {
           const childRes = await api.parents.getMyChildren();
           if (!isMounted) return;
-          if (childRes?.success && Array.isArray(childRes.data)) {
-            setParentChildren(childRes.data);
-            if (childRes.data.length > 0) {
-              const storedChildId =
-                typeof window !== "undefined"
-                  ? localStorage.getItem(`lms_parent_selected_child_${currentUser?.id || "default"}`) || ""
-                  : "";
-              const preferred =
-                childRes.data.find((c: ParentChildItem) => c.id === storedChildId)?.id || childRes.data[0].id;
-              setSelectedParentChildId((prev) => prev || preferred);
-            }
+          const rawData = childRes?.data as
+            | ParentChildItem[]
+            | { activeChildren?: ParentChildItem[] }
+            | undefined;
+          const childrenList = Array.isArray(rawData)
+            ? rawData
+            : Array.isArray(rawData?.activeChildren)
+              ? rawData.activeChildren
+              : [];
+          if (childRes?.success && childrenList.length > 0) {
+            setParentChildren(childrenList);
+            const storedChildId =
+              typeof window !== "undefined"
+                ? localStorage.getItem(`lms_parent_selected_child_${currentUser?.id || "default"}`) || ""
+                : "";
+            const preferred =
+              childrenList.find((c: ParentChildItem) => c.id === storedChildId)?.id || childrenList[0].id;
+            setSelectedParentChildId((prev) => prev || preferred);
+          } else {
+            setParentChildren([]);
           }
           return;
         }
@@ -574,11 +667,18 @@ export function ConnectView() {
   // Sync payment method selection when checkout opens (without re-fetching on flag changes)
   useEffect(() => {
     if (!hasCheckoutOpen) return;
-    if (isCardPaymentEnabled && !isBankSlipEnabled) {
-      setPaymentMethod("card");
-    } else if (!isCardPaymentEnabled && isBankSlipEnabled) {
-      setPaymentMethod("bank_slip");
-    }
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (isCardPaymentEnabled && !isBankSlipEnabled) {
+        setPaymentMethod("card");
+      } else if (!isCardPaymentEnabled && isBankSlipEnabled) {
+        setPaymentMethod("bank_slip");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [hasCheckoutOpen, isCardPaymentEnabled, isBankSlipEnabled]);
 
   const activeBankDetails = useMemo(() => {
@@ -855,7 +955,29 @@ export function ConnectView() {
 
     try {
       const targetPackageId = item.packageId || item.id;
-      let res: any;
+      type CheckoutResult = {
+        success?: boolean;
+        message?: string;
+        data?: {
+          id?: string;
+          packageId?: string;
+          packageName?: string;
+          teacherId?: string;
+          teacherName?: string;
+          status?: string;
+          amount?: number;
+          currency?: string;
+          paymentMethod?: string;
+          receiptNo?: string;
+          subscribedDate?: string;
+          date?: string;
+          validUntil?: string;
+          meetUrl?: string;
+          subscription?: { id?: string; packageId?: string; paidAmount?: number };
+          evidence?: { reference?: string };
+        };
+      };
+      let res: CheckoutResult | undefined;
       if (currentRole === "parent" && parentActiveChild) {
         const cleanRef = (bankRefNo || "")
           .trim()
@@ -877,10 +999,12 @@ export function ConnectView() {
       } else {
         res = await api.students.checkoutPackage(targetPackageId, {
           paymentMethod: paymentMethod === 'card' ? 'CARD' : 'BANK_SLIP',
+          paidAmountLkr: Number(item.amount) || 0,
+          bankName: activeBankDetails?.bankName || undefined,
           cardNumber: paymentMethod === 'card' ? cardNumber : undefined,
           cardExpiry: paymentMethod === 'card' ? cardExpiry : undefined,
           cardCvc: paymentMethod === 'card' ? cardCvc : undefined,
-          bankRefNo: paymentMethod === 'bank_slip' ? (bankRefNo || undefined) : `TXN-CARD-${Date.now().toString().slice(-6)}`,
+          bankRefNo: paymentMethod === 'bank_slip' ? (bankRefNo.trim() || undefined) : `TXN-CARD-${Date.now().toString().slice(-6)}`,
           file: paymentMethod === 'bank_slip' ? uploadedSlipFile || undefined : undefined,
         });
       }
@@ -898,7 +1022,7 @@ export function ConnectView() {
           : res.data;
         const isPending = d.status === 'pending' || d.status === 'pending_slip' || paymentMethod === 'bank_slip';
         const newPurchase: ConnectPurchase = {
-          id: d.id,
+          id: d.id || targetPackageId,
           packageId: d.packageId || item.packageId,
           packageName: d.packageName || selectedPackageForSubscribe?.title || item.name,
           teacherId: d.teacherId || item.id,
@@ -912,7 +1036,7 @@ export function ConnectView() {
           validUntil: d.validUntil || '2026-12-01',
           status: isPending ? 'pending_slip' : 'active',
           paymentMethod: d.paymentMethod || (paymentMethod === "card" ? "Card (Visa/Mastercard)" : "Bank Deposit"),
-          receiptNo: d.receiptNo,
+          receiptNo: d.receiptNo || '',
           meetUrl: d.meetUrl || item.meetUrl,
         };
 
@@ -1418,6 +1542,18 @@ export function ConnectView() {
                           )
                         )}
 
+                        {teacher.publicSlug && (
+                          <a
+                            href={`/tutors/${encodeURIComponent(teacher.publicSlug)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#ecf8f5] border border-[#0d5c4d]/30 text-[#0d5c4d] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                            <span>View Profile</span>
+                          </a>
+                        )}
+
                         {typeof teacher.rating === "number" && teacher.rating > 0 ? (
                           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-black">
                             <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
@@ -1477,6 +1613,18 @@ export function ConnectView() {
                                 <span>Chat with Tutor</span>
                               </button>
                             )
+                          )}
+
+                          {teacher.publicSlug && (
+                            <a
+                              href={`/tutors/${encodeURIComponent(teacher.publicSlug)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#ecf8f5] border border-[#0d5c4d]/30 text-[#0d5c4d] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                              <span>View Profile</span>
+                            </a>
                           )}
 
                           {typeof teacher.rating === "number" && teacher.rating > 0 ? (
@@ -1980,76 +2128,105 @@ export function ConnectView() {
             </div>
           ) : (
             <div className="space-y-3">
-              {purchases.map((purchase) => (
-                <div
-                  key={purchase.id}
-                  className="bg-white rounded-2xl border border-[#c4e9e0] p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                >
-                  <div className="flex items-center gap-4">
-                    <div
-                      className={`h-12 w-12 rounded-xl ${purchase.teacherColor} text-white font-extrabold text-base flex items-center justify-center shrink-0`}
-                    >
-                      {purchase.teacherInitials}
-                    </div>
+              {purchases.map((purchase) => {
+                const pExtra = purchase as typeof purchase & {
+                  teacherAvatarUrl?: string | null;
+                  packageName?: string | null;
+                  bankRefNo?: string | null;
+                };
+                const displayTeacher = purchase.teacherName || "Tutor";
+                const displayInitials =
+                  purchase.teacherInitials ||
+                  displayTeacher
+                    .split(/\s+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0])
+                    .join("")
+                    .toUpperCase() ||
+                  "TU";
+                const displayReceipt =
+                  purchase.receiptNo || pExtra.bankRefNo || `INV-${String(purchase.id || "").slice(0, 8).toUpperCase()}`;
+                const formattedRenewal = purchase.validUntil
+                  ? (() => {
+                    const d = new Date(purchase.validUntil);
+                    return Number.isNaN(d.getTime())
+                      ? purchase.validUntil
+                      : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+                  })()
+                  : "—";
+                const paymentLabel =
+                  String(purchase.paymentMethod || "").toUpperCase() === "BANK_SLIP"
+                    ? "Bank Slip"
+                    : purchase.paymentMethod || "Bank Slip";
 
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <h4 className="font-extrabold text-sm text-[#0d2b26]">
-                          {purchase.teacherName}
-                        </h4>
-                        {purchase.status === "pending_slip" ? (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold flex items-center gap-1">
-                            <Clock className="h-2.5 w-2.5 text-amber-700" />
-                            SLIP PENDING APPROVAL
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
-                            ACTIVE PLAN
-                          </span>
-                        )}
+                return (
+                  <div
+                    key={purchase.id}
+                    className="bg-white rounded-2xl border border-[#c4e9e0] p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  >
+                    <div className="flex items-center gap-4">
+                      <UserAvatar
+                        src={pExtra.teacherAvatarUrl}
+                        name={displayTeacher}
+                        initials={displayInitials}
+                        fallbackClassName={purchase.teacherColor || "bg-[#0d5c4d]"}
+                        className="h-12 w-12 rounded-xl shrink-0"
+                        textClassName="text-white font-extrabold text-base"
+                      />
+
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-extrabold text-sm text-[#0d2b26]">
+                            {pExtra.packageName || displayTeacher}
+                          </h4>
+                          {purchase.status === "pending_slip" ? (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold flex items-center gap-1">
+                              <Clock className="h-2.5 w-2.5 text-amber-700" />
+                              SLIP PENDING APPROVAL
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">
+                              ACTIVE PLAN
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          {displayTeacher}
+                          {purchase.subject ? ` • ${purchase.subject}` : ""}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Paid via {paymentLabel} • Receipt: <span className="font-mono text-slate-600">{displayReceipt}</span>
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-500">{purchase.subject}</p>
-                      <p className="text-[11px] text-slate-400">
-                        Paid via {purchase.paymentMethod} • Receipt: <span className="font-mono text-slate-600">{purchase.receiptNo}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <div className="text-right sm:border-r border-slate-200 sm:pr-4">
-                      <p className="font-black text-sm text-[#0d5c4d]">
-                        LKR {(purchase.amount ?? 0).toLocaleString()} / mo
-                      </p>
-                      <p className="text-[10px] text-slate-400">Next renewal: {purchase.validUntil}</p>
                     </div>
 
-                    {purchase.status === "pending_slip" ? (
-                      <span className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
-                        <Clock className="h-3.5 w-3.5 text-amber-700" />
-                        Pending Approval
-                      </span>
-                    ) : (
-                      <a
-                        href={purchase.meetUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3.5 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#0a473b] text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs"
+                    <div className="flex items-center gap-3">
+                      <div className="text-right sm:border-r border-slate-200 sm:pr-4">
+                        <p className="font-black text-sm text-[#0d5c4d]">
+                          LKR {(purchase.amount ?? 0).toLocaleString()} / mo
+                        </p>
+                        <p className="text-[10px] text-slate-400">Next renewal: {formattedRenewal}</p>
+                      </div>
+
+                      {purchase.status === "pending_slip" && (
+                        <span className="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-2xs">
+                          <Clock className="h-3.5 w-3.5 text-amber-700" />
+                          Pending Approval
+                        </span>
+                      )}
+
+                      <button
+                        onClick={() => setSelectedPurchaseForReceipt(purchase)}
+                        className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs cursor-pointer"
+                        title="View & Download Official Payment Receipt"
                       >
-                        <Video className="h-3.5 w-3.5" />
-                        Join Meet
-                      </a>
-                    )}
-
-                    <button
-                      onClick={() => setSelectedPurchaseForReceipt(purchase)}
-                      className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs cursor-pointer"
-                      title="View & Download Official Payment Receipt"
-                    >
-                      <Download className="h-4 w-4" />
-                    </button>
+                        <Download className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -2059,14 +2236,23 @@ export function ConnectView() {
       {/* PACKAGE FULL DETAILS MODAL                                          */}
       {/* =================================================================== */}
       {selectedPackageForDetails && (() => {
-        const pkg = selectedPackageForDetails;
+        type PackageCourseEntry = { id?: string; title?: string; course?: { id?: string; title?: string } };
+        type ExtendedPackage = typeof selectedPackageForDetails & {
+          courses?: PackageCourseEntry[];
+          teacherName?: string;
+          durationDays?: number;
+          teacher?: typeof selectedPackageForDetails.teacher & {
+            user?: { firstName?: string; lastName?: string };
+          };
+        };
+        const pkg: ExtendedPackage = selectedPackageForDetails as ExtendedPackage;
         const isPlanActive = isPlanEnrolled(pkg);
         const isPending = isPlanPending(pkg);
-        const includedCourses: any[] = Array.isArray((pkg as any).courses) ? (pkg as any).courses : [];
-        const tutorObj = (pkg.teacher as any)?.user;
+        const includedCourses: PackageCourseEntry[] = Array.isArray(pkg.courses) ? pkg.courses : [];
+        const tutorObj = pkg.teacher?.user;
         const tutorDisplay = tutorObj
           ? `${tutorObj.firstName || ""} ${tutorObj.lastName || ""}`.trim()
-          : (pkg as any).teacherName || "";
+          : pkg.teacherName || "";
 
         return (
           <div
@@ -2132,9 +2318,9 @@ export function ConnectView() {
                     <span className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-xl border border-slate-200">
                       {(pkg.liveClassesPerWeek ?? 2)} Meets / wk
                     </span>
-                    {(pkg as any).durationDays && (
+                    {pkg.durationDays && (
                       <span className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-xl border border-slate-200">
-                        {(pkg as any).durationDays} Days Access
+                        {pkg.durationDays} Days Access
                       </span>
                     )}
                   </div>
@@ -2155,7 +2341,7 @@ export function ConnectView() {
                       Included Courses ({includedCourses.length})
                     </h4>
                     <div className="space-y-1.5">
-                      {includedCourses.map((item: any, i: number) => {
+                      {includedCourses.map((item: PackageCourseEntry, i: number) => {
                         const courseObj = item.course || item;
                         return (
                           <div key={courseObj.id || i} className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-[#0d2b26] flex items-center gap-2">

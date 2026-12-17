@@ -14,7 +14,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
-  const { setCurrentRole, addToast, loginUser, locale } = useApp();
+  const { addToast, loginUser, locale } = useApp();
   const authCopy = getTranslation(locale).auth;
 
   const [loginEmail, setLoginEmail] = useState("");
@@ -25,45 +25,9 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
   const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
-  // Sri Lankan Parent OTP login states
-  const [parentLoginMethod, setParentLoginMethod] = useState<"password" | "otp">("password");
-  const [parentOtpSent, setParentOtpSent] = useState(false);
-  const [parentOtpCode, setParentOtpCode] = useState("");
-
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (selectedRole === "parent" && parentLoginMethod === "otp" && !parentOtpSent) {
-      if (!loginEmail.trim()) {
-        addToast({
-          type: "error",
-          title: "Mobile Number Required",
-          message: "Please enter your registered mobile number to receive your SMS OTP."
-        });
-        return;
-      }
-      setParentOtpSent(true);
-      addToast({
-        type: "success",
-        title: "SMS OTP Dispatched",
-        message: `A 6-digit verification code has been sent via SMS to ${loginEmail}.`
-      });
-      return;
-    }
-
-    if (selectedRole === "parent" && parentLoginMethod === "otp" && parentOtpSent) {
-      if (parentOtpCode.trim().length !== 6) {
-        addToast({
-          type: "error",
-          title: "Invalid OTP Code",
-          message: "Please enter the complete 6-digit SMS verification code."
-        });
-        return;
-      }
-      setCurrentRole("parent");
-      onSuccess();
-      return;
-    }
+    if (isLoading) return;
 
     setIsLoading(true);
     try {
@@ -118,102 +82,7 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
 
   return (
     <div className="space-y-4 pt-1">
-      {/* Parent Login Method Switcher */}
-      {selectedRole === "parent" && (
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => {
-              setParentLoginMethod("password");
-              setParentOtpSent(false);
-            }}
-            className={`py-1.5 rounded-lg transition-all cursor-pointer ${
-              parentLoginMethod === "password"
-                ? "bg-white text-[#1e3a5f] shadow-2xs font-black"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            Password Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => setParentLoginMethod("otp")}
-            className={`py-1.5 rounded-lg transition-all cursor-pointer ${
-              parentLoginMethod === "otp"
-                ? "bg-white text-[#1e3a5f] shadow-2xs font-black"
-                : "text-slate-500 hover:text-slate-800"
-            }`}
-          >
-            SMS OTP Login
-          </button>
-        </div>
-      )}
-
       <form onSubmit={handleLoginSubmit} className="space-y-3">
-        {selectedRole === "parent" && parentLoginMethod === "otp" ? (
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">
-                Registered Mobile Number (Sri Lanka) *
-              </label>
-              <div className="relative">
-                <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="tel"
-                  required
-                  value={loginEmail}
-                  onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="e.g. 077 123 4567 or 071 987 6543"
-                  className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/10 transition-all font-medium"
-                />
-              </div>
-              <p className="text-[10px] text-slate-500 mt-1">
-                Enter the mobile phone registered with your child&apos;s tuition class.
-              </p>
-            </div>
-
-            {parentOtpSent && (
-              <div className="space-y-2 pt-1 animate-in fade-in duration-200">
-                <label className="text-xs font-bold text-slate-700 block mb-1">
-                  Enter 6-Digit SMS Verification Code *
-                </label>
-                <input
-                  type="text"
-                  maxLength={6}
-                  required
-                  value={parentOtpCode}
-                  onChange={(e) => setParentOtpCode(e.target.value)}
-                  placeholder="e.g. 849201"
-                  className="w-full h-11 text-center font-mono text-base tracking-widest font-black rounded-xl bg-white border border-[#cfdeea] text-slate-900 focus:outline-none focus:border-[#1e3a5f] focus:ring-2 focus:ring-[#1e3a5f]/15"
-                />
-                <div className="flex justify-between items-center text-[11px] pt-1">
-                  <span className="text-slate-500">Didn&apos;t receive code?</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addToast({
-                        type: "info",
-                        title: "SMS Re-dispatched",
-                        message: `New OTP sent to ${loginEmail}.`
-                      });
-                    }}
-                    className="font-bold text-[#1e3a5f] hover:underline cursor-pointer"
-                  >
-                    Resend SMS OTP
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full bg-[#1e3a5f] hover:bg-[#152a45] text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-2"
-            >
-              <LogIn className="h-4 w-4" />
-              <span>{parentOtpSent ? "Verify Code & Sign In" : "Send SMS Verification OTP"}</span>
-            </button>
-          </div>
-        ) : (
           <>
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1">
@@ -339,7 +208,6 @@ export function LoginForm({ selectedRole, onSuccess }: LoginFormProps) {
               )}
             </button>
           </>
-        )}
       </form>
 
       <ForgotPasswordModal

@@ -108,8 +108,30 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
     setLoading(true);
     try {
       const result = await api.subscription.listRequests();
-      setRequests(result.data ?? []);
-      setCompletedPayments(result.completedPayments ?? []);
+      const rawItems = Array.isArray(result.data) ? result.data : [];
+      const normalized = rawItems.map((item: Record<string, unknown>) => {
+        const tenantObj = (item.tenant as { name?: string; slug?: string } | undefined) || undefined;
+        return {
+          ...item,
+          id: String(item.id ?? item.tenantId ?? ""),
+          tenantId: String(item.tenantId ?? item.id ?? ""),
+          tenantName: String(item.tenantName ?? tenantObj?.name ?? "Solo Tutor Studio"),
+          currentPlan: String(item.currentPlan ?? "SOLO_STARTER"),
+          planName: String(item.planName ?? item.planCode ?? "SOLO_PRO"),
+          amount: Number(item.amount ?? item.amountLkr ?? 0),
+          reference: String(item.reference ?? item.bankRefNo ?? "—"),
+          transferDate: String(item.transferDate ?? (item.createdAt ? String(item.createdAt).slice(0, 10) : "—")),
+          requestedAt: String(item.requestedAt ?? item.createdAt ?? new Date().toISOString()),
+          note: (item.note ?? item.reviewNotes ?? undefined) as string | undefined,
+          status: String(item.status ?? "PENDING"),
+        };
+      });
+      const pendingItems = normalized.filter((x) => x.status === "PENDING");
+      const historyItems = Array.isArray(result.completedPayments)
+        ? result.completedPayments
+        : normalized.filter((x) => x.status !== "PENDING");
+      setRequests(pendingItems as never);
+      setCompletedPayments(historyItems as never);
       if (result.bankDetails) {
         setBankDetails({
           bankName: result.bankDetails.bankName || "",
@@ -386,16 +408,14 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
           {/* Card / Online Payment Toggle */}
-          <div className={`p-4 rounded-2xl border transition-all ${
-            paymentSettings.enableCardPayment
-              ? "bg-[#f8fdfb] border-emerald-300 shadow-2xs"
-              : "bg-slate-50 border-slate-200 opacity-80"
-          }`}>
+          <div className={`p-4 rounded-2xl border transition-all ${paymentSettings.enableCardPayment
+            ? "bg-[#f8fdfb] border-emerald-300 shadow-2xs"
+            : "bg-slate-50 border-slate-200 opacity-80"
+            }`}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-                  paymentSettings.enableCardPayment ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"
-                }`}>
+                <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${paymentSettings.enableCardPayment ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"
+                  }`}>
                   <CreditCard className="h-4 w-4" />
                 </div>
                 <div>
@@ -416,17 +436,15 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                       : "Card payment option is now hidden from student enrollment checkouts.",
                   });
                 }}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  paymentSettings.enableCardPayment ? "bg-[#0d5c4d]" : "bg-slate-300"
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${paymentSettings.enableCardPayment ? "bg-[#0d5c4d]" : "bg-slate-300"
+                  }`}
                 role="switch"
                 aria-checked={paymentSettings.enableCardPayment}
                 aria-label="Toggle Online Card Payment"
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                    paymentSettings.enableCardPayment ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${paymentSettings.enableCardPayment ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </button>
             </div>
@@ -447,16 +465,14 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
           </div>
 
           {/* Bank Slip Upload Toggle */}
-          <div className={`p-4 rounded-2xl border transition-all ${
-            paymentSettings.enableBankSlip
-              ? "bg-[#f8fdfb] border-emerald-300 shadow-2xs"
-              : "bg-slate-50 border-slate-200 opacity-80"
-          }`}>
+          <div className={`p-4 rounded-2xl border transition-all ${paymentSettings.enableBankSlip
+            ? "bg-[#f8fdfb] border-emerald-300 shadow-2xs"
+            : "bg-slate-50 border-slate-200 opacity-80"
+            }`}>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${
-                  paymentSettings.enableBankSlip ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"
-                }`}>
+                <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${paymentSettings.enableBankSlip ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"
+                  }`}>
                   <Building className="h-4 w-4" />
                 </div>
                 <div>
@@ -477,17 +493,15 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                       : "Bank slip upload option is now hidden from student enrollment checkouts.",
                   });
                 }}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  paymentSettings.enableBankSlip ? "bg-[#0d5c4d]" : "bg-slate-300"
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${paymentSettings.enableBankSlip ? "bg-[#0d5c4d]" : "bg-slate-300"
+                  }`}
                 role="switch"
                 aria-checked={paymentSettings.enableBankSlip}
                 aria-label="Toggle Bank Slip Upload"
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                    paymentSettings.enableBankSlip ? "translate-x-5" : "translate-x-0"
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${paymentSettings.enableBankSlip ? "translate-x-5" : "translate-x-0"
+                    }`}
                 />
               </button>
             </div>
@@ -536,7 +550,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                   <p className="text-sm font-bold text-[#0d5c4d]">
                     {r.currentPlan} → {r.planName}
                   </p>
-                  <p className="text-lg font-black">LKR {r.amount.toLocaleString("en-US")}</p>
+                  <p className="text-lg font-black">LKR {Number(r.amount ?? 0).toLocaleString("en-US")}</p>
                 </div>
               </div>
 
@@ -650,7 +664,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                     </td>
                     <td className="py-2.5 pr-4 font-mono text-[11px] text-slate-700">{p.reference}</td>
                     <td className="py-2.5 pr-4 font-black text-slate-900">
-                      LKR {p.amount.toLocaleString("en-US")}
+                      LKR {Number(p.amount ?? 0).toLocaleString("en-US")}
                     </td>
                     <td className="py-2.5 pr-4 text-slate-600">
                       {String(p.startDate).slice(0, 10)} →{" "}
@@ -658,11 +672,10 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                     </td>
                     <td className="py-2.5">
                       <Badge
-                        className={`text-[10px] font-extrabold ${
-                          p.status === "ACTIVE"
-                            ? "bg-emerald-100 text-emerald-900"
-                            : "bg-slate-200 text-slate-700"
-                        }`}
+                        className={`text-[10px] font-extrabold ${p.status === "ACTIVE"
+                          ? "bg-emerald-100 text-emerald-900"
+                          : "bg-slate-200 text-slate-700"
+                          }`}
                       >
                         {p.status}
                       </Badge>

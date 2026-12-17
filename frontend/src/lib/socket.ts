@@ -1,24 +1,37 @@
 "use client";
 
 import { io, Socket } from "socket.io-client";
-import { API_BASE_URL } from "./api";
+import {
+  API_BASE_URL,
+  onSessionInvalidated,
+  refreshAccessTokenSingleFlight,
+  resolveSocketBaseUrl,
+  tokenStore,
+} from "./httpClient";
 
 let sharedSocket: Socket | null = null;
 let sharedToken: string | null = null;
+let sessionUnsubscribe: (() => void) | null = null;
 
-function resolveSocketBaseUrl(): string {
-  // Strip trailing /api from API_BASE_URL (e.g. http://localhost:5000/api -> http://localhost:5000)
-  return API_BASE_URL.replace(/\/api\/?$/, "");
+function ensureSessionListener(): void {
+  if (sessionUnsubscribe) return;
+  sessionUnsubscribe = onSessionInvalidated(() => {
+    disconnectChatSocket();
+  });
 }
 
 /**
- * Returns a shared authenticated Socket.IO client instance for real-time chat.
- * Automatically reconnects if the JWT token changes (e.g., user re-logs in).
+ * Returns a shared authenticated Socket.IO client instance for real-time chat & live classes.
+ * - Uses resolveSocketBaseUrl(API_BASE_URL) (supports NEXT_PUBLIC_SOCKET_URL and strips /api/v1)
+ * - Authenticates via JWT handshake (`auth: { token }`)
+ * - Automatically reconnects if JWT changes (login or refresh rotation)
+ * - Disconnects cleanly on logout or session invalidation
  */
 export function getChatSocket(token?: string | null): Socket | null {
   if (typeof window === "undefined") return null;
+  ensureSessionListener();
 
-  const activeToken = token || localStorage.getItem("lms_token");
+  const activeToken = token || tokenStore.getAccess();
   if (!activeToken) return null;
 
   if (sharedSocket && sharedToken === activeToken) {
@@ -29,12 +42,13 @@ export function getChatSocket(token?: string | null): Socket | null {
   }
 
   if (sharedSocket) {
+    sharedSocket.removeAllListeners();
     sharedSocket.disconnect();
     sharedSocket = null;
   }
 
   sharedToken = activeToken;
-  sharedSocket = io(resolveSocketBaseUrl(), {
+  const socket = io(resolveSocketBaseUrl(API_BASE_URL), {
     auth: { token: activeToken },
     transports: ["websocket", "polling"],
     reconnection: true,
@@ -44,11 +58,30 @@ export function getChatSocket(token?: string | null): Socket | null {
     autoConnect: true,
   });
 
+  // On auth/revocation connect_error, attempt single-flight refresh once before giving up
+  let attemptedRefresh = false;
+  socket.on("connect_error", async (err) => {
+    const msg = err instanceof Error ? err.message.toLowerCase() : "";
+    if (!attemptedRefresh && (msg.includes("token") || msg.includes("unauthorized") || msg.includes("revoked"))) {
+      attemptedRefresh = true;
+      const nextToken = await refreshAccessTokenSingleFlight();
+      if (nextToken && sharedSocket === socket) {
+        sharedToken = nextToken;
+        socket.auth = { token: nextToken };
+        socket.connect();
+      } else if (sharedSocket === socket) {
+        disconnectChatSocket();
+      }
+    }
+  });
+
+  sharedSocket = socket;
   return sharedSocket;
 }
 
 export function disconnectChatSocket(): void {
   if (sharedSocket) {
+    sharedSocket.removeAllListeners();
     sharedSocket.disconnect();
     sharedSocket = null;
   }

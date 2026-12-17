@@ -65,12 +65,15 @@ export function TenantSchools({
     <div className="space-y-4">
       {/* Search & Overview Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-white border border-[#e6ece8] shadow-2xs">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-[#0d5c4d] text-white shadow-xs">
             👨‍🏫 All Tutors
             <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-black text-white">
               {tenants.length}
             </span>
+          </span>
+          <span className="text-xs font-medium text-slate-500">
+            Tenant creation is currently managed through Solo Tutor onboarding.
           </span>
         </div>
 

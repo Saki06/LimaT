@@ -279,8 +279,12 @@ export function ProfileView() {
     let cancelled = false;
 
     if (currentRole !== "student" || !currentUser?.id || currentUser.id === "unauthenticated") {
-      setReferralData(null);
-      return;
+      Promise.resolve().then(() => {
+        if (!cancelled) setReferralData(null);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
     const fetchReferralData = async () => {
@@ -799,7 +803,9 @@ export function ProfileView() {
       district: sp?.district || readLocal("lms_district"),
       province: sp?.province || readLocal("lms_province"),
       postalCode: sp?.postalCode || readLocal("lms_postal"),
-      bio: sp?.bio || readLocal("lms_bio") || "Enrolled student preparing for academic examinations and masterclasses.",
+      bio: sp?.bio || readLocal("lms_bio") || (currentRole === "admin"
+        ? "Central platform administrator overseeing users, tutors, announcements, and sports operations."
+        : "Enrolled student preparing for academic examinations and masterclasses."),
       schoolName: currentUser.schoolName || "",
       schoolCode: "",
       gradeLevel: studentGradeNum,
@@ -1104,19 +1110,28 @@ export function ProfileView() {
 
   // Keep activeTab valid for the active role without touching profileData
   useEffect(() => {
+    let cancelled = false;
+    const resetTab = () => {
+      Promise.resolve().then(() => {
+        if (!cancelled) setActiveTab("personal");
+      });
+    };
     if (currentRole === "teacher") {
       if (!["personal", "payout", "social", "teaching", "schedule"].includes(activeTab)) {
-        setActiveTab("personal");
+        resetTab();
       }
     } else if (currentRole === "super_admin") {
       if (activeTab !== "personal") {
-        setActiveTab("personal");
+        resetTab();
       }
     } else {
       if (!["personal", "academic", "progress", "timetable", "sports"].includes(activeTab)) {
-        setActiveTab("personal");
+        resetTab();
       }
     }
+    return () => {
+      cancelled = true;
+    };
   }, [currentRole, activeTab]);
 
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
@@ -2088,9 +2103,15 @@ export function ProfileView() {
         }
 
         const { user: _omitSavedUser, ...savedProfileFields } = saved || {};
+        const savedGrade =
+          (typeof saved?.gradeLevel === "string" && saved.gradeLevel.trim()) ||
+          profileData.grade ||
+          profileData.gradeLevel ||
+          undefined;
         updateAuthUser({
           ...(savedUser?.firstName || firstName ? { firstName: savedUser?.firstName || firstName } : {}),
           ...(savedUser?.lastName !== undefined ? { lastName: savedUser.lastName } : { lastName }),
+          ...(savedGrade ? { grade: savedGrade } : {}),
           avatarUrl: savedUser?.avatarUrl ?? profileData.avatarUrl,
           ...(saved ? { studentProfile: savedProfileFields } : {}),
         });
@@ -2252,7 +2273,7 @@ export function ProfileView() {
               <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               {currentRole === "super_admin"
                 ? "Platform Owner · Active"
-                : currentRole === "parent"
+                : currentRole === "parent" || currentRole === "admin"
                 ? "Active Parent Account"
                 : currentRole === "admin"
                 ? "Institute Admin · Active"
@@ -2447,7 +2468,7 @@ export function ProfileView() {
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                     {currentRole === "super_admin"
                       ? "Platform Owner · Active"
-                      : currentRole === "parent"
+                      : currentRole === "parent" || currentRole === "admin"
                       ? "Active Parent Account"
                       : currentRole === "admin"
                       ? "Institute Admin · Active"
@@ -2461,7 +2482,7 @@ export function ProfileView() {
                       : currentRole}
                   </span>
                 )}
-                {currentRole !== "parent" && (currentRole === "student" || profileData.stream) && (
+                {currentRole !== "parent" && currentRole !== "admin" && (currentRole === "student" || profileData.stream) && (
                   <span className="px-2 sm:px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] sm:text-[11px] font-bold whitespace-nowrap">
                     {currentRole === "student"
                       ? profileData.grade || (profileData.gradeLevel ? `Grade ${profileData.gradeLevel}` : "Student")
@@ -2489,7 +2510,7 @@ export function ProfileView() {
                       </span>
                     </div>
                   )}
-                {currentRole !== "student" && profileData.classRoom && (
+                {currentRole !== "student" && currentRole !== "admin" && profileData.classRoom && (
                   <div className="flex items-center gap-1.5">
                     <BookOpen className="h-3.5 w-3.5 text-[#0d5c4d]" />
                     <span>{profileData.classRoom}</span>
@@ -2502,7 +2523,7 @@ export function ProfileView() {
                 <button
                   type="button"
                   onClick={handleCopyId}
-                  className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors font-mono font-bold text-[11px] text-slate-700 cursor-pointer"
+                  className={currentRole === "admin" ? "hidden" : "flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors font-mono font-bold text-[11px] text-slate-700 cursor-pointer"}
                   title={
                     currentRole === "teacher"
                       ? "Click to copy Tutor ID"
@@ -2709,7 +2730,7 @@ export function ProfileView() {
             ? [
               { id: "personal", label: "Platform Director Credentials", icon: User }
             ]
-            : currentRole === "parent"
+            : currentRole === "parent" || currentRole === "admin"
               ? [
                 { id: "personal", label: "Personal Details", icon: User }
               ]
@@ -3482,7 +3503,9 @@ export function ProfileView() {
                     <p className="text-xs text-slate-500 mt-0.5">
                       {currentRole === "super_admin"
                         ? "Master administrator credentials, root authority, and global tenant control specifications."
-                        : "Official personal identification and student academic registration."}
+                        : currentRole === "admin"
+                          ? "Official administrator account details and contact information."
+                          : "Official personal identification and student academic registration."}
                     </p>
                   </div>
                 </div>
@@ -3523,7 +3546,7 @@ export function ProfileView() {
                   </div>
 
                   {/* Student ID & Exam Index Number (Hidden for Parents) */}
-                  {currentRole !== "parent" && (
+                  {currentRole !== "parent" && currentRole !== "admin" && (
                     <>
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-slate-700">
@@ -3581,7 +3604,7 @@ export function ProfileView() {
                     ) : (
                       <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#f8faf9] border border-slate-200 text-xs font-semibold text-slate-900">
                         <span>{profileData.email}</span>
-                        {currentRole !== "parent" && (
+                        {currentRole !== "parent" && currentRole !== "admin" && (
                           <span className="flex items-center gap-1 text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                             <CheckCircle2 className="h-3 w-3" /> Verified
                           </span>
@@ -3649,7 +3672,7 @@ export function ProfileView() {
                   {/* Medium of Study */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700">
-                      {currentRole === "super_admin" ? "Languages" : "Medium of Study"}
+                      {currentRole === "super_admin" || currentRole === "admin" ? "Preferred Language" : "Medium of Study"}
                     </label>
                     {isEditing ? (
                       <CustomSelect

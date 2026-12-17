@@ -23,7 +23,7 @@ import { TenantSchools } from "./TenantSchools";
 import { FeatureMatrix } from "./FeatureMatrix";
 import { SaasBilling } from "./SaasBilling";
 import { PaymentRequestsView } from "./PaymentRequestsView";
-import { CreateTenantModal, EditTenantModal, DeleteTenantModal } from "./CreateTenantModal";
+import { EditTenantModal, DeleteTenantModal } from "./CreateTenantModal";
 import { api } from "@/lib/api";
 import { mapBackendTenant } from "@/lib/tenantMapper";
 import { TENANT_PRESETS } from "@/data/tenantMockData";
@@ -38,10 +38,10 @@ interface SuperAdminPortalViewProps {
 export function SuperAdminPortalView({ initialTab }: SuperAdminPortalViewProps = {}) {
   const {
     tenants,
+    addTenant,
     activeTenantId,
     activeTenant,
     setActiveTenantId,
-    addTenant,
     updateTenant,
     deleteTenant,
     currentView,
@@ -89,7 +89,6 @@ export function SuperAdminPortalView({ initialTab }: SuperAdminPortalViewProps =
   };
 
   // Modals state
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
   const [deletingTenant, setDeletingTenant] = useState<Tenant | null>(null);
   const [isArchiving, setIsArchiving] = useState(false);
@@ -763,7 +762,7 @@ const saveTenantFeatures = (
       {activeTab === "pricing_plans" && (
         <SaasBilling
           onSelectPlanForOnboard={() => {
-            setIsAddModalOpen(true);
+            showToast("Tenant creation is currently managed through Solo Tutor onboarding.");
           }}
         />
       )}
@@ -774,15 +773,7 @@ const saveTenantFeatures = (
       )}
 
       {/* MODALS */}
-      <CreateTenantModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onAddTenant={(newTenant) => {
-          addTenant(newTenant);
-          showToast(`Successfully onboarded "${newTenant.name}"!`);
-        }}
-      />
-
+      {/* CreateTenantModal removed (GAP-SUPERADMIN-001): tenant creation is managed through Solo Tutor onboarding */}
       <EditTenantModal
   tenant={editingTenant}
   onClose={() => setEditingTenant(null)}

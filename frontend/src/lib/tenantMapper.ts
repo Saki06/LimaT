@@ -17,13 +17,25 @@ interface BackendTenantSettings {
   [key: string]: unknown;
 }
 
+interface BackendFeatureConfig {
+  enableBankSlip?: boolean;
+  enableCardPayment?: boolean;
+  enableSports?: boolean;
+  enableLiveClasses?: boolean;
+  enableChat?: boolean;
+  maxStudents?: number | null;
+  maxStorageMb?: number | null;
+}
+
 interface BackendTenant {
   id: string;
   name: string;
   slug: string;
-  plan: string;
-  status: string;
+  type?: string | null;
+  plan?: string | null;
+  status?: string | null;
   settings?: BackendTenantSettings | null;
+  featureConfig?: BackendFeatureConfig | null;
   courses?: Array<string | { id?: string; title?: string; code?: string }>;
   createdAt: string;
   _count?: {
@@ -34,9 +46,10 @@ interface BackendTenant {
 
 export function mapBackendTenant(data: BackendTenant): Tenant {
   const settings: BackendTenantSettings = data.settings ?? {};
+  const fc: BackendFeatureConfig = data.featureConfig ?? {};
 
-  const plan = data.plan.toLowerCase();
-  const status = data.status.toLowerCase();
+  const plan = String(data.plan || 'pro').toLowerCase();
+  const status = String(data.status || 'active').toLowerCase();
 
   const subjectsList: string[] = Array.isArray(settings.subjects)
     ? settings.subjects
@@ -50,6 +63,18 @@ export function mapBackendTenant(data: BackendTenant): Tenant {
         .filter((title): title is string => Boolean(title))
     : [];
 
+  const featureConfigMap: Record<string, boolean> = {};
+  if (typeof fc.enableBankSlip === 'boolean') featureConfigMap.enableBankSlip = fc.enableBankSlip;
+  if (typeof fc.enableCardPayment === 'boolean') featureConfigMap.enableCardPayment = fc.enableCardPayment;
+  if (typeof fc.enableSports === 'boolean') featureConfigMap.enableSports = fc.enableSports;
+  if (typeof fc.enableLiveClasses === 'boolean') featureConfigMap.enableLiveClasses = fc.enableLiveClasses;
+  if (typeof fc.enableChat === 'boolean') featureConfigMap.enableChat = fc.enableChat;
+
+  const mergedFeatures: Record<string, boolean> = {
+    ...(settings.enabledFeatures ?? {}),
+    ...featureConfigMap,
+  };
+
   return {
     id: data.id,
     name: data.name,
@@ -57,20 +82,20 @@ export function mapBackendTenant(data: BackendTenant): Tenant {
     type: settings.type ?? 'individual_teacher',
     plan: plan === 'starter' || plan === 'enterprise' ? plan : 'pro',
     status:
-  status === 'trial'
-    ? 'trial'
-    : status === 'suspended'
-      ? 'suspended'
-      : status === 'inactive'
-        ? 'inactive'
-        : 'active',
+      status === 'trial'
+        ? 'trial'
+        : status === 'suspended'
+          ? 'suspended'
+          : status === 'inactive' || status === 'archived'
+            ? 'inactive'
+            : 'active',
     contactEmail: settings.adminEmail ?? '',
     contactPhone: settings.contactPhone ?? '',
     adminName: settings.adminName ?? '',
-    studentCount: settings.studentCount ?? 0,
-    teacherCount: settings.teacherCount ?? 0,
+    studentCount: settings.studentCount ?? data._count?.users ?? 0,
+    teacherCount: settings.teacherCount ?? (data.type === 'SOLO_TUTOR' ? 1 : 0),
     monthlyFeeLkr: settings.monthlyFeeLkr ?? 0,
-    enabledFeatures: settings.enabledFeatures ?? {},
+    enabledFeatures: mergedFeatures,
     createdAt: data.createdAt,
     renewalDate: settings.renewalDate ?? '',
     primaryColor: settings.primaryColor,

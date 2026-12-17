@@ -314,7 +314,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
   // Safe client mount state for Recharts
   const [isChartMounted, setIsChartMounted] = useState(false);
   useEffect(() => {
-    setIsChartMounted(true);
+    const rafId = window.requestAnimationFrame(() => {
+      setIsChartMounted(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, []);
 
   // Compute 7-day dynamic rolling subscription data for Connect Hub (Strict Real Data)
@@ -409,10 +412,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       );
       return {
         id: d.id,
-        name: d.name,
-        email: d.email,
+        name: d.name || d.email || "Student",
+        email: d.email || "",
         role: "student",
-        school: overviewData?.school.name && overviewData.school.name !== "sakith" ? overviewData.school.name : "Apex Science Academy",
+        school: overviewData?.school?.name && overviewData.school.name !== "sakith" ? overviewData.school.name : "Apex Science Academy",
         district: userDistrict,
         grade: d.grade ? `${d.grade} (${d.className || 'General'})` : "Enrolled Student",
         status: d.status === "active" ? "Active" : "Inactive",
@@ -435,10 +438,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       );
       return {
         id: s.id,
-        name: s.name,
-        email: s.email,
+        name: s.name || s.email || "Staff",
+        email: s.email || "",
         role: (isTeacher ? "teacher" : "admin") as "student" | "teacher" | "admin",
-        school: overviewData?.school.name && overviewData.school.name !== "sakith" ? overviewData.school.name : "Apex Science Academy",
+        school: overviewData?.school?.name && overviewData.school.name !== "sakith" ? overviewData.school.name : "Apex Science Academy",
         district: userDistrict,
         grade: isTeacher ? (s.qualification || (s.subjects?.[0] ? `${s.subjects[0]} • Faculty` : "Academic Tutor")) : "Platform Administration",
         status: s.status === "active" ? "Active" : "Inactive",
@@ -458,7 +461,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     return () => {
       cancelled = true;
     };
-  }, [directory, staff, overviewData?.school.name]);
+  }, [directory, staff, overviewData?.school?.name]);
 
   // Tutors Management State
   const [soloTutors, setSoloTutors] = useState<ConnectTeacher[]>([]);
@@ -473,12 +476,14 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       if (staff && staff.length > 0) {
         const staffTeachers: ConnectTeacher[] = staff
           .filter((s) => s.role === "teacher")
-          .map((s) => ({
+          .map((s) => {
+            const safeName = s.name || s.email || "Tutor";
+            return {
             id: s.id,
-            name: s.name,
-            initials: s.name.split(" ").map((w) => w[0]).join("").toUpperCase().substring(0, 2),
+            name: safeName,
+            initials: safeName.split(" ").filter(Boolean).map((w) => w[0]).join("").toUpperCase().substring(0, 2) || "T",
             avatarColor: "bg-[#0d5c4d]",
-            verified: s.verified ?? true,
+            verified: s.verified ?? false,
             status: s.status === "active" ? "active" : "suspended",
             title: s.qualification || "Subject Specialist",
             subject: s.subjects?.[0] || "General Curriculum",
@@ -490,9 +495,10 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             rating: s.rating ?? 5.0,
             tags: s.subjects || [],
             meetUrl: s.meetUrl || "",
-            bio: s.bio || `${s.name} is an active faculty educator in the curriculum network.`,
+            bio: s.bio || `${safeName} is an active faculty educator in the curriculum network.`,
             qualifications: s.qualification || "Academic Faculty"
-          }));
+          };
+          });
         setSoloTutors(staffTeachers);
       } else {
         setSoloTutors([]);
@@ -548,16 +554,29 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     });
   }, [soloTutors, tutorSearch, tutorSubjectFilter, tutorStatusFilter]);
 
-  const handleToggleTutorVerification = (tutorId: string) => {
-    setSoloTutors((prev) =>
-      prev.map((t) => (t.id === tutorId ? { ...t, verified: !t.verified } : t))
-    );
+  const handleToggleTutorVerification = async (tutorId: string) => {
     const t = soloTutors.find((item) => item.id === tutorId);
-    addToast({
-      type: "success",
-      title: "Tutor Status Updated",
-      message: `${t?.name || "Tutor"} verification badge is now ${!t?.verified ? "VERIFIED ✓" : "UNVERIFIED"}.`
-    });
+    const nextVerified = !t?.verified;
+    setSoloTutors((prev) =>
+      prev.map((item) => (item.id === tutorId ? { ...item, verified: nextVerified } : item))
+    );
+    try {
+      await api.admin.verifyTeacher(tutorId, nextVerified);
+      addToast({
+        type: "success",
+        title: "Tutor Status Updated",
+        message: `${t?.name || "Tutor"} verification badge is now ${nextVerified ? "VERIFIED ✓" : "UNVERIFIED"}.`
+      });
+    } catch {
+      setSoloTutors((prev) =>
+        prev.map((item) => (item.id === tutorId ? { ...item, verified: !nextVerified } : item))
+      );
+      addToast({
+        type: "error",
+        title: "Verification Update Failed",
+        message: "Could not update tutor verification status on the server."
+      });
+    }
   };
 
   const handleToggleTutorSuspension = (tutorId: string) => {
@@ -577,7 +596,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     e.preventDefault();
     if (!newTutorForm.name.trim()) return;
     const newTutor: ConnectTeacher = {
-      id: `ct_${Date.now()}`,
+      id: `ct_${crypto.randomUUID()}`,
       name: newTutorForm.name.trim(),
       initials: newTutorForm.name.split(" ").map((w) => w[0]).join("").toUpperCase().substring(0, 2),
       avatarColor: "bg-[#0d5c4d]",
@@ -605,7 +624,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       name: newTutorForm.name.trim(),
       email: tutorEmail,
       role: "teacher",
-      staffId: `TCH-${Math.floor(1000 + Math.random() * 9000)}`,
+      staffId: `TCH-${crypto.randomUUID().slice(0, 4).toUpperCase()}`,
       phone: "+94 77 123 4567",
       gender: "male",
       dateOfBirth: "1988-05-15",
@@ -672,7 +691,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     e.preventDefault();
     if (!newStudentForm.name.trim() || !newStudentForm.email.trim()) return;
     const newStud = {
-      id: `usr_student_${Date.now()}`,
+      id: `usr_student_${crypto.randomUUID()}`,
       name: newStudentForm.name.trim(),
       email: newStudentForm.email.trim(),
       role: "student" as const,
@@ -906,7 +925,6 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
       {!["staff", "subjects", "users", "settings", "connect", "referrals"].includes(activeAdminTab) && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#e6ece8]">
         <div>
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#f3b738]"></span>
             <span className="text-xs font-bold uppercase tracking-wider text-[#b47a16]">
               Multi-School Administration
             </span>
@@ -1042,7 +1060,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 font-semibold">Active Classes</p>
-                    <p className="text-2xl font-black text-[#0d5c4d] mt-1">{overviewData?.kpis.totalClasses ?? classes.length}</p>
+                    <p className="text-2xl font-black text-[#0d5c4d] mt-1">{overviewData?.kpis?.totalClasses ?? classes.length}</p>
                     <p className="text-[10px] text-slate-400 font-bold mt-0.5">Across {grades.length} grade levels</p>
                   </div>
                   <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
@@ -1055,7 +1073,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 font-semibold">Total Students</p>
-                    <p className="text-2xl font-black text-[#b47a16] mt-1">{overviewData?.kpis.totalStudents ?? totalStudents}</p>
+                    <p className="text-2xl font-black text-[#b47a16] mt-1">{overviewData?.kpis?.totalStudents ?? totalStudents}</p>
                     <p className="text-[10px] text-[#b47a16] font-bold mt-0.5">Enrolled across all streams</p>
                   </div>
                   <div className="h-11 w-11 rounded-xl bg-[#fef7e6] text-[#b47a16] flex items-center justify-center">
@@ -1068,7 +1086,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                 <CardContent className="p-4 flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500 font-semibold">Tutors & Faculty</p>
-                    <p className="text-2xl font-black text-[#0d5c4d] mt-1">{overviewData?.kpis.totalTeachers ?? soloTutors.length}</p>
+                    <p className="text-2xl font-black text-[#0d5c4d] mt-1">{overviewData?.kpis?.totalTeachers ?? soloTutors.length}</p>
                     <p className="text-[10px] text-slate-400 font-bold mt-0.5">Active teaching faculty in database</p>
                   </div>
                   <div className="h-11 w-11 rounded-xl bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center">
@@ -1815,7 +1833,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ecf8f5] font-black text-[#0d5c4d]">
-                              {member.name.charAt(0)}
+                              {(member.name || member.email || "?").charAt(0).toUpperCase()}
                             </div>
                             <div>
                               <p className="font-bold text-slate-900">{member.name}</p>
@@ -2190,7 +2208,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                         <td className="p-4">
                           <div className="flex items-center gap-2.5">
                             <div className="h-8 w-8 rounded-full bg-[#ecf8f5] text-[#0d5c4d] flex items-center justify-center font-bold text-xs shrink-0">
-                              {user.name.charAt(0)}
+                              {(user.name || user.email || "?").charAt(0).toUpperCase()}
                             </div>
                             <div>
                               <span className="font-bold text-slate-900 block">{user.name}</span>
@@ -3327,7 +3345,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           <div className="space-y-4 pt-2">
             <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[#ecf8f5] border border-[#c4e9e0]">
               <div className="h-12 w-12 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center font-black text-lg">
-                {viewingUser.name.charAt(0)}
+                {(viewingUser.name || viewingUser.email || "?").charAt(0).toUpperCase()}
               </div>
               <div>
                 <h3 className="text-base font-black text-[#0d2b26]">{viewingUser.name}</h3>
@@ -3804,7 +3822,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
           <div className="space-y-4 pt-2">
             <div className="flex items-center gap-3.5 p-4 rounded-2xl bg-[#ecf8f5] border border-[#c4e9e0]">
               <div className="h-12 w-12 rounded-full bg-[#0d5c4d] text-white flex items-center justify-center font-black text-lg">
-                {selectedStudentForDossier.name.charAt(0)}
+                {(selectedStudentForDossier.name || selectedStudentForDossier.email || "?").charAt(0).toUpperCase()}
               </div>
               <div className="flex-1">
                 <h3 className="text-base font-black text-[#0d2b26]">{selectedStudentForDossier.name}</h3>

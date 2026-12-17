@@ -85,6 +85,22 @@ export function getAnnouncementCategory(a: Announcement): "exam" | "holiday" | "
   return "general";
 }
 
+const formatAnnouncementDate = (raw?: string | null): string => {
+  if (!raw) return "Just now";
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed.toLowerCase() === "just now") return "Just now";
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return trimmed;
+  return parsed.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
+
 export function AnnouncementsView() {
   const { announcements, currentRole, currentUser, createAnnouncement, updateAnnouncement, deleteAnnouncement, fetchAnnouncements, readAnnouncementIds, markAnnouncementsRead } = useApp();
   const isAdmin = currentRole === "admin" || currentRole === "super_admin";
@@ -314,7 +330,7 @@ export function AnnouncementsView() {
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchTitle = ann.title.toLowerCase().includes(query);
-        const matchMsg = ann.message.toLowerCase().includes(query);
+        const matchMsg = (ann.message || "").toLowerCase().includes(query);
         const matchAuthor = ann.authorName.toLowerCase().includes(query);
         const matchAudience = ann.targetAudience.toLowerCase().includes(query);
         if (!matchTitle && !matchMsg && !matchAuthor && !matchAudience) {
@@ -584,7 +600,7 @@ export function AnnouncementsView() {
             {/* Priority Select */}
             <CustomSelect
               value={filterPriority}
-              onChange={(e) => setFilterPriority(e.target.value as any)}
+              onChange={(e) => setFilterPriority(e.target.value as "all" | "normal" | "high" | "urgent")}
               containerClassName="w-full sm:w-auto shrink-0"
               className="h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
             >
@@ -598,7 +614,7 @@ export function AnnouncementsView() {
             {(!isStudent || isAdmin) && (
               <CustomSelect
                 value={filterAudience}
-                onChange={(e) => setFilterAudience(e.target.value as any)}
+                onChange={(e) => setFilterAudience(e.target.value as "all" | "common" | "teachers" | "students")}
                 containerClassName="col-span-2 sm:col-span-1 w-full sm:w-auto shrink-0"
                 className="h-10 w-full sm:w-auto min-w-0 px-3 rounded-xl border border-[#e2eae5] bg-[#f8faf9] text-xs font-bold text-slate-700 focus:outline-none focus:border-[#0d5c4d] cursor-pointer"
               >
@@ -649,7 +665,8 @@ export function AnnouncementsView() {
           </div>
         ) : (
           visibleAnnouncements.map((ann) => {
-            const isLong = ann.message.length > 220 || ann.message.includes("\n\n");
+            const safeMsg = ann.message || "";
+            const isLong = safeMsg.length > 220 || safeMsg.includes("\n\n");
             const isExpanded = expandedIds[ann.id] ?? false;
 
             return (
@@ -673,7 +690,7 @@ export function AnnouncementsView() {
                     <div className="flex items-center gap-1 sm:gap-3 shrink-0">
                       <span className="text-[11px] sm:text-xs font-mono font-semibold text-slate-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                         <Clock className="h-3 w-3 shrink-0" />
-                        {ann.publishedAt}
+                        {formatAnnouncementDate(ann.publishedAt)}
                       </span>
 
                       {/* 3-Dot Menu */}
@@ -794,14 +811,14 @@ export function AnnouncementsView() {
                     <div className="flex items-center gap-2 min-w-0">
                       <div className="h-7 w-7 rounded-full overflow-hidden bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs flex items-center justify-center border border-[#c4e9e0] shrink-0">
                         {ann.authorAvatar ? (
-                          <img src={ann.authorAvatar} alt={ann.authorName} className="h-full w-full object-cover" />
+                          <img src={ann.authorAvatar} alt={ann.authorName || "Author"} className="h-full w-full object-cover" />
                         ) : (
-                          ann.authorName.charAt(0).toUpperCase()
+                          (ann.authorName || "E").charAt(0).toUpperCase()
                         )}
                       </div>
                       <div className="truncate">
-                        <span className="font-bold text-slate-800">{ann.authorName}</span>
-                        <span className="text-[11px] text-slate-400 ml-1 font-medium">({ann.authorRole})</span>
+                        <span className="font-bold text-slate-800">{ann.authorName || "Studio Educator"}</span>
+                        <span className="text-[11px] text-slate-400 ml-1 font-medium">({ann.authorRole || "Educator"})</span>
                       </div>
                     </div>
 
@@ -960,7 +977,7 @@ export function AnnouncementsView() {
                 </p>
                 <div className="flex items-center justify-center text-[9px] sm:text-[10px] text-slate-400 mt-0.5 sm:mt-1">
                   <span className="whitespace-nowrap">
-                    Dispatched: {previewCircular.publishedAt}
+                    Dispatched: {formatAnnouncementDate(previewCircular.publishedAt)}
                   </span>
                 </div>
               </div>

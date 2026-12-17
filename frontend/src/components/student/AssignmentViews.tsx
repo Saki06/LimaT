@@ -55,7 +55,7 @@ interface BackendAssignmentSubmission {
   fileAttachmentUrl?: string;
 }
 
-interface AssignmentWithMySubmission extends Assignment {
+interface AssignmentWithMySubmission extends Omit<Assignment, "mySubmission" | "attachmentUrl"> {
   course?: { id?: string; title?: string } | null;
   mySubmission?: BackendAssignmentSubmission | null;
   attachmentUrl?: string | null;
@@ -115,16 +115,103 @@ export function AssignmentViews() {
       }
 
       try {
-        const res = await api.assignments.getAll({
-          limit: ASSIGNMENTS_PAGE_LIMIT,
-          search: opts?.search?.trim() || undefined,
-          cursor: append ? (opts?.cursor ?? undefined) : undefined,
-        });
+        const isStudentPortal = !append;
+        let res: { success?: boolean; data?: unknown; message?: string; pagination?: { hasMore?: boolean; nextCursor?: string | null } } | null = null;
+        if (isStudentPortal) {
+          try {
+            const myRes = await api.students.getMyAssignments();
+            if (myRes?.success && Array.isArray(myRes.data)) {
+              res = myRes;
+            }
+          } catch {
+            // Fall back to generic assignments endpoint below
+          }
+        }
+        if (!res) {
+          res = await api.assignments.getAll({
+            limit: ASSIGNMENTS_PAGE_LIMIT,
+            search: opts?.search?.trim() || undefined,
+            cursor: append ? (opts?.cursor ?? undefined) : undefined,
+          });
+        }
         if (reqSeq !== assignmentsReqSeqRef.current) return;
 
         if (res?.success && Array.isArray(res.data)) {
+          type RawSubmissionPayload = {
+            id?: string;
+            studentId?: string;
+            status?: string;
+            marksObtained?: number | string | null;
+            teacherFeedback?: string | null;
+            submittedAt?: string | null;
+            markedAt?: string | null;
+            textContent?: string | null;
+            fileAttachmentName?: string | null;
+            fileAttachmentUrl?: string | null;
+            submissionFileAssetId?: string | null;
+            submissionFileAsset?: { id?: string; originalFileName?: string | null } | null;
+          };
+          const searchTerm = opts?.search?.trim().toLowerCase() || "";
+          const normalized: AssignmentWithMySubmission[] = (
+            res.data as Array<
+              AssignmentWithMySubmission & {
+                description?: string | null;
+                attachmentFileAssetId?: string | null;
+                attachmentFileAsset?: { id?: string; originalFileName?: string | null } | null;
+                submission?: RawSubmissionPayload | null;
+                mySubmission?: RawSubmissionPayload | null;
+              }
+            >
+          )
+            .map((a) => {
+              const rawSub = a.mySubmission || a.submission || null;
+              const mappedSubmission: BackendAssignmentSubmission | null = rawSub
+                ? {
+                    id: String(rawSub.id || ""),
+                    studentId: rawSub.studentId,
+                    status: String(rawSub.status || "submitted").toLowerCase(),
+                    marksObtained:
+                      rawSub.marksObtained !== undefined && rawSub.marksObtained !== null
+                        ? Number(rawSub.marksObtained)
+                        : undefined,
+                    teacherFeedback: rawSub.teacherFeedback ?? undefined,
+                    submittedAt: rawSub.submittedAt ?? undefined,
+                    markedAt: rawSub.markedAt ?? undefined,
+                    textContent: rawSub.textContent ?? undefined,
+                    fileAttachmentName:
+                      rawSub.fileAttachmentName ||
+                      rawSub.submissionFileAsset?.originalFileName ||
+                      (rawSub.submissionFileAssetId ? "Submitted Attachment" : undefined),
+                    fileAttachmentUrl:
+                      rawSub.fileAttachmentUrl ||
+                      (rawSub.submissionFileAssetId ? `file-asset:${rawSub.submissionFileAssetId}` : undefined),
+                  }
+                : null;
+              return {
+                ...a,
+                instructions: a.instructions || a.description || "",
+                topicName: a.topicName || "General Topic",
+                attachmentFileAssetId: a.attachmentFileAssetId || undefined,
+                attachmentName:
+                  a.attachmentName ||
+                  a.attachmentFileAsset?.originalFileName ||
+                  (a.attachmentFileAssetId ? "Assignment Brief Attachment" : undefined),
+                attachmentUrl:
+                  a.attachmentUrl ||
+                  (a.attachmentFileAssetId ? `file-asset:${a.attachmentFileAssetId}` : undefined),
+                mySubmission: mappedSubmission,
+              };
+            })
+            .filter((a) => {
+              if (!searchTerm) return true;
+              return (
+                (a.title || "").toLowerCase().includes(searchTerm) ||
+                (a.subjectName || "").toLowerCase().includes(searchTerm) ||
+                (a.topicName || "").toLowerCase().includes(searchTerm)
+              );
+            });
           setBackendAssignments((prev) =>
-            append ? mergeUniqueById(prev, res.data) : res.data
+            append ? mergeUniqueById(prev, normalized) : normalized
           );
           setAssignmentsHasMore(Boolean(res.pagination?.hasMore));
           setAssignmentsNextCursor(res.pagination?.nextCursor ?? null);
@@ -176,15 +263,17 @@ export function AssignmentViews() {
     return () => clearTimeout(timer);
   }, [searchQuery, fetchAssignmentsPage]);
 
+  const [nowMs] = useState(() => Date.now());
+
   // Use live backend data (excluding online quizzes & auto-removing expired coursework whose due date has passed)
   const combinedAssignments = useMemo<AssignmentWithMySubmission[]>(() => {
-    const raw = isLoaded ? backendAssignments : (assignments.length > 0 ? assignments : backendAssignments);
+    const raw = isLoaded ? backendAssignments : (assignments.length > 0 ? (assignments as AssignmentWithMySubmission[]) : backendAssignments);
     return (raw || []).filter((a) => {
       if (a.topicName === "ONLINE_QUIZ") return false;
-      const isPastDue = a.dueDate ? new Date(a.dueDate).getTime() <= Date.now() : false;
+      const isPastDue = a.dueDate ? new Date(a.dueDate).getTime() <= nowMs : false;
       return !isPastDue;
     });
-  }, [isLoaded, backendAssignments, assignments]);
+  }, [isLoaded, backendAssignments, assignments, nowMs]);
 
   const currentAssignment = useMemo(() => {
     return (
@@ -301,7 +390,7 @@ export function AssignmentViews() {
   const canEditSubmission = Boolean(
     currentSubmission &&
     currentSubmission.status !== "result_released" &&
-    (!currentAssignment?.dueDate || new Date(currentAssignment.dueDate).getTime() > Date.now())
+    (!currentAssignment?.dueDate || new Date(currentAssignment.dueDate).getTime() > nowMs)
   );
 
   const handleOpenEditSubmission = () => {
@@ -332,7 +421,6 @@ export function AssignmentViews() {
     }
     setIsSubmitting(true);
     try {
-      const isEditingExisting = Boolean(currentSubmission);
 
       // Single submission entry point via AppContext (handles validation, API, and state sync)
       await submitAssignment(
@@ -344,14 +432,6 @@ export function AssignmentViews() {
 
       // Re-fetch fresh live assignments
       await fetchAssignments();
-
-      addToast({
-        type: "success",
-        title: isEditingExisting ? "Submission Updated" : "Coursework Submitted",
-        message: isEditingExisting
-          ? "Your coursework submission has been updated successfully."
-          : "Your coursework has been submitted to your tutor for grading."
-      });
 
       setIsSubmitModalOpen(false);
       reset();
@@ -379,8 +459,31 @@ export function AssignmentViews() {
     });
   };
 
-  const handleDownloadBrief = () => {
-    if (currentAssignment?.attachmentUrl) {
+  const handleDownloadBrief = async () => {
+    const fileAssetId =
+      (currentAssignment as { attachmentFileAssetId?: string } | null)?.attachmentFileAssetId ||
+      (currentAssignment?.attachmentUrl?.startsWith("file-asset:")
+        ? currentAssignment.attachmentUrl.slice("file-asset:".length)
+        : undefined);
+
+    if (fileAssetId) {
+      try {
+        const res = await api.files.presignDownload(fileAssetId);
+        if (res?.downloadUrl) {
+          window.open(res.downloadUrl, "_blank", "noopener,noreferrer");
+          return;
+        }
+      } catch (err) {
+        addToast({
+          type: "error",
+          title: "Download Unavailable",
+          message: err instanceof Error ? err.message : "Could not fetch assignment attachment.",
+        });
+        return;
+      }
+    }
+
+    if (currentAssignment?.attachmentUrl && !currentAssignment.attachmentUrl.startsWith("file-asset:")) {
       void api.privateFiles.open(currentAssignment.attachmentUrl, currentAssignment.attachmentName);
     } else {
       addToast({
@@ -905,7 +1008,7 @@ export function AssignmentViews() {
 
                       {(() => {
                         let isQuizJson = false;
-                        let parsedQuiz: any = null;
+                        let parsedQuiz: { answers?: Record<string, unknown>; timeSpentSeconds?: number } | null = null;
                         if (currentSubmission.textContent?.trim().startsWith("{")) {
                           try {
                             const parsed = JSON.parse(currentSubmission.textContent);
@@ -975,15 +1078,23 @@ export function AssignmentViews() {
                             onClick={async () => {
                               if (currentSubmission.fileAttachmentUrl) {
                                 try {
+                                  if (currentSubmission.fileAttachmentUrl.startsWith("file-asset:")) {
+                                    const fileId = currentSubmission.fileAttachmentUrl.slice("file-asset:".length);
+                                    const res = await api.files.presignDownload(fileId);
+                                    if (res?.downloadUrl) {
+                                      window.open(res.downloadUrl, "_blank", "noopener,noreferrer");
+                                      return;
+                                    }
+                                  }
                                   await api.privateFiles.open(
                                     currentSubmission.fileAttachmentUrl,
                                     currentSubmission.fileAttachmentName || "submission.pdf"
                                   );
-                                } catch (err: any) {
+                                } catch (err: unknown) {
                                   addToast({
                                     type: "error",
                                     title: "Cannot Open File",
-                                    message: err?.message || "Could not open the submitted file.",
+                                    message: err instanceof Error ? err.message : "Could not open the submitted file.",
                                   });
                                 }
                               } else {
@@ -997,7 +1108,7 @@ export function AssignmentViews() {
                       )}
                     </div>
                   </div>
-                ) : (currentAssignment.dueDate && new Date(currentAssignment.dueDate).getTime() <= Date.now()) ? (
+                ) : (currentAssignment.dueDate && new Date(currentAssignment.dueDate).getTime() <= nowMs) ? (
                   /* Past Due / Closed State */
                   <div className="rounded-2xl border-2 border-dashed border-rose-200 bg-rose-50/50 p-8 text-center space-y-3">
                     <div className="mx-auto h-12 w-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
@@ -1066,7 +1177,7 @@ export function AssignmentViews() {
         description={currentAssignment?.title}
         maxWidth="max-w-2xl"
       >
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} className="space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
               {t.academic.uploadFile || "Upload Document / PDF"} <span className="text-rose-500">*</span>

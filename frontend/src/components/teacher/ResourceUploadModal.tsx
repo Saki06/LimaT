@@ -24,7 +24,7 @@ interface ResourceUploadModalProps {
   courses: Course[];
   /** Subjects the signed-in tutor teaches (from their profile specializations). */
   subjectOptions?: string[];
-  onSave: (data: Partial<LibraryResource>, publish: boolean) => void;
+  onSave: (data: Partial<LibraryResource> & { file?: File }, publish: boolean) => void;
 }
 
 const COVER_PRESETS = [
@@ -77,6 +77,8 @@ export function ResourceUploadModal({
   const [topic, setTopic] = useState("");
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<"public" | "subscribers_only">("public");
+  const [selectedPackageId, setSelectedPackageId] = useState<string>("");
+  const [tutorPackages, setTutorPackages] = useState<Array<{ id: string; title: string }>>([]);
   const [coverImage, setCoverImage] = useState(COVER_PRESETS[0].url);
   const [customCoverPreview, setCustomCoverPreview] = useState<string | null>(null);
   const [fileType, setFileType] = useState("PDF");
@@ -86,17 +88,25 @@ export function ResourceUploadModal({
 
   // Fall back to tute if selected category is disabled by admin
   useEffect(() => {
-    if (resourceType === "past_paper" && !isFeatureEnabled("sub_syllabus_past_papers") && !isFeatureEnabled("past_papers_library")) {
-      setResourceType("tute");
-    } else if (resourceType === "book" && !isFeatureEnabled("sub_syllabus_digital_books")) {
-      setResourceType("tute");
-    }
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (resourceType === "past_paper" && !isFeatureEnabled("sub_syllabus_past_papers") && !isFeatureEnabled("past_papers_library")) {
+        setResourceType("tute");
+      } else if (resourceType === "book" && !isFeatureEnabled("sub_syllabus_digital_books")) {
+        setResourceType("tute");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [resourceType, isFeatureEnabled]);
 
   // Actual material file (tute / past paper / study guide / book)
   const materialFileInputRef = useRef<HTMLInputElement>(null);
   const [materialFileUrl, setMaterialFileUrl] = useState<string | undefined>(undefined);
   const [materialFileName, setMaterialFileName] = useState<string>("");
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
 
@@ -122,22 +132,33 @@ export function ResourceUploadModal({
     if (materialFileUrl && materialFileUrl.startsWith("blob:")) URL.revokeObjectURL(materialFileUrl);
     setFileType(ext.toUpperCase());
     setFileSize(formatBytes(file.size));
-    setIsUploadingFile(true);
-    try {
-      const upload = await api.resources.uploadFile(file);
-      if (!upload?.success || typeof upload?.data?.fileUrl !== "string") {
-        setErrorMsg(t.common.fileUploadFailed);
+
+    if (resourceToEdit?.id) {
+      // Editing an existing resource: we already have a valid entityId for presigned MinIO upload.
+      setIsUploadingFile(true);
+      try {
+        const upload = await api.resources.uploadFile(file, "RESOURCE_DOCUMENT", resourceToEdit.id);
+        if (!upload?.success || typeof upload?.data?.fileUrl !== "string") {
+          setErrorMsg(upload?.message || t.common.fileUploadFailed);
+          return;
+        }
+        setPendingFile(null);
+        setMaterialFileUrl(`/api/resources/files/${upload.data.fileUrl}`);
+        setMaterialFileName(upload.data.fileName || file.name);
+        setFileSize(upload.data.fileSize || formatBytes(file.size));
+        setFileType(upload.data.fileType || ext.toUpperCase());
+      } catch (err: unknown) {
+        setErrorMsg(err instanceof Error ? err.message : t.common.fileUploadNetworkError);
         return;
+      } finally {
+        setIsUploadingFile(false);
       }
-      setMaterialFileUrl(upload.data.fileUrl);
-      setMaterialFileName(upload.data.fileName || file.name);
-      setFileSize(upload.data.fileSize || formatBytes(file.size));
-      setFileType(upload.data.fileType || ext.toUpperCase());
-    } catch {
-      setErrorMsg(t.common.fileUploadNetworkError);
-      return;
-    } finally {
-      setIsUploadingFile(false);
+    } else {
+      // New resource: stage the File locally; api.resources.create() creates the resource first
+      // and then uploads to MinIO using the newly created resource.id as entityId.
+      setPendingFile(file);
+      setMaterialFileUrl(undefined);
+      setMaterialFileName(file.name);
     }
 
     // Best-effort page count for PDFs
@@ -169,6 +190,7 @@ export function ResourceUploadModal({
     if (materialFileUrl && materialFileUrl.startsWith("blob:")) URL.revokeObjectURL(materialFileUrl);
     setMaterialFileUrl(undefined);
     setMaterialFileName("");
+    setPendingFile(null);
   };
   const handleCustomCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -210,6 +232,7 @@ export function ResourceUploadModal({
       if (cancelled) return;
 
       setCustomCoverPreview(null);
+      setPendingFile(null);
       setMaterialFileUrl(resourceToEdit?.fileUrl);
       setMaterialFileName(resourceToEdit?.fileName || "");
 
@@ -220,6 +243,7 @@ export function ResourceUploadModal({
         setTopic(resourceToEdit.topic || "");
         setDescription(resourceToEdit.description || "");
         setVisibility(resourceToEdit.visibility === "subscribers_only" ? "subscribers_only" : "public");
+        setSelectedPackageId(resourceToEdit.packageId || "");
         setCoverImage(resourceToEdit.coverImage || COVER_PRESETS[0].url);
         setFileType(resourceToEdit.fileType || "PDF");
         setFileSize(resourceToEdit.fileSize || "4.5 MB");
@@ -239,6 +263,7 @@ export function ResourceUploadModal({
         setTopic("");
         setDescription("");
         setVisibility("public");
+        setSelectedPackageId("");
         setCoverImage(COVER_PRESETS[0].url);
         setFileType("PDF");
         setFileSize("");
@@ -258,6 +283,27 @@ export function ResourceUploadModal({
       cancelled = true;
     };
   }, [resourceToEdit, isOpen]);
+
+  // Load tutor's own packages when modal opens so tutor can target a specific package or all subscribers
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    void api.packages
+      .getAll()
+      .then((res) => {
+        if (cancelled || !res?.success || !Array.isArray(res.data)) return;
+        const list = (res.data as Array<{ id?: string; title?: string }>)
+          .filter((p): p is { id: string; title: string } => Boolean(p?.id && p?.title))
+          .map((p) => ({ id: p.id, title: p.title }));
+        setTutorPackages(list);
+      })
+      .catch(() => {
+        // Non-blocking: default "All My Subscribed Students" still works
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   // When subjects load late (profile fetched async), auto-select the first one for new uploads
   useEffect(() => {
@@ -289,24 +335,26 @@ export function ResourceUploadModal({
       return;
     }
 
-    if (!materialFileUrl && !isEditing) {
+    if (!materialFileUrl && !pendingFile && !isEditing) {
       setErrorMsg("Please upload the material file (PDF, DOC, PPT, EPUB or ZIP) before saving.");
       return;
     }
 
-    const payload: Partial<LibraryResource> = {
+    const payload: Partial<LibraryResource> & { file?: File } = {
       title: title.trim(),
       resourceType,
       subject,
       topic: resourceType === "tute" ? topic : undefined,
       description: description.trim(),
       visibility,
+      packageId: visibility === "subscribers_only" ? (selectedPackageId || undefined) : undefined,
       coverImage,
       fileType,
       fileSize,
       pageCount: Number(pageCount) || undefined,
       fileUrl: materialFileUrl,
       fileName: materialFileName || undefined,
+      file: pendingFile || undefined,
       allowDownload,
       status: publish ? "published" : "draft",
       author: currentUser?.name || "Tutor",
@@ -398,7 +446,11 @@ export function ResourceUploadModal({
               <label className="text-xs font-bold text-slate-700">Access Mode</label>
               <CustomSelect
                 value={visibility}
-                onChange={(e) => setVisibility(e.target.value as "public" | "subscribers_only")}
+                onChange={(e) => {
+                  const nextVis = e.target.value as "public" | "subscribers_only";
+                  setVisibility(nextVis);
+                  if (nextVis !== "subscribers_only") setSelectedPackageId("");
+                }}
                 className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-semibold text-slate-800"
               >
                 <option value="public">🌐 Public (Free for all Students)</option>
@@ -406,6 +458,26 @@ export function ResourceUploadModal({
               </CustomSelect>
             </div>
           </div>
+
+          {visibility === "subscribers_only" && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700">
+                Target Package <span className="text-[11px] font-normal text-slate-500">(Optional)</span>
+              </label>
+              <CustomSelect
+                value={selectedPackageId}
+                onChange={(e) => setSelectedPackageId(e.target.value)}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0d5c4d] bg-white font-semibold text-slate-800"
+              >
+                <option value="">👥 All My Subscribed Students</option>
+                {tutorPackages.map((pkg) => (
+                  <option key={pkg.id} value={pkg.id}>
+                    📦 {pkg.title}
+                  </option>
+                ))}
+              </CustomSelect>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700">
@@ -553,7 +625,7 @@ export function ResourceUploadModal({
               onChange={handleMaterialFileChange}
               className="hidden"
             />
-            {materialFileUrl ? (
+            {materialFileUrl || pendingFile ? (
               <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#ecf8f5] border border-[#c4e9e0]">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="p-2 rounded-lg bg-white text-[#0d5c4d] border border-[#c4e9e0]">

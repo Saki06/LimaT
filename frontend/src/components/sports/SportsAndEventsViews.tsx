@@ -229,7 +229,7 @@ export function SportsAndEventsViews({ defaultTab = "sports" }: { defaultTab?: "
                           🏆 {fix.result.outcome}
                         </div>
                       ) : (
-                        (currentRole === "teacher" || currentRole === "admin") && (
+                        (currentRole === "admin" || currentRole === "super_admin") && (
                           <Button
                             size="sm"
                             variant="outline"

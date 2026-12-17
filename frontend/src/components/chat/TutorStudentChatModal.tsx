@@ -53,7 +53,8 @@ interface BackendMsgResponse {
   id: string;
   senderId: string;
   receiverId: string;
-  message: string;
+  content?: string;
+  message?: string;
   readAt?: string | null;
   createdAt: string;
 }
@@ -86,6 +87,7 @@ export function TutorStudentChatModal({
   const resolvedPartnerUserIdRef = useRef<string | null>(null);
   const isFetchingRef = useRef<boolean>(false);
   const isSocketLiveRef = useRef<boolean>(false);
+  const tempMsgSeqRef = useRef<number>(0);
 
   // Partner ID depends on who the user is
   const partnerId = currentUserRole === "student" ? teacher.id : student.id;
@@ -123,7 +125,7 @@ export function TutorStudentChatModal({
         senderId: m.senderId,
         senderRole,
         senderName,
-        text: m.message,
+        text: m.content ?? m.message ?? "",
         timestamp: timeStr,
         status: m.readAt ? "read" : "delivered",
       };
@@ -165,12 +167,17 @@ export function TutorStudentChatModal({
           }
 
           if (Array.isArray(res.data) && res.data.length > 0) {
-            const latestItem = res.data[res.data.length - 1] as BackendMsgResponse;
+            const orderedRaw = [...(res.data as BackendMsgResponse[])].sort((a, b) => {
+              const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+              const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+              return ta - tb;
+            });
+            const latestItem = orderedRaw[orderedRaw.length - 1];
             if (latestItem?.createdAt) {
               lastServerTimestampRef.current = latestItem.createdAt;
             }
 
-            const formatted: ChatMessage[] = (res.data as BackendMsgResponse[]).map(formatSingleMessage);
+            const formatted: ChatMessage[] = orderedRaw.map(formatSingleMessage);
 
             if (useIncremental) {
               setMessages((prev) => {
@@ -180,14 +187,14 @@ export function TutorStudentChatModal({
                 const merged = [...prev, ...fresh];
                 try {
                   localStorage.setItem(chatStorageKey, JSON.stringify(merged));
-                } catch {}
+                } catch { }
                 return merged;
               });
             } else {
               setMessages(formatted);
               try {
                 localStorage.setItem(chatStorageKey, JSON.stringify(formatted));
-              } catch {}
+              } catch { }
             }
             return;
           }
@@ -210,7 +217,7 @@ export function TutorStudentChatModal({
               return;
             }
           }
-        } catch {}
+        } catch { }
 
         if (effectiveIsEnrolled) {
           const initialGreeting: ChatMessage = {
@@ -300,7 +307,7 @@ export function TutorStudentChatModal({
 
         try {
           localStorage.setItem(chatStorageKey, JSON.stringify(next));
-        } catch {}
+        } catch { }
         return next;
       });
 
@@ -330,7 +337,7 @@ export function TutorStudentChatModal({
         );
         try {
           localStorage.setItem(chatStorageKey, JSON.stringify(updated));
-        } catch {}
+        } catch { }
         return updated;
       });
     };
@@ -360,6 +367,7 @@ export function TutorStudentChatModal({
       socket.off("chat:presence", handlePresence);
       if (typingClearTimerRef.current) clearTimeout(typingClearTimerRef.current);
       if (selfTypingStopTimerRef.current) clearTimeout(selfTypingStopTimerRef.current);
+      setIsPartnerTyping(false);
     };
   }, [isOpen, partnerId, currentUserRole, chatStorageKey, formatSingleMessage]);
 
@@ -368,22 +376,24 @@ export function TutorStudentChatModal({
     if (!isOpen) {
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       lastServerTimestampRef.current = null;
-      setIsPartnerTyping(false);
       return;
     }
 
-    // Hydrate immediately from local cache for 0ms perceived load
-    try {
-      const stored = localStorage.getItem(chatStorageKey);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setMessages(parsed);
-        }
-      }
-    } catch {}
-
     let cancelled = false;
+
+    // Hydrate from local cache asynchronously inside effect callback for React 19 compliance
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const stored = localStorage.getItem(chatStorageKey);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setMessages(parsed);
+          }
+        }
+      } catch { }
+    });
 
     const scheduleFallbackPoll = () => {
       if (cancelled) return;
@@ -397,8 +407,13 @@ export function TutorStudentChatModal({
       }, 5000);
     };
 
-    syncMessagesFromDb(true).then(() => {
-      scheduleFallbackPoll();
+    queueMicrotask(() => {
+      if (cancelled) return;
+      syncMessagesFromDb(true).then(() => {
+        if (!cancelled) {
+          scheduleFallbackPoll();
+        }
+      });
     });
 
     return () => {
@@ -460,7 +475,8 @@ export function TutorStudentChatModal({
     const content = (textToSend || inputText).trim();
     if (!content || !effectiveIsEnrolled) return;
 
-    const tempId = `msg_temp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    tempMsgSeqRef.current += 1;
+    const tempId = `msg_temp_${tempMsgSeqRef.current}`;
     const newMsg: ChatMessage = {
       id: tempId,
       senderId: currentSenderId,
@@ -476,7 +492,7 @@ export function TutorStudentChatModal({
       const updated = [...prev, newMsg];
       try {
         localStorage.setItem(chatStorageKey, JSON.stringify(updated));
-      } catch {}
+      } catch { }
       return updated;
     });
     setInputText("");
@@ -502,7 +518,7 @@ export function TutorStudentChatModal({
               );
               try {
                 localStorage.setItem(chatStorageKey, JSON.stringify(updated));
-              } catch {}
+              } catch { }
               return updated;
             });
           } else if (res?.isEnrolled === false) {
@@ -599,9 +615,8 @@ export function TutorStudentChatModal({
                   <>
                     <span className="h-1 w-1 rounded-full bg-slate-300" />
                     <span
-                      className={`font-semibold ${
-                        partnerOnline ? "text-emerald-600" : "text-slate-400"
-                      }`}
+                      className={`font-semibold ${partnerOnline ? "text-emerald-600" : "text-slate-400"
+                        }`}
                     >
                       {isPartnerTyping ? "typing..." : partnerOnline ? "Online" : "Offline"}
                     </span>
@@ -666,11 +681,10 @@ export function TutorStudentChatModal({
                     </div>
 
                     <div
-                      className={`max-w-[85%] sm:max-w-[78%] px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-xs ${
-                        isMe
-                          ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-tr-xs"
-                          : "bg-white border border-slate-200/80 text-slate-800 rounded-tl-xs"
-                      }`}
+                      className={`max-w-[85%] sm:max-w-[78%] px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-xs ${isMe
+                        ? "bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-tr-xs"
+                        : "bg-white border border-slate-200/80 text-slate-800 rounded-tl-xs"
+                        }`}
                     >
                       <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                     </div>

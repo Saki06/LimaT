@@ -461,7 +461,6 @@ export function Sidebar({ isMobileOpen, onCloseMobile }: SidebarProps) {
           <div className="p-3 pb-2 border-b border-[#eef4f0] flex items-center justify-between bg-white shrink-0">
             {!isCollapsed && (
               <div className="flex items-center gap-2 pl-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#0d5c4d]/80">
                   {currentRole} Workspace
                 </span>

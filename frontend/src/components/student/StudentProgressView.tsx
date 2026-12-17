@@ -27,6 +27,62 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CountdownBadge } from "@/components/shared/CountdownBadge";
 
+interface ProgressLiveClassItem {
+  id: string;
+  title?: string;
+  startTime?: string;
+  course?: { title?: string };
+}
+
+interface ProgressEnrollmentItem {
+  courseId?: string;
+  course?: { id?: string };
+}
+
+interface ProgressSubscriptionItem {
+  package?: {
+    courses?: Array<{ courseId?: string; course?: { id?: string } }>;
+  };
+}
+
+interface ProgressSyllabusLesson {
+  id: string;
+  title?: string;
+  completedByStudentIds?: string[];
+}
+
+interface ProgressSyllabusTopic {
+  id?: string;
+  title?: string;
+  lessons?: ProgressSyllabusLesson[];
+}
+
+interface ProgressSyllabusUnit {
+  id?: string;
+  title?: string;
+  topics?: ProgressSyllabusTopic[];
+}
+
+interface RawEnrolledCourse {
+  id: string;
+  title: string;
+  code?: string;
+  teacherId?: string;
+  teacherName?: string;
+  teacher?: {
+    userId?: string;
+    name?: string | null;
+    user?: { id?: string; firstName?: string; lastName?: string };
+  };
+  syllabus?: string | { units?: ProgressSyllabusUnit[] } | null;
+  modules?: Array<{
+    id: string;
+    title: string;
+    description?: string | null;
+    lessons?: Array<{ id: string; title?: string }>;
+  }> | null;
+}
+
 interface StudentDashboardOverview {
   student?: {
     id?: string;
@@ -41,10 +97,10 @@ interface StudentDashboardOverview {
     attendanceRate?: number;
     averageScore?: number;
   };
-  upcomingLiveClasses?: any[];
-  pendingAssignments?: any[];
-  enrollments?: any[];
-  activeSubscriptions?: any[];
+  upcomingLiveClasses?: ProgressLiveClassItem[];
+  pendingAssignments?: Array<Record<string, unknown>>;
+  enrollments?: ProgressEnrollmentItem[];
+  activeSubscriptions?: ProgressSubscriptionItem[];
 }
 
 export function StudentProgressView() {
@@ -85,8 +141,8 @@ export function StudentProgressView() {
       } catch {}
     }
 
-    return rawCourses.map((c: any) => {
-      let syllabusObj: { units?: any[] } | null = null;
+    return (rawCourses as RawEnrolledCourse[]).map((c) => {
+      let syllabusObj: { units?: ProgressSyllabusUnit[] } | null = null;
       if (typeof c.syllabus === "string") {
         try {
           syllabusObj = JSON.parse(c.syllabus);
@@ -96,12 +152,31 @@ export function StudentProgressView() {
       } else if (c.syllabus && typeof c.syllabus === "object") {
         syllabusObj = c.syllabus;
       }
-      const units = Array.isArray(syllabusObj?.units) ? syllabusObj.units : [];
+      const units: ProgressSyllabusUnit[] =
+        Array.isArray(syllabusObj?.units) && syllabusObj.units.length > 0
+          ? syllabusObj.units
+          : Array.isArray(c.modules) && c.modules.length > 0
+            ? c.modules.map((m) => ({
+                id: m.id,
+                title: m.title,
+                topics: [
+                  {
+                    id: `${m.id}_topic_1`,
+                    title: "Lessons & Materials",
+                    lessons: (Array.isArray(m.lessons) ? m.lessons : []).map((l) => ({
+                      id: l.id,
+                      title: l.title,
+                      completedByStudentIds: [],
+                    })),
+                  },
+                ],
+              }))
+            : [];
       let totalLessons = 0;
       let completedLessons = 0;
-      units.forEach((u: any) => {
-        (u.topics || []).forEach((t: any) => {
-          (t.lessons || []).forEach((l: any) => {
+      units.forEach((u) => {
+        (u.topics || []).forEach((t) => {
+          (t.lessons || []).forEach((l) => {
             totalLessons += 1;
             const completedList = Array.isArray(l.completedByStudentIds) ? l.completedByStudentIds : [];
             if (completedList.includes(studentKey) || storedCompleted.includes(l.id)) {
@@ -112,7 +187,7 @@ export function StudentProgressView() {
       });
       const teacherName = c.teacher?.user
         ? `${c.teacher.user.firstName} ${c.teacher.user.lastName || ""}`.trim()
-        : c.teacherName || "Assigned Tutor";
+        : c.teacher?.name?.trim() || c.teacherName || "Assigned Tutor";
 
       return {
         id: c.id,
@@ -124,7 +199,7 @@ export function StudentProgressView() {
         gradeName: "Active Batch",
         className: "Online Cohort",
         bannerColor: "#0d5c4d",
-        units,
+        units: units as unknown as Course["units"],
         totalLessons,
         completedLessons,
         syllabusLoaded: true,
@@ -138,11 +213,11 @@ export function StudentProgressView() {
       return enrolledCourses;
     }
     if (dashboardData?.enrollments && dashboardData.enrollments.length > 0) {
-      const enrolledIds = new Set(dashboardData.enrollments.map((e: any) => e.courseId || e.course?.id));
-      (dashboardData.activeSubscriptions || []).forEach((s: any) => {
-        (s.package?.courses || []).forEach((pc: any) => {
+      const enrolledIds = new Set(dashboardData.enrollments.map((e) => e.courseId || e.course?.id));
+      (dashboardData.activeSubscriptions || []).forEach((s) => {
+        (s.package?.courses || []).forEach((pc) => {
           if (pc.courseId) enrolledIds.add(pc.courseId);
-          if (pc.course?.id) enrolledIds.add(pc.course?.id);
+          if (pc.course?.id) enrolledIds.add(pc.course.id);
         });
       });
       const matched = (courses || []).filter((c) => enrolledIds.has(c.id));
@@ -154,7 +229,14 @@ export function StudentProgressView() {
   // Set default expanded subject to first enrolled course
   useEffect(() => {
     if (!expandedSubject && effectiveEnrolledCourses && effectiveEnrolledCourses.length > 0) {
-      setExpandedSubject(effectiveEnrolledCourses[0].id);
+      let cancelled = false;
+      const firstId = effectiveEnrolledCourses[0].id;
+      Promise.resolve().then(() => {
+        if (!cancelled) setExpandedSubject(firstId);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [effectiveEnrolledCourses, expandedSubject]);
 
@@ -163,7 +245,7 @@ export function StudentProgressView() {
   // =========================================================================
   const currentStudentId = currentUser?.id || authUser?.userId || authUser?.id;
 
-  const isSubmissionCompleted = (sub?: any) => {
+  const isSubmissionCompleted = (sub?: { status?: string } | null) => {
     if (!sub) return false;
     const st = String(sub.status || "").toLowerCase().trim();
     return st === "submitted" || st === "marked" || st === "result_released";
@@ -195,7 +277,7 @@ export function StudentProgressView() {
       if (asg.topicName === "ONLINE_QUIZ") return;
 
       const sub = asg.mySubmission || (submissions || []).find(
-        (s: any) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
+        (s) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
       );
       if (sub && isSubmissionCompleted(sub)) {
         seenIds.add(asg.id);
@@ -211,23 +293,24 @@ export function StudentProgressView() {
           maxMarks: max,
           status: String(sub.status || "submitted").toLowerCase(),
           percentage: pct,
-          submittedAt: sub.submittedAt || sub.markedAt,
-          teacherFeedback: sub.teacherFeedback,
+          submittedAt: typeof sub.submittedAt === "string" ? sub.submittedAt : typeof sub.markedAt === "string" ? sub.markedAt : undefined,
+          teacherFeedback: typeof sub.teacherFeedback === "string" ? sub.teacherFeedback : undefined,
           type: "assignment"
         });
       }
     });
 
     // 2. From quizzes (online quizzes only - prevent duplicate entry)
-    (quizzes || []).forEach((q: any) => {
+    (quizzes || []).forEach((q) => {
       if (seenIds.has(q.id)) return;
       seenIds.add(q.id);
 
       const att = q.userAttempt;
       if (att && isSubmissionCompleted(att)) {
         const marks = typeof att.score === "number" ? att.score : undefined;
-        const max = q.maxMarks || 50;
+        const max = (q as { maxMarks?: number }).maxMarks || 50;
         const pct = marks !== undefined ? Math.round((marks / max) * 100) : 0;
+        const attMeta = att as { submittedAt?: string; completedAt?: string };
         list.push({
           id: q.id,
           title: q.title,
@@ -237,7 +320,7 @@ export function StudentProgressView() {
           maxMarks: max,
           status: String(att.status || "submitted").toLowerCase(),
           percentage: pct,
-          submittedAt: att.submittedAt,
+          submittedAt: attMeta.submittedAt || attMeta.completedAt,
           type: "quiz"
         });
       }
@@ -347,7 +430,7 @@ export function StudentProgressView() {
       if (asg.topicName === "ONLINE_QUIZ") return;
 
       const sub = asg.mySubmission || (submissions || []).find(
-        (s: any) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
+        (s) => s.assignmentId === asg.id && (!s.studentId || s.studentId === currentStudentId)
       );
       const isPending = !isSubmissionCompleted(sub);
       const isPastDue = asg.dueDate ? new Date(asg.dueDate).getTime() <= Date.now() : false;
@@ -367,7 +450,7 @@ export function StudentProgressView() {
     });
 
     // 2. Uncompleted quizzes
-    (quizzes || []).forEach((q: any) => {
+    (quizzes || []).forEach((q) => {
       const isDone = q.userAttempt && isSubmissionCompleted(q.userAttempt);
       const isPastDue = q.dueDate ? new Date(q.dueDate).getTime() <= Date.now() : false;
       if (!isDone && !isPastDue) {
@@ -385,7 +468,7 @@ export function StudentProgressView() {
     });
 
     // 3. Upcoming live classes
-    (dashboardData?.upcomingLiveClasses || []).forEach((c: any) => {
+    (dashboardData?.upcomingLiveClasses || []).forEach((c) => {
       goals.push({
         id: c.id,
         title: `Attend: ${c.title || "Live Masterclass"}`,
@@ -417,19 +500,25 @@ export function StudentProgressView() {
     return new Set();
   });
 
-  const studentProfile = authUser?.studentProfile as any;
+  const studentProfile = authUser?.studentProfile as {
+    studentIdNo?: string;
+    indexNumber?: string;
+    gradeLevel?: string;
+  } | null | undefined;
+  const authUserExt = authUser as { studentIdNo?: string; grade?: string } | null | undefined;
+  const currentUserExt = currentUser as { studentIdNo?: string } | null | undefined;
   const studentIdDisplay =
     dashboardData?.student?.studentIdNo ||
     studentProfile?.studentIdNo ||
     studentProfile?.indexNumber ||
-    (authUser as any)?.studentIdNo ||
-    (currentUser as any)?.studentIdNo ||
+    authUserExt?.studentIdNo ||
+    currentUserExt?.studentIdNo ||
     (currentUser?.id ? `STU-${currentUser.id.slice(0, 6).toUpperCase()}` : "STU-0001");
 
   const gradeLevelDisplay =
     dashboardData?.student?.gradeLevel ||
     studentProfile?.gradeLevel ||
-    (authUser as any)?.grade ||
+    authUserExt?.grade ||
     currentUser?.grade ||
     "Active Term";
 
@@ -815,9 +904,9 @@ export function StudentProgressView() {
           <div className="space-y-3">
             {effectiveEnrolledCourses.map((course, idx) => {
               const isExpanded = expandedSubject === course.id;
-              const units = course.units || [];
-              const allTopics = units.flatMap((u: any) => u.topics || []);
-              const allLessons = allTopics.flatMap((t: any) => t.lessons || []);
+              const units = (course.units || []) as ProgressSyllabusUnit[];
+              const allTopics = units.flatMap((u) => u.topics || []);
+              const allLessons = allTopics.flatMap((t) => t.lessons || []);
               const completedCount = course.completedLessons || 0;
               const totalLessonsCount = course.totalLessons || allLessons.length;
               const progressPct = totalLessonsCount > 0
@@ -906,7 +995,7 @@ export function StudentProgressView() {
 
                       {units.length > 0 ? (
                         <div className="space-y-3">
-                          {units.map((unit: any, uIdx: number) => (
+                          {units.map((unit, uIdx: number) => (
                             <div key={unit.id || uIdx} className="space-y-2">
                               <span className="text-xs font-extrabold text-[#064E3B] flex items-start sm:items-center gap-1.5 leading-snug">
                                 <BookOpen className="h-3.5 w-3.5 shrink-0 mt-0.5 sm:mt-0" />
@@ -917,10 +1006,10 @@ export function StudentProgressView() {
                                 </span>
                               </span>
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                                {(unit.topics || []).map((topic: any, tIdx: number) => {
+                                {(unit.topics || []).map((topic, tIdx: number) => {
                                   const topicLessons = topic.lessons || [];
                                   const isTopicDone = topicLessons.length > 0 && topicLessons.every(
-                                    (l: any) => storedCompletedLessonIds.has(l.id) || (authUser?.id && l.completedByStudentIds?.includes(authUser.id))
+                                    (l) => storedCompletedLessonIds.has(l.id) || (authUser?.id && l.completedByStudentIds?.includes(authUser.id))
                                   );
 
                                   return (

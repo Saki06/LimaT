@@ -52,8 +52,8 @@ function formatShortTime(iso?: string | null): string {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+function getInitials(name?: string | null): string {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "NZ";
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -91,14 +91,49 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
   });
 
   useEffect(() => {
+    let cancelled = false;
     const res = contactsQuery.data;
-    if (res && res.success && Array.isArray(res.data)) {
-      setContacts(res.data);
-      setTotalUnread(typeof res.totalUnread === "number" ? res.totalUnread : 0);
-    } else if (res && !res.success) {
-      setContacts([]);
-      setTotalUnread(0);
-    }
+    if (!res) return;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (res.success && Array.isArray(res.data)) {
+        const normalized: ChatContact[] = (
+          res.data as Array<
+            Omit<Partial<ChatContact>, "lastMessage"> & {
+              peerUserId?: string;
+              lastMessage?: string | { content?: string; createdAt?: string } | null;
+            }
+          >
+        ).map((item) => {
+          const lastMsgObj =
+            item.lastMessage && typeof item.lastMessage === "object" ? item.lastMessage : null;
+          return {
+            id: String(item.id || item.peerUserId || ""),
+            name: String(item.name || (role === "student" ? "Tutor" : "Student")),
+            role: item.role || (role === "student" ? "teacher" : "student"),
+            subtitle: item.subtitle || (role === "student" ? "Solo Tutor" : "Student"),
+            avatarUrl: item.avatarUrl ?? null,
+            packageName: item.packageName || "Direct Chat",
+            lastMessage:
+              typeof item.lastMessage === "string"
+                ? item.lastMessage
+                : String(lastMsgObj?.content || ""),
+            lastMessageAt: item.lastMessageAt || lastMsgObj?.createdAt || null,
+            unreadCount: Number(item.unreadCount || 0),
+            isOnline: Boolean(item.isOnline),
+          };
+        });
+        setContacts(normalized);
+        const computedUnread = normalized.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
+        setTotalUnread(typeof res.totalUnread === "number" ? res.totalUnread : computedUnread);
+      } else if (!res.success) {
+        setContacts([]);
+        setTotalUnread(0);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [contactsQuery.data]);
 
   // Only show loading spinner when actively fetching while open; idle/disabled/error queries must never spin indefinitely
@@ -343,7 +378,7 @@ export function FloatingChatWidget({ role }: FloatingChatWidgetProps) {
 
                     <div className="flex items-center justify-between gap-2 mt-0.5">
                       <p className="text-[11px] text-slate-500 truncate">
-                        {contact.lastMessage || `Tap to message ${contact.name.split(" ")[0]}`}
+                        {contact.lastMessage || `Tap to message ${(contact.name || "User").split(" ")[0]}`}
                       </p>
                       {contact.unreadCount > 0 && (
                         <span className="h-5 min-w-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">

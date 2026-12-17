@@ -556,7 +556,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#f0f4f1] text-xs">
               <div className="flex items-center gap-2 text-slate-600">
                 <div className="h-7 w-7 rounded-full bg-[#ecf8f5] text-[#0d5c4d] font-bold text-xs flex items-center justify-center">
-                  {selectedAnnouncementModal.authorName.charAt(0)}
+                  {(selectedAnnouncementModal.authorName || "E").charAt(0).toUpperCase()}
                 </div>
                 <div>
                   <span className="font-bold text-slate-800">{selectedAnnouncementModal.authorName}</span>

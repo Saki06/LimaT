@@ -42,16 +42,44 @@ import { TutorStudentChatModal } from "@/components/chat/TutorStudentChatModal";
 import { UserAvatar } from "@/components/shared/UserAvatar";
 import { Lesson, Course, SyllabusUnit, Quiz, Assignment } from "@/types/lms";
 
+interface BackendStudentCourseModuleLesson {
+  id: string;
+  title: string;
+  contentType?: string;
+  contentBody?: string | null;
+  videoUrl?: string | null;
+  fileAssetId?: string | null;
+  durationMinutes?: number | null;
+  orderIndex?: number;
+  isPublished?: boolean;
+}
+
+interface BackendStudentCourseModule {
+  id: string;
+  title: string;
+  description?: string | null;
+  orderIndex?: number;
+  lessons?: BackendStudentCourseModuleLesson[];
+}
+
 interface BackendStudentCourseItem {
   id: string;
   title: string;
-  code: string;
+  code?: string;
+  slug?: string;
   description?: string | null;
   grade?: string | null;
   medium?: string | null;
   teacherId?: string | null;
-  teacher?: { userId?: string; user?: { id?: string; firstName?: string; lastName?: string | null; avatarUrl?: string | null } | null } | null;
+  teacher?: {
+    id?: string;
+    userId?: string;
+    name?: string | null;
+    avatarUrl?: string | null;
+    user?: { id?: string; firstName?: string; lastName?: string | null; avatarUrl?: string | null } | null;
+  } | null;
   syllabus?: string | { units?: SyllabusUnit[] } | null;
+  modules?: BackendStudentCourseModule[] | null;
   lessonsCount?: number | null;
   completedLessons?: number | null;
   createdAt?: string | null;
@@ -147,25 +175,43 @@ const isItemForTopic = (
   return false;
 };
 
+interface SyllabusLessonLike {
+  id?: string;
+  title?: string;
+  completedByStudentIds?: string[];
+}
+
+interface SyllabusTopicLike {
+  id?: string;
+  title?: string;
+  lessons?: SyllabusLessonLike[];
+}
+
+interface SyllabusUnitLike {
+  id?: string;
+  title?: string;
+  topics?: SyllabusTopicLike[];
+}
+
 const isItemForUnitOnly = (
   item: { title?: string; topicName?: string; instructions?: string },
-  unit: any,
-  allUnits: any[]
+  unit: SyllabusUnitLike,
+  allUnits: SyllabusUnitLike[]
 ): boolean => {
   const normUnit = normalizeStr(unit.title);
   const normItemTopic = normalizeStr(item.topicName);
   const normTitle = normalizeStr(item.title);
 
   // If it matches ANY topic in this unit, it is topic-specific, not unit-level
-  const hasTopicInThisUnit = (unit.topics || []).some((t: any) =>
-    isItemForTopic(item, unit.title, t.title)
+  const hasTopicInThisUnit = (unit.topics || []).some((t) =>
+    isItemForTopic(item, unit.title || "", t.title || "")
   );
   if (hasTopicInThisUnit) return false;
 
   // If it belongs to ANY topic in ANY other unit, definitely DO NOT show here!
-  const belongsToOtherUnitTopic = (allUnits || []).some((otherU: any) =>
+  const belongsToOtherUnitTopic = (allUnits || []).some((otherU) =>
     otherU.id !== unit.id &&
-    (otherU.topics || []).some((t: any) => isItemForTopic(item, otherU.title, t.title))
+    (otherU.topics || []).some((t) => isItemForTopic(item, otherU.title || "", t.title || ""))
   );
   if (belongsToOtherUnitTopic) return false;
 
@@ -173,7 +219,7 @@ const isItemForUnitOnly = (
   if (normItemTopic.includes("•")) {
     const parts = normItemTopic.split("•").map((p) => p.trim());
     const unitPart = parts[0];
-    const matchesOtherUnit = (allUnits || []).some((otherU: any) =>
+    const matchesOtherUnit = (allUnits || []).some((otherU) =>
       otherU.id !== unit.id &&
       (normalizeStr(otherU.title).includes(unitPart) || unitPart.includes(normalizeStr(otherU.title)))
     );
@@ -253,6 +299,27 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   const catalogReqSeqRef = useRef<number>(0);
   const [isEnrollingId, setIsEnrollingId] = useState<string | null>(null);
   const [isChatWithInstructorOpen, setIsChatWithInstructorOpen] = useState<boolean>(false);
+
+  const studentProfileMeta = authUser?.studentProfile as
+    | { gradeLevel?: string; section?: string }
+    | null
+    | undefined;
+  const studentGrade = studentProfileMeta?.gradeLevel || currentUser?.grade || "Academic Curriculum";
+  const studentSection = studentProfileMeta?.section || currentUser?.class;
+  const studentKey = String(currentUser?.id || (authUser as { userId?: string } | null)?.userId || authUser?.id || "student");
+
+  // Persistent completed lesson IDs from localStorage
+  const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const stored = localStorage.getItem(`lms_completed_lessons_${studentKey}`);
+      if (stored) {
+        const arr = JSON.parse(stored);
+        if (Array.isArray(arr)) return new Set(arr);
+      }
+    } catch { }
+    return new Set();
+  });
 
   // Fetch student courses (shared React Query cache), subscribed packages, and completed lessons
   useEffect(() => {
@@ -416,27 +483,6 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     }
   };
 
-  const studentProfileMeta = authUser?.studentProfile as
-    | { gradeLevel?: string; section?: string }
-    | null
-    | undefined;
-  const studentGrade = studentProfileMeta?.gradeLevel || currentUser?.grade || "Academic Curriculum";
-  const studentSection = studentProfileMeta?.section || currentUser?.class;
-  const studentKey = String(currentUser?.id || (authUser as any)?.userId || authUser?.id || "student");
-
-  // Persistent completed lesson IDs from localStorage
-  const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(() => {
-    if (typeof window === "undefined") return new Set();
-    try {
-      const stored = localStorage.getItem(`lms_completed_lessons_${studentKey}`);
-      if (stored) {
-        const arr = JSON.parse(stored);
-        if (Array.isArray(arr)) return new Set(arr);
-      }
-    } catch { }
-    return new Set();
-  });
-
   const isLessonCompleted = useCallback(
     (lesson?: Lesson | null) => {
       if (!lesson) return false;
@@ -450,10 +496,120 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   // Convert real enrolled courses from backend to frontend Course format
   const enrolledCourses: Course[] = useMemo(() => {
     if (!Array.isArray(backendCourses)) return [];
+    const TOPICS_META_PREFIX = "__NEWTOZ_TOPICS_V1__:";
+
+    const mapLessonContentType = (rawType?: string): Lesson["contentType"] => {
+      const upper = (rawType || "").toUpperCase();
+      if (upper === "VIDEO") return "video";
+      if (upper === "PDF") return "pdf";
+      if (upper === "SLIDES") return "slides";
+      return "rich_text";
+    };
+
+    const buildTopicsFromModule = (m: BackendStudentCourseModule): SyllabusUnit["topics"] => {
+      const mappedLessons: Lesson[] = (Array.isArray(m.lessons) ? m.lessons : []).map((l, lIdx) => {
+        const mappedContentType = mapLessonContentType(l.contentType);
+        const attachmentMeta = l.fileAssetId
+          ? mappedContentType === "video"
+            ? {
+                name: `${l.title.replace(/\.(mp4|webm)$/i, "")}.mp4`,
+                size: "Video Recording",
+                type: "VIDEO",
+                fileAssetId: l.fileAssetId,
+              }
+            : mappedContentType === "slides"
+              ? {
+                  name: `${l.title.replace(/\.(pptx|ppt|pdf)$/i, "")}.pptx`,
+                  size: "Slide Deck",
+                  type: "SLIDES",
+                  fileAssetId: l.fileAssetId,
+                }
+              : {
+                  name: `${l.title.replace(/\.pdf$/i, "")}.pdf`,
+                  size: "PDF Document",
+                  type: "PDF",
+                  fileAssetId: l.fileAssetId,
+                }
+          : null;
+        return {
+          id: l.id,
+          topicId: `${m.id}_topic_1`,
+          title: l.title,
+          description: l.contentBody || "",
+          order: l.orderIndex ?? lIdx + 1,
+          status: l.isPublished === false ? "draft" : "published",
+          contentType: mappedContentType,
+          contentBody: l.contentBody || "",
+          videoUrl: l.videoUrl || undefined,
+          videoDuration: l.durationMinutes ? `${l.durationMinutes} min` : undefined,
+          fileAssetId: l.fileAssetId || undefined,
+          attachments: attachmentMeta ? [attachmentMeta] : undefined,
+          completedByStudentIds: [],
+        };
+      });
+
+      if (typeof m.description === "string" && m.description.startsWith(TOPICS_META_PREFIX)) {
+        try {
+          const parsed = JSON.parse(m.description.slice(TOPICS_META_PREFIX.length)) as Array<{
+            id?: string;
+            title?: string;
+            description?: string;
+            order?: number;
+            lessonIds?: string[];
+          }>;
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const lessonById = new Map(mappedLessons.map((l) => [l.id, l]));
+            const assignedIds = new Set<string>();
+            const hydratedTopics: SyllabusUnit["topics"] = parsed.map((t, tIdx) => {
+              const tId = String(t.id || `${m.id}_topic_${tIdx + 1}`);
+              const tLessons: Lesson[] = [];
+              if (Array.isArray(t.lessonIds)) {
+                for (const lId of t.lessonIds) {
+                  const found = lessonById.get(lId);
+                  if (found && !assignedIds.has(found.id)) {
+                    assignedIds.add(found.id);
+                    tLessons.push({ ...found, topicId: tId });
+                  }
+                }
+              }
+              return {
+                id: tId,
+                unitId: m.id,
+                title: String(t.title || `Topic ${tIdx + 1}`),
+                description: String(t.description || ""),
+                order: typeof t.order === "number" ? t.order : tIdx + 1,
+                lessons: tLessons,
+              };
+            });
+            const unassigned = mappedLessons.filter((l) => !assignedIds.has(l.id));
+            if (unassigned.length > 0 && hydratedTopics[0]) {
+              hydratedTopics[0].lessons.push(
+                ...unassigned.map((l) => ({ ...l, topicId: hydratedTopics[0].id }))
+              );
+            }
+            return hydratedTopics;
+          }
+        } catch {
+          // Fall back to default single topic
+        }
+      }
+
+      return [
+        {
+          id: `${m.id}_topic_1`,
+          unitId: m.id,
+          title: m.description?.trim() || "Lessons & Materials",
+          description: m.description?.trim() || "",
+          order: 1,
+          lessons: mappedLessons,
+        },
+      ];
+    };
+
     return backendCourses.map((c) => {
       const teacherName = c.teacher?.user
         ? `${c.teacher.user.firstName} ${c.teacher.user.lastName || ""}`.trim()
-        : "Assigned Tutor";
+        : c.teacher?.name?.trim() || "Assigned Tutor";
 
       let syllabusObj: { units?: SyllabusUnit[] } | null = null;
       if (typeof c.syllabus === "string") {
@@ -466,9 +622,18 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
         syllabusObj = c.syllabus;
       }
 
-      const units: SyllabusUnit[] = Array.isArray(syllabusObj?.units)
-        ? syllabusObj.units
-        : [];
+      const units: SyllabusUnit[] =
+        Array.isArray(syllabusObj?.units) && syllabusObj.units.length > 0
+          ? syllabusObj.units
+          : Array.isArray(c.modules) && c.modules.length > 0
+            ? c.modules.map((m, idx) => ({
+              id: m.id,
+              subjectId: c.id,
+              title: m.title,
+              order: m.orderIndex ?? idx + 1,
+              topics: buildTopicsFromModule(m),
+            }))
+            : [];
 
       let totalLessons = 0;
       let completedLessons = 0;
@@ -493,10 +658,10 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
         id: c.id,
         subjectId: c.id,
         title: c.title,
-        code: c.code,
+        code: c.code || c.slug || "",
         teacherId: c.teacher?.userId || c.teacher?.user?.id || c.teacherId || "tutor",
         teacherName,
-        teacherAvatarUrl: c.teacher?.user?.avatarUrl || null,
+        teacherAvatarUrl: c.teacher?.user?.avatarUrl || c.teacher?.avatarUrl || null,
         gradeName: studentGrade || "Active Batch",
         className: "Online Cohort",
         bannerColor: "#0d5c4d",
@@ -575,7 +740,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     setBackendCourses((prev) =>
       (prev || []).map((c) => {
         if (!c.syllabus) return c;
-        let parsed: any = c.syllabus;
+        let parsed: unknown = c.syllabus;
         if (typeof parsed === "string") {
           try {
             parsed = JSON.parse(parsed);
@@ -583,12 +748,13 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             return c;
           }
         }
-        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.units)) return c;
-        const newUnits = (parsed.units || []).map((u: any) => ({
+        const parsedObj = parsed && typeof parsed === "object" ? (parsed as { units?: SyllabusUnitLike[];[key: string]: unknown }) : null;
+        if (!parsedObj || !Array.isArray(parsedObj.units)) return c;
+        const newUnits = (parsedObj.units || []).map((u) => ({
           ...u,
-          topics: (u.topics || []).map((t: any) => ({
+          topics: (u.topics || []).map((t) => ({
             ...t,
-            lessons: (t.lessons || []).map((l: any) => {
+            lessons: (t.lessons || []).map((l) => {
               if (l.id === lessonId) {
                 const currentArr = Array.isArray(l.completedByStudentIds) ? [...l.completedByStudentIds] : [];
                 const hasId = currentArr.includes(studentKey);
@@ -603,17 +769,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
             })
           }))
         }));
-        return { ...c, syllabus: { ...parsed, units: newUnits } };
+        return { ...c, syllabus: { ...parsedObj, units: newUnits } as BackendStudentCourseItem["syllabus"] };
       })
     );
-
-    addToast({
-      type: "success",
-      title: isNowDone ? "Lesson Marked as Complete! ✓" : "Lesson Marked as Incomplete",
-      message: isNowDone
-        ? "Progress recorded to your curriculum tracking."
-        : "Lesson completion status reset."
-    });
   };
 
   const handleOpenCourse = (courseId: string) => {
@@ -670,8 +828,42 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     (a) => a.type?.toLowerCase().includes("video") || a.name?.toLowerCase().match(/\.(mp4|webm|mov|mkv|avi)$/i)
   ) || (activeLesson?.contentType === "video" && activeLesson?.attachments?.[0]?.name?.toLowerCase().match(/\.(mp4|webm|mov|mkv|avi)$/i) ? activeLesson.attachments[0] : null);
 
+  // Resolve presigned playback URLs for tutor-uploaded MinIO video lessons
+  const [resolvedVideoUrls, setResolvedVideoUrls] = useState<Record<string, string>>({});
+  const activeVideoFileAssetId =
+    activeLesson?.contentType === "video"
+      ? activeLesson.fileAssetId || activeLesson.attachments?.find((a) => a.fileAssetId)?.fileAssetId
+      : undefined;
+
+  useEffect(() => {
+    if (!activeVideoFileAssetId || resolvedVideoUrls[activeVideoFileAssetId]) return;
+    let cancelled = false;
+    void api.files
+      .presignDownload(activeVideoFileAssetId)
+      .then((res) => {
+        if (!cancelled && res?.downloadUrl) {
+          setResolvedVideoUrls((prev) => ({ ...prev, [activeVideoFileAssetId]: res.downloadUrl }));
+        }
+      })
+      .catch(() => {
+        // Leave unresolved; fallback UI will display
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVideoFileAssetId, resolvedVideoUrls]);
+
   // If the tutor uploaded an actual video file, prioritize the uploaded video!
-  const directVideoUrl = videoAttachment?.url || (activeLesson?.videoUrl && (activeLesson.videoUrl.match(/\.(mp4|webm|mov|mkv|avi)($|\?)/i) || activeLesson.videoUrl.startsWith("blob:") || activeLesson.videoUrl.startsWith("data:")) ? activeLesson.videoUrl : null);
+  const presignedVideoUrl = activeVideoFileAssetId ? resolvedVideoUrls[activeVideoFileAssetId] : null;
+  const directVideoUrl =
+    presignedVideoUrl ||
+    videoAttachment?.url ||
+    (activeLesson?.videoUrl &&
+    (activeLesson.videoUrl.match(/\.(mp4|webm|mov|mkv|avi)($|\?)/i) ||
+      activeLesson.videoUrl.startsWith("blob:") ||
+      activeLesson.videoUrl.startsWith("data:"))
+      ? activeLesson.videoUrl
+      : null);
   const embedVideoUrl = !directVideoUrl && activeLesson?.videoUrl ? getEmbedVideoUrl(activeLesson.videoUrl) : null;
   const videoSourceUrl = directVideoUrl || activeLesson?.videoUrl?.trim() || "";
 
@@ -1294,16 +1486,16 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                     const allUnits = currentCourse?.units || [];
                     const courseWideQuizzes = (quizzes || []).filter((q) =>
                       (q.courseId === currentCourse?.id || normalizeStr(q.subjectName) === normalizeStr(currentCourse?.title)) &&
-                      !allUnits.some((u: any) =>
+                      !allUnits.some((u) =>
                         isItemForUnitOnly(q, u, allUnits) ||
-                        (u.topics || []).some((t: any) => isItemForTopic(q, u.title, t.title))
+                        (u.topics || []).some((t) => isItemForTopic(q, u.title, t.title))
                       )
                     );
                     const courseWideAssignments = (assignments || []).filter((a) =>
                       (a.courseId === currentCourse?.id || normalizeStr(a.subjectName) === normalizeStr(currentCourse?.title)) &&
-                      !allUnits.some((u: any) =>
+                      !allUnits.some((u) =>
                         isItemForUnitOnly(a, u, allUnits) ||
-                        (u.topics || []).some((t: any) => isItemForTopic(a, u.title, t.title))
+                        (u.topics || []).some((t) => isItemForTopic(a, u.title, t.title))
                       )
                     );
 
@@ -1607,7 +1799,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             <div>
                               <p className="font-bold text-emerald-900">Your Submission Received</p>
                               <p className="text-emerald-700 text-[11px]">
-                                Submitted on {selectedAssessment.assignment.mySubmission.submittedAt || "Course Record"}
+                                Submitted on {String(selectedAssessment.assignment.mySubmission.submittedAt || "Course Record")}
                               </p>
                             </div>
                           </div>
@@ -1791,7 +1983,29 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                   </div>
                                 </div>
                                 <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-                                  {att.url ? (
+                                  {att.fileAssetId ? (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          const res = await api.files.presignDownload(att.fileAssetId!);
+                                          if (res?.downloadUrl) {
+                                            window.open(res.downloadUrl, "_blank", "noopener,noreferrer");
+                                          }
+                                        } catch (err) {
+                                          addToast({
+                                            type: "error",
+                                            title: "Download Unavailable",
+                                            message: err instanceof Error ? err.message : "Could not download lesson PDF.",
+                                          });
+                                        }
+                                      }}
+                                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0d5c4d] hover:bg-[#083e34] text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+                                    >
+                                      <Download className="h-3.5 w-3.5 shrink-0" />
+                                      <span>Download PDF</span>
+                                    </button>
+                                  ) : att.url ? (
                                     <a
                                       href={att.url}
                                       target="_blank"

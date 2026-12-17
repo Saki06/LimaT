@@ -15,7 +15,6 @@ import {
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/queryKeys";
 import { useAppAuth } from "@/context/AppContext";
-import { CustomSelect } from "@/components/ui/custom-select";
 
 export default function ReferralManagementView() {
   const { authUser } = useAppAuth();
@@ -154,7 +153,7 @@ export default function ReferralManagementView() {
           />
         </div>
 
-        <CustomSelect
+        <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="rounded-xl border border-[#e6ece8] bg-white px-4 py-3 text-sm text-[#0d2b26] outline-none focus:border-[#0d5c4d]"
@@ -163,7 +162,7 @@ export default function ReferralManagementView() {
           <option value="PENDING">Pending</option>
           <option value="VERIFIED">Verified</option>
           <option value="REJECTED">Rejected</option>
-        </CustomSelect>
+        </select>
       </div>
 
       {error && (
@@ -185,7 +184,7 @@ export default function ReferralManagementView() {
           </p>
         ) : (
           <div className="space-y-3">
-            {leaderboard.map((item: any, index: number) => (
+            {leaderboard.map((item: { student?: { id?: string; referralCode?: string; user?: { firstName?: string; lastName?: string } }; verifiedReferrals?: number }, index: number) => (
               <div
                 key={item.student?.id ?? index}
                 className="flex items-center justify-between rounded-xl border border-[#e6ece8] bg-[#f8faf9] p-3"
@@ -201,14 +200,14 @@ export default function ReferralManagementView() {
                       {item.student?.user?.lastName}
                     </p>
                     <p className="text-xs text-slate-500">
-  {item.student?.referralCode}
-</p>
+                      {item.student?.referralCode}
+                    </p>
                   </div>
                 </div>
 
                 <span className="font-semibold text-[#0d5c4d]">
-  {item.verifiedReferrals} verified
-</span>
+                  {item.verifiedReferrals} verified
+                </span>
               </div>
             ))}
           </div>
@@ -240,41 +239,40 @@ export default function ReferralManagementView() {
               </thead>
 
               <tbody>
-                {referrals.map((item: any) => (
+                {referrals.map((item: { id: string; referrer?: { user?: { firstName?: string; lastName?: string } }; referred?: { user?: { firstName?: string; lastName?: string; email?: string } }; referralCode?: string; status?: string; createdAt?: string }) => (
                   <tr
                     key={item.id}
                     className="border-t border-[#e6ece8]"
                   >
                     <td className="px-5 py-4">
                       <p className="font-medium text-[#0d2b26]">
-  {item.referrer?.user?.firstName}{" "}
-  {item.referrer?.user?.lastName}
-</p>
+                        {item.referrer?.user?.firstName}{" "}
+                        {item.referrer?.user?.lastName}
+                      </p>
                     </td>
 
                     <td className="px-5 py-4">
                       <p className="font-medium text-[#0d2b26]">
-  {item.referred?.user?.firstName}{" "}
-  {item.referred?.user?.lastName}
-</p>
+                        {item.referred?.user?.firstName}{" "}
+                        {item.referred?.user?.lastName}
+                      </p>
                       <p className="text-xs text-slate-500">
-  {item.referred?.user?.email}
-</p>
+                        {item.referred?.user?.email}
+                      </p>
                     </td>
 
                     <td className="px-5 py-4 font-mono text-xs text-[#0d5c4d]">
-  {item.referralCode}
-</td>
+                      {item.referralCode}
+                    </td>
 
                     <td className="px-5 py-4">
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          item.status === "VERIFIED"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : item.status === "REJECTED"
-                              ? "bg-red-100 text-red-700"
-                              : "bg-amber-100 text-amber-700"
-                        }`}
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "VERIFIED"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : item.status === "REJECTED"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-700"
+                          }`}
                       >
                         {item.status}
                       </span>
