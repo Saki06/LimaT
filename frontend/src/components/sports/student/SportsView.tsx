@@ -773,18 +773,13 @@ export function SportsView({
       {currentRole !== "parent" && <>
       <SportsNotifications />
       {/* Top Banner */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-foreground via-primary to-foreground text-white p-4 sm:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-foreground via-primary to-foreground text-white p-3.5 sm:px-5 sm:py-4 lg:px-6 lg:py-4 shadow-md">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-4 opacity-10 pointer-events-none">
           <Trophy className="h-72 w-72 text-white" />
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3.5 sm:gap-6">
-          <div className="min-w-0 flex-1 basis-80 space-y-1.5 sm:space-y-2 max-w-xl">
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[10px] sm:text-xs font-semibold text-primary-soft-border whitespace-nowrap">
-              <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-accent shrink-0" />
-              <span>Athletics, Tournaments &amp; Sports Hub</span>
-            </div>
-
+          <div className="min-w-0 flex-1 basis-80 space-y-1 sm:space-y-1.5 max-w-xl">
             <h1 className="text-lg sm:text-3xl font-extrabold tracking-tight text-white leading-snug">
               {t.sports.title || "Sports Operations & Tournaments"}
             </h1>
@@ -795,7 +790,7 @@ export function SportsView({
             </p>
           </div>
 
-          <div className="flex min-w-0 flex-1 basis-[36rem] flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+          <div className="flex min-w-0 flex-1 basis-[36rem] flex-col sm:flex-row sm:flex-wrap sm:justify-end items-stretch sm:items-center gap-2.5 sm:gap-3">
             <div className="grid grid-cols-3 divide-x divide-white/20 bg-white/10 backdrop-blur-md rounded-xl sm:rounded-2xl py-2.5 px-2 sm:p-4 border border-white/20 text-xs shrink-0 w-full sm:w-auto">
               <div className="text-center px-2 sm:px-3">
                 <p className="text-lg sm:text-xl font-extrabold text-accent leading-tight">

@@ -559,7 +559,6 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                 >
                   {selectedAnnouncementModal.priority === "high" ? "Urgent / Important" : "Official Notice"}
                 </Badge>
-                <span className="text-xs text-slate-500">• {selectedAnnouncementModal.targetAudience}</span>
               </div>
               <span className="text-xs font-mono font-semibold text-slate-400">
                 {selectedAnnouncementModal.publishedAt}

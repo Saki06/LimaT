@@ -884,10 +884,10 @@ export function LiveScheduleView() {
       )}
 
       {/* Top Banner: Header & Navigation */}
-      <Card className="border-primary-soft-border bg-gradient-to-br from-background via-white to-primary-soft shadow-2xs overflow-hidden">
-        <CardContent className="p-4 sm:p-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
-            <div className="space-y-2 flex-1 min-w-0">
+      <Card className="py-0 border-primary-soft-border bg-gradient-to-br from-background via-white to-primary-soft shadow-2xs overflow-hidden">
+        <CardContent className="px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+            <div className="space-y-1 flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
@@ -911,7 +911,7 @@ export function LiveScheduleView() {
                   <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
                 </button>
               </div>
-              <h1 className="text-xl sm:text-3xl font-black text-foreground tracking-tight">
+              <h1 className="text-lg sm:text-2xl font-black text-foreground tracking-tight">
                 Live Video Classes &amp; Studio
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 max-w-2xl leading-relaxed">
@@ -952,15 +952,15 @@ export function LiveScheduleView() {
 
       {/* Quick KPI Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="border-border bg-white shadow-2xs">
-          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+        <Card className="py-0 border-border bg-white shadow-2xs">
+          <CardContent className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Total Scheduled</p>
               <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
                 <Calendar className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <div className="mt-2 sm:mt-3 min-w-0">
+            <div className="mt-1.5 sm:mt-2 min-w-0">
               <p className="text-lg sm:text-2xl font-black text-foreground leading-tight whitespace-nowrap">
                 {slots.length} Classes
               </p>
@@ -969,15 +969,15 @@ export function LiveScheduleView() {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-white shadow-2xs">
-          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+        <Card className="py-0 border-border bg-white shadow-2xs">
+          <CardContent className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Live Right Now</p>
               <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
                 <Radio className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <div className="mt-2 sm:mt-3 min-w-0">
+            <div className="mt-1.5 sm:mt-2 min-w-0">
               <p className="text-lg sm:text-2xl font-black text-rose-600 leading-tight whitespace-nowrap">
                 {slots.filter((s) => s.status === "live_now").length} Active
               </p>
@@ -986,15 +986,15 @@ export function LiveScheduleView() {
           </CardContent>
         </Card>
 
-        <Card className="border-border bg-white shadow-2xs">
-          <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+        <Card className="py-0 border-border bg-white shadow-2xs">
+          <CardContent className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-between h-full">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Next Scheduled</p>
               <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-accent-soft text-accent-hover flex items-center justify-center shrink-0">
                 <Clock className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
             </div>
-            <div className="mt-2 sm:mt-3 min-w-0">
+            <div className="mt-1.5 sm:mt-2 min-w-0">
               {nextScheduledSlot ? (
                 <>
                   <p className="text-sm sm:text-lg font-black text-slate-900 leading-tight truncate">
@@ -1015,15 +1015,15 @@ export function LiveScheduleView() {
         </Card>
 
         {isFeatureEnabled("sub_live_recordings") && (
-          <Card className="border-border bg-white shadow-2xs">
-            <CardContent className="p-3.5 sm:p-5 flex flex-col justify-between h-full">
+          <Card className="py-0 border-border bg-white shadow-2xs">
+            <CardContent className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-between h-full">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[11px] sm:text-xs text-slate-500 font-semibold leading-tight">Recorded Replays</p>
                 <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
                   <Play className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
               </div>
-              <div className="mt-2 sm:mt-3 min-w-0">
+              <div className="mt-1.5 sm:mt-2 min-w-0">
                 <p className="text-lg sm:text-2xl font-black text-foreground leading-tight whitespace-nowrap">
                   {slots.filter((s) => !!s.recordingUrl).length} Videos
                 </p>

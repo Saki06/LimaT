@@ -537,14 +537,14 @@ export function AssignmentViews() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Hero Header Cockpit */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary-hover via-primary to-primary-hover p-4 sm:p-6 lg:p-8 text-white shadow-xl shadow-primary/20">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary-hover via-primary to-primary-hover p-3 sm:px-5 sm:py-3 lg:px-6 lg:py-3 text-white shadow-xl shadow-primary/20">
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-400/10 blur-3xl" />
         <div className="absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-teal-300/10 blur-3xl" />
 
-        <div className="relative flex flex-col gap-3 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex flex-col gap-2.5 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl w-full">
             <div className="flex items-start justify-between gap-2">
-              <h1 className="text-lg sm:text-3xl font-black tracking-tight text-white leading-snug">
+              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-white leading-snug">
                 Assignment Submissions &amp; Feedback
               </h1>
               <button
@@ -558,40 +558,40 @@ export function AssignmentViews() {
                 <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
               </button>
             </div>
-            <p className="mt-1 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+            <p className="mt-0.5 text-xs sm:text-sm text-emerald-100/90 leading-snug">
               View all course assignments, submit your responses, and review teacher grading and personalized feedback.
             </p>
 
             {/* Metrics Bar */}
-            <div className="mt-3 sm:mt-5 grid grid-cols-4 gap-1.5 sm:gap-3 pt-3 sm:pt-4 border-t border-white/10">
-              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+            <div className="mt-2 grid grid-cols-4 gap-1.5 sm:gap-2.5 pt-2 border-t border-white/10">
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-1.5 sm:px-3 sm:py-2 border border-white/10 text-center sm:text-left">
                 <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
                   <span className="sm:hidden">Total</span>
                   <span className="hidden sm:inline">Total Coursework</span>
                 </p>
-                <p className="text-base sm:text-xl font-black text-white mt-0.5 leading-tight">
+                <p className="text-base sm:text-lg font-black text-white mt-0.5 leading-tight">
                   {totalCount} <span className="hidden sm:inline text-xs font-normal text-emerald-200">Tasks</span>
                 </p>
               </div>
-              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-1.5 sm:px-3 sm:py-2 border border-white/10 text-center sm:text-left">
                 <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-amber-300/80 font-semibold truncate">
                   <span className="sm:hidden">Pending</span>
                   <span className="hidden sm:inline">Pending Due</span>
                 </p>
-                <p className="text-base sm:text-xl font-black text-amber-300 mt-0.5 leading-tight">
+                <p className="text-base sm:text-lg font-black text-amber-300 mt-0.5 leading-tight">
                   {pendingCount} <span className="hidden sm:inline text-xs font-normal text-white">Pending</span>
                 </p>
               </div>
-              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-1.5 sm:px-3 sm:py-2 border border-white/10 text-center sm:text-left">
                 <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-sky-300/80 font-semibold truncate">
                   <span className="sm:hidden">Review</span>
                   <span className="hidden sm:inline">Under Review</span>
                 </p>
-                <p className="text-base sm:text-xl font-black text-sky-200 mt-0.5 leading-tight">
+                <p className="text-base sm:text-lg font-black text-sky-200 mt-0.5 leading-tight">
                   {submittedCount} <span className="hidden sm:inline text-xs font-normal text-white">Submitted</span>
                 </p>
               </div>
-              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-2 sm:p-3 border border-white/10 text-center sm:text-left">
+              <div className="bg-white/5 rounded-xl sm:rounded-2xl p-1.5 sm:px-3 sm:py-2 border border-white/10 text-center sm:text-left">
                 <p className="text-[9px] sm:text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold truncate">
                   <span className="sm:hidden">Graded</span>
                   <span className="hidden sm:inline">Certified Graded</span>

@@ -525,7 +525,7 @@ export function StudentProgressView() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* 1. Header Banner */}
-      <div className="bg-gradient-to-r from-primary via-primary-hover to-primary rounded-2xl p-4 sm:p-8 text-white shadow-md relative overflow-hidden">
+      <div className="bg-gradient-to-r from-primary via-primary-hover to-primary rounded-2xl p-3.5 sm:px-5 sm:py-4 lg:px-6 lg:py-4 text-white shadow-md relative overflow-hidden">
         <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-white/5 rounded-full pointer-events-none blur-2xl" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-6">
           <div className="space-y-1.5 sm:space-y-2.5 min-w-0">

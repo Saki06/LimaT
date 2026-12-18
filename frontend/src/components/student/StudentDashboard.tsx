@@ -29,6 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CountdownBadge } from "@/components/shared/CountdownBadge";
+import { UserAvatar } from "@/components/shared/UserAvatar";
 import {
   EmeraldSectionHeader,
   EmeraldEmptyState
@@ -794,7 +795,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
             {/* Header with Modern Filter Pills */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-1 border-b border-border">
               <EmeraldSectionHeader
-                title="Learning Feed"
+                title="Notifications"
                 subtitle="Curriculum announcements and updates from your teachers"
               />
 
@@ -1234,25 +1235,34 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
             className="w-full max-w-2xl rounded-2xl bg-white border border-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-border bg-background flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-extrabold text-sm text-foreground">
-                    {selectedNotice.authorName || tutorName}
-                  </span>
-                  {(selectedNotice.priority === "high" || selectedNotice.priority === "urgent") && (
-                    <Badge variant="destructive" className="text-[10px] font-black uppercase tracking-wider">
-                      Important
-                    </Badge>
-                  )}
-                  {selectedNotice.targetAudience && (
-                    <span className="px-2 py-0.5 rounded-full bg-primary-soft text-primary border border-primary-soft-border text-[10px] font-bold">
-                      {selectedNotice.targetAudience}
+            <div className="px-5 py-4 border-b border-border bg-background flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <UserAvatar
+                  src={
+                    (selectedNotice as { authorAvatar?: string | null; avatarUrl?: string | null }).authorAvatar ||
+                    (selectedNotice as { avatarUrl?: string | null }).avatarUrl
+                  }
+                  name={selectedNotice.authorName || tutorName}
+                  className="h-10 w-10 rounded-full shrink-0 border border-border shadow-2xs"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-extrabold text-sm text-foreground truncate">
+                      {selectedNotice.authorName || tutorName}
                     </span>
-                  )}
+                    {(selectedNotice.priority === "high" || selectedNotice.priority === "urgent") && (
+                      <Badge variant="destructive" className="text-[10px] font-black uppercase tracking-wider">
+                        Important
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-[#64748B] font-medium mt-0.5">
+                    {selectedNotice.authorRole || "Tutor"}
+                  </p>
                 </div>
-                <p className="text-[11px] text-[#64748B] font-medium mt-0.5">
-                  {selectedNotice.authorRole || "Tutor"} &bull;{" "}
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <span className="text-[11px] text-[#64748B] font-medium whitespace-nowrap">
                   {selectedNotice.publishedAt
                     ? (() => {
                         const d = new Date(selectedNotice.publishedAt);
@@ -1268,20 +1278,20 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                             });
                       })()
                     : "Recently"}
-                </p>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedNotice(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
+                  aria-label="Close notice"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedNotice(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
-                aria-label="Close notice"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
 
             <div className="p-5 sm:p-6 overflow-y-auto space-y-3">
-              <h3 className="text-base sm:text-lg font-black text-foreground">
+              <h3 className="text-base sm:text-lg font-black text-foreground pb-2.5 border-b border-slate-200">
                 {selectedNotice.title}
               </h3>
               <div className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">

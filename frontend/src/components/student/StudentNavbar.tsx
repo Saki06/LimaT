@@ -778,9 +778,6 @@ export function StudentNavbar() {
 
           {/* Right helper info */}
           <div className="flex items-center gap-3 text-xs text-emerald-100/90">
-            <span className="hidden xl:inline text-[11px] font-medium text-emerald-200/80">
-              Newtoz Modern Learning Workspace
-            </span>
             <button
               type="button"
               onClick={() => handleNavigate("timetable")}
@@ -1112,7 +1109,6 @@ export function StudentNavbar() {
                 >
                   {selectedAnnouncementModal.priority === "high" ? "Urgent / Important" : "Official Notice"}
                 </Badge>
-                <span className="text-xs text-slate-500">• {selectedAnnouncementModal.targetAudience}</span>
               </div>
               <span className="text-xs font-mono font-semibold text-slate-400">
                 {selectedAnnouncementModal.publishedAt}

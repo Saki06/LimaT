@@ -274,9 +274,6 @@ export function QuizViews() {
             <span>{isPlaying ? "Back to Exams" : "Back to Dashboard"}</span>
           </button>
           <h1 className="text-2xl font-black text-foreground">{t.nav.quizzes}</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Test your subject mastery with formal timed examinations and instant evaluation.
-          </p>
         </div>
       </div>
 

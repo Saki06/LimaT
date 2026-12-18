@@ -653,7 +653,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   return (
     <div className="space-y-6">
       {/* Top Banner & Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-foreground via-primary to-primary-hover text-white p-4 sm:p-8 shadow-md">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-foreground via-primary to-primary-hover text-white p-3.5 sm:px-5 sm:py-4 lg:px-6 lg:py-4 shadow-md">
         <div className="absolute right-0 top-0 translate-x-12 -translate-y-8 opacity-10 pointer-events-none">
           <Library className="h-80 w-80 text-white" />
         </div>
@@ -728,7 +728,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="mt-3 sm:mt-8 pt-3 sm:pt-4 border-t border-white/15 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3 border-t border-white/15 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none bg-black/20 backdrop-blur-md p-1 rounded-xl border border-white/10 min-w-0 flex-1 sm:flex-initial">
             <button
               onClick={() => handleTabSelect("all")}
@@ -1313,7 +1313,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 </button>
               </div>
             ) : viewMode === "grid" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredResources.map((res) => {
                   const isSaved = savedResourceIds.includes(res.id);
                   const isBook = res.resourceType === "book";
@@ -1324,10 +1324,10 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                   return (
                     <div
                       key={res.id}
-                      className="group bg-white rounded-2xl border border-border shadow-xs hover:shadow-lg hover:border-primary-soft-border transition-all flex flex-col overflow-hidden"
+                      className="group bg-white rounded-xl border border-border shadow-xs hover:shadow-md hover:border-primary-soft-border transition-all flex flex-col overflow-hidden"
                     >
                       {/* Card Cover & Badges */}
-                      <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                      <div className="relative h-32 overflow-hidden bg-slate-100">
                         <Image
                           src={res.coverImage}
                           alt={res.title}
@@ -1349,7 +1349,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         )}
 
                         {/* Top Badges */}
-                        <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+                        <div className="absolute top-2 left-2.5 right-2.5 flex items-center justify-between">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
                               className={`px-2.5 py-0.8 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md shadow-xs ${isPastPaper
@@ -1387,7 +1387,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                         </div>
 
                         {/* Bottom Overlay Meta */}
-                        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-white text-[11px]">
+                        <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between text-white text-[10px]">
                           <span className="bg-black/40 backdrop-blur-xs px-2 py-0.5 rounded text-[10px] font-semibold flex items-center gap-1">
                             {res.subject}
                             {res.year && <span className="text-amber-300 font-bold">• {res.year}</span>}
@@ -1399,73 +1399,73 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                       </div>
 
                       {/* Card Content */}
-                      <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-1 text-[11px] text-slate-400">
+                      <div className="p-3 flex-1 flex flex-col justify-between space-y-2">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400">
                             <span className="line-clamp-1">{res.category}</span>
-                            <span>{res.uploadedDate}</span>
+                            <span className="shrink-0">{res.uploadedDate}</span>
                           </div>
 
                           <h4
                             onClick={() => handleOpenResource(res)}
-                            className="font-bold text-sm text-foreground line-clamp-2 hover:text-primary cursor-pointer transition-colors leading-snug"
+                            className="font-bold text-[13px] text-foreground line-clamp-2 hover:text-primary cursor-pointer transition-colors leading-snug"
                           >
                             {res.title}
                           </h4>
 
-                          <p className="text-xs text-slate-600 font-semibold flex items-center gap-1.5">
-                            <span className="h-5 w-5 rounded-full bg-primary-soft text-primary font-bold text-[9px] flex items-center justify-center shrink-0">
+                          <p className="text-[11px] text-slate-600 font-semibold flex items-center gap-1.5">
+                            <span className="h-4 w-4 rounded-full bg-primary-soft text-primary font-bold text-[8px] flex items-center justify-center shrink-0">
                               {res.author.charAt(0)}
                             </span>
                             <span className="line-clamp-1">{res.author}</span>
                           </p>
 
-                          <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                          <p className="text-[11px] text-slate-500 line-clamp-2 leading-snug">
                             {res.description}
                           </p>
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="pt-2 border-t border-border flex items-center gap-2">
+                        <div className="pt-1.5 border-t border-border flex items-center gap-1.5">
                           {!unlocked ? (
                             <>
                               <button
                                 onClick={() => setLockedResourceModal(res)}
-                                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-bold text-xs bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-xs transition-all"
+                                className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg font-bold text-[11px] bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-xs transition-all"
                               >
-                                <Lock className="h-3.5 w-3.5" />
+                                <Lock className="h-3 w-3" />
                                 <span>Subscribe to Unlock</span>
                               </button>
                               <button
                                 onClick={() => setLockedResourceModal(res)}
-                                className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors"
+                                className="p-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100 transition-colors"
                                 title="Requires Active Subscription"
                               >
-                                <Lock className="h-3.5 w-3.5" />
+                                <Lock className="h-3 w-3" />
                               </button>
                             </>
                           ) : (
                             <>
                               <button
                                 onClick={() => handleOpenResource(res)}
-                                className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-bold text-xs transition-colors ${isPastPaper
+                                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg font-bold text-[11px] transition-colors ${isPastPaper
                                   ? "bg-accent-soft hover:bg-[#fde4af] text-accent-hover"
                                   : "bg-primary-soft hover:bg-primary-soft-border text-primary"
                                   }`}
                               >
                                 {isPastPaper ? (
                                   <>
-                                    <FileText className="h-3.5 w-3.5" />
+                                    <FileText className="h-3 w-3" />
                                     <span>View Past Paper</span>
                                   </>
                                 ) : isBook ? (
                                   <>
-                                    <BookOpen className="h-3.5 w-3.5" />
+                                    <BookOpen className="h-3 w-3" />
                                     <span>Read Book</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Eye className="h-3.5 w-3.5" />
+                                    <Eye className="h-3 w-3" />
                                     <span>View Tute</span>
                                   </>
                                 )}
@@ -1474,17 +1474,17 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                               {res.allowDownload ? (
                                 <button
                                   onClick={() => handleDownloadResource(res)}
-                                  className="p-2 rounded-xl border border-border-strong hover:bg-slate-100 text-slate-600 transition-colors"
+                                  className="p-1.5 rounded-lg border border-border-strong hover:bg-slate-100 text-slate-600 transition-colors"
                                   title="Download resource file"
                                 >
-                                  <Download className="h-3.5 w-3.5" />
+                                  <Download className="h-3 w-3" />
                                 </button>
                               ) : (
                                 <span
-                                  className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-400 cursor-not-allowed text-[10px] font-semibold"
+                                  className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-400 cursor-not-allowed text-[10px] font-semibold"
                                   title="Online Reading Only"
                                 >
-                                  <Lock className="h-3.5 w-3.5" />
+                                  <Lock className="h-3 w-3" />
                                 </span>
                               )}
                             </>
