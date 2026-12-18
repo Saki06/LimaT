@@ -10,7 +10,7 @@ import { AuthChallengeJobPayload } from "./queue.types";
 const outboxLogger = createLogger("newtoz-challenge-outbox");
 
 const REGISTRATION_CHALLENGE_TTL_SECONDS = 50;
-const PASSWORD_RESET_TTL_MINUTES = 30;
+const PASSWORD_RESET_TTL_SECONDS = 50;
 const LEASE_TTL_SECONDS = 120;
 
 /**
@@ -282,7 +282,7 @@ export class ChallengeOutboxProcessor {
 
     const rawToken = generateSecureToken(32);
     const tokenHash = sha256Hex(rawToken);
-    const expiresAt = new Date(Date.now() + PASSWORD_RESET_TTL_MINUTES * 60 * 1000);
+    const expiresAt = new Date(Date.now() + PASSWORD_RESET_TTL_SECONDS * 1000);
 
     await this.workerPrisma.$transaction(async (tx) => {
       await tx.emailVerificationToken.updateMany({
@@ -304,7 +304,8 @@ export class ChallengeOutboxProcessor {
       to: user.email,
       firstName: user.firstName,
       token: rawToken,
-      expiresInMinutes: PASSWORD_RESET_TTL_MINUTES,
+      expiresInMinutes: 1,
+      expiresInSeconds: PASSWORD_RESET_TTL_SECONDS,
     });
     if (!delivery.delivered) {
       // B1-M09: Throw so BullMQ retries transient SMTP failures

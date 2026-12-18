@@ -646,7 +646,6 @@ export function StudentProgressView() {
         {subjectCardsData.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {subjectCardsData.map((subj) => {
-              const grade = subj.studentAvgScore !== null ? getGradeInfo(subj.studentAvgScore) : null;
               return (
                 <Card key={subj.id} className="border-border bg-white rounded-2xl p-4 sm:p-5 shadow-2xs hover:border-primary/40 transition-all flex flex-col justify-between">
                   <div>
@@ -659,12 +658,6 @@ export function StudentProgressView() {
                           Tutor: <span className="font-bold text-slate-700">{subj.teacherName}</span>
                         </p>
                       </div>
-
-                      {grade && (
-                        <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-black border ${grade.color} shrink-0 whitespace-nowrap`}>
-                          Grade {grade.grade}
-                        </span>
-                      )}
                     </div>
 
                     {/* Progress & Scores Breakdown */}

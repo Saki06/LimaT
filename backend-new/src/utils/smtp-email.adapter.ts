@@ -195,6 +195,69 @@ export class SmtpEmailDeliveryAdapter implements EmailDeliveryAdapter {
   async sendPasswordResetEmail(payload: PasswordResetEmailPayload): Promise<EmailDeliveryResult> {
     const resetUrl = `${this.appBaseUrl}/reset-password?token=${encodeURIComponent(payload.token)}`;
     const safeName = payload.firstName.trim() || "User";
+    const expiryText =
+      payload.expiresInSeconds && payload.expiresInSeconds > 0
+        ? `${payload.expiresInSeconds} seconds`
+        : `${payload.expiresInMinutes} minutes`;
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+<body style="margin:0;padding:0;background-color:#f4f7fb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f4f7fb;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 20px rgba(23,55,101,0.08);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#173765 0%,#1f4d8c 65%,#d9a13b 100%);padding:28px 32px;text-align:center;">
+              <div style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.16);color:#ffffff;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px;">
+                Newtoz LMS
+              </div>
+              <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-0.3px;">
+                Reset Your Password
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px;">
+              <p style="margin:0 0 12px;font-size:15px;font-weight:700;color:#0f172a;">
+                Hello ${escapeHtml(safeName)},
+              </p>
+              <p style="margin:0 0 24px;font-size:14px;line-height:1.65;color:#475569;">
+                We received a request to reset the password for your <strong>Newtoz LMS</strong> account. Click the button below to choose a new password.
+              </p>
+              <div style="margin:0 0 24px;text-align:center;">
+                <a href="${escapeHtml(resetUrl)}" style="display:inline-block;padding:13px 30px;background-color:#173765;color:#ffffff;text-decoration:none;border-radius:10px;font-size:14px;font-weight:700;letter-spacing:0.2px;">
+                  Reset Password
+                </a>
+              </div>
+              <div style="padding:12px 16px;background-color:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12px;line-height:1.55;color:#92400e;margin-bottom:20px;">
+                <strong>Security Notice:</strong> This single-use reset link expires in <strong>${escapeHtml(expiryText)}</strong>. Never share this link with anyone.
+              </div>
+              <div style="padding:12px 14px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:20px;">
+                <div style="font-size:11px;font-weight:700;color:#64748b;margin-bottom:6px;">
+                  If the button does not work, copy and paste this link into your browser:
+                </div>
+                <div style="font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:11px;line-height:1.5;color:#173765;word-break:break-all;">
+                  ${escapeHtml(resetUrl)}
+                </div>
+              </div>
+              <p style="margin:0;font-size:12px;line-height:1.6;color:#94a3b8;">
+                If you did not request a password reset, you can safely ignore this email. Your password will remain unchanged.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;font-size:11px;color:#94a3b8;">
+              &copy; ${new Date().getFullYear()} Newtoz LMS &bull; Secure Learning Platform
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
     try {
       const info = await this.transporter.sendMail({
@@ -204,20 +267,14 @@ export class SmtpEmailDeliveryAdapter implements EmailDeliveryAdapter {
         text: [
           `Hello ${safeName},`,
           "",
-          "We received a request to reset your Newtoz LMS password. Use the link below to proceed:",
+          "We received a request to reset your Newtoz LMS password. Use the secure link below to set a new password:",
           resetUrl,
           "",
-          `Reset Token: ${payload.token}`,
-          `This reset link expires in ${payload.expiresInMinutes} minutes.`,
+          `Security Notice: This single-use reset link expires in ${expiryText}.`,
           "",
           "If you did not request a password reset, you can safely ignore this email.",
         ].join("\n"),
-        html: [
-          `<p>Hello ${escapeHtml(safeName)},</p>`,
-          `<p>We received a request to reset your Newtoz LMS password. Click below to proceed:</p>`,
-          `<p><a href="${escapeHtml(resetUrl)}">Reset Password</a></p>`,
-          `<p>This link expires in ${payload.expiresInMinutes} minutes.</p>`,
-        ].join(""),
+        html,
       });
 
       logger.info(

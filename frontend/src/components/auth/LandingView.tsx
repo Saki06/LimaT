@@ -1106,6 +1106,12 @@ export function LandingView({
         <footer className="border-t border-border bg-white py-6 px-6 text-center text-xs text-slate-500">
           <p className="font-bold text-foreground">Newtoz • Shape Your Future — <span className="text-emerald-700">newtoz.com</span> (Guided by Tozy 🐘🪽)</p>
         </footer>
+
+        <ForgotPasswordModal
+          isOpen={isForgotModalOpen}
+          onClose={() => setIsForgotModalOpen(false)}
+          defaultEmail={loginEmail}
+        />
       </div>
     );
   }

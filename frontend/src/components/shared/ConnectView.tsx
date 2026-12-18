@@ -154,6 +154,7 @@ interface BackendMarketplacePackage {
   price?: number | string;
   priceLkr?: number | string;
   durationDays?: number;
+  liveClassesPerWeek?: number;
   description?: string | null;
   features?: string[] | string;
   billingCycle?: string;
@@ -267,7 +268,7 @@ export function ConnectView() {
             ? pkg.features.split("\n").filter(Boolean)
             : [],
         billingCycle: normalizedBillingCycle,
-        liveClassesPerWeek: 2,
+        liveClassesPerWeek: Number(pkg.liveClassesPerWeek ?? 0),
         status: "active",
         enrolledCount: pkg._count?.subscriptions || 0,
         createdAt: pkg.createdAt || new Date().toISOString(),
@@ -742,7 +743,7 @@ export function ConnectView() {
       // 1. Direct active purchase check
       const hasPurchase = purchases.some((p) => {
         if (p.status !== "active") return false;
-        if (p.teacherId && (p.teacherId === t.id || p.teacherId === t.userId)) return true;
+        if (p.teacherId && (p.teacherId === t.id || (Boolean(t.userId) && p.teacherId === t.userId))) return true;
         const tPlans = packages.filter((pkg) => pkg.teacherId === t.id);
         return tPlans.some(
           (pkg) =>
@@ -755,8 +756,9 @@ export function ConnectView() {
       // 2. Direct course enrollment check
       const hasCourse = myCourses.some(
         (c) =>
-          c.teacherId === t.id ||
-          (c.teacher && (c.teacher.id === t.id || c.teacher.userId === t.userId))
+          (Boolean(c.teacherId) && c.teacherId === t.id) ||
+          (Boolean(c.teacher?.id) && c.teacher!.id === t.id) ||
+          (Boolean(c.teacher?.userId) && Boolean(t.userId) && c.teacher!.userId === t.userId)
       );
       return hasCourse;
     },
@@ -1303,7 +1305,7 @@ export function ConnectView() {
                 <span>Find Teachers</span>
                 <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${activeTab === "teachers" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
                   }`}>
-                  {teachers.length}
+                  {tutorsWithPlans.length}
                 </span>
               </button>
             )}
@@ -1387,8 +1389,8 @@ export function ConnectView() {
 
         {/* Tab 1 Header: Find Teachers & Search Bar */}
         {activeTab === "teachers" && (
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4 pt-1">
-            <div>
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-1 min-w-0">
+            <div className="min-w-0">
               <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2">
                 <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight whitespace-nowrap">
                   Find Teachers
@@ -1405,13 +1407,13 @@ export function ConnectView() {
             </div>
 
             {/* Filter controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 sm:flex-wrap w-full lg:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto xl:justify-end min-w-0">
               {/* Enrollment filter pills */}
-              <div className="grid grid-cols-2 sm:flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 w-full sm:w-auto">
+              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200 shrink-0">
                 <button
                   type="button"
                   onClick={() => setEnrollmentStatusFilter("all")}
-                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "all"
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "all"
                     ? "bg-white text-foreground shadow-xs"
                     : "text-slate-500 hover:text-slate-800"
                     }`}
@@ -1421,7 +1423,7 @@ export function ConnectView() {
                 <button
                   type="button"
                   onClick={() => setEnrollmentStatusFilter("enrolled")}
-                  className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "enrolled"
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${enrollmentStatusFilter === "enrolled"
                     ? "bg-emerald-600 text-white shadow-xs"
                     : "text-emerald-800 hover:bg-emerald-50"
                     }`}
@@ -1431,31 +1433,30 @@ export function ConnectView() {
                 </button>
               </div>
 
-              <div className="grid grid-cols-[135px_minmax(0,1fr)] sm:flex items-center gap-2 w-full sm:w-auto">
-                <CustomSelect
-                  value={selectedSubject}
-                  onChange={(e) => setSelectedSubject(e.target.value)}
-                  aria-label="Filter by subject"
-                  className="w-full sm:w-auto min-w-0 h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-primary/20"
-                >
-                  <option value="all">All Subjects ({tutorsWithPlans.length})</option>
-                  {availableSubjects.map((sub) => (
-                    <option key={sub} value={sub}>
-                      {sub}
-                    </option>
-                  ))}
-                </CustomSelect>
+              <CustomSelect
+                value={selectedSubject}
+                onChange={(e) => setSelectedSubject(e.target.value)}
+                aria-label="Filter by subject"
+                containerClassName="shrink-0"
+                className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs font-semibold text-slate-700 shadow-2xs focus:ring-2 focus:ring-primary/20 whitespace-nowrap"
+              >
+                <option value="all">All Subjects ({tutorsWithPlans.length})</option>
+                {availableSubjects.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </CustomSelect>
 
-                <div className="relative min-w-0">
-                  <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    placeholder="Search teachers..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-8 sm:h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs text-slate-700 placeholder-slate-400 shadow-2xs focus:ring-2 focus:ring-primary/20 w-full sm:w-56"
-                  />
-                </div>
+              <div className="relative flex-1 sm:flex-none min-w-[160px] sm:w-48">
+                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search teachers..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="h-8 sm:h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-[11px] sm:text-xs text-slate-700 placeholder-slate-400 shadow-2xs focus:ring-2 focus:ring-primary/20 w-full"
+                />
               </div>
             </div>
           </div>
@@ -1517,31 +1518,6 @@ export function ConnectView() {
 
                       {/* Right (Desktop): Actions & Rating Pill */}
                       <div className="hidden sm:flex items-center gap-2 shrink-0 self-start flex-wrap">
-                        {currentRole !== "parent" && (
-                          isSubscribed ? (
-                            <button
-                              type="button"
-                              onClick={() => setActiveChatTeacher(teacher)}
-                              className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-primary text-xs font-black flex items-center gap-1.5 transition-all shadow-2xs hover:scale-[1.02] cursor-pointer whitespace-nowrap"
-                              title="Direct 1-on-1 Chat with Enrolled Tutor"
-                            >
-                              <MessageSquare className="h-3.5 w-3.5 text-primary shrink-0" />
-                              <span>Chat with Tutor</span>
-                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse ml-0.5" />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setActiveChatTeacher(teacher)}
-                              className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-                              title="Chat locked: Enroll in a plan to message tutor"
-                            >
-                              <Lock className="h-3 w-3 text-slate-400 shrink-0" />
-                              <span>Chat with Tutor</span>
-                            </button>
-                          )
-                        )}
-
                         {teacher.publicSlug && (
                           <a
                             href={`/tutors/${encodeURIComponent(teacher.publicSlug)}`}
@@ -1590,31 +1566,6 @@ export function ConnectView() {
                         </span>
 
                         <div className="flex items-center gap-1.5 shrink-0">
-                          {currentRole !== "parent" && (
-                            isSubscribed ? (
-                              <button
-                                type="button"
-                                onClick={() => setActiveChatTeacher(teacher)}
-                                className="h-7 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-primary text-[11px] font-black inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                                title="Direct 1-on-1 Chat with Enrolled Tutor"
-                              >
-                                <MessageSquare className="h-3 w-3 text-primary shrink-0" />
-                                <span>Chat</span>
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setActiveChatTeacher(teacher)}
-                                className="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                                title="Chat locked: Enroll in a plan to message tutor"
-                              >
-                                <Lock className="h-3 w-3 text-slate-400 shrink-0" />
-                                <span>Chat with Tutor</span>
-                              </button>
-                            )
-                          )}
-
                           {teacher.publicSlug && (
                             <a
                               href={`/tutors/${encodeURIComponent(teacher.publicSlug)}`}
@@ -1722,7 +1673,9 @@ export function ConnectView() {
                                       <span className="text-[10px] text-slate-500 font-semibold"> / {(plan.billingCycle || "Monthly").toLowerCase()}</span>
                                     </div>
                                     <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
-                                      {(plan.liveClassesPerWeek ?? 2)} Meets / wk
+                                      {(plan.liveClassesPerWeek ?? 0) === 1
+                                        ? "1 Class / wk"
+                                        : `${plan.liveClassesPerWeek ?? 0} Classes / wk`}
                                     </span>
                                   </div>
 
@@ -2316,7 +2269,9 @@ export function ConnectView() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-xl border border-slate-200">
-                      {(pkg.liveClassesPerWeek ?? 2)} Meets / wk
+                      {(pkg.liveClassesPerWeek ?? 0) === 1
+                        ? "1 Class / wk"
+                        : `${pkg.liveClassesPerWeek ?? 0} Classes / wk`}
                     </span>
                     {pkg.durationDays && (
                       <span className="text-xs font-bold text-slate-700 bg-white px-3 py-1 rounded-xl border border-slate-200">

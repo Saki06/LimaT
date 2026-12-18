@@ -22,6 +22,7 @@ export interface PasswordResetEmailPayload {
   firstName: string;
   token: string;
   expiresInMinutes: number;
+  expiresInSeconds?: number;
 }
 
 export interface TransactionalEmailPayload {
@@ -65,6 +66,7 @@ export interface CapturedEmailMessage {
   firstName: string;
   token: string;
   expiresInMinutes: number;
+  expiresInSeconds?: number;
   capturedAt: Date;
 }
 

@@ -92,12 +92,15 @@ interface StudentPackageSubscriptionItem {
   status: string;
   startDate: string;
   endDate?: string | null;
+  paidAmountLkr?: number | string | null;
   package?: {
     title?: string | null;
     description?: string | null;
-    price?: number | null;
+    price?: number | string | null;
+    priceLkr?: number | string | null;
     billingCycle?: string | null;
     teacher?: {
+      name?: string | null;
       user?: {
         firstName?: string | null;
         lastName?: string | null;
@@ -1089,8 +1092,13 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {studentPackages.map((sub) => {
                     const pkg = sub.package;
-                    const teacher = pkg?.teacher?.user;
-                    const teacherName = teacher ? `${teacher.firstName} ${teacher.lastName}` : "Specialist Tutor";
+                    const teacherUser = pkg?.teacher?.user;
+                    const teacherName =
+                      pkg?.teacher?.name?.trim() ||
+                      (teacherUser ? `${teacherUser.firstName || ""} ${teacherUser.lastName || ""}`.trim() : "") ||
+                      "Specialist Tutor";
+                    const rawPrice = Number(pkg?.priceLkr ?? pkg?.price ?? sub.paidAmountLkr ?? 0);
+                    const displayPrice = Number.isFinite(rawPrice) ? rawPrice : 0;
                     const isExpiringSoon = sub.endDate && new Date(sub.endDate).getTime() - renderNowMs < 7 * 86400000;
 
                     return (
@@ -1101,7 +1109,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         <div className="space-y-3">
                           <div className="flex items-center justify-between">
                             <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-accent-hover font-mono font-bold text-xs border border-amber-200">
-                              LKR {pkg?.price?.toLocaleString() || "0"} / {pkg?.billingCycle?.toLowerCase() || "monthly"}
+                              LKR {displayPrice.toLocaleString()} / {pkg?.billingCycle?.toLowerCase() || "monthly"}
                             </span>
                             <Badge
                               variant={sub.status === "ACTIVE" ? "default" : "destructive"}

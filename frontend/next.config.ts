@@ -4,6 +4,17 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   agentRules: false,
   allowedDevOrigins: ["172.20.10.3"],
+  async headers() {
+    return [
+      {
+        source: "/reset-password",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

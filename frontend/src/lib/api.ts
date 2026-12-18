@@ -60,6 +60,7 @@ export interface PackagePayload {
   price?: number;
   billingCycle?: string;
   durationDays?: number;
+  liveClassesPerWeek?: number;
   features?: string[];
   isPublished?: boolean;
   courseIds?: string[];
@@ -1348,6 +1349,7 @@ export const api = {
         priceLkr: Number(priceVal),
         billingCycle: packageData.billingCycle || 'MONTHLY',
         durationDays: packageData.durationDays ?? 30,
+        liveClassesPerWeek: packageData.liveClassesPerWeek !== undefined ? Math.max(0, Math.round(Number(packageData.liveClassesPerWeek) || 0)) : 0,
         isPublished: packageData.isPublished ?? false,
       };
       if (packageData.description !== undefined) body.description = packageData.description;
@@ -1368,6 +1370,9 @@ export const api = {
       if (priceVal !== undefined) body.priceLkr = Number(priceVal);
       if (packageData.billingCycle !== undefined) body.billingCycle = packageData.billingCycle;
       if (packageData.durationDays !== undefined) body.durationDays = packageData.durationDays;
+      if (packageData.liveClassesPerWeek !== undefined) {
+        body.liveClassesPerWeek = Math.max(0, Math.round(Number(packageData.liveClassesPerWeek) || 0));
+      }
       if (packageData.isPublished !== undefined) body.isPublished = packageData.isPublished;
       return apiRequestEnvelope(`/packages/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     },

@@ -653,6 +653,7 @@ export function TeacherConnectView() {
         priceLkr: Number(packageFormData.monthlyFeeLkr) || 0,
         billingCycle: packageFormData.billingCycle === "Full Syllabus Pass" ? "ONE_TIME" : "MONTHLY",
         durationDays: packageFormData.billingCycle === "Term (3 Months)" ? 90 : packageFormData.billingCycle === "Full Syllabus Pass" ? 365 : 30,
+        liveClassesPerWeek: Math.max(0, Math.round(Number(packageFormData.liveClassesPerWeek) || 0)),
         isPublished: packageFormData.status === "active",
       });
 
@@ -718,6 +719,7 @@ export function TeacherConnectView() {
           priceLkr: Number(packageFormData.monthlyFeeLkr) || 0,
           billingCycle: packageFormData.billingCycle === "Full Syllabus Pass" ? "ONE_TIME" : "MONTHLY",
           durationDays: packageFormData.billingCycle === "Term (3 Months)" ? 90 : packageFormData.billingCycle === "Full Syllabus Pass" ? 365 : 30,
+          liveClassesPerWeek: Math.max(0, Math.round(Number(packageFormData.liveClassesPerWeek) || 0)),
           isPublished: packageFormData.status === "active",
         });
         if (res && res.success === false) {
@@ -752,7 +754,7 @@ export function TeacherConnectView() {
             billingCycle: packageFormData.billingCycle,
             description: packageFormData.description.trim(),
             features: packageFormData.features,
-            liveClassesPerWeek: Number(packageFormData.liveClassesPerWeek) || p.liveClassesPerWeek,
+            liveClassesPerWeek: Math.max(0, Math.round(Number(packageFormData.liveClassesPerWeek) || 0)),
             status: packageFormData.status,
             badge: packageFormData.badge.trim() || undefined
           }

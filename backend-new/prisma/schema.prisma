@@ -680,9 +680,10 @@ model Package {
   subject      String?
   gradeLevel   String?      @map("grade_level")
   priceLkr     Decimal      @map("price_lkr") @db.Decimal(12, 2)
-  billingCycle BillingCycle @map("billing_cycle")
-  durationDays Int          @default(30) @map("duration_days")
-  isPublished  Boolean      @default(false) @map("is_published")
+  billingCycle       BillingCycle @map("billing_cycle")
+  durationDays       Int          @default(30) @map("duration_days")
+  liveClassesPerWeek Int          @default(0) @map("live_classes_per_week")
+  isPublished        Boolean      @default(false) @map("is_published")
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt    DateTime?    @map("deleted_at") @db.Timestamptz(6)

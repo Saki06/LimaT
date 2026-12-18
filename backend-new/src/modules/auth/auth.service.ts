@@ -27,7 +27,7 @@ import {
 } from "./auth.schemas";
 import { AuthTokenPair, PublicUserDto, RegisterResult } from "./auth.types";
 
-const PASSWORD_RESET_TOKEN_TTL_MINUTES = 30;
+const PASSWORD_RESET_TOKEN_TTL_SECONDS = 50;
 
 export interface AuthServiceOptions {
   /**
@@ -424,7 +424,7 @@ export class AuthService {
 
     const rawToken = generateSecureToken(32);
     const tokenHash = sha256Hex(rawToken);
-    const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_MINUTES * 60 * 1000);
+    const expiresAt = new Date(Date.now() + PASSWORD_RESET_TOKEN_TTL_SECONDS * 1000);
 
     await repo.issueFreshPurposeToken({
       tenantId,
@@ -438,7 +438,8 @@ export class AuthService {
       to: user.email,
       firstName: user.firstName,
       token: rawToken,
-      expiresInMinutes: PASSWORD_RESET_TOKEN_TTL_MINUTES,
+      expiresInMinutes: 1,
+      expiresInSeconds: PASSWORD_RESET_TOKEN_TTL_SECONDS,
     });
 
     return { accepted: true };

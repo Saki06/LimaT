@@ -37,6 +37,7 @@ export const createPackageSchema = z
     priceLkr: z.number().nonnegative().max(10_000_000),
     billingCycle: z.nativeEnum(BillingCycle),
     durationDays: z.number().int().min(1).max(3650).default(30),
+    liveClassesPerWeek: z.number().int().min(0).max(50).default(0),
     isPublished: z.boolean().default(false),
   })
   .strict();
