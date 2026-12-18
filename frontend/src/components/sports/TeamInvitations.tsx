@@ -58,7 +58,7 @@ export function TeamInvitations({ manager, teams }: {
     setMessage("");
     let updated = false;
     try {
-      await api.sports.respondTeamInvitation(invitation.code, decision);
+      await api.sports.respondTeamInvitation(invitation.id, decision);
       updated = true;
       setInvitations((previous) => previous.filter((item) => item.id !== invitation.id));
       const [pending, joined] = await Promise.all([api.sports.getMyTeamInvitations(), api.sports.getMyTeams()]);

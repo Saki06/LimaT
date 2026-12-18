@@ -56,12 +56,19 @@ function VerifyEmailContent() {
   } | null>(null);
 
   useEffect(() => {
-    setUiState(isTokenSyntacticallyValid ? "ready" : "invalid");
-    setStatusMessage(
-      isTokenSyntacticallyValid
-        ? "Click the button below to confirm your email address and activate your Newtoz LMS account."
-        : "The verification link is missing or malformed. Please use the exact link from your email or request a new one below."
-    );
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setUiState(isTokenSyntacticallyValid ? "ready" : "invalid");
+      setStatusMessage(
+        isTokenSyntacticallyValid
+          ? "Click the button below to confirm your email address and activate your Newtoz LMS account."
+          : "The verification link is missing or malformed. Please use the exact link from your email or request a new one below."
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [rawToken, isTokenSyntacticallyValid]);
 
   useEffect(() => {

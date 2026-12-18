@@ -69,10 +69,10 @@ export function StudentNavbar() {
 
   // Student Profile Data
   const studentName: string =
-    typeof authUser?.name === "string" && authUser.name.trim()
-      ? authUser.name.trim()
-      : typeof currentUser?.name === "string" && currentUser.name.trim()
-        ? currentUser.name.trim()
+    typeof currentUser?.name === "string" && currentUser.name.trim() && currentUser.name !== "Guest"
+      ? currentUser.name.trim()
+      : typeof authUser?.name === "string" && authUser.name.trim()
+        ? authUser.name.trim()
         : "Student";
 
   const studentGrade: string =
@@ -113,6 +113,8 @@ export function StudentNavbar() {
     [timetable]
   );
 
+  const [nowMs] = useState(() => Date.now());
+
   // Active / Pending homework assignments count (excluding quizzes and already-submitted tasks)
   const pendingAssignmentsCount = useMemo(() => {
     const currentStudentId = currentUser?.id || authUser?.userId || authUser?.id;
@@ -124,12 +126,12 @@ export function StudentNavbar() {
       if (a.topicName === "ONLINE_QUIZ") return false;
 
       // 2b. Exclude past-due assignments whose due date has already passed
-      if (a.dueDate && new Date(a.dueDate).getTime() <= Date.now()) return false;
+      if (a.dueDate && new Date(a.dueDate).getTime() <= nowMs) return false;
 
       // 3. Check if already submitted via mySubmission on assignment
       if (a.mySubmission) {
         const status = String(a.mySubmission.status || "").toLowerCase();
-        if (status === "submitted" || status === "marked" || status === "result_released") {
+        if (status === "submitted" || status === "marked" || status === "graded" || status === "result_released") {
           return false;
         }
       }
@@ -149,7 +151,7 @@ export function StudentNavbar() {
 
       return true;
     }).length;
-  }, [assignments, submissions, currentUser?.id, authUser?.userId, authUser?.id]);
+  }, [assignments, submissions, currentUser?.id, authUser?.userId, authUser?.id, nowMs]);
 
   // Active / Pending online MCQ quizzes count (excluding already-submitted or past-due quizzes)
   const pendingQuizzesCount = useMemo(() => {
@@ -157,7 +159,7 @@ export function StudentNavbar() {
     return (assignments || []).filter((a) => {
       if (a.status?.toLowerCase() === "draft") return false;
       if (a.topicName !== "ONLINE_QUIZ") return false;
-      if (a.dueDate && new Date(a.dueDate).getTime() <= Date.now()) return false;
+      if (a.dueDate && new Date(a.dueDate).getTime() <= nowMs) return false;
 
       if (a.mySubmission) {
         const status = String(a.mySubmission.status || "").toLowerCase();
@@ -1130,7 +1132,7 @@ export function StudentNavbar() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
               <div className="flex items-center gap-2 text-slate-600">
                 <div className="h-7 w-7 rounded-full bg-primary-soft text-primary font-bold text-xs flex items-center justify-center">
-                  {selectedAnnouncementModal.authorName.charAt(0)}
+                  {(selectedAnnouncementModal.authorName || "E").charAt(0).toUpperCase()}
                 </div>
                 <div>
                   <span className="font-bold text-slate-800">{selectedAnnouncementModal.authorName}</span>

@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "target_migration": "000004_system_auth_isolation",
+  "environment": "local-pg17-isolated",
+  "decisions_locked": {
+    "C3": "APPROVED_7_GUC_ENTRY_RESET",
+    "C4": "OPTION_A_NOW_AUTH_CLOCK_TIMESTAMP_OUTBOX",
+    "C5": "OPTION_A_GLOBAL_DEFAULT_REVOKE_PLUS_EXPLICIT",
+    "C6": "OPTION_B_STAGE1_SECURITY_INTERNAL_GRANTS_SEPARATE_REVOCATION"
+  },
+  "pre_migration_roles": [
+    {
+      "role_name": "newtoz_admin_role",
+      "purpose": "Admin portal runtime",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal"],
+      "required_privileges": ["CONNECT", "public:USAGE", "security_internal:USAGE", "scoped_public_dml"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_broker_role",
+      "purpose": "Nonce Broker runtime",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal"],
+      "required_privileges": ["CONNECT", "public:USAGE", "security_internal:USAGE", "bind_nonce_to_tx", "purge_expired_context_nonces"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_key_rotator",
+      "purpose": "Signing-key rotation job",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal"],
+      "required_privileges": ["CONNECT", "public:USAGE", "security_internal:USAGE", "upsert_context_signing_key", "deactivate_context_signing_key"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_migrator",
+      "purpose": "CI/CD DDL migrator",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal", "auth_internal"],
+      "required_privileges": ["CONNECT", "public:USAGE", "owns_60_public_tables", "SET_ROLE_auth_owners"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_security_owner",
+      "purpose": "NOLOGIN owner of security_internal objects",
+      "login_status": "NOLOGIN",
+      "required_schemas": ["public", "security_internal"],
+      "required_privileges": ["owns_security_internal", "column_scoped_7_plus_4_SELECT", "AuditLog_CONFIG_UPDATE_INSERT"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_superadmin_role",
+      "purpose": "Super-admin portal runtime",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal"],
+      "required_privileges": ["CONNECT", "public:USAGE", "security_internal:USAGE", "60_table_dml"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_user_role",
+      "purpose": "api-user runtime",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal"],
+      "required_privileges": ["CONNECT", "public:USAGE", "security_internal:USAGE", "app_set_verified_actor", "scoped_public_dml"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_worker_role",
+      "purpose": "Background worker runtime",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal", "auth_internal"],
+      "required_privileges": ["CONNECT", "public:USAGE", "security_internal:USAGE", "auth_internal:USAGE", "outbox_dml", "purge_expired_challenge_outbox"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000002",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "postgres",
+      "purpose": "Local isolated PostgreSQL 17.6 database owner & Stage-1 bootstrap",
+      "login_status": "LOGIN",
+      "required_schemas": ["public", "security_internal", "auth_internal"],
+      "required_privileges": ["SUPERUSER_LOCAL_BOOTSTRAP_ONLY"],
+      "public_dependency_reason": "NOT_PUBLIC_DEPENDENT_DB_OWNER",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    }
+  ],
+  "post_migration_added_roles": [
+    {
+      "role_name": "newtoz_auth_login_owner",
+      "purpose": "NOLOGIN owner of authenticate_and_issue_refresh",
+      "login_status": "NOLOGIN",
+      "required_schemas": ["public", "security_internal", "auth_internal"],
+      "required_privileges": ["login_column_scoped_grants"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000004",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_auth_reg_owner",
+      "purpose": "NOLOGIN owner of auth_internal schema, tables, registration, onboarding & outbox cleanup",
+      "login_status": "NOLOGIN",
+      "required_schemas": ["public", "security_internal", "auth_internal"],
+      "required_privileges": ["owns_auth_internal", "reg_column_scoped_grants"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000004",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_auth_role",
+      "purpose": "auth-service runtime (zero public/security_internal access)",
+      "login_status": "LOGIN",
+      "required_schemas": ["auth_internal"],
+      "required_privileges": ["CONNECT", "auth_internal:USAGE", "exact_7_auth_internal_functions"],
+      "public_dependency_reason": "FORBIDDEN_ZERO_PUBLIC_ACCESS",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_auth_session_owner",
+      "purpose": "NOLOGIN owner of rotate_refresh_token & logout_session",
+      "login_status": "NOLOGIN",
+      "required_schemas": ["public", "auth_internal"],
+      "required_privileges": ["session_column_scoped_grants"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000004",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    },
+    {
+      "role_name": "newtoz_auth_token_owner",
+      "purpose": "NOLOGIN owner of consume_email_verification_token & consume_password_reset_token",
+      "login_status": "NOLOGIN",
+      "required_schemas": ["public", "security_internal", "auth_internal"],
+      "required_privileges": ["token_column_scoped_grants"],
+      "public_dependency_reason": "NONE_EXPLICIT_GRANT_000004",
+      "approval_status": "APPROVED",
+      "approver": "Platform Security Owner",
+      "approved_at": "2026-12-12T15:04:46+05:30"
+    }
+  ]
+}

@@ -69,10 +69,10 @@ export function TeacherNavbar() {
 
   // Teacher Profile Data
   const teacherName: string =
-    typeof authUser?.name === "string" && authUser.name.trim()
-      ? authUser.name.trim()
-      : typeof currentUser?.name === "string" && currentUser.name.trim()
+    typeof currentUser?.name === "string" && currentUser.name.trim() && currentUser.name !== "Guest"
       ? currentUser.name.trim()
+      : typeof authUser?.name === "string" && authUser.name.trim()
+      ? authUser.name.trim()
       : "Tutor";
 
   const teacherEmail: string =
@@ -91,9 +91,28 @@ export function TeacherNavbar() {
 
   const teacherInitials: string = teacherName.charAt(0).toUpperCase();
 
+  const myUserId = authUser?.id || currentUser?.id || "";
+
+  // Exclude announcements authored by this tutor and student/parent-only notices from the notification bell
+  const bellAnnouncements = useMemo(() => {
+    return announcements.filter((a) => {
+      const authorId =
+        (a as Announcement & { authorUserId?: string; authorId?: string }).authorUserId ||
+        (a as Announcement & { authorId?: string }).authorId;
+      if (myUserId && authorId && authorId === myUserId) {
+        return false;
+      }
+      const audience = String(a.targetAudience || "ALL").toUpperCase();
+      if (audience === "STUDENTS" || audience === "PARENTS") {
+        return false;
+      }
+      return true;
+    });
+  }, [announcements, myUserId]);
+
   const unreadAnnouncements = useMemo(
-    () => announcements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)),
-    [announcements, readAnnouncementIds]
+    () => bellAnnouncements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)),
+    [bellAnnouncements, readAnnouncementIds]
   );
   const unreadCount = unreadAnnouncements.length;
   const hasUnread = unreadCount > 0;
@@ -337,7 +356,7 @@ export function TeacherNavbar() {
                     {hasUnread && (
                       <button
                         type="button"
-                        onClick={() => markAnnouncementsRead(announcements.map((a) => a.id))}
+                        onClick={() => markAnnouncementsRead(bellAnnouncements.map((a) => a.id))}
                         className="text-[10px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-1"
                       >
                         <CheckCheck className="h-3 w-3" />
@@ -356,12 +375,12 @@ export function TeacherNavbar() {
                 </div>
 
                 <div className="mt-3 space-y-2 max-h-72 overflow-y-auto pr-1">
-                  {announcements.length === 0 ? (
+                  {bellAnnouncements.length === 0 ? (
                     <div className="py-6 text-center text-xs text-slate-400">
                       No notices published currently.
                     </div>
                   ) : (
-                    announcements.slice(0, 6).map((item) => {
+                    bellAnnouncements.slice(0, 6).map((item) => {
                       const isUnread = !readAnnouncementIds.includes(item.id);
                       return (
                         <div

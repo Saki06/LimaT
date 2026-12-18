@@ -174,12 +174,16 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
   // Dynamic real page count detection for past paper modal
   useEffect(() => {
+    let isSubscribed = true;
     if (!selectedPastPaper) {
-      setDetectedPastPaperPages(null);
-      return;
+      Promise.resolve().then(() => {
+        if (isSubscribed) setDetectedPastPaperPages(null);
+      });
+      return () => {
+        isSubscribed = false;
+      };
     }
 
-    let isSubscribed = true;
     const isPdf =
       selectedPastPaper.fileType?.toLowerCase() === "pdf" ||
       selectedPastPaper.fileName?.toLowerCase().endsWith(".pdf") ||
@@ -208,11 +212,15 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
           }
         });
     } else {
-      setDetectedPastPaperPages(
-        selectedPastPaper.pageCount && selectedPastPaper.pageCount !== 18
-          ? selectedPastPaper.pageCount
-          : null
-      );
+      Promise.resolve().then(() => {
+        if (isSubscribed) {
+          setDetectedPastPaperPages(
+            selectedPastPaper.pageCount && selectedPastPaper.pageCount !== 18
+              ? selectedPastPaper.pageCount
+              : null
+          );
+        }
+      });
     }
 
     return () => {
@@ -222,15 +230,15 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
 
   // Locked Resource Access Modal & Active Subscriptions for Students
   const [lockedResourceModal, setLockedResourceModal] = useState<LibraryResource | null>(null);
-  const [subscribedPackageIds, setSubscribedPackageIds] = useState<string[]>([]);
+  const [extraSubscribedPackageIds, setExtraSubscribedPackageIds] = useState<string[]>([]);
 
   // Load student's active subscriptions via shared React Query cache (deduplicated with CourseViews)
   const studentLibUserId = authUser?.id || (authUser as { userId?: string } | null)?.userId || currentUser?.id;
   const studentPackagesQuery = useStudentMyPackagesQuery(studentLibUserId, currentRole === "student");
 
-  useEffect(() => {
+  const subscribedPackageIds = useMemo(() => {
+    const activeIds: string[] = [...extraSubscribedPackageIds];
     if (currentRole === "student" && Array.isArray(studentPackagesQuery.data)) {
-      const activeIds: string[] = [];
       (studentPackagesQuery.data as StudentPackageSub[]).forEach((sub) => {
         if (sub.status === "ACTIVE") {
           if (sub.packageId) activeIds.push(sub.packageId);
@@ -238,9 +246,9 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
           if (sub.package?.teacherId) activeIds.push(sub.package.teacherId);
         }
       });
-      setSubscribedPackageIds(activeIds);
     }
-  }, [currentRole, studentPackagesQuery.data]);
+    return activeIds;
+  }, [currentRole, studentPackagesQuery.data, extraSubscribedPackageIds]);
 
   // Teacher Upload & Management states
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -262,11 +270,17 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
   const [authenticatedViewerUrl, setAuthenticatedViewerUrl] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     const fileUrl = activeViewerResource?.fileUrl;
     const isPrivateApiFile = typeof fileUrl === 'string' && /^\/api\/resources\/files\/[0-9a-f-]{36}$/i.test(fileUrl);
-    setAuthenticatedViewerUrl(null);
-    if (!isPrivateApiFile || !fileUrl) return;
-    let active = true;
+    Promise.resolve().then(() => {
+      if (active) setAuthenticatedViewerUrl(null);
+    });
+    if (!isPrivateApiFile || !fileUrl) {
+      return () => {
+        active = false;
+      };
+    }
     let objectUrl: string | null = null;
     api.resources.getFileBlob(fileUrl).then((blob) => {
       if (!active) return;
@@ -326,7 +340,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 ? "book"
                 : "tute") as LibraryResourceType,
             subject: item.subject,
-            author: item.author || "Certified Tutor",
+            author: item.author || (item as BackendLibraryItem & { teacherName?: string | null }).teacherName || "Certified Tutor",
             teacherId: item.teacherId,
             isOwner: item.isOwner || false,
             topic: item.topic || "Core Curriculum",
@@ -723,7 +737,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 : "text-emerald-100 hover:text-white hover:bg-white/10"
                 }`}
             >
-              All Resources ({libraryResources.filter((r) => r.status === "published").length})
+              All Resources ({combinedResources.filter((r) => r.status === "published").length})
             </button>
             <button
               onClick={() => handleTabSelect("past_papers")}
@@ -733,7 +747,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 }`}
             >
               <Award className="h-3.5 w-3.5 shrink-0" />
-              <span>Past Papers ({libraryResources.filter((r) => r.resourceType === "past_paper" && r.status === "published").length})</span>
+              <span>Past Papers ({combinedResources.filter((r) => r.resourceType === "past_paper" && r.status === "published").length})</span>
             </button>
             <button
               onClick={() => handleTabSelect("tutes")}
@@ -743,7 +757,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 }`}
             >
               <FileText className="h-3.5 w-3.5 shrink-0" />
-              <span>Tutes / Study Packs ({libraryResources.filter((r) => r.resourceType === "tute" && r.status === "published").length})</span>
+              <span>Tutes / Study Packs ({combinedResources.filter((r) => r.resourceType === "tute" && r.status === "published").length})</span>
             </button>
             <button
               onClick={() => handleTabSelect("books")}
@@ -753,7 +767,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                 }`}
             >
               <BookOpen className="h-3.5 w-3.5 shrink-0" />
-              <span>Books ({libraryResources.filter((r) => r.resourceType === "book" && r.status === "published").length})</span>
+              <span>Books ({combinedResources.filter((r) => r.resourceType === "book" && r.status === "published").length})</span>
             </button>
             <button
               onClick={() => handleTabSelect("saved")}
@@ -2545,7 +2559,7 @@ export function LibraryViews({ initialTab = "all" }: LibraryViewsProps) {
                     try {
                       const res = await api.students.subscribePackage(pkgId);
                       if (res?.success) {
-                        setSubscribedPackageIds((prev) => [
+                        setExtraSubscribedPackageIds((prev) => [
                           ...prev,
                           pkgId,
                           lockedResourceModal.teacherId || "",

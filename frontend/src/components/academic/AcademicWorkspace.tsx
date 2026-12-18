@@ -6,7 +6,125 @@ import { api } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 
 type WorkspaceRole = "admin" | "teacher" | "student" | "parent";
-type Row = Record<string, any>;
+interface AcademicUserRef {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+}
+
+interface AcademicEntityRef {
+  id?: string;
+  name?: string;
+  title?: string;
+  code?: string;
+  gradeLevel?: string;
+  academicYearId?: string;
+  isActive?: boolean;
+  user?: AcademicUserRef;
+  subject?: { id?: string; name?: string; code?: string };
+  teacher?: { id?: string; user?: AcademicUserRef };
+  academicYear?: { id?: string; name?: string; terms?: Row[] };
+  terms?: Row[];
+}
+
+interface Row {
+  id: string;
+  name?: string;
+  title?: string;
+  code?: string;
+  grade?: string;
+  gradeLevel?: string;
+  status?: string;
+  previousStatus?: string;
+  newStatus?: string;
+  isActive?: boolean;
+  isPendingApproval?: boolean;
+  isRejected?: boolean;
+  academicYearId?: string;
+  classId?: string;
+  classTeacherId?: string;
+  sectionId?: string;
+  classSubjectId?: string;
+  termId?: string;
+  studentId?: string;
+  teacherId?: string;
+  subjectId?: string;
+  dayOfWeek?: number;
+  startMinute?: number;
+  endMinute?: number;
+  room?: string;
+  effectiveFrom?: string | Date | null;
+  effectiveUntil?: string | Date | null;
+  startDate?: string | Date | null;
+  endDate?: string | Date | null;
+  date?: string | Date | null;
+  attendanceDate?: string | Date | null;
+  createdAt?: string | Date | null;
+  updatedAt?: string | Date | null;
+  dueDate?: string | Date | null;
+  scheduledAt?: string | Date | null;
+  marks?: number;
+  maxMarks?: number;
+  previousMarks?: number;
+  newMarks?: number;
+  totalMarks?: number;
+  totalMaxMarks?: number;
+  averagePercent?: number;
+  percentage?: number;
+  present?: number;
+  absent?: number;
+  late?: number;
+  excused?: number;
+  total?: number;
+  page?: number;
+  pageSize?: number;
+  reason?: string;
+  remarks?: string;
+  note?: string;
+  weight?: number;
+  assessmentType?: string;
+  published?: boolean;
+  isPublished?: boolean;
+  locked?: boolean;
+  isLocked?: boolean;
+  user?: AcademicUserRef;
+  changedBy?: AcademicUserRef;
+  student?: AcademicEntityRef;
+  teacher?: AcademicEntityRef;
+  subject?: AcademicEntityRef;
+  schoolClass?: AcademicEntityRef & { sections?: Row[]; subjectAssignments?: Row[] };
+  section?: AcademicEntityRef;
+  term?: AcademicEntityRef;
+  academicYear?: AcademicEntityRef;
+  classSubject?: AcademicEntityRef;
+  assessment?: AcademicEntityRef;
+  assessmentMark?: { student?: AcademicEntityRef };
+  session?: {
+    schoolClass?: AcademicEntityRef;
+    section?: AcademicEntityRef;
+    classSubject?: AcademicEntityRef;
+    attendanceDate?: string | Date | null;
+  };
+  beforeSnapshot?: Row;
+  afterSnapshot?: Row;
+  previousSnapshot?: Row;
+  newSnapshot?: Row;
+  before?: Row;
+  after?: Row;
+  subjects?: Row[];
+  sections?: Row[];
+  subjectAssignments?: Row[];
+  studentAssignments?: Array<{ student?: Row }>;
+  terms?: Row[];
+  students?: Row[];
+  corrections?: Row[];
+  items?: Row[];
+  records?: Row[];
+  marksList?: Row[];
+  entries?: Row[];
+  enrollments?: Row[];
+  [key: string]: unknown;
+}
 type PageState = { page: number; pageSize: number; total: number };
 const EMPTY_PAGE: PageState = { page: 1, pageSize: 25, total: 0 };
 
@@ -27,7 +145,7 @@ function dateTimeInput(value?: string | Date | null) {
   return parsed.toISOString().slice(0, 16);
 }
 
-function ResultSnapshot({ snapshot, subjects, title, labels }: { snapshot: Row; subjects: Row[]; title: string; labels: Row }) {
+function ResultSnapshot({ snapshot, subjects, title, labels }: { snapshot?: Row; subjects: Row[]; title: string; labels: Record<string, string> }) {
   if (!snapshot) return null;
   const rows: Row[] = Array.isArray(snapshot.subjects) ? snapshot.subjects : [];
   return <div className="space-y-1">
@@ -41,8 +159,8 @@ function ResultSnapshot({ snapshot, subjects, title, labels }: { snapshot: Row; 
 }
 
 function TimetableEntryEditor({ entry, years, initialClasses, initialPage, initialPageSize, initialTotal, directoryYearId, labels, saving, onSave }: {
-  entry: Row; years: Row[]; initialClasses: Row[]; initialPage: number; initialPageSize: number; initialTotal: number; directoryYearId: string; labels: Row; saving: boolean;
-  onSave: (id: string, values: Row) => void;
+  entry: Row; years: Row[]; initialClasses: Row[]; initialPage: number; initialPageSize: number; initialTotal: number; directoryYearId: string; labels: Record<string, string>; saving: boolean;
+  onSave: (id: string, values: Record<string, unknown>) => void;
 }) {
   const [yearId, setYearId] = useState(entry.academicYearId);
   const [classOptions, setClassOptions] = useState(initialClasses);
@@ -58,10 +176,13 @@ function TimetableEntryEditor({ entry, years, initialClasses, initialPage, initi
   useEffect(() => {
     let active = true;
     if (useDirectoryPage && yearId === directoryYearId) {
-      setClassOptions(initialClasses);
-      setClassPage(initialPage);
-      setClassPageSize(initialPageSize);
-      setClassTotal(initialTotal);
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setClassOptions(initialClasses);
+        setClassPage(initialPage);
+        setClassPageSize(initialPageSize);
+        setClassTotal(initialTotal);
+      });
       return () => { active = false; };
     }
     void api.academic.classes(yearId, { page: String(classPage), pageSize: String(classPageSize) }).then((response) => {
@@ -97,7 +218,7 @@ function TimetableEntryEditor({ entry, years, initialClasses, initialPage, initi
     </div>
     <label className="text-[10px] font-semibold">{labels.academicYear}<select aria-label={labels.academicYear} value={yearId} onChange={(event) => { setYearId(event.target.value); setClassPage(1); setUseDirectoryPage(false); setClassId(""); setSectionId(""); setSubjectId(""); setTermId(""); }} className="mt-1 h-10 w-full rounded-lg border px-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
     <label className="text-[10px] font-semibold">{labels.term}<select aria-label={labels.term} value={termId} onChange={(event) => setTermId(event.target.value)} className="mt-1 h-10 w-full rounded-lg border px-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"><option value="">{labels.noTerm}</option>{termOptions.map((term) => <option key={term.id} value={term.id}>{term.name}</option>)}</select></label>
-    <label className="text-[10px] font-semibold">{labels.className}<select aria-label={labels.className} required value={classId} onChange={(event) => { setClassId(event.target.value); setSectionId(""); setSubjectId(""); }} className="mt-1 h-10 w-full rounded-lg border px-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"><option value="">{labels.className}</option>{entry.schoolClass?.id === classId && !classOptions.some((row) => row.id === classId) && <option value={classId}>{entry.schoolClass.gradeLevel} · {entry.schoolClass.name}</option>}{classOptions.map((row) => <option key={row.id} value={row.id}>{row.gradeLevel} · {row.name}</option>)}</select></label>
+    <label className="text-[10px] font-semibold">{labels.className}<select aria-label={labels.className} required value={classId} onChange={(event) => { setClassId(event.target.value); setSectionId(""); setSubjectId(""); }} className="mt-1 h-10 w-full rounded-lg border px-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"><option value="">{labels.className}</option>{entry.schoolClass?.id === classId && !classOptions.some((row) => row.id === classId) && <option value={classId}>{entry.schoolClass?.gradeLevel} · {entry.schoolClass?.name}</option>}{classOptions.map((row) => <option key={row.id} value={row.id}>{row.gradeLevel} · {row.name}</option>)}</select></label>
     <label className="text-[10px] font-semibold">{labels.section}<select aria-label={labels.section} required value={sectionId} onChange={(event) => setSectionId(event.target.value)} className="mt-1 h-10 w-full rounded-lg border px-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"><option value="">{labels.section}</option>{sections.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>
     <label className="text-[10px] font-semibold">{labels.subject}<select aria-label={labels.subject} required value={subjectId} onChange={(event) => setSubjectId(event.target.value)} className="mt-1 h-10 w-full rounded-lg border px-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"><option value="">{labels.subject}</option>{assignments.map((row) => <option key={row.id} value={row.id}>{row.subject?.name}</option>)}</select></label>
     <label className="text-[10px] font-semibold">{labels.dayOfWeek}<input name="dayOfWeek" type="number" min="0" max="6" defaultValue={entry.dayOfWeek} required className="mt-1 h-10 w-full rounded-lg border px-2 text-xs" /></label>
@@ -130,7 +251,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
   const [assessments, setAssessments] = useState<Row[]>([]);
   const [timetable, setTimetable] = useState<Row[]>([]);
   const [attendance, setAttendance] = useState<Row[]>([]);
-  const [attendanceSummary, setAttendanceSummary] = useState<Row>({});
+  const [attendanceSummary, setAttendanceSummary] = useState<Record<string, number>>({});
   const [results, setResults] = useState<Row[]>([]);
   const [classHistory, setClassHistory] = useState<Row[]>([]);
   const [adminAttendance, setAdminAttendance] = useState<Row[]>([]);
@@ -171,7 +292,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
     const state = pages[key] || EMPTY_PAGE;
     return { page: String(state.page), pageSize: String(state.pageSize) };
   }
-  function rememberPage(key: string, data: Row) {
+  function rememberPage(key: string, data: { page?: unknown; pageSize?: unknown; total?: unknown }) {
     setPages((previous) => {
       const current = previous[key] || EMPTY_PAGE;
       const next = { page: Number(data?.page) || current.page, pageSize: Number(data?.pageSize) || current.pageSize, total: Number(data?.total) || 0 };
@@ -271,7 +392,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
           setTimetable(timeRes.data?.items || []);
           rememberPage("timetable", timeRes.data || {});
           setAttendance(attendanceRes.data?.items || []);
-          setAttendanceSummary(attendanceRes.data?.summary || {});
+          setAttendanceSummary((attendanceRes.data?.summary as Record<string, number>) || {});
           setResults(resultRes.data?.items || []);
           rememberPage("attendance", attendanceRes.data || {});
           rememberPage("results", resultRes.data || {});
@@ -291,7 +412,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
         setTimetable(timeRes.data?.items || []);
         rememberPage("timetable", timeRes.data || {});
         setAttendance(attendanceRes.data?.items || []);
-        setAttendanceSummary(attendanceRes.data?.summary || {});
+        setAttendanceSummary((attendanceRes.data?.summary as Record<string, number>) || {});
         setResults(resultRes.data?.items || []);
         rememberPage("attendance", attendanceRes.data || {});
         rememberPage("results", resultRes.data || {});
@@ -311,10 +432,10 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
   const terms = years.flatMap((year) => year.terms || []);
   const selectedSubjectAssignment = (selectedClass?.subjectAssignments || []).find((row: Row) => row.id === selectedSubjectId);
   const selectedAssessment = assessments.find((row) => row.id === selectedAssessmentId);
-  const teacherRoster: Row[] = selectedSection?.studentAssignments?.map((row: Row) => row.student) || [];
+  const teacherRoster: Row[] = (selectedSection?.studentAssignments || []).map((row) => row.student).filter((s): s is Row => Boolean(s));
   const assessmentClass = teacherClasses.find((row) => row.id === selectedAssessment?.classId);
   const assessmentSections: Row[] = selectedAssessment?.sectionId ? (assessmentClass?.sections || []).filter((section: Row) => section.id === selectedAssessment.sectionId) : (assessmentClass?.sections || []);
-  const assessmentRoster: Row[] = assessmentSections.flatMap((section: Row) => section.studentAssignments?.map((row: Row) => row.student) || []);
+  const assessmentRoster: Row[] = assessmentSections.flatMap((section: Row) => (section.studentAssignments || []).map((row) => row.student).filter((s): s is Row => Boolean(s)));
   const teacherTerms: Row[] = selectedClass?.academicYear?.terms || [];
 
   useEffect(() => {
@@ -329,7 +450,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
     void api.academic.assessmentCorrections(selectedAssessmentId, pageParams("markCorrections")).then((response) => {
       if (!active) return;
       setMarkCorrections(response.data?.items || []);
-      setCorrectionContext(response.data?.assessment || null);
+      setCorrectionContext((response.data?.assessment as Row | undefined) || null);
       rememberPage("markCorrections", response.data || {});
     }).catch(() => { if (active) setError(labels.academicLoadError); }).finally(() => { if (active) setMarkHistoryLoading(false); });
     return () => { active = false; };
@@ -346,7 +467,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
     void api.academic.attendanceCorrections(selectedAttendanceId, pageParams("attendanceCorrections")).then((response) => {
       if (!active) return;
       setAttendanceCorrections(response.data?.items || []);
-      setCorrectionContext(response.data?.record || null);
+      setCorrectionContext((response.data?.record as Row | undefined) || null);
       rememberPage("attendanceCorrections", response.data || {});
     }).catch(() => { if (active) setError(labels.academicLoadError); }).finally(() => { if (active) setAttendanceHistoryLoading(false); });
     return () => { active = false; };
@@ -363,7 +484,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
     void api.academic.resultCorrections(selectedResultId, pageParams("resultCorrections")).then((response) => {
       if (!active) return;
       setResultCorrections(response.data?.items || []);
-      setCorrectionContext(response.data?.result || null);
+      setCorrectionContext((response.data?.result as Row | undefined) || null);
       rememberPage("resultCorrections", response.data || {});
     }).catch(() => { if (active) setError(labels.academicLoadError); }).finally(() => { if (active) setResultHistoryLoading(false); });
     return () => { active = false; };
@@ -381,7 +502,7 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
   }
 
   function select(label: string, value: string, onChange: (value: string) => void, options: Row[], placeholder: string, valueKey = "id", title: (row: Row) => string = (row) => row.name || row.title || "") {
-    return <label className="block text-xs font-semibold text-slate-700">{label}<select aria-label={label} value={value} onChange={(event) => { const selected = event.target.value; resetPages(); if (label === labels.academicYear && onChange === setSelectedYearId) { setSelectedTermId(""); setSelectedClassId(""); setSelectedSectionId(""); setSelectedClassSubjectId(""); setSelectedSubjectId(""); } if (label === labels.className && onChange === setSelectedClassId) { setSelectedSectionId(""); setSelectedClassSubjectId(""); setSelectedSubjectId(""); } onChange(selected); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100"><option value="">{placeholder}</option>{options.map((row) => <option key={row[valueKey]} value={row[valueKey]}>{title(row)}</option>)}</select></label>;
+    return <label className="block text-xs font-semibold text-slate-700">{label}<select aria-label={label} value={value} onChange={(event) => { const selected = event.target.value; resetPages(); if (label === labels.academicYear && onChange === setSelectedYearId) { setSelectedTermId(""); setSelectedClassId(""); setSelectedSectionId(""); setSelectedClassSubjectId(""); setSelectedSubjectId(""); } if (label === labels.className && onChange === setSelectedClassId) { setSelectedSectionId(""); setSelectedClassSubjectId(""); setSelectedSubjectId(""); } onChange(selected); }} className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-100"><option value="">{placeholder}</option>{options.map((row) => <option key={String(row[valueKey] ?? "")} value={String(row[valueKey] ?? "")}>{title(row)}</option>)}</select></label>;
   }
   function card(children: React.ReactNode, title: string, icon: React.ReactNode = <BookOpen className="h-4 w-4" />) {
     return <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><h2 className="mb-4 flex items-center gap-2 text-sm font-black text-foreground">{icon}{title}</h2>{children}</section>;
@@ -414,15 +535,15 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
 
         {card(<div className="space-y-4"><form onSubmit={(event) => { event.preventDefault(); void save(() => api.academic.assignSubject({ academicYearId: selectedYearId, classId: selectedClassId, subjectId: selectedSubjectId, teacherId: selectedTeacherId })); }} className="grid gap-3 sm:grid-cols-2">{select(labels.academicYear, selectedYearId, setSelectedYearId, years, labels.academicYear)}{select(labels.className, selectedClassId, setSelectedClassId, classes, labels.className, "id", (row) => `${row.gradeLevel} · ${row.name}`)}{select(labels.subject, selectedSubjectId, setSelectedSubjectId, subjects, labels.subject)}{select(labels.teacher, selectedTeacherId, setSelectedTeacherId, teachers, labels.teacher, "id", (row) => `${row.name} · ${row.code}`)}<div className="sm:col-span-2">{actionButton(labels.assignTeacher, undefined, !selectedYearId || !selectedClassId || !selectedSubjectId || !selectedTeacherId)}</div></form><form onSubmit={(event) => { event.preventDefault(); void save(() => api.academic.assignStudent({ studentId: selectedStudentId, academicYearId: selectedYearId, classId: selectedClassId, sectionId: selectedSectionId, startDate: today() })); }} className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">{select(labels.className, selectedClassId, setSelectedClassId, classes, labels.className, "id", (row) => `${row.gradeLevel} · ${row.name}`)}{select(labels.section, selectedSectionId, setSelectedSectionId, sections, labels.section)}{select(labels.student, selectedStudentId, setSelectedStudentId, students, labels.student, "id", (row) => `${row.name} · ${row.code}`)}<div className="self-end">{actionButton(labels.assignStudent, undefined, !selectedClassId || !selectedSectionId || !selectedStudentId || !selectedYearId)}</div></form></div>, labels.assignStudent, <Users className="h-4 w-4" />)}
 
-        {card(<div className="space-y-3">{select(labels.term, selectedTermId, setSelectedTermId, terms, labels.term, "id", (row) => `${row.academicYear?.name || ""} · ${row.name}`)}{select(labels.section, selectedSectionId, setSelectedSectionId, classes.flatMap((row) => row.sections || []), labels.section, "id", (row) => row.name)}<div className="flex flex-wrap gap-2"><button type="button" onClick={() => void save(() => api.academic.generateResults(selectedTermId, selectedSectionId))} disabled={!selectedTermId || !selectedSectionId || saving} className="min-h-10 rounded-xl border border-emerald-800 px-4 text-xs font-bold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50">{labels.generate}</button><button type="button" onClick={() => void save(() => api.academic.publishResults(selectedTermId, selectedSectionId))} disabled={!selectedTermId || !selectedSectionId || saving} className="min-h-10 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-50">{labels.publish}</button></div></div>, labels.assessmentResults, <CheckCircle2 className="h-4 w-4" />)}
+        {card(<div className="space-y-3">{select(labels.term, selectedTermId, setSelectedTermId, terms, labels.term, "id", (row) => `${row.academicYear?.name || ""} · ${row.name}`)}{select(labels.section, selectedSectionId, setSelectedSectionId, classes.flatMap((row) => row.sections || []), labels.section, "id", (row) => row.name || "")}<div className="flex flex-wrap gap-2"><button type="button" onClick={() => void save(() => api.academic.generateResults(selectedTermId, selectedSectionId))} disabled={!selectedTermId || !selectedSectionId || saving} className="min-h-10 rounded-xl border border-emerald-800 px-4 text-xs font-bold text-emerald-900 hover:bg-emerald-50 disabled:opacity-50">{labels.generate}</button><button type="button" onClick={() => void save(() => api.academic.publishResults(selectedTermId, selectedSectionId))} disabled={!selectedTermId || !selectedSectionId || saving} className="min-h-10 rounded-xl bg-emerald-800 px-4 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-50">{labels.publish}</button></div></div>, labels.assessmentResults, <CheckCircle2 className="h-4 w-4" />)}
         {card(<div className="space-y-3">{pagination("directory")}</div>, labels.directory, <Users className="h-4 w-4" />)}
       </div>}
 
       {!loading && role === "admin" && <div className="grid gap-4 lg:grid-cols-2">
         {card(<div className="space-y-4">
-          <div className="space-y-2">{years.map((year) => <div key={year.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div><p className="text-xs font-bold">{year.name}</p><p className="text-[11px] text-slate-500">{new Date(year.startDate).toLocaleDateString()} – {new Date(year.endDate).toLocaleDateString()} · {year.isActive ? labels.activeStatus : labels.inactiveStatus}</p></div><button type="button" onClick={() => void save(() => api.academic.updateYear(year.id, { isActive: !year.isActive }))} className="min-h-9 rounded-lg border border-emerald-800 px-3 text-xs font-bold text-emerald-900">{year.isActive ? labels.makeInactive : labels.makeActive}</button></div>)}</div>{pagination("years")}
+          <div className="space-y-2">{years.map((year) => <div key={year.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div><p className="text-xs font-bold">{year.name}</p><p className="text-[11px] text-slate-500">{new Date(year.startDate || 0).toLocaleDateString()} – {new Date(year.endDate || 0).toLocaleDateString()} · {year.isActive ? labels.activeStatus : labels.inactiveStatus}</p></div><button type="button" onClick={() => void save(() => api.academic.updateYear(year.id, { isActive: !year.isActive }))} className="min-h-9 rounded-lg border border-emerald-800 px-3 text-xs font-bold text-emerald-900">{year.isActive ? labels.makeInactive : labels.makeActive}</button></div>)}</div>{pagination("years")}
           <div className="border-t border-slate-100 pt-3">{terms.map((term) => <div key={term.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2"><span className="text-xs">{term.academicYear?.name} · {term.name} · {term.isActive ? labels.activeStatus : labels.inactiveStatus}</span><button type="button" onClick={() => void save(() => api.academic.updateTerm(term.id, { isActive: !term.isActive }))} className="min-h-9 rounded-lg border border-emerald-800 px-3 text-xs font-bold text-emerald-900">{term.isActive ? labels.makeInactive : labels.makeActive}</button></div>)}</div>
-          <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">{select(labels.className, selectedClassId, (value) => { setSelectedClassId(value); setSelectedClassTeacherId(undefined); }, classes, labels.className, "id", (row) => `${row.gradeLevel} · ${row.name}`)}{select(labels.classTeacher, selectedClassTeacherId ?? selectedClass?.classTeacherId ?? "", setSelectedClassTeacherId, teachers, labels.classTeacher, "id", (row) => row.name || row.code)}<button type="button" onClick={() => void save(() => api.academic.updateClass(selectedClassId, { classTeacherId: (selectedClassTeacherId ?? selectedClass?.classTeacherId) || null }))} disabled={!selectedClassId || saving} className="min-h-10 rounded-xl bg-primary px-4 text-xs font-bold text-white disabled:opacity-50">{labels.save}</button></div>
+          <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">{select(labels.className, selectedClassId, (value) => { setSelectedClassId(value); setSelectedClassTeacherId(undefined); }, classes, labels.className, "id", (row) => `${row.gradeLevel} · ${row.name}`)}{select(labels.classTeacher, selectedClassTeacherId ?? selectedClass?.classTeacherId ?? "", setSelectedClassTeacherId, teachers, labels.classTeacher, "id", (row) => row.name || row.code || "")}<button type="button" onClick={() => void save(() => api.academic.updateClass(selectedClassId, { classTeacherId: (selectedClassTeacherId ?? selectedClass?.classTeacherId) || null }))} disabled={!selectedClassId || saving} className="min-h-10 rounded-xl bg-primary px-4 text-xs font-bold text-white disabled:opacity-50">{labels.save}</button></div>
         </div>, labels.makeActive, <CalendarDays className="h-4 w-4" />)}
         {card(<div className="space-y-3">{classHistory.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="max-h-96 space-y-2 overflow-auto">{classHistory.map((assignment) => <article key={assignment.id} className="rounded-xl border border-slate-100 p-3"><p className="text-xs font-bold">{assignment.student?.user?.firstName} {assignment.student?.user?.lastName}</p><p className="mt-1 text-[11px] text-slate-600">{assignment.academicYear?.name} · {assignment.schoolClass?.gradeLevel} · {assignment.schoolClass?.name} / {assignment.section?.name}</p><p className="mt-1 text-[10px] text-slate-500">{assignment.startDate ? new Date(assignment.startDate).toLocaleDateString() : ""} – {assignment.endDate ? new Date(assignment.endDate).toLocaleDateString() : labels.activeStatus}</p></article>)}</div>}{pagination("classHistory")}</div>, labels.academicHistory, <Users className="h-4 w-4" />)}
       </div>}
@@ -488,12 +609,12 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
 
       {!loading && role === "admin" && <div className="grid gap-4 lg:grid-cols-2">
         {card(<div className="space-y-3">{adminTimetable.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="max-h-[34rem] space-y-3 overflow-auto">{adminTimetable.map((entry) => <TimetableEntryEditor key={entry.id} entry={entry} years={years} initialClasses={classes} initialPage={pages.classes?.page || 1} initialPageSize={pages.classes?.pageSize || 25} initialTotal={pages.classes?.total || classes.length} directoryYearId={selectedYearId} labels={labels} saving={saving} onSave={(entryId, values) => void save(() => api.academic.updateTimetableEntry(entryId, values))} />)}</div>}{pagination("adminTimetable")}</div>, labels.timetable, <CalendarDays className="h-4 w-4" />)}
-        {card(<div className="space-y-3"><div className="grid gap-2 sm:grid-cols-2"><label className="text-xs font-semibold">{labels.startDate}<input aria-label={labels.startDate} type="date" value={adminAttendanceFrom} onChange={(event) => { setAdminAttendanceFrom(event.target.value); changePage("adminAttendance", 1); }} className="mt-1 h-10 w-full rounded-lg border px-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label><label className="text-xs font-semibold">{labels.endDate}<input aria-label={labels.endDate} type="date" value={adminAttendanceTo} onChange={(event) => { setAdminAttendanceTo(event.target.value); changePage("adminAttendance", 1); }} className="mt-1 h-10 w-full rounded-lg border px-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label></div>{adminAttendance.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="max-h-80 space-y-2 overflow-auto">{adminAttendance.map((record) => <button key={record.id} type="button" aria-pressed={selectedAttendanceId === record.id} onClick={() => { changePage("attendanceCorrections", 1); setSelectedAttendanceId(record.id); }} className={`w-full rounded-xl border p-3 text-left focus:outline-none focus:ring-2 focus:ring-emerald-500 ${selectedAttendanceId === record.id ? "border-emerald-700 bg-emerald-50" : "border-slate-100"}`}><span className="block text-xs font-bold">{record.student?.user?.firstName} {record.student?.user?.lastName} · {record.session?.schoolClass?.name} / {record.session?.section?.name}</span><span className="mt-1 block text-[10px] text-slate-500">{new Date(record.session?.attendanceDate).toLocaleDateString()} · {labels.currentStatus}: {labels[record.status?.toLowerCase() as keyof typeof labels] || record.status} · {record.corrections?.length || 0}</span></button>)}</div>}{pagination("adminAttendance")}
+        {card(<div className="space-y-3"><div className="grid gap-2 sm:grid-cols-2"><label className="text-xs font-semibold">{labels.startDate}<input aria-label={labels.startDate} type="date" value={adminAttendanceFrom} onChange={(event) => { setAdminAttendanceFrom(event.target.value); changePage("adminAttendance", 1); }} className="mt-1 h-10 w-full rounded-lg border px-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label><label className="text-xs font-semibold">{labels.endDate}<input aria-label={labels.endDate} type="date" value={adminAttendanceTo} onChange={(event) => { setAdminAttendanceTo(event.target.value); changePage("adminAttendance", 1); }} className="mt-1 h-10 w-full rounded-lg border px-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label></div>{adminAttendance.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="max-h-80 space-y-2 overflow-auto">{adminAttendance.map((record) => <button key={record.id} type="button" aria-pressed={selectedAttendanceId === record.id} onClick={() => { changePage("attendanceCorrections", 1); setSelectedAttendanceId(record.id); }} className={`w-full rounded-xl border p-3 text-left focus:outline-none focus:ring-2 focus:ring-emerald-500 ${selectedAttendanceId === record.id ? "border-emerald-700 bg-emerald-50" : "border-slate-100"}`}><span className="block text-xs font-bold">{record.student?.user?.firstName} {record.student?.user?.lastName} · {record.session?.schoolClass?.name} / {record.session?.section?.name}</span><span className="mt-1 block text-[10px] text-slate-500">{new Date(record.session?.attendanceDate || 0).toLocaleDateString()} · {labels.currentStatus}: {labels[record.status?.toLowerCase() as keyof typeof labels] || record.status} · {record.corrections?.length || 0}</span></button>)}</div>}{pagination("adminAttendance")}
           {selectedAttendanceId && <><form onSubmit={(event) => { event.preventDefault(); void save(() => api.academic.correctAttendance(selectedAttendanceId, { status: (new FormData(event.currentTarget).get("status") as "PRESENT" | "ABSENT" | "LATE" | "EXCUSED"), reason: attendanceCorrectionReason })); }} className="grid gap-3 border-t border-slate-100 pt-3"><label className="text-xs font-semibold">{labels.attendance}<select name="status" defaultValue={adminAttendance.find((row) => row.id === selectedAttendanceId)?.status} className="mt-1 h-10 w-full rounded-xl border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">{["PRESENT", "ABSENT", "LATE", "EXCUSED"].map((status) => <option key={status} value={status}>{labels[status.toLowerCase() as keyof typeof labels] || status}</option>)}</select></label><label className="text-xs font-semibold">{labels.correctionReason}<textarea required minLength={3} maxLength={500} value={attendanceCorrectionReason} onChange={(event) => setAttendanceCorrectionReason(event.target.value)} className="mt-1 min-h-20 w-full rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" /></label><button disabled={saving || !attendanceCorrectionReason.trim()} className="min-h-10 rounded-xl bg-primary px-4 text-xs font-bold text-white disabled:opacity-50">{labels.applyCorrection}</button></form>
-            <section aria-label={labels.correctionHistory} className="space-y-2 border-t border-slate-100 pt-3"><h3 className="text-xs font-bold">{labels.correctionHistory} · {correctionContext?.student?.user?.firstName} {correctionContext?.student?.user?.lastName} · {correctionContext?.session?.schoolClass?.name}/{correctionContext?.session?.section?.name}{correctionContext?.session?.classSubject?.subject?.name ? ` · ${correctionContext.session.classSubject.subject.name}` : ""}</h3><p className="text-[10px] text-slate-600">{labels.currentStatus}: {labels[correctionContext?.status?.toLowerCase() as keyof typeof labels] || correctionContext?.status}</p>{attendanceHistoryLoading ? <p className="text-xs text-slate-500">{labels.academicLoading}</p> : attendanceCorrections.length === 0 ? <p className="text-xs text-slate-500">{labels.noCorrections}</p> : attendanceCorrections.map((item) => <article key={item.id} className="rounded-lg border border-slate-100 p-2 text-[10px]"><p>{labels.beforeCorrection}: {labels[item.previousStatus?.toLowerCase() as keyof typeof labels] || item.previousStatus} → {labels.afterCorrection}: {labels[item.newStatus?.toLowerCase() as keyof typeof labels] || item.newStatus}</p><p className="mt-1">{labels.correctionReason}: {item.reason}</p><p className="mt-1 text-slate-500">{labels.correctedBy}: {item.changedBy ? `${item.changedBy.firstName} ${item.changedBy.lastName}` : labels.unknownActor} · {new Date(item.createdAt).toLocaleString()}</p></article>)}{pagination("attendanceCorrections")}</section></>}
+            <section aria-label={labels.correctionHistory} className="space-y-2 border-t border-slate-100 pt-3"><h3 className="text-xs font-bold">{labels.correctionHistory} · {correctionContext?.student?.user?.firstName} {correctionContext?.student?.user?.lastName} · {correctionContext?.session?.schoolClass?.name}/{correctionContext?.session?.section?.name}{correctionContext?.session?.classSubject?.subject?.name ? ` · ${correctionContext.session.classSubject.subject.name}` : ""}</h3><p className="text-[10px] text-slate-600">{labels.currentStatus}: {labels[correctionContext?.status?.toLowerCase() as keyof typeof labels] || correctionContext?.status}</p>{attendanceHistoryLoading ? <p className="text-xs text-slate-500">{labels.academicLoading}</p> : attendanceCorrections.length === 0 ? <p className="text-xs text-slate-500">{labels.noCorrections}</p> : attendanceCorrections.map((item) => <article key={item.id} className="rounded-lg border border-slate-100 p-2 text-[10px]"><p>{labels.beforeCorrection}: {labels[item.previousStatus?.toLowerCase() as keyof typeof labels] || item.previousStatus} → {labels.afterCorrection}: {labels[item.newStatus?.toLowerCase() as keyof typeof labels] || item.newStatus}</p><p className="mt-1">{labels.correctionReason}: {item.reason}</p><p className="mt-1 text-slate-500">{labels.correctedBy}: {item.changedBy ? `${item.changedBy.firstName} ${item.changedBy.lastName}` : labels.unknownActor} · {new Date(item.createdAt || 0).toLocaleString()}</p></article>)}{pagination("attendanceCorrections")}</section></>}
         </div>, labels.attendanceCorrections, <Users className="h-4 w-4" />)}
         {card(<div className="space-y-3">{select(labels.assessmentResults, selectedResultId, (value) => { setSelectedResultId(value); changePage("resultCorrections", 1); const result = adminResults.find((row) => row.id === value); setResultCorrectionValues(Object.fromEntries((result?.subjects || []).map((subject: Row) => [subject.classSubjectId, { marks: String(subject.totalMarks), max: String(subject.totalMaxMarks) }]))); }, adminResults, labels.assessmentResults, "id", (row) => `${row.student?.user?.firstName} ${row.student?.user?.lastName} · ${row.term?.name} · ${row.status}`)}{pagination("adminResults")}
-          {selectedResultId && <><div className="rounded-lg bg-slate-50 p-2 text-xs"><p className="font-bold">{correctionContext?.student?.user?.firstName} {correctionContext?.student?.user?.lastName} · {correctionContext?.term?.academicYear?.name} · {correctionContext?.term?.name}</p><p>{correctionContext?.schoolClass?.gradeLevel} · {correctionContext?.schoolClass?.name} / {correctionContext?.section?.name} · {labels.currentStatus}: {correctionContext?.status ? (labels[String(correctionContext.status).toLowerCase() as keyof typeof labels] || correctionContext.status) : ""}</p></div><div className="max-h-64 space-y-2 overflow-auto">{(adminResults.find((row) => row.id === selectedResultId)?.subjects || []).map((subject: Row) => <label key={subject.id} className="grid grid-cols-[1fr_5rem_5rem] items-center gap-2 text-[10px] font-semibold">{subject.classSubject?.subject?.name}<input aria-label={`${subject.classSubject?.subject?.name} ${labels.subjectMarks}`} type="number" min="0" step="0.01" value={resultCorrectionValues[subject.classSubjectId]?.marks ?? ""} onChange={(event) => setResultCorrectionValues((prior) => ({ ...prior, [subject.classSubjectId]: { ...prior[subject.classSubjectId], marks: event.target.value } }))} className="h-9 rounded-lg border px-2" /><input aria-label={`${subject.classSubject?.subject?.name} ${labels.maximumMarks}`} type="number" min="0.01" step="0.01" value={resultCorrectionValues[subject.classSubjectId]?.max ?? ""} onChange={(event) => setResultCorrectionValues((prior) => ({ ...prior, [subject.classSubjectId]: { ...prior[subject.classSubjectId], max: event.target.value } }))} className="h-9 rounded-lg border px-2" /></label>)}</div><label className="text-xs font-semibold">{labels.correctionReason}<textarea required minLength={3} maxLength={500} value={resultCorrectionReason} onChange={(event) => setResultCorrectionReason(event.target.value)} className="mt-1 min-h-20 w-full rounded-xl border p-3 text-sm" /></label><button type="button" disabled={saving || !resultCorrectionReason.trim()} onClick={() => { const result = adminResults.find((row) => row.id === selectedResultId); void save(() => api.academic.correctResult(selectedResultId, { reason: resultCorrectionReason, subjects: (result?.subjects || []).map((subject: Row) => ({ classSubjectId: subject.classSubjectId, totalMarks: Number(resultCorrectionValues[subject.classSubjectId]?.marks), totalMaxMarks: Number(resultCorrectionValues[subject.classSubjectId]?.max) })) })); }} className="min-h-10 rounded-xl bg-primary px-4 text-xs font-bold text-white disabled:opacity-50">{labels.correctMarks}</button><h3 className="pt-2 text-xs font-bold">{labels.correctionHistory}</h3>{resultHistoryLoading ? <p className="text-xs text-slate-500">{labels.academicLoading}</p> : resultCorrections.length === 0 ? <p className="text-xs text-slate-500">{labels.noCorrections}</p> : resultCorrections.map((correction) => <details key={correction.id} className="rounded-lg border border-slate-100 p-2 text-[10px]"><summary className="cursor-pointer">{new Date(correction.createdAt).toLocaleString()} · {correction.reason}</summary><div className="mt-2 space-y-1"><p>{labels.correctedBy}: {correction.changedBy ? `${correction.changedBy.firstName} ${correction.changedBy.lastName}` : labels.unknownActor}</p><ResultSnapshot snapshot={correction.beforeSnapshot} subjects={correctionContext?.subjects || []} title={labels.beforeCorrection} labels={labels} /><ResultSnapshot snapshot={correction.afterSnapshot} subjects={correctionContext?.subjects || []} title={labels.afterCorrection} labels={labels} /></div></details>)}{pagination("resultCorrections")}</>}
+          {selectedResultId && <><div className="rounded-lg bg-slate-50 p-2 text-xs"><p className="font-bold">{correctionContext?.student?.user?.firstName} {correctionContext?.student?.user?.lastName} · {correctionContext?.term?.academicYear?.name} · {correctionContext?.term?.name}</p><p>{correctionContext?.schoolClass?.gradeLevel} · {correctionContext?.schoolClass?.name} / {correctionContext?.section?.name} · {labels.currentStatus}: {correctionContext?.status ? (labels[String(correctionContext.status).toLowerCase() as keyof typeof labels] || correctionContext.status) : ""}</p></div><div className="max-h-64 space-y-2 overflow-auto">{(adminResults.find((row) => row.id === selectedResultId)?.subjects || []).map((subject: Row) => <label key={subject.id} className="grid grid-cols-[1fr_5rem_5rem] items-center gap-2 text-[10px] font-semibold">{subject.classSubject?.subject?.name}<input aria-label={`${subject.classSubject?.subject?.name} ${labels.subjectMarks}`} type="number" min="0" step="0.01" value={resultCorrectionValues[subject.classSubjectId || ""]?.marks ?? ""} onChange={(event) => setResultCorrectionValues((prior) => ({ ...prior, [subject.classSubjectId || ""]: { ...prior[subject.classSubjectId || ""], marks: event.target.value } }))} className="h-9 rounded-lg border px-2" /><input aria-label={`${subject.classSubject?.subject?.name} ${labels.maximumMarks}`} type="number" min="0.01" step="0.01" value={resultCorrectionValues[subject.classSubjectId || ""]?.max ?? ""} onChange={(event) => setResultCorrectionValues((prior) => ({ ...prior, [subject.classSubjectId || ""]: { ...prior[subject.classSubjectId || ""], max: event.target.value } }))} className="h-9 rounded-lg border px-2" /></label>)}</div><label className="text-xs font-semibold">{labels.correctionReason}<textarea required minLength={3} maxLength={500} value={resultCorrectionReason} onChange={(event) => setResultCorrectionReason(event.target.value)} className="mt-1 min-h-20 w-full rounded-xl border p-3 text-sm" /></label><button type="button" disabled={saving || !resultCorrectionReason.trim()} onClick={() => { const result = adminResults.find((row) => row.id === selectedResultId); void save(() => api.academic.correctResult(selectedResultId, { reason: resultCorrectionReason, subjects: (result?.subjects || []).map((subject: Row) => ({ classSubjectId: subject.classSubjectId || "", totalMarks: Number(resultCorrectionValues[subject.classSubjectId || ""]?.marks), totalMaxMarks: Number(resultCorrectionValues[subject.classSubjectId || ""]?.max) })) })); }} className="min-h-10 rounded-xl bg-primary px-4 text-xs font-bold text-white disabled:opacity-50">{labels.correctMarks}</button><h3 className="pt-2 text-xs font-bold">{labels.correctionHistory}</h3>{resultHistoryLoading ? <p className="text-xs text-slate-500">{labels.academicLoading}</p> : resultCorrections.length === 0 ? <p className="text-xs text-slate-500">{labels.noCorrections}</p> : resultCorrections.map((correction) => <details key={correction.id} className="rounded-lg border border-slate-100 p-2 text-[10px]"><summary className="cursor-pointer">{new Date(correction.createdAt || 0).toLocaleString()} · {correction.reason}</summary><div className="mt-2 space-y-1"><p>{labels.correctedBy}: {correction.changedBy ? `${correction.changedBy.firstName} ${correction.changedBy.lastName}` : labels.unknownActor}</p><ResultSnapshot snapshot={correction.beforeSnapshot} subjects={correctionContext?.subjects || []} title={labels.beforeCorrection} labels={labels} /><ResultSnapshot snapshot={correction.afterSnapshot} subjects={correctionContext?.subjects || []} title={labels.afterCorrection} labels={labels} /></div></details>)}{pagination("resultCorrections")}</>}
         </div>, labels.resultCorrections, <CheckCircle2 className="h-4 w-4" />)}
       </div>}
 
@@ -508,13 +629,13 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
         {card(<div className="space-y-4">{pagination("teacherClasses")}{pagination("assessments")}{!selectedAssessment ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <>
           <div className="rounded-lg bg-slate-50 p-3 text-xs"><p className="font-bold">{selectedAssessment.schoolClass?.gradeLevel} · {selectedAssessment.schoolClass?.name} / {selectedAssessment.section?.name || labels.noSection}</p><p>{selectedAssessment.classSubject?.subject?.name} · {selectedAssessment.term?.academicYear?.name} · {selectedAssessment.term?.name}</p><p>{labels.currentStatus}: {labels[String(selectedAssessment.status).toLowerCase() as keyof typeof labels] || selectedAssessment.status}</p></div>
           <form key={selectedAssessment.id} onSubmit={(event) => { event.preventDefault(); const f = new FormData(event.currentTarget); const scheduledValue = String(f.get("scheduledAt") || ""); void save(() => api.academic.updateAssessment(selectedAssessment.id, { title: String(f.get("title")), assessmentType: String(f.get("type")), maxMarks: Number(f.get("maximum")), scheduledAt: scheduledValue ? new Date(scheduledValue).toISOString() : null })); }} className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold">{labels.assessmentTitle}<input name="title" aria-label={labels.assessmentTitle} required maxLength={120} defaultValue={selectedAssessment.title} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status)} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
-            <label className="text-xs font-semibold">{labels.assessmentType}<input name="type" aria-label={labels.assessmentType} required maxLength={40} defaultValue={selectedAssessment.assessmentType} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status)} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
-            <label className="text-xs font-semibold">{labels.maximumMarks}<input name="maximum" aria-label={labels.maximumMarks} type="number" min="0.01" max="100000" step="0.01" required defaultValue={selectedAssessment.maxMarks} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status)} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
-            <label className="text-xs font-semibold">{labels.assessmentDateTime}<input name="scheduledAt" aria-label={labels.assessmentDateTime} type="datetime-local" defaultValue={dateTimeInput(selectedAssessment.scheduledAt)} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status)} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
-            {!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status) ? <p className="text-xs text-amber-800 sm:col-span-2">{labels.rescheduleNotAllowed}</p> : <button disabled={saving} className="min-h-10 rounded-xl bg-primary px-4 text-xs font-bold text-white disabled:opacity-50 sm:col-span-2">{labels.saveSchedule}</button>}
+            <label className="text-xs font-semibold">{labels.assessmentTitle}<input name="title" aria-label={labels.assessmentTitle} required maxLength={120} defaultValue={selectedAssessment.title} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status || "")} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
+            <label className="text-xs font-semibold">{labels.assessmentType}<input name="type" aria-label={labels.assessmentType} required maxLength={40} defaultValue={selectedAssessment.assessmentType} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status || "")} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
+            <label className="text-xs font-semibold">{labels.maximumMarks}<input name="maximum" aria-label={labels.maximumMarks} type="number" min="0.01" max="100000" step="0.01" required defaultValue={selectedAssessment.maxMarks} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status || "")} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
+            <label className="text-xs font-semibold">{labels.assessmentDateTime}<input name="scheduledAt" aria-label={labels.assessmentDateTime} type="datetime-local" defaultValue={dateTimeInput(selectedAssessment.scheduledAt)} disabled={!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status || "")} className="mt-1 h-10 w-full rounded-lg border px-3 text-sm disabled:bg-slate-100" /></label>
+            {!['DRAFT', 'SCHEDULED'].includes(selectedAssessment.status || "") ? <p className="text-xs text-amber-800 sm:col-span-2">{labels.rescheduleNotAllowed}</p> : <button disabled={saving} className="min-h-10 rounded-xl bg-primary px-4 text-xs font-bold text-white disabled:opacity-50 sm:col-span-2">{labels.saveSchedule}</button>}
           </form>
-          <section aria-label={labels.correctionHistory} className="space-y-2 border-t border-slate-100 pt-3"><h3 className="text-xs font-bold">{labels.markCorrectionHistory}</h3>{markHistoryLoading ? <p className="text-xs text-slate-500">{labels.academicLoading}</p> : markCorrections.length === 0 ? <p className="text-xs text-slate-500">{labels.noCorrections}</p> : markCorrections.map((item) => <article key={item.id} className="rounded-lg border border-slate-100 p-2 text-[10px]"><p className="font-semibold">{item.assessmentMark?.student?.user?.firstName} {item.assessmentMark?.student?.user?.lastName} · {selectedAssessment.classSubject?.subject?.name}</p><p>{labels.beforeCorrection}: {item.previousMarks} → {labels.afterCorrection}: {item.newMarks}</p><p>{labels.correctionReason}: {item.reason}</p><p className="text-slate-500">{labels.correctedBy}: {item.changedBy ? `${item.changedBy.firstName} ${item.changedBy.lastName}` : labels.unknownActor} · {new Date(item.createdAt).toLocaleString()}</p></article>)}{pagination("markCorrections")}</section>
+          <section aria-label={labels.correctionHistory} className="space-y-2 border-t border-slate-100 pt-3"><h3 className="text-xs font-bold">{labels.markCorrectionHistory}</h3>{markHistoryLoading ? <p className="text-xs text-slate-500">{labels.academicLoading}</p> : markCorrections.length === 0 ? <p className="text-xs text-slate-500">{labels.noCorrections}</p> : markCorrections.map((item) => <article key={item.id} className="rounded-lg border border-slate-100 p-2 text-[10px]"><p className="font-semibold">{item.assessmentMark?.student?.user?.firstName} {item.assessmentMark?.student?.user?.lastName} · {selectedAssessment.classSubject?.subject?.name}</p><p>{labels.beforeCorrection}: {item.previousMarks} → {labels.afterCorrection}: {item.newMarks}</p><p>{labels.correctionReason}: {item.reason}</p><p className="text-slate-500">{labels.correctedBy}: {item.changedBy ? `${item.changedBy.firstName} ${item.changedBy.lastName}` : labels.unknownActor} · {new Date(item.createdAt || 0).toLocaleString()}</p></article>)}{pagination("markCorrections")}</section>
         </>}</div>, labels.historyNavigation, <CheckCircle2 className="h-4 w-4" />)}
       </div>}
 
@@ -528,8 +649,8 @@ export function AcademicWorkspace({ role, studentId: linkedStudentId }: Academic
           </div>
         )}
         <div className="grid gap-4 lg:grid-cols-3">
-          {card(timetable.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="space-y-2">{timetable.map((entry) => <article key={entry.id} className="rounded-xl border border-slate-100 p-3"><h3 className="text-xs font-bold text-slate-900">{entry.classSubject?.subject?.name} · {entry.schoolClass?.name} / {entry.section?.name}</h3><p className="text-[10px] font-semibold">{entry.isActive ? labels.activeStatus : labels.inactiveStatus}</p><p className="mt-1 text-[11px] text-slate-500">{[new Date(2026, 0, 4 + entry.dayOfWeek).toLocaleDateString(undefined, { weekday: "long" }), `${String(Math.floor(entry.startMinute / 60)).padStart(2, "0")}:${String(entry.startMinute % 60).padStart(2, "0")}`, `${String(Math.floor(entry.endMinute / 60)).padStart(2, "0")}:${String(entry.endMinute % 60).padStart(2, "0")}`, entry.room].filter(Boolean).join(" · ")}</p></article>)}</div>, labels.timetable, <CalendarDays className="h-4 w-4" />)}
-          {card(<div className="space-y-3">{Object.entries(attendanceSummary).length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{["PRESENT", "ABSENT", "LATE", "EXCUSED"].map((status) => <div key={status} className="rounded-lg bg-slate-50 p-2 text-center"><p className="text-[10px] font-semibold text-slate-500">{labels[status.toLowerCase() as keyof typeof labels]}</p><p className="text-sm font-black text-primary">{attendanceSummary[status] || 0}</p></div>)}</div>}{attendance.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="max-h-80 space-y-2 overflow-auto">{attendance.map((record) => <article key={record.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div><p className="text-xs font-bold text-slate-900">{record.session?.schoolClass?.name} · {record.session?.section?.name}{record.session?.classSubject?.subject?.name ? ` · ${record.session.classSubject.subject.name}` : ""}</p><p className="mt-1 text-[11px] text-slate-500">{new Date(record.session?.attendanceDate).toLocaleDateString()}</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">{labels[record.status?.toLowerCase() as keyof typeof labels] || record.status}</span></article>)}</div>}</div>, labels.attendanceSummary, <Users className="h-4 w-4" />)}
+          {card(timetable.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="space-y-2">{timetable.map((entry) => <article key={entry.id} className="rounded-xl border border-slate-100 p-3"><h3 className="text-xs font-bold text-slate-900">{entry.classSubject?.subject?.name} · {entry.schoolClass?.name} / {entry.section?.name}</h3><p className="text-[10px] font-semibold">{entry.isActive ? labels.activeStatus : labels.inactiveStatus}</p><p className="mt-1 text-[11px] text-slate-500">{[new Date(2026, 0, 4 + (entry.dayOfWeek ?? 0)).toLocaleDateString(undefined, { weekday: "long" }), `${String(Math.floor((entry.startMinute ?? 0) / 60)).padStart(2, "0")}:${String((entry.startMinute ?? 0) % 60).padStart(2, "0")}`, `${String(Math.floor((entry.endMinute ?? 0) / 60)).padStart(2, "0")}:${String((entry.endMinute ?? 0) % 60).padStart(2, "0")}`, entry.room].filter(Boolean).join(" · ")}</p></article>)}</div>, labels.timetable, <CalendarDays className="h-4 w-4" />)}
+          {card(<div className="space-y-3">{Object.entries(attendanceSummary).length > 0 && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{["PRESENT", "ABSENT", "LATE", "EXCUSED"].map((status) => <div key={status} className="rounded-lg bg-slate-50 p-2 text-center"><p className="text-[10px] font-semibold text-slate-500">{labels[status.toLowerCase() as keyof typeof labels]}</p><p className="text-sm font-black text-primary">{attendanceSummary[status] || 0}</p></div>)}</div>}{attendance.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="max-h-80 space-y-2 overflow-auto">{attendance.map((record) => <article key={record.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 p-3"><div><p className="text-xs font-bold text-slate-900">{record.session?.schoolClass?.name} · {record.session?.section?.name}{record.session?.classSubject?.subject?.name ? ` · ${record.session.classSubject.subject.name}` : ""}</p><p className="mt-1 text-[11px] text-slate-500">{new Date(record.session?.attendanceDate || 0).toLocaleDateString()}</p></div><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">{labels[record.status?.toLowerCase() as keyof typeof labels] || record.status}</span></article>)}</div>}</div>, labels.attendanceSummary, <Users className="h-4 w-4" />)}
           {card(results.length === 0 ? <p className="text-xs text-slate-500">{labels.academicEmpty}</p> : <div className="space-y-3">{results.map((result) => <article key={result.id} className="rounded-xl border border-slate-100 p-3"><div className="flex items-start justify-between gap-3"><div><h3 className="text-xs font-bold text-slate-900">{result.term?.academicYear?.name} · {result.term?.name}</h3><p className="mt-1 text-[11px] text-slate-500">{result.schoolClass?.gradeLevel} · {result.schoolClass?.name} / {result.section?.name}</p></div><span className="shrink-0 text-sm font-black text-emerald-800">{result.averagePercent}%</span></div><div className="mt-3 space-y-1">{result.subjects?.map((subject: Row) => <div key={subject.id} className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px]"><span className="font-semibold">{subject.classSubject?.subject?.name}</span><span>{subject.totalMarks} / {subject.totalMaxMarks} · {subject.grade || `${subject.averagePercent}%`}</span></div>)}</div></article>)}</div>, labels.assessmentResults, <GraduationCap className="h-4 w-4" />)}
           {card(<div className="space-y-3">{pagination("timetable")}{pagination("attendance")}{pagination("results")}</div>, labels.historyNavigation, <CalendarDays className="h-4 w-4" />)}
         </div>

@@ -1,43 +1,139 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { useAppAuth, useAppUI } from "@/context/AppContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ToastContainer } from "@/components/ui/toast";
-import { LandingView } from "@/components/auth/LandingView";
-import { FloatingChatWidget } from "@/components/chat/FloatingChatWidget";
-import {
-  StudentDashboard,
-  CourseViews,
-  AssignmentViews,
-  QuizViews,
-  ExamViews,
-  ResultsView,
-  TimetableView,
-  StudentProgressView,
-  StudentNavbar
-} from "@/components/student";
-import {
-  TeacherViews,
-  TeacherNavbar,
-  TeacherConnectView,
-  SyllabusBuilderView,
-  LiveScheduleView,
-  MySubscriptionView
-} from "@/components/teacher";
-import { ParentDashboardView, ParentNavbar } from "@/components/parent";
-import { AdminViews } from "@/components/admin";
-import { SuperAdminPortalView } from "@/components/super-admin";
-import { SportsView } from "@/components/sports";
-import { AcademicWorkspace } from "@/components/academic/AcademicWorkspace";
-import {
-  AnnouncementsView,
-  LibraryViews,
-  EventsView,
-  ConnectView,
-  ProfileView
-} from "@/components/shared";
+
+function PortalViewFallback() {
+  return (
+    <div className="flex min-h-[260px] w-full items-center justify-center p-8">
+      <div className="flex flex-col items-center gap-2.5">
+        <div className="h-7 w-7 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <p className="text-xs font-semibold text-slate-500">Loading workspace...</p>
+      </div>
+    </div>
+  );
+}
+
+// Dynamically loaded landing & floating chat
+const LandingView = dynamic(
+  () => import("@/components/auth/LandingView").then((m) => m.LandingView),
+  { loading: () => <PortalViewFallback /> }
+);
+const FloatingChatWidget = dynamic(
+  () => import("@/components/chat/FloatingChatWidget").then((m) => m.FloatingChatWidget),
+  { ssr: false }
+);
+
+// Dynamically loaded Student Portal views
+const StudentNavbar = dynamic(
+  () => import("@/components/student/StudentNavbar").then((m) => m.StudentNavbar)
+);
+const StudentDashboard = dynamic(
+  () => import("@/components/student/StudentDashboard").then((m) => m.StudentDashboard),
+  { loading: () => <PortalViewFallback /> }
+);
+const CourseViews = dynamic(
+  () => import("@/components/student/CourseViews").then((m) => m.CourseViews),
+  { loading: () => <PortalViewFallback /> }
+);
+const AssignmentViews = dynamic(
+  () => import("@/components/student/AssignmentViews").then((m) => m.AssignmentViews),
+  { loading: () => <PortalViewFallback /> }
+);
+const QuizViews = dynamic(
+  () => import("@/components/student/QuizViews").then((m) => m.QuizViews),
+  { loading: () => <PortalViewFallback /> }
+);
+const ResultsView = dynamic(
+  () => import("@/components/student/ResultsView").then((m) => m.ResultsView),
+  { loading: () => <PortalViewFallback /> }
+);
+const TimetableView = dynamic(
+  () => import("@/components/student/TimetableView").then((m) => m.TimetableView),
+  { loading: () => <PortalViewFallback /> }
+);
+const StudentProgressView = dynamic(
+  () => import("@/components/student/StudentProgressView").then((m) => m.StudentProgressView),
+  { loading: () => <PortalViewFallback /> }
+);
+
+// Dynamically loaded Teacher / Solo Tutor Portal views
+const TeacherNavbar = dynamic(
+  () => import("@/components/teacher/TeacherNavbar").then((m) => m.TeacherNavbar)
+);
+const TeacherViews = dynamic(
+  () => import("@/components/teacher/TeacherViews").then((m) => m.TeacherViews),
+  { loading: () => <PortalViewFallback /> }
+);
+const TeacherConnectView = dynamic(
+  () => import("@/components/teacher/TeacherConnectView").then((m) => m.TeacherConnectView),
+  { loading: () => <PortalViewFallback /> }
+);
+const SyllabusBuilderView = dynamic(
+  () => import("@/components/teacher/SyllabusBuilderView").then((m) => m.SyllabusBuilderView),
+  { loading: () => <PortalViewFallback /> }
+);
+const LiveScheduleView = dynamic(
+  () => import("@/components/teacher/LiveScheduleView").then((m) => m.LiveScheduleView),
+  { loading: () => <PortalViewFallback /> }
+);
+const MySubscriptionView = dynamic(
+  () => import("@/components/teacher/MySubscriptionView").then((m) => m.MySubscriptionView),
+  { loading: () => <PortalViewFallback /> }
+);
+
+// Dynamically loaded Parent Portal views
+const ParentNavbar = dynamic(
+  () => import("@/components/parent/ParentNavbar").then((m) => m.ParentNavbar)
+);
+const ParentDashboardView = dynamic(
+  () => import("@/components/parent/ParentPortalView").then((m) => m.ParentDashboardView),
+  { loading: () => <PortalViewFallback /> }
+);
+
+// Dynamically loaded Admin & Super Admin Portal views
+const AdminViews = dynamic(
+  () => import("@/components/admin/AdminViews").then((m) => m.AdminViews),
+  { loading: () => <PortalViewFallback /> }
+);
+const SuperAdminPortalView = dynamic(
+  () => import("@/components/super-admin/SuperAdminPortalView").then((m) => m.SuperAdminPortalView),
+  { loading: () => <PortalViewFallback /> }
+);
+
+// Dynamically loaded Shared, Sports & Academic views
+const SportsView = dynamic(
+  () => import("@/components/sports/student/SportsView").then((m) => m.SportsView),
+  { loading: () => <PortalViewFallback /> }
+);
+const AcademicWorkspace = dynamic(
+  () => import("@/components/academic/AcademicWorkspace").then((m) => m.AcademicWorkspace),
+  { loading: () => <PortalViewFallback /> }
+);
+const AnnouncementsView = dynamic(
+  () => import("@/components/shared/AnnouncementsView").then((m) => m.AnnouncementsView),
+  { loading: () => <PortalViewFallback /> }
+);
+const LibraryViews = dynamic(
+  () => import("@/components/shared/LibraryViews").then((m) => m.LibraryViews),
+  { loading: () => <PortalViewFallback /> }
+);
+const EventsView = dynamic(
+  () => import("@/components/shared/EventsView").then((m) => m.EventsView),
+  { loading: () => <PortalViewFallback /> }
+);
+const ConnectView = dynamic(
+  () => import("@/components/shared/ConnectView").then((m) => m.ConnectView),
+  { loading: () => <PortalViewFallback /> }
+);
+const ProfileView = dynamic(
+  () => import("@/components/shared/ProfileView").then((m) => m.ProfileView),
+  { loading: () => <PortalViewFallback /> }
+);
 
 export default function HomePage() {
   const { currentRole, isLanding, setIsLanding, isSessionLoaded } = useAppAuth();

@@ -137,7 +137,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           const parsed = JSON.parse(saved);
           return { ...parsed, enabled: parsed.enabled ?? true };
         }
-      } catch {}
+      } catch { }
     }
     return {
       schoolId: currentUser.schoolId || 'sch_apex_01',
@@ -158,11 +158,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     const generation = requestGeneration.current;
     setIsLoading(true);
     try {
-      const [staffRes, studentsRes, overviewRes, settingsRes] = await Promise.allSettled([
+      // BUG-LC-ADMIN-002: Do NOT call api.admin.getSettings() (GET /tenants/me) for Central ADMIN;
+      // /tenants/me is a tenant-user endpoint rejected with 403 DB_PERMISSION_DENIED for ADMIN.
+      const [staffRes, studentsRes, overviewRes] = await Promise.allSettled([
         api.admin.getStaff(),
         api.admin.getStudents(),
         api.admin.getOverview(),
-        api.admin.getSettings(),
       ]);
 
       if (generation !== requestGeneration.current) return;
@@ -170,7 +171,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ['staff', staffRes],
         ['students', studentsRes],
         ['overview', overviewRes],
-        ['settings', settingsRes],
       ] as const;
       const failedNames: string[] = [];
       for (const [name, result] of failures) {
@@ -188,8 +188,68 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (staffRes.status === 'fulfilled' && Array.isArray(staffRes.value)) {
-        setStaff(staffRes.value);
-        const teachers = staffRes.value.filter(
+        type RawAdminTeacher = Partial<AdminStaffRecord> & {
+          id: string;
+          userId?: string;
+          tenantId?: string;
+          firstName?: string | null;
+          lastName?: string | null;
+          email?: string | null;
+          specialization?: string | null;
+          district?: string | null;
+          isVerified?: boolean;
+          isActive?: boolean;
+          rating?: number | null;
+          createdAt?: string;
+          user?: {
+            firstName?: string | null;
+            lastName?: string | null;
+            email?: string | null;
+            isActive?: boolean;
+          } | null;
+        };
+
+        const normalizedStaff: AdminStaffRecord[] = (staffRes.value as RawAdminTeacher[]).map((raw) => {
+          const first = raw.user?.firstName ?? raw.firstName ?? '';
+          const last = raw.user?.lastName ?? raw.lastName ?? '';
+          const fullName =
+            (raw.name && raw.name.trim()) ||
+            [first, last].filter(Boolean).join(' ').trim() ||
+            raw.user?.email ||
+            raw.email ||
+            'Tutor';
+          const email = raw.email || raw.user?.email || '';
+          const roleVal = raw.role ? String(raw.role).toLowerCase() : 'teacher';
+          const isActive = raw.isActive ?? raw.user?.isActive ?? true;
+          const rawStatus = raw.status ? String(raw.status).toLowerCase() : '';
+          const statusVal: AdminRecordStatus =
+            rawStatus === 'inactive' || rawStatus === 'suspended' || !isActive ? 'inactive' : 'active';
+          const subjectsList =
+            Array.isArray(raw.subjects) && raw.subjects.length > 0
+              ? raw.subjects
+              : raw.specialization
+                ? [raw.specialization]
+                : [];
+          return {
+            ...raw,
+            id: raw.id,
+            userId: raw.userId || raw.id,
+            schoolId: raw.schoolId || raw.tenantId || schoolId,
+            staffId: raw.staffId || raw.userId || raw.id,
+            name: fullName,
+            email,
+            role: roleVal as AdminStaffRecord['role'],
+            status: statusVal,
+            verified: raw.verified ?? raw.isVerified ?? false,
+            district: raw.district || '',
+            qualification: raw.qualification || raw.specialization || 'Subject Specialist',
+            subjects: subjectsList,
+            rating: raw.rating != null ? Number(raw.rating) : 5.0,
+          } as AdminStaffRecord;
+        });
+
+        setStaff(normalizedStaff);
+        const teachers = normalizedStaff.filter(
           (member) => member.role === 'teacher' || member.role === 'coach'
         );
         setTeacherHubs((prevHubs) => {
@@ -213,13 +273,63 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         });
       }
       if (studentsRes.status === 'fulfilled' && Array.isArray(studentsRes.value)) {
-        setDirectory(studentsRes.value);
+        type RawAdminStudent = Partial<AdminDirectoryUser> & {
+          id: string;
+          firstName?: string | null;
+          lastName?: string | null;
+          email?: string | null;
+          isActive?: boolean;
+          role?: string;
+        };
+        const normalizedStudents: AdminDirectoryUser[] = (studentsRes.value as RawAdminStudent[]).map((raw) => {
+          const fullName =
+            (raw.name && raw.name.trim()) ||
+            [raw.firstName, raw.lastName].filter(Boolean).join(' ').trim() ||
+            raw.email ||
+            'Student';
+          const rawStatus = raw.status ? String(raw.status).toLowerCase() : '';
+          const statusVal: AdminRecordStatus =
+            rawStatus === 'inactive' || rawStatus === 'suspended' || raw.isActive === false
+              ? 'inactive'
+              : 'active';
+          return {
+            ...raw,
+            id: raw.id,
+            name: fullName,
+            email: raw.email || '',
+            role: (raw.role ? String(raw.role).toLowerCase() : 'student') as AdminDirectoryUser['role'],
+            status: statusVal,
+          } as AdminDirectoryUser;
+        });
+        setDirectory(normalizedStudents);
       }
       if (overviewRes.status === 'fulfilled' && overviewRes.value) {
-        setOverviewData(overviewRes.value);
-      }
-      if (settingsRes.status === 'fulfilled' && settingsRes.value) {
-        setSchoolSettings(settingsRes.value);
+        // BUG-LC-ADMIN-001: backend-new GET /api/v1/admin/overview returns flat KPI fields
+        // (totalUsers, totalStudents, totalTeachers, totalCourses, etc.). Normalize safely into
+        // the AdminOverview shape without inventing nonexistent backend fields.
+        const raw = overviewRes.value as AdminOverviewData & {
+          totalUsers?: number;
+          totalStudents?: number;
+          totalTeachers?: number;
+          totalCourses?: number;
+          verifiedTeachers?: number;
+          activeTenants?: number;
+        };
+        setOverviewData({
+          ...raw,
+          kpis: {
+            totalClasses: raw.kpis?.totalClasses ?? raw.totalCourses ?? 0,
+            totalStudents: raw.kpis?.totalStudents ?? raw.totalStudents ?? 0,
+            totalTeachers: raw.kpis?.totalTeachers ?? raw.totalTeachers ?? 0,
+            totalSubjects: raw.kpis?.totalSubjects ?? raw.totalCourses ?? 0,
+            totalStaff: raw.kpis?.totalStaff ?? raw.totalTeachers ?? 0,
+            totalCourses: raw.kpis?.totalCourses ?? raw.totalCourses ?? 0,
+            totalAssignments: raw.kpis?.totalAssignments ?? 0,
+            totalAnnouncements: raw.kpis?.totalAnnouncements ?? 0,
+            activeAttendanceRate: raw.kpis?.activeAttendanceRate ?? '0%',
+            systemHealth: raw.kpis?.systemHealth ?? 'Healthy',
+          },
+        });
       }
     } catch (err) {
       if (generation === requestGeneration.current) {
@@ -266,12 +376,26 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     auditLog: auditLog.filter((entry) => !schoolId || !entry.schoolId || entry.schoolId === schoolId || schoolId === 'sch_apex_01'),
 
     updateStaffStatus: (id, status) => {
+      const targetRecord = staff.find((record) => record.id === id);
+      const previousStatus = targetRecord?.status;
+      // Backend PATCH /admin/users/:id/status expects canonical User.id, NOT TeacherProfile.id
+      const canonicalUserId =
+        (targetRecord as (AdminStaffRecord & { userId?: string }) | undefined)?.userId || id;
       // Optimistic state update
       setStaff((records) => records.map((record) => record.id === id ? { ...record, status } : record));
       setTeacherHubs((hubs) => hubs.map((hub) => hub.teacherId === id ? { ...hub, status: status === 'active' ? 'active' : 'suspended' } : hub));
-      // Persist to backend database
-      api.admin.updateStaffStatus(id, status).catch((err) => {
+      // Persist to backend database using canonical User.id
+      api.admin.updateStaffStatus(canonicalUserId, status).catch((err) => {
         console.error('Error persisting staff status:', err);
+        if (previousStatus) {
+          setStaff((records) => records.map((record) => record.id === id ? { ...record, status: previousStatus } : record));
+          setTeacherHubs((hubs) => hubs.map((hub) => hub.teacherId === id ? { ...hub, status: previousStatus === 'active' ? 'active' : 'suspended' } : hub));
+        }
+        addToast({
+          type: 'error',
+          title: 'Status Update Failed',
+          message: err instanceof Error ? err.message : 'Could not update staff account status.',
+        });
       });
     },
 
@@ -353,14 +477,14 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         setStaff((records) => records.map((record) =>
           record.id === id
             ? {
-                ...record,
-                ...input,
-                ...saved,
-                sport: input.sports[0],
-                sports: input.sports,
-                teamIds: input.teamIds,
-                teams: saved.teams || [],
-              }
+              ...record,
+              ...input,
+              ...saved,
+              sport: input.sports[0],
+              sports: input.sports,
+              teamIds: input.teamIds,
+              teams: saved.teams || [],
+            }
             : record
         ));
         return { ok: true };

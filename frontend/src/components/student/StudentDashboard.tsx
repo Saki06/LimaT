@@ -311,11 +311,11 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
           message: res?.message || "Could not process guardian request."
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       addToast({
         type: "error",
         title: "Error",
-        message: err.message || "Failed to respond to guardian request."
+        message: err instanceof Error ? err.message : "Failed to respond to guardian request."
       });
     } finally {
       setIsRespondingGuardian(null);
@@ -334,16 +334,18 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
     };
   }, [fetchDashboard]);
 
+  const [nowMs] = useState(() => Date.now());
+
   // Filter out quizzes from pending homework assignments, purge any already-submitted assignments, and auto-hide past-due items
   const filteredPendingAssignments = useMemo(() => {
-    const isPastDue = (dueDate?: string) => (dueDate ? new Date(dueDate).getTime() <= Date.now() : false);
+    const isPastDue = (dueDate?: string | null) => (dueDate ? new Date(dueDate).getTime() <= nowMs : false);
 
     // 1. If dashboardData is available from backend, trust it but cross-check with submission status & dueDate
     if (dashboardData && Array.isArray(dashboardData.pendingAssignments)) {
       return dashboardData.pendingAssignments
-        .filter((a: any) => a.topicName !== "ONLINE_QUIZ")
-        .filter((a: any) => !isPastDue(a.dueDate))
-        .filter((a: any) => {
+        .filter((a) => (a as { topicName?: string }).topicName !== "ONLINE_QUIZ")
+        .filter((a) => !isPastDue(a.dueDate))
+        .filter((a) => {
           const matching = (assignments || []).find((ca) => ca.id === a.id);
           const sub = matching?.mySubmission;
           if (sub) {
@@ -358,15 +360,15 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
 
     // 2. Fallback to AppContext assignments only if dashboardData is not yet loaded
     return (assignments || [])
-      .filter((a: any) => a.topicName !== "ONLINE_QUIZ")
-      .filter((a: any) => !isPastDue(a.dueDate))
-      .filter((a: any) => {
+      .filter((a) => a.topicName !== "ONLINE_QUIZ")
+      .filter((a) => !isPastDue(a.dueDate))
+      .filter((a) => {
         const sub = a.mySubmission;
         if (!sub) return true;
         const status = String(sub.status || "").toLowerCase();
         return status !== "submitted" && status !== "marked" && status !== "result_released";
       });
-  }, [dashboardData, assignments]);
+  }, [dashboardData, assignments, nowMs]);
 
   // Compute live or fallback metrics - only use student enrollments, never entire school catalog
   const isDashboardLoading = isLoadingDashboard && !dashboardData;
@@ -387,19 +389,28 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
 
   // Learning Feed State
   const [activeFeedFilter, setActiveFeedFilter] = useState<string>("all");
-  const [selectedNotice, setSelectedNotice] = useState<any | null>(null);
+  const [selectedNotice, setSelectedNotice] = useState<{
+    id?: string;
+    title?: string;
+    message?: string;
+    authorName?: string;
+    authorRole?: string;
+    priority?: string;
+    targetAudience?: string;
+    publishedAt?: string;
+  } | null>(null);
 
   // Split quizzes into uncompleted vs completed for this student (auto-hide expired quizzes)
   const uncompletedQuizzes = useMemo(() => {
-    return (quizzes || []).filter((q: any) => {
-      if (q.dueDate && new Date(q.dueDate).getTime() <= Date.now()) return false;
+    return (quizzes || []).filter((q) => {
+      if (q.dueDate && new Date(q.dueDate).getTime() <= nowMs) return false;
       return !q.userAttempt || q.userAttempt.status === "available";
     });
-  }, [quizzes]);
+  }, [quizzes, nowMs]);
 
   const completedQuizzes = useMemo(() => {
     return (quizzes || []).filter(
-      (q: any) => q.userAttempt?.status === "submitted" || q.userAttempt?.status === "result_released"
+      (q) => q.userAttempt?.status === "submitted" || q.userAttempt?.status === "result_released"
     );
   }, [quizzes]);
 
@@ -446,6 +457,8 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       const trimmed = audienceLower.trim();
       return (
         !trimmed ||
+        trimmed === "all" ||
+        trimmed === "students" ||
         trimmed === "all enrolled students" ||
         trimmed === "all students" ||
         trimmed === "students & subscribers" ||
@@ -496,9 +509,10 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
         );
 
         if (isBroadcastToAllTeacherStudents(audienceLower)) {
-          if (!isStudentOfTeacher) return false;
+          // Backend PG17 FORCE RLS already restricts tutor announcements to actively subscribed/enrolled tutors
+          if (enrolledTeacherNames.length > 0 && author && !isStudentOfTeacher) return false;
         } else {
-          if (!isEnrolledInBatch) return false;
+          if (enrolledBatchTitles.length > 0 && !isEnrolledInBatch) return false;
         }
       }
 
@@ -522,7 +536,11 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
   const studentFullName =
     currentUser?.name ||
     (authUser?.firstName
-      ? `${authUser.firstName} ${authUser.lastName || ""}`.trim()
+      ? (() => {
+          const f = (authUser.firstName || "").trim();
+          const l = (authUser.lastName || "").trim();
+          return f && l && f.toLowerCase() === l.toLowerCase() ? f : `${f} ${l}`.trim();
+        })()
       : "") ||
     "Student";
   const studentFirstName =
@@ -601,10 +619,13 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     <span className="text-xs text-amber-900 font-bold">Needs Your Approval</span>
                   </div>
                   <h2 className="text-base font-black text-foreground mt-1">
-                    {req.parentName} <span className="text-xs font-semibold text-slate-600">({req.parentEmail})</span>
+                    {req.parentName || "Parent / Guardian"}
+                    {req.parentEmail ? (
+                      <span className="text-xs font-semibold text-slate-600 ml-1">({req.parentEmail})</span>
+                    ) : null}
                   </h2>
                   <p className="text-xs text-slate-600 font-medium">
-                    Has requested to connect as your Parent / Guardian on LimaT LMS to view your enrolled batches, live class attendance, and fee receipts.
+                    Has requested to connect as your Parent / Guardian on Newtoz LMS to view your enrolled batches, live class attendance, and fee receipts.
                   </p>
                 </div>
               </div>
@@ -1265,8 +1286,23 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-muted font-medium mt-0.5">
-                  {selectedNotice.authorRole || "Tutor"} &bull; {selectedNotice.publishedAt || "Recently"}
+                <p className="text-[11px] text-[#64748B] font-medium mt-0.5">
+                  {selectedNotice.authorRole || "Tutor"} &bull;{" "}
+                  {selectedNotice.publishedAt
+                    ? (() => {
+                        const d = new Date(selectedNotice.publishedAt);
+                        return Number.isNaN(d.getTime())
+                          ? selectedNotice.publishedAt
+                          : d.toLocaleString("en-GB", {
+                              day: "numeric",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: true,
+                            });
+                      })()
+                    : "Recently"}
                 </p>
               </div>
               <button

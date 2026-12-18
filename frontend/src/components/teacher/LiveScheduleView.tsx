@@ -227,19 +227,23 @@ const DAYS = [
 ] as const;
 
 export function LiveScheduleView() {
-  const { currentUser, currentRole, addToast, courses: contextCourses, isFeatureEnabled } = useApp();
+  const { currentUser, currentRole, teacherProfile, addToast, courses: contextCourses, isFeatureEnabled } = useApp();
   const isTeacher = currentRole === "teacher" || currentRole === "admin" || currentRole === "super_admin";
 
   // Filter courses strictly for this teacher's account
   const teacherCourses = useMemo(() => {
     const isGlobalAdmin = currentUser?.role === "admin" || currentUser?.role === "super_admin";
     if (isGlobalAdmin) return contextCourses || [];
-    return (contextCourses || []).filter(
+    const list = contextCourses || [];
+    const myProfileId = teacherProfile?.id;
+    const matched = list.filter(
       (c) =>
+        (c.teacherId && myProfileId && c.teacherId === myProfileId) ||
         (c.teacherId && currentUser?.id && c.teacherId === currentUser.id) ||
         (c.teacherName && currentUser?.name && c.teacherName.toLowerCase() === currentUser.name.toLowerCase())
     );
-  }, [contextCourses, currentUser]);
+    return matched.length > 0 ? matched : list;
+  }, [contextCourses, currentUser, teacherProfile]);
 
   // Helper to dynamically resolve grade for a live slot
   const getSlotGrade = (slot: LiveSlot) => {
@@ -310,7 +314,47 @@ export function LiveScheduleView() {
   const [attendanceSlot, setAttendanceSlot] = useState<LiveSlot | null>(null);
   const [attendanceSearch, setAttendanceSearch] = useState("");
 
-  const sessionAttendance: { id: string; studentName: string; indexNo: string; joinTime: string; duration: string; status: string }[] = [];
+  const [sessionAttendance, setSessionAttendance] = useState<
+    { id: string; studentName: string; indexNo: string; joinTime: string; duration: string; status: string }[]
+  >([]);
+
+  useEffect(() => {
+    const slotId = attendanceSlot?.id;
+    if (!slotId || slotId.startsWith("slot_")) {
+      Promise.resolve().then(() => setSessionAttendance([]));
+      return;
+    }
+    let cancelled = false;
+    api.liveClasses
+      .getAttendance(slotId)
+      .then((res) => {
+        if (cancelled) return;
+        const rows = res?.success && Array.isArray(res.data) ? res.data : [];
+        setSessionAttendance(
+          rows.map((r) => {
+            const joined = r.joinedAt ? new Date(r.joinedAt) : null;
+            const joinTime = joined && !Number.isNaN(joined.getTime())
+              ? joined.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+              : "—";
+            const mins = Math.max(0, Math.round((r.durationSeconds || 0) / 60));
+            return {
+              id: r.id,
+              studentName: r.studentName || "Student",
+              indexNo: r.studentEmail || r.studentId.slice(0, 8).toUpperCase(),
+              joinTime,
+              duration: r.leftAt ? `${mins} min` : "Live now",
+              status: r.leftAt ? "Attended" : "Active",
+            };
+          })
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSessionAttendance([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attendanceSlot?.id]);
 
   const lectureChapters: { time: string; title: string; duration: string }[] = [];
 
@@ -431,6 +475,7 @@ export function LiveScheduleView() {
             ? packageList
             : packageList.filter(
                 (p) =>
+                  (p.teacherId && teacherProfile?.id && p.teacherId === teacherProfile.id) ||
                   (p.teacherId && currentUser?.id && p.teacherId === currentUser.id) ||
                   (p.teacher?.userId && currentUser?.id && p.teacher.userId === currentUser.id) ||
                   (p.teacherName && currentUser?.name && p.teacherName.toLowerCase() === currentUser.name.toLowerCase())
@@ -703,11 +748,7 @@ export function LiveScheduleView() {
   const handleStudentJoin = async (slot: LiveSlot) => {
     try {
       if (!slot.id.startsWith("slot-")) {
-        if (api.students?.joinLiveClass) {
-          await api.students.joinLiveClass(slot.id);
-        } else {
-          await api.liveClasses.join(slot.id);
-        }
+        await api.liveClasses.join(slot.id);
       }
     } catch (e) {
       console.warn("Attendance log failed:", e);
@@ -849,10 +890,6 @@ export function LiveScheduleView() {
             <div className="space-y-2 flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="px-3 py-1 rounded-full bg-primary text-white text-[11px] sm:text-xs font-bold tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0">
-                    <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
-                    {isTeacher ? "Teacher Teaching Studio" : "Student Live Learning Hub"}
-                  </span>
                   <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
                     Interactive Video Classes
                   </span>

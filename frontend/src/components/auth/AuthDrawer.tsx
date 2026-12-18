@@ -63,6 +63,10 @@ export function AuthDrawer({
     onEnterApp();
   };
 
+  const handleRegistrationRequiresLogin = () => {
+    setAuthTab("login");
+  };
+
   if (internalMode === "closed") {
     return null;
   }
@@ -73,12 +77,27 @@ export function AuthDrawer({
       return <LoginForm selectedRole={selectedRole} onSuccess={handleAuthSuccess} />;
     }
     if (selectedRole === "parent") {
-      return <ParentSignupForm onSuccess={handleAuthSuccess} />;
+      return (
+        <ParentSignupForm
+          onSuccess={handleAuthSuccess}
+          onRequiresLogin={handleRegistrationRequiresLogin}
+        />
+      );
     }
     if (selectedRole === "teacher") {
-      return <TutorSignupForm onSuccess={handleAuthSuccess} />;
+      return (
+        <TutorSignupForm
+          onSuccess={handleAuthSuccess}
+          onRequiresLogin={handleRegistrationRequiresLogin}
+        />
+      );
     }
-    return <StudentSignupForm onSuccess={handleAuthSuccess} />;
+    return (
+      <StudentSignupForm
+        onSuccess={handleAuthSuccess}
+        onRequiresLogin={handleRegistrationRequiresLogin}
+      />
+    );
   };
 
   const authContent = (

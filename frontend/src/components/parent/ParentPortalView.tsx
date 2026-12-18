@@ -181,12 +181,70 @@ export function ParentDashboardView() {
     try {
       setIsLoading(true);
       setLoadError(null);
-      const res = (await api.parents.getMyChildren()) as ParentChildrenResponse;
-      if (!res?.success || !Array.isArray(res.data)) {
+      const res = (await api.parents.getMyChildren()) as Omit<ParentChildrenResponse, "data"> & {
+        data?:
+          | Partial<ParentChildProfile>[]
+          | {
+              links?: Array<{ id?: string; studentId?: string; status?: string; requestedAt?: string }>;
+              activeChildren?: Array<
+                Partial<ParentChildProfile> & {
+                  id: string;
+                  studentIdNo?: string | null;
+                  gradeLevel?: string | null;
+                  medium?: string | null;
+                  district?: string | null;
+                  firstName?: string | null;
+                  lastName?: string | null;
+                }
+              >;
+            };
+      };
+      if (!res?.success || !res.data) {
         throw new Error(res?.message || "The parent records response was invalid.");
       }
 
-      const children = res.data.map((child) => {
+      let rawChildren: Partial<ParentChildProfile>[] = [];
+      if (Array.isArray(res.data)) {
+        rawChildren = res.data;
+      } else if (typeof res.data === "object") {
+        const activeList = Array.isArray(res.data.activeChildren) ? res.data.activeChildren : [];
+        const linksList = Array.isArray(res.data.links) ? res.data.links : [];
+        const activeIds = new Set(activeList.map((c) => c.id));
+        const linkByStudentId = new Map(linksList.map((l) => [l.studentId || "", l]));
+
+        const mappedActive: Partial<ParentChildProfile>[] = activeList.map((c) => {
+          const fullName =
+            c.name ||
+            `${c.firstName || ""} ${c.lastName || ""}`.trim() ||
+            c.studentIdNo ||
+            "Linked Student";
+          return {
+            ...c,
+            id: c.id,
+            linkRequestId: linkByStudentId.get(c.id)?.id,
+            admissionNo: c.admissionNo || c.studentIdNo || undefined,
+            name: fullName,
+            grade: c.grade || c.gradeLevel || "Active Student",
+            avatarText: c.avatarText || fullName.slice(0, 2).toUpperCase(),
+            isPendingApproval: false,
+          };
+        });
+
+        const mappedPending: Partial<ParentChildProfile>[] = linksList
+          .filter((l) => l.status === "PENDING" && l.studentId && !activeIds.has(l.studentId))
+          .map((l) => ({
+            id: l.studentId || l.id || "",
+            linkId: l.id,
+            name: "Pending Student Approval",
+            grade: "Waiting for student to accept link request",
+            avatarText: "PN",
+            isPendingApproval: true,
+          }));
+
+        rawChildren = [...mappedActive, ...mappedPending];
+      }
+
+      const children = rawChildren.map((child) => {
         const enrolments = Array.isArray(child.enrolments) ? child.enrolments : [];
         const invoices = Array.isArray(child.invoices) ? child.invoices : [];
 

@@ -1,4 +1,5 @@
 import { API_BASE_URL, api } from "@/lib/api";
+import { getPresignedDownloadUrl } from "@/lib/fileUpload";
 
 /**
  * Resource Download Utility
@@ -18,6 +19,7 @@ export interface DownloadableResource {
   paperPart?: string;
   description?: string;
   markingSchemeNotes?: string;
+  fileAssetId?: string | null;
   fileUrl?: string | null;
   fileName?: string | null;
   fileSize?: string;
@@ -264,6 +266,22 @@ export function getSafeFilename(resource: DownloadableResource): string {
 export async function downloadResourceDocument(resource: DownloadableResource): Promise<boolean> {
   const filename = getSafeFilename(resource);
 
+  // Preferred backend-new S3 presigned download flow when fileAssetId is present
+  if (resource.fileAssetId) {
+    try {
+      const { downloadUrl, fileName: serverFileName } = await getPresignedDownloadUrl(resource.fileAssetId);
+      const resp = await fetch(downloadUrl, { cache: "no-store" });
+      if (!resp.ok) return false;
+      const blob = await resp.blob();
+      const objUrl = URL.createObjectURL(blob);
+      triggerBrowserDownload(objUrl, serverFileName || filename);
+      setTimeout(() => URL.revokeObjectURL(objUrl), 3000);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   // Legacy DB-backed attachments remain readable while they are migrated.
   if (resource.fileUrl && (resource.fileUrl.startsWith("data:") || resource.fileUrl.startsWith("blob:"))) {
     try {
@@ -275,12 +293,12 @@ export async function downloadResourceDocument(resource: DownloadableResource): 
   }
 
   const internalResourceFile = resource.fileUrl
-    ? /^\/api\/resources\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resource.fileUrl)
+    ? /^\/api(?:\/v1)?\/resources\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(resource.fileUrl)
     : false;
   const externalPublicFile = Boolean(resource.fileUrl && /^https:\/\//i.test(resource.fileUrl));
   if (resource.fileUrl && (internalResourceFile || externalPublicFile)) {
     try {
-      const baseUrl = API_BASE_URL.replace(/\/api\/?$/, "");
+      const baseUrl = API_BASE_URL.replace(/\/api(?:\/v1)?\/?$/, "");
       const fullUrl = resource.fileUrl.startsWith("http")
         ? resource.fileUrl
         : `${baseUrl}${resource.fileUrl.startsWith("/") ? "" : "/"}${resource.fileUrl}`;

@@ -15,9 +15,13 @@ import {
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/queryKeys";
 import { useAppAuth } from "@/context/AppContext";
-import { CustomSelect } from "@/components/ui/custom-select";
 
 export default function ReferralManagementView() {
+  const formatName = (user?: { firstName?: string; lastName?: string }) => {
+    const f = (user?.firstName || "").trim();
+    const l = (user?.lastName || "").trim();
+    return f && l && f.toLowerCase() === l.toLowerCase() ? f : `${f} ${l}`.trim();
+  };
   const { authUser } = useAppAuth();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -154,7 +158,7 @@ export default function ReferralManagementView() {
           />
         </div>
 
-        <CustomSelect
+        <select
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           className="rounded-xl border border-border bg-white px-4 py-3 text-sm text-foreground outline-none focus:border-primary"
@@ -163,7 +167,7 @@ export default function ReferralManagementView() {
           <option value="PENDING">Pending</option>
           <option value="VERIFIED">Verified</option>
           <option value="REJECTED">Rejected</option>
-        </CustomSelect>
+        </select>
       </div>
 
       {error && (
@@ -185,7 +189,7 @@ export default function ReferralManagementView() {
           </p>
         ) : (
           <div className="space-y-3">
-            {leaderboard.map((item: any, index: number) => (
+            {leaderboard.map((item: { student?: { id?: string; referralCode?: string; user?: { firstName?: string; lastName?: string } }; verifiedReferrals?: number }, index: number) => (
               <div
                 key={item.student?.id ?? index}
                 className="flex items-center justify-between rounded-xl border border-border bg-background p-3"
@@ -197,18 +201,17 @@ export default function ReferralManagementView() {
 
                   <div>
                     <p className="font-medium">
-                      {item.student?.user?.firstName}{" "}
-                      {item.student?.user?.lastName}
+                      {formatName(item.student?.user)}
                     </p>
                     <p className="text-xs text-slate-500">
-  {item.student?.referralCode}
-</p>
+                      {item.student?.referralCode}
+                    </p>
                   </div>
                 </div>
 
                 <span className="font-semibold text-primary">
-  {item.verifiedReferrals} verified
-</span>
+                  {item.verifiedReferrals} verified
+                </span>
               </div>
             ))}
           </div>
@@ -240,41 +243,38 @@ export default function ReferralManagementView() {
               </thead>
 
               <tbody>
-                {referrals.map((item: any) => (
+                {referrals.map((item: { id: string; referrer?: { user?: { firstName?: string; lastName?: string } }; referred?: { user?: { firstName?: string; lastName?: string; email?: string } }; referralCode?: string; status?: string; createdAt?: string }) => (
                   <tr
                     key={item.id}
                     className="border-t border-border"
                   >
                     <td className="px-5 py-4">
                       <p className="font-medium text-foreground">
-  {item.referrer?.user?.firstName}{" "}
-  {item.referrer?.user?.lastName}
-</p>
+                        {formatName(item.referrer?.user)}
+                      </p>
                     </td>
 
                     <td className="px-5 py-4">
                       <p className="font-medium text-foreground">
-  {item.referred?.user?.firstName}{" "}
-  {item.referred?.user?.lastName}
-</p>
+                        {formatName(item.referred?.user)}
+                      </p>
                       <p className="text-xs text-slate-500">
-  {item.referred?.user?.email}
-</p>
+                        {item.referred?.user?.email}
+                      </p>
                     </td>
 
                     <td className="px-5 py-4 font-mono text-xs text-primary">
-  {item.referralCode}
-</td>
+                      {item.referralCode}
+                    </td>
 
                     <td className="px-5 py-4">
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          item.status === "VERIFIED"
-                            ? "bg-emerald-100 text-emerald-700"
-                            : item.status === "REJECTED"
-                              ? "bg-red-100 text-red-700"
-                              : "bg-amber-100 text-amber-700"
-                        }`}
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${item.status === "VERIFIED"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : item.status === "REJECTED"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-700"
+                          }`}
                       >
                         {item.status}
                       </span>

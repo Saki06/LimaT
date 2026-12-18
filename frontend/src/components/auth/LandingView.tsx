@@ -44,6 +44,9 @@ import { ForgotPasswordModal } from "./ForgotPasswordModal";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { LandingFooter } from "@/components/auth/LandingFooter";
+import { StudentSignupForm } from "./StudentSignupForm";
+import { ParentSignupForm } from "./ParentSignupForm";
+import { TutorSignupForm } from "./TutorSignupForm";
 import { getTranslation } from "@/lib/i18n";
 import { isValidPasswordPolicy } from "@/lib/utils";
 import { CustomSelect } from "@/components/ui/custom-select";
@@ -115,7 +118,9 @@ export function LandingView({
   const authCopy = getTranslation(locale).auth;
   const isDarkGateway = theme === "dark";
 
-  const GOOGLE_CLIENT_ID = "786252089709-nac7u469ercpt25hqjg1jkavga6d70hp.apps.googleusercontent.com";
+  const GOOGLE_CLIENT_ID =
+    process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
+    "786252089709-nac7u469ercpt25hqjg1jkavga6d70hp.apps.googleusercontent.com";
 
   // Auto-rotate the student banner image every 3.5 seconds
   const [, setCurrentSlideIndex] = useState(0);
@@ -277,12 +282,19 @@ export function LandingView({
   const [studentStream, setStudentStream] = useState("");
   const [studentDistrict, setStudentDistrict] = useState("Jaffna");
 
-  const [referralCode, setReferralCode] = useState<string | undefined>(undefined);
-
-  useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get("ref");
-    if (code) setReferralCode(code.trim());
-  }, []);
+  const [referralCode] = useState<string | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    const urlCode = new URLSearchParams(window.location.search).get("ref")?.trim();
+    if (urlCode) {
+      try { sessionStorage.setItem("lms_referral_code", urlCode); } catch { /* ignore */ }
+      return urlCode;
+    }
+    try {
+      return sessionStorage.getItem("lms_referral_code")?.trim() || undefined;
+    } catch {
+      return undefined;
+    }
+  });
 
   const superAdminTapRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
   const handleGatewayLogoTap = () => {
@@ -903,552 +915,33 @@ export function LandingView({
           </div>
         )}
 
-        {/* -------------------- SIGN UP TAB CONTENT -------------------- */}
+        {/* -------------------- SIGN UP TAB CONTENT (Challenge-First Forms) -------------------- */}
         {authTab === "signup" && (
-          <form onSubmit={handleSignupSubmit} className="space-y-4 pt-1">
-            {/* SPECIALIZED PARENT REGISTRATION FORM */}
-            {selectedRole === "parent" ? (
-              <div className="space-y-4">
-                {/* SECTION 1: GUARDIAN PERSONAL DETAILS */}
-                <div className="space-y-3 pt-1">
-                  {/* Title + Full Name as single unified row */}
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Guardian Full Name *
-                    </label>
-                    <div className="flex gap-2">
-                      <CustomSelect
-                        value={parentTitle}
-                        onChange={(e) => setParentTitle(e.target.value)}
-                        containerClassName="w-24 shrink-0"
-                        className="w-full h-10 px-2 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-bold focus:outline-none focus:border-foreground cursor-pointer"
-                      >
-                        <option value="Mrs.">Mrs.</option>
-                        <option value="Mr.">Mr.</option>
-                        <option value="Dr.">Dr.</option>
-                        <option value="Rev.">Rev.</option>
-                      </CustomSelect>
-                      <div className="relative flex-1 min-w-0">
-                        <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="text"
-                          required
-                          value={signupName}
-                          onChange={(e) => setSignupName(e.target.value)}
-                          placeholder="e.g. Priyadarshani Kulatunga"
-                          className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground focus:ring-2 focus:ring-foreground/10 transition-all font-medium"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Relationship & Mobile Phone (perfect 2-col alignment with single-line labels) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Relationship *
-                      </label>
-                      <CustomSelect
-                        value={parentRelation}
-                        onChange={(e) => setParentRelation(e.target.value)}
-                        className="w-full h-10 px-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-medium focus:outline-none focus:border-foreground cursor-pointer"
-                      >
-                        <option value="Mother">Mother</option>
-                        <option value="Father">Father</option>
-                        <option value="Legal Guardian">Legal Guardian</option>
-                        <option value="Grandparent">Grandparent</option>
-                      </CustomSelect>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Mobile No (WhatsApp) *
-                      </label>
-                      <div className="relative">
-                        <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="tel"
-                          required
-                          maxLength={15}
-                          value={parentPhone}
-                          onChange={(e) => setParentPhone(e.target.value.replace(/[^0-9+\s-]/g, ""))}
-                          placeholder="e.g. 077 123 4567"
-                          className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${parentPhoneError
-                            ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                            : "border-slate-200 focus:border-foreground focus:ring-2 focus:ring-foreground/10"
-                            }`}
-                        />
-                      </div>
-                      {parentPhoneError && (
-                        <p className="text-[10px] font-bold text-rose-600 mt-1">{parentPhoneError}</p>
-                      )}
-                    </div>
-                  </div>
-                  {/* Guardian Email Address */}
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Email Address *
-                    </label>
-                    <div className="relative">
-                      <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="email"
-                        required
-                        value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
-                        placeholder="e.g. parent@gmail.com"
-                        className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${emailError
-                          ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                          : "border-slate-200 focus:border-foreground focus:ring-2 focus:ring-foreground/10"
-                          }`}
-                      />
-                    </div>
-                    {emailError && (
-                      <p className="text-[10px] font-bold text-rose-600 mt-1">{emailError}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* SECTION 2: STUDENT / CHILD TUITION RECORD LINKING */}
-                <div className="space-y-3 pt-3 border-t border-slate-100">
-                  {/* Student ID */}
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Student ID *
-                    </label>
-                    <div className="relative">
-                      <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        required
-                        value={childPhoneOrId}
-                        onChange={(e) => setChildPhoneOrId(e.target.value)}
-                        placeholder="e.g. STU-2026-042"
-                        className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 font-mono placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
-                      />
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-1">
-                      Enter the exact Student ID shown in your child&apos;s Student Portal profile.
-                    </p>
-                  </div>
-                </div>
-
-                {/* SECTION 3: ACCOUNT SECURITY */}
-                <div className="space-y-3 pt-3 border-t border-slate-100">
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Create Password *
-                      </label>
-                      <div className="relative">
-                        <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          required
-                          minLength={8}
-                          maxLength={128}
-                          autoComplete="new-password"
-                          value={signupPassword}
-                          onChange={(e) => setSignupPassword(e.target.value)}
-                          placeholder="Min. 8 chars (A-z, 0-9)"
-                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-1">
-                        Confirm Password *
-                      </label>
-                      <div className="relative">
-                        <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type={showPassword ? "text" : "password"}
-                          required
-                          minLength={8}
-                          maxLength={128}
-                          autoComplete="new-password"
-                          value={signupConfirmPassword}
-                          onChange={(e) => setSignupConfirmPassword(e.target.value)}
-                          placeholder={authCopy.confirmPassword}
-                          className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-foreground font-medium"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                        >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-1 text-xs">
-                    <label className="flex items-start gap-2 cursor-pointer text-slate-600 font-medium select-none">
-                      <input
-                        type="checkbox"
-                        checked={parentConsent}
-                        onChange={(e) => setParentConsent(e.target.checked)}
-                        className="rounded text-foreground focus:ring-0 mt-0.5"
-                      />
-                      <span className="text-[11px] leading-relaxed">
-                        I verify that I am the legal parent or guardian to monitor tuition fee receipts and attendance.
-                      </span>
-                    </label>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full bg-foreground hover:bg-foreground text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Registering Guardian...</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="h-4 w-4" />
-                      <span>Complete Parent Registration & Link Student</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            ) : (
-              /* STUDENT & TUTOR REGISTRATION FORM */
-              <>
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">
-                    {selectedRole === "teacher" ? "Tutor / Educator Full Name *" : "Student Full Name *"}
-                  </label>
-                  <div className="relative">
-                    <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      required
-                      value={signupName}
-                      onChange={(e) => setSignupName(e.target.value)}
-                      placeholder={selectedRole === "teacher" ? "e.g. Dr. K. Arulnesan" : "e.g. Sathurjan Kaveen"}
-                      className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium"
-                    />
-                  </div>
-                </div>
-
-                {selectedRole === "student" && (
-                  <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">
-                          Enrolled Grade *
-                        </label>
-                        <div className="relative">
-                          <GraduationCap className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <CustomSelect
-                            required
-                            value={studentGrade}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setStudentGrade(val);
-                              if (val !== "Grade 12 (A/L)" && val !== "Grade 13 (A/L)") {
-                                setStudentStream("");
-                              } else if (!studentStream) {
-                                setStudentStream("Physical Science (Maths)");
-                              }
-                            }}
-                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
-                          >
-                            <option value="" disabled>Select Grade</option>
-                            {[
-                              "Grade 6",
-                              "Grade 7",
-                              "Grade 8",
-                              "Grade 9",
-                              "Grade 10",
-                              "Grade 11 (O/L)",
-                              "Grade 12 (A/L)",
-                              "Grade 13 (A/L)",
-                            ].map((g) => (
-                              <option key={g} value={g}>{g}</option>
-                            ))}
-                          </CustomSelect>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">
-                          Gender *
-                        </label>
-                        <div className="relative">
-                          <UserIcon className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-                          <CustomSelect
-                            required
-                            value={studentGender}
-                            onChange={(e) => setStudentGender(e.target.value)}
-                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
-                          >
-                            <option value="" disabled>Select Gender</option>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                          </CustomSelect>
-                        </div>
-                      </div>
-                    </div>
-
-                    {isStudentAL && (
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">
-                          A/L Subject Stream *
-                        </label>
-                        <div className="relative">
-                          <BookOpen className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-                          <CustomSelect
-                            required
-                            value={studentStream}
-                            onChange={(e) => setStudentStream(e.target.value)}
-                            className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
-                          >
-                            {[
-                              "Physical Science (Maths)",
-                              "Biological Science",
-                              "Commerce",
-                              "Arts",
-                              "Engineering Technology",
-                              "Bio Systems Technology",
-                            ].map((stream) => (
-                              <option key={stream} value={stream}>{stream}</option>
-                            ))}
-                          </CustomSelect>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">
-                          Medium of Study *
-                        </label>
-                        <div className="relative">
-                          <Globe className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-                          <CustomSelect
-                            required
-                            value={studentMedium}
-                            onChange={(e) => setStudentMedium(e.target.value)}
-                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
-                          >
-                            {[
-                              "Tamil Medium",
-                              "English Medium",
-                              "Sinhala Medium",
-                            ].map((m) => (
-                              <option key={m} value={m}>{m}</option>
-                            ))}
-                          </CustomSelect>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-slate-700 block mb-1">
-                          District / City *
-                        </label>
-                        <div className="relative">
-                          <MapPin className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-                          <CustomSelect
-                            required
-                            value={studentDistrict}
-                            onChange={(e) => setStudentDistrict(e.target.value)}
-                            className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-medium appearance-none cursor-pointer"
-                          >
-                            {[
-                              "Jaffna",
-                              "Colombo",
-                              "Kandy",
-                              "Batticaloa",
-                              "Vavuniya",
-                              "Kilinochchi",
-                              "Trincomalee",
-                              "Mannar",
-                              "Mullaitivu",
-                              "Gampaha",
-                              "Nuwara Eliya",
-                              "Ampara",
-                              "Puttalam",
-                              "Kurunegala",
-                              "Galle",
-                              "Matara",
-                              "Badulla",
-                              "Ratnapura",
-                              "Anuradhapura",
-                              "Polonnaruwa",
-                              "Kegalle",
-                              "Kalutara",
-                              "Matale",
-                              "Hambantota",
-                              "Monaragala",
-                            ].map((d) => (
-                              <option key={d} value={d}>{d}</option>
-                            ))}
-                          </CustomSelect>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Mobile Number (WhatsApp) *
-                    </label>
-                    <div className="relative">
-                      <Phone className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="tel"
-                        required
-                        maxLength={15}
-                        value={signupPhone}
-                        onChange={(e) => setSignupPhone(e.target.value.replace(/[^0-9+\s-]/g, ""))}
-                        placeholder="e.g. 077 123 4567"
-                        className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${phoneError
-                          ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                          : "border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/10"
-                          }`}
-                      />
-                    </div>
-                    {phoneError && (
-                      <p className="text-[10px] font-bold text-rose-600 mt-1">{phoneError}</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Email Address *
-                    </label>
-                    <div className="relative">
-                      <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="email"
-                        required
-                        value={signupEmail}
-                        onChange={(e) => setSignupEmail(e.target.value)}
-                        placeholder={selectedRole === "teacher" ? "tutor@soloclass.lk" : "student@gmail.com"}
-                        className={`w-full h-10 pl-9 pr-3 rounded-xl bg-white border text-xs text-slate-800 placeholder-slate-400 focus:outline-none transition-all font-medium ${emailError
-                          ? "border-rose-400 focus:border-rose-500 focus:ring-2 focus:ring-rose-500/10"
-                          : "border-slate-200 focus:border-primary focus:ring-2 focus:ring-primary/10"
-                          }`}
-                      />
-                    </div>
-                    {emailError && (
-                      <p className="text-[10px] font-bold text-rose-600 mt-1">{emailError}</p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Create Password *
-                    </label>
-                    <div className="relative">
-                      <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        required
-                        minLength={8}
-                        maxLength={128}
-                        autoComplete="new-password"
-                        value={signupPassword}
-                        onChange={(e) => setSignupPassword(e.target.value)}
-                        placeholder="Min. 8 chars (A-z, 0-9)"
-                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
-                      />
-                      <button
-                        type="button"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
-                      Confirm Password *
-                    </label>
-                    <div className="relative">
-                      <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        required
-                        minLength={8}
-                        maxLength={128}
-                        autoComplete="new-password"
-                        value={signupConfirmPassword}
-                        onChange={(e) => setSignupConfirmPassword(e.target.value)}
-                        placeholder={authCopy.confirmPassword}
-                        className="w-full h-10 pl-9 pr-9 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-primary transition-all font-medium"
-                      />
-                      <button
-                        type="button"
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="p-1 rounded-md text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                      >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-0.5 text-xs">
-                  <label className="flex items-center gap-2 cursor-pointer text-slate-600 font-medium select-none">
-                    <input
-                      type="checkbox"
-                      checked={agreeTerms}
-                      onChange={(e) => setAgreeTerms(e.target.checked)}
-                      className="rounded text-primary focus:ring-0"
-                    />
-                    <span>I agree to the Newtoz Terms & Privacy Policy</span>
-                  </label>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={`w-full text-white font-black text-xs py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer mt-1 disabled:opacity-60 disabled:cursor-not-allowed ${selectedRole === "teacher"
-                    ? "bg-accent-hover hover:bg-accent-hover"
-                    : "bg-primary hover:bg-primary-hover"
-                    }`}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Creating Account...</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserPlus className="h-4 w-4" />
-                      <span>Create Account & Join as {selectedRole === "student" ? "Student" : "Tutor"}</span>
-                    </>
-                  )}
-                </button>
-              </>
-            )}
-          </form>
+          selectedRole === "parent" ? (
+            <ParentSignupForm
+              onSuccess={() => {
+                setAuthMode("closed");
+                onEnterApp("parent");
+              }}
+              onRequiresLogin={() => setAuthTab("login")}
+            />
+          ) : selectedRole === "teacher" ? (
+            <TutorSignupForm
+              onSuccess={() => {
+                setAuthMode("closed");
+                onEnterApp("teacher");
+              }}
+              onRequiresLogin={() => setAuthTab("login")}
+            />
+          ) : (
+            <StudentSignupForm
+              onSuccess={() => {
+                setAuthMode("closed");
+                onEnterApp("student");
+              }}
+              onRequiresLogin={() => setAuthTab("login")}
+            />
+          )
         )}
       </div>
     );

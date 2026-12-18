@@ -1,0 +1,1978 @@
+// ============================================================================
+// NEWTOZ LMS — GREENFIELD PRISMA SCHEMA (PHASE 2 — APPROVED BASELINE)
+// ============================================================================
+// Models:  60 (16 Modules)
+// Enums:   37 (22 retained/modified + 15 new; 4 School ERP enums removed)
+// Engine:  PostgreSQL 17 (AWS RDS Multi-AZ)
+// Note:    Generated client outputs to backend-new/generated/prisma-client
+//          to keep the legacy backend/ completely untouched.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS (37 Total: 22 Retained/Modified + 15 New)
+// ============================================================================
+
+// --- Retained / Modified Enums (22) ---
+
+enum Role {
+  STUDENT
+  TEACHER
+  PARENT
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  TRIAL
+}
+
+enum EventStatus {
+  UPCOMING
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  WAITLISTED
+  REJECTED
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  ONE_TIME
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+  PENDING
+  REJECTED
+}
+
+enum ReferralStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ReferralOfferStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+}
+
+enum ReferralAssignmentStatus {
+  ASSIGNED
+  REDEEMED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUBMITTED
+  APPROVED
+  REJECTED
+  REFUNDED
+}
+
+enum TeamRole {
+  CAPTAIN
+  VICE_CAPTAIN
+  PLAYER
+  COACH
+  SUPPORT_STAFF
+}
+
+enum NotificationType {
+  REGISTRATION_CONFIRMATION
+  PAYMENT_STATUS_CHANGE
+  FIXTURE_SCHEDULE
+  MATCH_REMINDER
+  MATCH_RESULT
+  TEAM_ANNOUNCEMENT
+  SYSTEM_ALERT
+  GUARDIAN_LINK_REQUEST
+  SUBSCRIPTION_APPROVED
+  SUBSCRIPTION_REJECTED
+  ASSIGNMENT_GRADED
+  LIVE_CLASS_REMINDER
+}
+
+enum LocationType {
+  PROVINCE
+  DISTRICT
+}
+
+enum MatchStatus {
+  UPCOMING
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum BracketType {
+  KNOCKOUT
+  GROUP
+  ROUND_ROBIN
+  LEAGUE
+}
+
+enum BracketPosition {
+  WINNER_BRACKET
+  LOSER_BRACKET
+  GROUP_STAGE
+}
+
+enum LiveClassStatus {
+  SCHEDULED
+  LIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum LiveMeetingPlatform {
+  JITSI
+  GOOGLE_MEET
+  ZOOM
+  CUSTOM
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubmissionStatus {
+  NOT_SUBMITTED
+  SUBMITTED
+  MARKED
+  RESULT_RELEASED
+}
+
+enum ResourceVisibility {
+  PUBLIC
+  SUBSCRIBERS_ONLY
+}
+
+enum ResourceType {
+  PAST_PAPER
+  TUTE
+  BOOK
+  VIDEO
+  NOTES
+}
+
+// --- New Greenfield Enums (15) ---
+
+enum TenantType {
+  PLATFORM_COMMON
+  SOLO_TUTOR
+}
+
+enum TokenPurpose {
+  EMAIL_VERIFY
+  ACCOUNT_ACTIVATION
+  PASSWORD_RESET
+}
+
+enum LinkStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  REVOKED
+}
+
+enum PaymentMethod {
+  BANK_SLIP
+  PAYMENT_GATEWAY
+}
+
+enum PaymentProvider {
+  BANK_SLIP
+  PAYHERE
+  STRIPE
+}
+
+enum PaymentTransactionStatus {
+  INITIATED
+  PENDING_REVIEW
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum FileAssetCategory {
+  PACKAGE_PAYMENT_EVIDENCE
+  SAAS_PAYMENT_EVIDENCE
+  SPORTS_PAYMENT_EVIDENCE
+  ASSIGNMENT_ATTACHMENT
+  ASSIGNMENT_SUBMISSION
+  LIBRARY_RESOURCE
+  LESSON_MATERIAL
+  PROFILE_AVATAR
+}
+
+enum FileAssetEntityType {
+  PACKAGE_SUBSCRIPTION
+  TENANT_SUBSCRIPTION
+  SPORTS_PAYMENT
+  ASSIGNMENT
+  ASSIGNMENT_SUBMISSION
+  LIBRARY_RESOURCE
+  LESSON
+  USER
+}
+
+enum FileAssetStatus {
+  PENDING
+  STAGED
+  AVAILABLE
+  DELETE_PENDING
+  DELETED
+}
+
+enum QuizQuestionType {
+  MCQ
+  MULTI_SELECT
+  TRUE_FALSE
+  SHORT_ANSWER
+  NUMERICAL
+}
+
+enum QuizAttemptSessionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+enum NotificationChannel {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  DEAD_LETTER
+}
+
+enum AuditAction {
+  USER_DEACTIVATE
+  USER_ANONYMIZE
+  TENANT_SUSPEND
+  PAYMENT_APPROVE
+  PAYMENT_REJECT
+  ROLE_CHANGE
+  CONFIG_UPDATE
+}
+
+enum LessonContentType {
+  TEXT
+  VIDEO
+  PDF
+  LINK
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+// ============================================================================
+// MODULE 1: auth (4 Models)
+// ============================================================================
+
+/// Model 1: Central user account for all 5 roles.
+/// Case-insensitive full UNIQUE (LOWER(email)) is created in SQL migration (Q3 90-day reservation).
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  tenantId           String?   @map("tenant_id") @db.Uuid
+  email              String
+  passwordHash       String?   @map("password_hash")
+  googleId           String?   @unique @map("google_id")
+  firstName          String    @map("first_name")
+  lastName           String    @map("last_name")
+  avatarUrl          String?   @map("avatar_url")
+  role               Role
+  isActive           Boolean   @default(true) @map("is_active")
+  emailVerified      Boolean   @default(false) @map("email_verified")
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  tokenVersion       Int       @default(0) @map("token_version")
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+  anonymizedAt       DateTime? @map("anonymized_at") @db.Timestamptz(6)
+
+  tenant                  Tenant?                  @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  refreshTokens           RefreshToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  studentProfile          StudentProfile?
+  teacherProfile          TeacherProfile?
+  parentProfile           ParentProfile?
+  superAdminProfile       SuperAdminProfile?
+  uploadedFiles           FileAsset[]              @relation("FileUploader")
+  auditLogs               AuditLog[]               @relation("AuditActor")
+  submittedSubscriptions  PackageSubscription[]    @relation("SubscriptionSubmitter")
+  approvedSubscriptions   PackageSubscription[]    @relation("SubscriptionApprover")
+  reviewedTenantSubs      TenantSubscription[]     @relation("TenantSubReviewer")
+  revokedParentLinks      ParentStudentLink[]      @relation("ParentLinkRevoker")
+  savedLibraryResources   SavedLibraryResource[]
+  authoredAnnouncements   Announcement[]           @relation("AnnouncementAuthor")
+  announcementReads       AnnouncementRead[]
+  sentChatMessages        ChatMessage[]            @relation("ChatSender")
+  receivedChatMessages    ChatMessage[]            @relation("ChatReceiver")
+  notifications           Notification[]           @relation("NotificationRecipient")
+  sportsRegistrations     SportsRegistration[]
+  coachedSportsTeams      SportsTeam[]             @relation("SportsTeamCoach")
+  sportsTeamMemberships   SportsTeamMember[]
+  sportsTeamInvitations   SportsTeamInvitation[]
+  athleteProfile          AthleteProfile?
+
+  @@index([tenantId, role, isActive])
+  @@index([deletedAt, anonymizedAt])
+  @@map("User")
+}
+
+/// Model 2: Refresh tokens with reuse-detection familyId (newtoz_worker_role ONLY).
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id") @db.Uuid
+  userAgent String?   @map("user_agent")
+  ipAddress String?   @map("ip_address")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([familyId])
+  @@map("RefreshToken")
+}
+
+/// Model 3: Global SHA-256 JWT logout/revocation blacklist.
+model RevokedToken {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  userId    String?  @map("user_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([expiresAt])
+  @@map("RevokedToken")
+}
+
+/// Model 4: Typed verification, activation, and password-reset tokens.
+model EmailVerificationToken {
+  id         String       @id @default(uuid()) @db.Uuid
+  tenantId   String       @map("tenant_id") @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  purpose    TokenPurpose
+  tokenHash  String       @unique @map("token_hash")
+  expiresAt  DateTime     @map("expires_at") @db.Timestamptz(6)
+  consumedAt DateTime?    @map("consumed_at") @db.Timestamptz(6)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, expiresAt])
+  @@index([tenantId])
+  @@map("EmailVerificationToken")
+}
+
+// ============================================================================
+// MODULE 2: tenant (4 Models)
+// ============================================================================
+
+/// Model 5: Multi-tenant workspace root (PLATFORM_COMMON or SOLO_TUTOR).
+model Tenant {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String
+  slug         String       @unique
+  type         TenantType   @default(SOLO_TUTOR)
+  status       TenantStatus @default(ACTIVE)
+  plan         String       @default("FREE")
+  contactPhone String?      @map("contact_phone")
+  address      String?
+  brandingJson Json?        @map("branding_json")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  featureConfig             TenantFeatureConfig?
+  users                     User[]
+  emailVerificationTokens   EmailVerificationToken[]
+  tenantSubscriptions       TenantSubscription[]
+  fileAssets                FileAsset[]
+  auditLogs                 AuditLog[]
+  teacherProfiles           TeacherProfile[]
+  packages                  Package[]
+  packageCourses            PackageCourse[]
+  packageSubscriptions      PackageSubscription[]
+  paymentTransactions       PaymentTransaction[]
+  courses                   Course[]
+  courseModules             CourseModule[]
+  lessons                   Lesson[]
+  enrollments               Enrollment[]
+  studentProfiles           StudentProfile[]
+  studentLessonCompletions  StudentLessonCompletion[]
+  parentProfiles            ParentProfile[]
+  parentStudentLinks        ParentStudentLink[]
+  assignments               Assignment[]
+  assignmentSubmissions     AssignmentSubmission[]
+  quizzes                   Quiz[]
+  quizQuestions             QuizQuestion[]
+  quizQuestionAnswers       QuizQuestionAnswer[]
+  quizAttempts              QuizAttempt[]
+  quizAttemptSessions       QuizAttemptSession[]
+  liveClassSessions         LiveClassSession[]
+  liveClassAttendances      LiveClassAttendance[]
+  libraryResources          LibraryResource[]
+  savedLibraryResources     SavedLibraryResource[]
+  announcements             Announcement[]
+  announcementReads         AnnouncementRead[]
+  chatMessages              ChatMessage[]
+  notifications             Notification[]
+  notificationChannelConfig NotificationChannelConfig[]
+  notificationTemplates     NotificationTemplate[]
+  notificationDispatches    NotificationDispatch[]
+  notificationAttempts      NotificationDeliveryAttempt[]
+  referralSettings          ReferralSettings?
+  studentReferrals          StudentReferral[]
+  referralOffers            ReferralOffer[]
+  referralOfferAssignments  ReferralOfferAssignment[]
+  sportsEvents              SportsEvent[]
+  sportsDisciplines         SportsDiscipline[]
+  sportsRegistrations       SportsRegistration[]
+  sportsTeams               SportsTeam[]
+  sportsTournaments         SportsTournament[]
+  sportsFixtures            SportsFixture[]
+  sportsPayments            SportsRegistrationPayment[]
+  sportsTeamMembers         SportsTeamMember[]
+  sportsTeamInvitations     SportsTeamInvitation[]
+  athleteProfiles           AthleteProfile[]
+  tournamentBrackets        TournamentBracket[]
+  bracketMatches            BracketMatch[]
+  liveMatchUpdates          LiveMatchUpdate[]
+
+  @@index([type, status])
+  @@map("Tenant")
+}
+
+/// Model 6: Typed per-tenant feature flags & quotas (SUPER_ADMIN writable only).
+model TenantFeatureConfig {
+  id                String   @id @default(uuid()) @db.Uuid
+  tenantId          String   @unique @map("tenant_id") @db.Uuid
+  enableBankSlip    Boolean  @default(true) @map("enable_bank_slip")
+  enableCardPayment Boolean  @default(false) @map("enable_card_payment")
+  enableSports      Boolean  @default(true) @map("enable_sports")
+  enableLiveClasses Boolean  @default(true) @map("enable_live_classes")
+  enableChat        Boolean  @default(true) @map("enable_chat")
+  maxStudents       Int?     @map("max_students")
+  maxStorageMb      Int?     @map("max_storage_mb")
+  updatedByUserId   String?  @map("updated_by_user_id") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("TenantFeatureConfig")
+}
+
+/// Model 7: Solo Tutor SaaS plan subscription & bank-slip review ledger.
+model TenantSubscription {
+  id               String             @id @default(uuid()) @db.Uuid
+  tenantId         String             @map("tenant_id") @db.Uuid
+  planCode         String             @map("plan_code")
+  billingCycle     BillingCycle       @map("billing_cycle")
+  status           SubscriptionStatus @default(PENDING)
+  amountLkr        Decimal            @map("amount_lkr") @db.Decimal(12, 2)
+  paymentMethod    PaymentMethod      @default(BANK_SLIP) @map("payment_method")
+  bankRefNo        String?            @map("bank_ref_no")
+  bankName         String?            @map("bank_name")
+  bankBranch       String?            @map("bank_branch")
+  depositedAt      DateTime?          @map("deposited_at") @db.Timestamptz(6)
+  slipFileAssetId  String?            @map("slip_file_asset_id") @db.Uuid
+  reviewedByUserId String?            @map("reviewed_by_user_id") @db.Uuid
+  reviewedAt       DateTime?          @map("reviewed_at") @db.Timestamptz(6)
+  reviewNotes      String?            @map("review_notes")
+  startDate        DateTime           @map("start_date") @db.Timestamptz(6)
+  endDate          DateTime           @map("end_date") @db.Timestamptz(6)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  slipFileAsset       FileAsset?           @relation("TenantSubSlip", fields: [slipFileAssetId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  reviewedBy          User?                @relation("TenantSubReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  paymentTransactions PaymentTransaction[]
+
+  @@index([tenantId, status, createdAt(sort: Desc)])
+  @@map("TenantSubscription")
+}
+
+/// Model 8: Super Admin profile metadata (isolated to newtoz_superadmin_role).
+model SuperAdminProfile {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @unique @map("user_id") @db.Uuid
+  title             String?
+  avatarFileAssetId String?   @map("avatar_file_asset_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarFileAsset FileAsset? @relation("SuperAdminAvatar", fields: [avatarFileAssetId], references: [id], onDelete: SetNull)
+
+  @@map("SuperAdminProfile")
+}
+
+// ============================================================================
+// MODULE 3: files (1 Model)
+// ============================================================================
+
+/// Model 9: Private S3 file asset metadata with composite (id, tenant_id) FK target.
+model FileAsset {
+  id               String              @id @default(uuid()) @db.Uuid
+  tenantId         String              @map("tenant_id") @db.Uuid
+  uploaderId       String?             @map("uploader_id") @db.Uuid
+  category         FileAssetCategory
+  entityType       FileAssetEntityType @map("entity_type")
+  entityId         String              @map("entity_id") @db.Uuid
+  storageKey       String              @unique @map("storage_key")
+  originalFileName String              @map("original_file_name")
+  mimeType         String              @map("mime_type")
+  sizeBytes        BigInt              @map("size_bytes")
+  sha256Checksum   String?             @map("sha256_checksum")
+  status           FileAssetStatus     @default(PENDING)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime?           @map("deleted_at") @db.Timestamptz(6)
+
+  tenant                Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  uploader              User?                       @relation("FileUploader", fields: [uploaderId], references: [id], onDelete: SetNull)
+  tenantSubSlips        TenantSubscription[]        @relation("TenantSubSlip")
+  superAdminAvatars     SuperAdminProfile[]         @relation("SuperAdminAvatar")
+  packageSubSlips       PackageSubscription[]       @relation("PackageSubSlip")
+  lessonFiles           Lesson[]                    @relation("LessonFile")
+  assignmentAttachments Assignment[]                @relation("AssignmentAttachment")
+  assignmentSubmissions AssignmentSubmission[]      @relation("SubmissionFile")
+  libraryResourceFiles  LibraryResource[]           @relation("LibraryResourceFile")
+  sportsPaymentSlips    SportsRegistrationPayment[] @relation("SportsPaymentSlip")
+
+  @@unique([id, tenantId])
+  @@index([status, updatedAt])
+  @@index([tenantId, entityType, entityId])
+  @@map("FileAsset")
+}
+
+// ============================================================================
+// MODULE 4: admin (1 Model)
+// ============================================================================
+
+/// Model 10: Immutable 7-year compliance audit ledger (monthly range-partitioned on created_at).
+/// Composite PK (id, created_at) satisfies PostgreSQL 17 declarative partitioning.
+model AuditLog {
+  id           String      @default(uuid()) @db.Uuid
+  actorUserId  String?     @map("actor_user_id") @db.Uuid
+  actorRole    Role?       @map("actor_role")
+  tenantId     String?     @map("tenant_id") @db.Uuid
+  action       AuditAction
+  entityType   String      @map("entity_type")
+  entityId     String?     @map("entity_id") @db.Uuid
+  reason       String?
+  beforeJson   Json?       @map("before_json")
+  afterJson    Json?       @map("after_json")
+  metadataJson Json?       @map("metadata_json")
+  requestId    String?     @map("request_id")
+  ipAddress    String?     @map("ip_address")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor  User?   @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  tenant Tenant? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+
+  @@id([id, createdAt])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("AuditLog")
+}
+
+// ============================================================================
+// MODULE 5: tutor (1 Model)
+// ============================================================================
+
+/// Model 11: Solo Tutor studio profile (publicSlug marketplace directory).
+model TeacherProfile {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  userId          String    @unique @map("user_id") @db.Uuid
+  publicSlug      String    @unique @map("public_slug")
+  employeeNo      String?   @map("employee_no")
+  specialization  String?
+  bio             String?
+  district        String?
+  mediums         String[]  @default([])
+  qualifications  Json?
+  accreditations  Json?
+  socialLinks     Json?     @map("social_links")
+  rating          Decimal   @default(0) @db.Decimal(3, 2)
+  experienceYears Int       @default(0) @map("experience_years")
+  isVerified      Boolean   @default(false) @map("is_verified")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  packages          Package[]
+  courses           Course[]
+  assignments       Assignment[]
+  quizzes           Quiz[]
+  liveClassSessions LiveClassSession[]
+  libraryResources  LibraryResource[]
+
+  @@index([district, specialization])
+  @@index([rating(sort: Desc)])
+  @@index([tenantId])
+  @@map("TeacherProfile")
+}
+
+// ============================================================================
+// MODULE 6: commerce (5 Models)
+// ============================================================================
+
+/// Model 12: Solo Tutor tuition package.
+model Package {
+  id           String       @id @default(uuid()) @db.Uuid
+  tenantId     String       @map("tenant_id") @db.Uuid
+  teacherId    String       @map("teacher_id") @db.Uuid
+  title        String
+  description  String?
+  subject      String?
+  gradeLevel   String?      @map("grade_level")
+  priceLkr     Decimal      @map("price_lkr") @db.Decimal(12, 2)
+  billingCycle BillingCycle @map("billing_cycle")
+  durationDays Int          @default(30) @map("duration_days")
+  isPublished  Boolean      @default(false) @map("is_published")
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  tenant            Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  teacher           TeacherProfile        @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  packageCourses    PackageCourse[]
+  subscriptions     PackageSubscription[]
+  liveClassSessions LiveClassSession[]
+  libraryResources  LibraryResource[]
+
+  @@unique([id, tenantId], map: "uq_package_id_tenant")
+  @@index([tenantId, isPublished])
+  @@index([teacherId, isPublished])
+  @@map("Package")
+}
+
+/// Model 13: Join table linking Package <-> Course within the same Solo Tutor tenant.
+model PackageCourse {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  packageId String   @map("package_id") @db.Uuid
+  courseId  String   @map("course_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  package Package @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, courseId])
+  @@index([tenantId])
+  @@index([courseId])
+  @@map("PackageCourse")
+}
+
+/// Model 14: Student/Parent subscription to a Solo Tutor package + bank-slip evidence.
+/// Partial uniques on bank_ref_no and (student_id, package_id) WHERE status='PENDING' added in SQL migration.
+model PackageSubscription {
+  id                String             @id @default(uuid()) @db.Uuid
+  tenantId          String             @map("tenant_id") @db.Uuid
+  studentId         String             @map("student_id") @db.Uuid
+  packageId         String             @map("package_id") @db.Uuid
+  submittedByUserId String             @map("submitted_by_user_id") @db.Uuid
+  status            SubscriptionStatus @default(PENDING)
+  paidAmountLkr     Decimal            @map("paid_amount_lkr") @db.Decimal(12, 2)
+  paymentMethod     PaymentMethod      @default(BANK_SLIP) @map("payment_method")
+  bankRefNo         String?            @map("bank_ref_no")
+  bankName          String?            @map("bank_name")
+  bankBranch        String?            @map("bank_branch")
+  depositedAt       DateTime?          @map("deposited_at") @db.Timestamptz(6)
+  slipFileAssetId   String?            @map("slip_file_asset_id") @db.Uuid
+  receiptNo         String?            @map("receipt_no")
+  paymentNotes      String?            @map("payment_notes")
+  approvedByUserId  String?            @map("approved_by_user_id") @db.Uuid
+  approvedAt        DateTime?          @map("approved_at") @db.Timestamptz(6)
+  startDate         DateTime           @map("start_date") @db.Timestamptz(6)
+  endDate           DateTime           @map("end_date") @db.Timestamptz(6)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  student             StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  package             Package              @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  submittedBy         User                 @relation("SubscriptionSubmitter", fields: [submittedByUserId], references: [id], onDelete: Restrict)
+  approvedBy          User?                @relation("SubscriptionApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  slipFileAsset       FileAsset?           @relation("PackageSubSlip", fields: [slipFileAssetId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  enrollments         Enrollment[]
+  paymentTransactions PaymentTransaction[]
+
+  @@index([studentId, status, endDate])
+  @@index([tenantId, status, createdAt(sort: Desc)])
+  @@index([packageId, status])
+  @@map("PackageSubscription")
+}
+
+/// Model 15: Gateway-ready payment transaction ledger with XOR target CHECK constraint in SQL.
+model PaymentTransaction {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  tenantId              String                   @map("tenant_id") @db.Uuid
+  packageSubscriptionId String?                  @map("package_subscription_id") @db.Uuid
+  tenantSubscriptionId  String?                  @map("tenant_subscription_id") @db.Uuid
+  sportsPaymentId       String?                  @map("sports_payment_id") @db.Uuid
+  provider              PaymentProvider
+  providerOrderId       String?                  @unique @map("provider_order_id")
+  providerPaymentId     String?                  @unique @map("provider_payment_id")
+  amountLkr             Decimal                  @map("amount_lkr") @db.Decimal(12, 2)
+  currency              String                   @default("LKR")
+  status                PaymentTransactionStatus @default(INITIATED)
+  metadata              Json?
+  createdAt             DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant              Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  packageSubscription PackageSubscription?       @relation(fields: [packageSubscriptionId], references: [id], onDelete: Restrict)
+  tenantSubscription  TenantSubscription?        @relation(fields: [tenantSubscriptionId], references: [id], onDelete: Restrict)
+  sportsPayment       SportsRegistrationPayment? @relation(fields: [sportsPaymentId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status, createdAt(sort: Desc)])
+  @@index([packageSubscriptionId])
+  @@index([tenantSubscriptionId])
+  @@index([sportsPaymentId])
+  @@map("PaymentTransaction")
+}
+
+/// Model 16: Immutable idempotent payment gateway webhook ledger (newtoz_worker_role ONLY).
+model PaymentWebhookEvent {
+  id              String          @id @default(uuid()) @db.Uuid
+  provider        PaymentProvider
+  providerEventId String          @map("provider_event_id")
+  eventType       String          @map("event_type")
+  payloadJson     Json            @map("payload_json")
+  signatureValid  Boolean         @map("signature_valid")
+  processedAt     DateTime?       @map("processed_at") @db.Timestamptz(6)
+  processingError String?         @map("processing_error")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([provider, providerEventId])
+  @@index([processedAt, createdAt])
+  @@map("PaymentWebhookEvent")
+}
+
+// ============================================================================
+// MODULE 7: courses (4 Models)
+// ============================================================================
+
+/// Model 17: Solo Tutor course container.
+model Course {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  teacherId   String    @map("teacher_id") @db.Uuid
+  title       String
+  slug        String
+  description String?
+  subject     String?
+  gradeLevel  String?   @map("grade_level")
+  medium      String?
+  isPublished Boolean   @default(false) @map("is_published")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant            Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  teacher           TeacherProfile            @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  modules           CourseModule[]
+  lessons           Lesson[]
+  packageCourses    PackageCourse[]
+  enrollments       Enrollment[]
+  lessonCompletions StudentLessonCompletion[]
+  assignments       Assignment[]
+  quizzes           Quiz[]
+  liveClassSessions LiveClassSession[]
+
+  @@unique([tenantId, slug])
+  @@unique([id, tenantId], map: "uq_course_id_tenant")
+  @@index([tenantId, isPublished])
+  @@index([teacherId])
+  @@map("Course")
+}
+
+/// Model 18: Explicit relational syllabus module within a Course.
+/// Partial UNIQUE (course_id, order_index) WHERE deleted_at IS NULL added in SQL migration.
+model CourseModule {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  courseId    String    @map("course_id") @db.Uuid
+  title       String
+  description String?
+  orderIndex  Int       @map("order_index")
+  isPublished Boolean   @default(false) @map("is_published")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  lessons Lesson[]
+
+  @@index([courseId, isPublished])
+  @@index([tenantId])
+  @@map("CourseModule")
+}
+
+/// Model 19: Explicit relational lesson within a CourseModule.
+/// Partial UNIQUE (module_id, order_index) WHERE deleted_at IS NULL added in SQL migration.
+model Lesson {
+  id              String            @id @default(uuid()) @db.Uuid
+  tenantId        String            @map("tenant_id") @db.Uuid
+  courseId        String            @map("course_id") @db.Uuid
+  moduleId        String            @map("module_id") @db.Uuid
+  title           String
+  contentType     LessonContentType @map("content_type")
+  contentBody     String?           @map("content_body") @db.Text
+  videoUrl        String?           @map("video_url")
+  fileAssetId     String?           @map("file_asset_id") @db.Uuid
+  durationMinutes Int?              @map("duration_minutes")
+  orderIndex      Int               @map("order_index")
+  isFreePreview   Boolean           @default(false) @map("is_free_preview")
+  isPublished     Boolean           @default(false) @map("is_published")
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?         @map("deleted_at") @db.Timestamptz(6)
+
+  tenant      Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course      Course                    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  module      CourseModule              @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  fileAsset   FileAsset?                @relation("LessonFile", fields: [fileAssetId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  completions StudentLessonCompletion[]
+
+  @@index([courseId, moduleId, isPublished])
+  @@index([tenantId])
+  @@map("Lesson")
+}
+
+/// Model 20: Canonical course enrollment per (course_id, student_id) with renewal extension semantics.
+model Enrollment {
+  id                          String           @id @default(uuid()) @db.Uuid
+  tenantId                    String           @map("tenant_id") @db.Uuid
+  courseId                    String           @map("course_id") @db.Uuid
+  studentId                   String           @map("student_id") @db.Uuid
+  latestPackageSubscriptionId String?          @map("latest_package_subscription_id") @db.Uuid
+  status                      EnrollmentStatus @default(ACTIVE)
+  enrolledAt                  DateTime         @default(now()) @map("enrolled_at") @db.Timestamptz(6)
+  expiresAt                   DateTime?        @map("expires_at") @db.Timestamptz(6)
+  createdAt                   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant                    Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course                    Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  student                   StudentProfile       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  latestPackageSubscription PackageSubscription? @relation(fields: [latestPackageSubscriptionId], references: [id], onDelete: SetNull)
+
+  @@unique([courseId, studentId])
+  @@index([studentId, status, expiresAt])
+  @@index([courseId, enrolledAt(sort: Desc)])
+  @@index([tenantId, studentId])
+  @@map("Enrollment")
+}
+
+// ============================================================================
+// MODULE 8: student (2 Models)
+// ============================================================================
+
+/// Model 21: Independent marketplace Student profile (tenantId = PLATFORM_COMMON).
+/// guardianId removed; ParentStudentLink is the single source of truth.
+model StudentProfile {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  userId       String    @unique @map("user_id") @db.Uuid
+  studentIdNo  String    @unique @map("student_id_no")
+  referralCode String    @unique @map("referral_code")
+  phoneNumber  String?   @map("phone_number")
+  gradeLevel   String?   @map("grade_level")
+  section      String?
+  medium       String?
+  district     String?
+  dob          DateTime? @db.Date
+  gender       String?
+  address      String?
+  bio          String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant                   Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user                     User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  parentLinks              ParentStudentLink[]
+  packageSubscriptions     PackageSubscription[]
+  enrollments              Enrollment[]
+  lessonCompletions        StudentLessonCompletion[]
+  assignmentSubmissions    AssignmentSubmission[]
+  quizAttempts             QuizAttempt[]
+  quizAttemptSessions      QuizAttemptSession[]
+  liveClassAttendances     LiveClassAttendance[]
+  referralsSent            StudentReferral[]         @relation("ReferrerStudent")
+  referralReceived         StudentReferral?          @relation("ReferredStudent")
+  referralOfferAssignments ReferralOfferAssignment[]
+
+  @@index([tenantId, gradeLevel])
+  @@index([district])
+  @@map("StudentProfile")
+}
+
+/// Model 22: Student lesson completion progress with real FK to Lesson(id).
+model StudentLessonCompletion {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  courseId    String   @map("course_id") @db.Uuid
+  lessonId    String   @map("lesson_id") @db.Uuid
+  completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  course  Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  lesson  Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId, lessonId])
+  @@index([studentId, courseId])
+  @@index([tenantId])
+  @@map("StudentLessonCompletion")
+}
+
+// ============================================================================
+// MODULE 9: parent (2 Models — Q1: LeaveRequest EXCLUDED from V1)
+// ============================================================================
+
+/// Model 23: Independent marketplace Parent profile (tenantId = PLATFORM_COMMON).
+model ParentProfile {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  userId      String    @unique @map("user_id") @db.Uuid
+  phoneNumber String?   @map("phone_number")
+  dob         DateTime? @db.Date
+  gender      String?
+  medium      String?
+  address     String?
+  bio         String?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant       Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user         User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  studentLinks ParentStudentLink[]
+
+  @@index([tenantId])
+  @@map("ParentProfile")
+}
+
+/// Model 24: Single source of truth for Parent <-> Student linking.
+/// Partial UNIQUE (parent_id, student_id) WHERE status IN ('PENDING', 'ACTIVE') added in SQL migration.
+model ParentStudentLink {
+  id              String     @id @default(uuid()) @db.Uuid
+  tenantId        String     @map("tenant_id") @db.Uuid
+  parentId        String     @map("parent_id") @db.Uuid
+  studentId       String     @map("student_id") @db.Uuid
+  status          LinkStatus @default(PENDING)
+  requestedAt     DateTime   @default(now()) @map("requested_at") @db.Timestamptz(6)
+  respondedAt     DateTime?  @map("responded_at") @db.Timestamptz(6)
+  revokedAt       DateTime?  @map("revoked_at") @db.Timestamptz(6)
+  revokedByUserId String?    @map("revoked_by_user_id") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  parent    ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Restrict)
+  student   StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  revokedBy User?          @relation("ParentLinkRevoker", fields: [revokedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status])
+  @@index([tenantId, status])
+  @@index([parentId, status])
+  @@map("ParentStudentLink")
+}
+
+// ============================================================================
+// MODULE 10: assignments (2 Models)
+// ============================================================================
+
+/// Model 25: Homework / written assignment (separated from Quiz).
+model Assignment {
+  id                    String           @id @default(uuid()) @db.Uuid
+  tenantId              String           @map("tenant_id") @db.Uuid
+  courseId              String           @map("course_id") @db.Uuid
+  teacherId             String           @map("teacher_id") @db.Uuid
+  title                 String
+  description           String?          @db.Text
+  topicName             String?          @map("topic_name")
+  subjectName           String?          @map("subject_name")
+  maxMarks              Int              @default(100) @map("max_marks")
+  dueDate               DateTime         @map("due_date") @db.Timestamptz(6)
+  status                AssignmentStatus @default(DRAFT)
+  attachmentFileAssetId String?          @map("attachment_file_asset_id") @db.Uuid
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?        @map("deleted_at") @db.Timestamptz(6)
+
+  tenant              Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course              Course                 @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  teacher             TeacherProfile         @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  attachmentFileAsset FileAsset?             @relation("AssignmentAttachment", fields: [attachmentFileAssetId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  submissions         AssignmentSubmission[]
+
+  @@index([tenantId, courseId, status, dueDate])
+  @@map("Assignment")
+}
+
+/// Model 26: Student assignment submission with asymmetric Student/Tutor column trigger.
+model AssignmentSubmission {
+  id                    String           @id @default(uuid()) @db.Uuid
+  tenantId              String           @map("tenant_id") @db.Uuid
+  assignmentId          String           @map("assignment_id") @db.Uuid
+  studentId             String           @map("student_id") @db.Uuid
+  textContent           String?          @map("text_content") @db.Text
+  submissionFileAssetId String?          @map("submission_file_asset_id") @db.Uuid
+  status                SubmissionStatus @default(NOT_SUBMITTED)
+  marksObtained         Decimal?         @map("marks_obtained") @db.Decimal(6, 2)
+  teacherFeedback       String?          @map("teacher_feedback") @db.Text
+  submittedAt           DateTime?        @map("submitted_at") @db.Timestamptz(6)
+  markedAt              DateTime?        @map("marked_at") @db.Timestamptz(6)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant              Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  assignment          Assignment     @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  student             StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  submissionFileAsset FileAsset?     @relation("SubmissionFile", fields: [submissionFileAssetId, tenantId], references: [id, tenantId], onDelete: Restrict)
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId, status])
+  @@index([assignmentId, status, submittedAt(sort: Desc)])
+  @@index([tenantId])
+  @@map("AssignmentSubmission")
+}
+
+// ============================================================================
+// MODULE 11: quizzes (4 Models — Server-Side Graded, Answer Key Isolated)
+// ============================================================================
+
+/// Model 27: Timed online quiz with concurrency-safe maxAttempts.
+model Quiz {
+  id              String           @id @default(uuid()) @db.Uuid
+  tenantId        String           @map("tenant_id") @db.Uuid
+  courseId        String           @map("course_id") @db.Uuid
+  teacherId       String           @map("teacher_id") @db.Uuid
+  title           String
+  description     String?          @db.Text
+  topicName       String?          @map("topic_name")
+  durationMinutes Int              @default(30) @map("duration_minutes")
+  maxAttempts     Int?             @default(1) @map("max_attempts")
+  maxMarks        Int              @default(100) @map("max_marks")
+  dueDate         DateTime?        @map("due_date") @db.Timestamptz(6)
+  status          AssignmentStatus @default(DRAFT)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt       DateTime?        @map("deleted_at") @db.Timestamptz(6)
+
+  tenant          Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  course          Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  teacher         TeacherProfile       @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  questions       QuizQuestion[]
+  attempts        QuizAttempt[]
+  attemptSessions QuizAttemptSession[]
+
+  @@unique([id, tenantId], map: "uq_quiz_id_tenant")
+  @@index([tenantId, courseId, status])
+  @@map("Quiz")
+}
+
+/// Model 28: Student-safe quiz question (contains ZERO answer keys).
+model QuizQuestion {
+  id           String           @id @default(uuid()) @db.Uuid
+  tenantId     String           @map("tenant_id") @db.Uuid
+  quizId       String           @map("quiz_id") @db.Uuid
+  orderIndex   Int              @map("order_index")
+  questionType QuizQuestionType @map("question_type")
+  prompt       String           @db.Text
+  optionsJson  Json?            @map("options_json")
+  marks        Int              @default(10)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  quiz   Quiz                @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  answer QuizQuestionAnswer?
+
+  @@index([quizId, orderIndex])
+  @@index([tenantId])
+  @@map("QuizQuestion")
+}
+
+/// Model 29: Server/Tutor-only answer key (RLS permanently denies STUDENT & PARENT).
+model QuizQuestionAnswer {
+  id                String   @id @default(uuid()) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  questionId        String   @unique @map("question_id") @db.Uuid
+  correctAnswerJson Json     @map("correct_answer_json")
+  explanation       String?  @db.Text
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  question QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("QuizQuestionAnswer")
+}
+
+/// Model 30: Immutable server-graded quiz attempt (INSERT by newtoz_worker_role ONLY).
+model QuizAttempt {
+  id               String   @id @default(uuid()) @db.Uuid
+  tenantId         String   @map("tenant_id") @db.Uuid
+  quizId           String   @map("quiz_id") @db.Uuid
+  studentId        String   @map("student_id") @db.Uuid
+  attemptNumber    Int      @map("attempt_number")
+  answersJson      Json     @map("answers_json")
+  score            Decimal  @db.Decimal(6, 2)
+  maxScore         Decimal  @map("max_score") @db.Decimal(6, 2)
+  percentage       Decimal  @db.Decimal(5, 2)
+  grade            String
+  timeSpentSeconds Int      @default(0) @map("time_spent_seconds")
+  submittedAt      DateTime @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  quiz    Quiz           @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([quizId, studentId, attemptNumber])
+  @@index([studentId, quizId])
+  @@index([quizId, submittedAt(sort: Desc)])
+  @@index([tenantId])
+  @@map("QuizAttempt")
+}
+
+/// Model 30b: Server-authoritative quiz attempt session (B7.3 — created via SECURITY DEFINER only).
+model QuizAttemptSession {
+  id            String                   @id @default(uuid()) @db.Uuid
+  tenantId      String                   @map("tenant_id") @db.Uuid
+  quizId        String                   @map("quiz_id") @db.Uuid
+  studentId     String                   @map("student_id") @db.Uuid
+  attemptNumber Int                      @map("attempt_number")
+  submissionKey String                   @unique @map("submission_key")
+  status        QuizAttemptSessionStatus @default(IN_PROGRESS)
+  startedAt     DateTime                 @map("started_at") @db.Timestamptz(6)
+  expiresAt     DateTime                 @map("expires_at") @db.Timestamptz(6)
+  submittedAt   DateTime?                @map("submitted_at") @db.Timestamptz(6)
+  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_quiz_session_tenant")
+  quiz    Quiz           @relation(fields: [quizId, tenantId], references: [id, tenantId], onDelete: Restrict, onUpdate: Cascade, map: "fk_quiz_session_quiz_tenant")
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict, onUpdate: Cascade, map: "fk_quiz_session_student")
+
+  @@unique([quizId, studentId, attemptNumber], map: "uq_quiz_session_quiz_student_attempt")
+  @@index([tenantId, quizId, studentId], map: "idx_quiz_session_tenant_quiz_student")
+  @@map("QuizAttemptSession")
+}
+
+// ============================================================================
+// MODULE 12: live-classes (2 Models)
+// ============================================================================
+
+/// Model 31: Scheduled live class session (Jitsi / Zoom / Meet / Custom).
+model LiveClassSession {
+  id           String              @id @default(uuid()) @db.Uuid
+  tenantId     String              @map("tenant_id") @db.Uuid
+  teacherId    String              @map("teacher_id") @db.Uuid
+  courseId     String?             @map("course_id") @db.Uuid
+  packageId    String?             @map("package_id") @db.Uuid
+  title        String
+  subject      String?
+  platform     LiveMeetingPlatform
+  meetingUrl   String              @map("meeting_url")
+  meetingId    String?             @map("meeting_id")
+  passcode     String?
+  recordingUrl String?             @map("recording_url")
+  startTime    DateTime            @map("start_time") @db.Timestamptz(6)
+  endTime      DateTime            @map("end_time") @db.Timestamptz(6)
+  status       LiveClassStatus     @default(SCHEDULED)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?           @map("deleted_at") @db.Timestamptz(6)
+
+  tenant      Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  teacher     TeacherProfile        @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  course      Course?               @relation(fields: [courseId, tenantId], references: [id, tenantId], onDelete: Restrict, onUpdate: Cascade, map: "fk_live_class_course_tenant")
+  package     Package?              @relation(fields: [packageId, tenantId], references: [id, tenantId], onDelete: Restrict, onUpdate: Cascade, map: "fk_live_class_package_tenant")
+  attendances LiveClassAttendance[]
+
+  @@index([tenantId, status, startTime])
+  @@index([teacherId, startTime])
+  @@index([courseId, startTime])
+  @@map("LiveClassSession")
+}
+
+/// Model 32: Student live class join/leave attendance record.
+model LiveClassAttendance {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  sessionId       String    @map("session_id") @db.Uuid
+  studentId       String    @map("student_id") @db.Uuid
+  joinedAt        DateTime  @default(now()) @map("joined_at") @db.Timestamptz(6)
+  leftAt          DateTime? @map("left_at") @db.Timestamptz(6)
+  durationSeconds Int       @default(0) @map("duration_seconds")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant  Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  session LiveClassSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  student StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([sessionId, studentId])
+  @@index([tenantId, studentId])
+  @@map("LiveClassAttendance")
+}
+
+// ============================================================================
+// MODULE 13: resources (2 Models)
+// ============================================================================
+
+/// Model 33: Study materials, past papers, tutes, books, videos & notes.
+model LibraryResource {
+  id            String             @id @default(uuid()) @db.Uuid
+  tenantId      String             @map("tenant_id") @db.Uuid
+  teacherId     String             @map("teacher_id") @db.Uuid
+  packageId     String?            @map("package_id") @db.Uuid
+  title         String
+  description   String?            @db.Text
+  resourceType  ResourceType       @map("resource_type")
+  visibility    ResourceVisibility @default(SUBSCRIBERS_ONLY)
+  fileAssetId   String?            @map("file_asset_id") @db.Uuid
+  viewCount     Int                @default(0) @map("view_count")
+  downloadCount Int                @default(0) @map("download_count")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(6)
+
+  tenant    Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  teacher   TeacherProfile         @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  package   Package?               @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  fileAsset FileAsset?             @relation("LibraryResourceFile", fields: [fileAssetId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  savedBy   SavedLibraryResource[]
+
+  @@index([tenantId, visibility, resourceType])
+  @@index([packageId])
+  @@map("LibraryResource")
+}
+
+/// Model 34: User bookmarked library resource.
+model SavedLibraryResource {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  resourceId String   @map("resource_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant   Tenant          @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resource LibraryResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resourceId])
+  @@index([tenantId, userId])
+  @@map("SavedLibraryResource")
+}
+
+// ============================================================================
+// MODULE 14: communications (8 Models)
+// ============================================================================
+
+/// Model 35: Platform or Solo Tutor announcement.
+model Announcement {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @map("tenant_id") @db.Uuid
+  authorUserId   String?   @map("author_user_id") @db.Uuid
+  title          String
+  content        String    @db.Text
+  priority       String    @default("NORMAL")
+  targetAudience String    @default("ALL") @map("target_audience")
+  isPinned       Boolean   @default(false) @map("is_pinned")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant Tenant             @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  author User?              @relation("AnnouncementAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  reads  AnnouncementRead[]
+
+  @@index([tenantId, isPinned, createdAt(sort: Desc)])
+  @@map("Announcement")
+}
+
+/// Model 36: Per-user announcement read receipt.
+model AnnouncementRead {
+  id             String   @id @default(uuid()) @db.Uuid
+  tenantId       String   @map("tenant_id") @db.Uuid
+  announcementId String   @map("announcement_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  readAt         DateTime @default(now()) @map("read_at") @db.Timestamptz(6)
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, userId])
+  @@index([tenantId, userId])
+  @@map("AnnouncementRead")
+}
+
+/// Model 37: Direct Student <-> Tutor chat message with asymmetric sender/receiver trigger.
+model ChatMessage {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @map("tenant_id") @db.Uuid
+  senderId   String    @map("sender_id") @db.Uuid
+  receiverId String    @map("receiver_id") @db.Uuid
+  content    String    @db.Text
+  readAt     DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  sender   User   @relation("ChatSender", fields: [senderId], references: [id], onDelete: Restrict)
+  receiver User   @relation("ChatReceiver", fields: [receiverId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, senderId, receiverId, createdAt(sort: Desc)])
+  @@index([receiverId, readAt])
+  @@map("ChatMessage")
+}
+
+/// Model 38: Platform-wide in-app notification feed.
+model Notification {
+  id          String           @id @default(uuid()) @db.Uuid
+  tenantId    String           @map("tenant_id") @db.Uuid
+  recipientId String           @map("recipient_id") @db.Uuid
+  type        NotificationType
+  title       String
+  message     String           @db.Text
+  entityType  String?          @map("entity_type")
+  entityId    String?          @map("entity_id") @db.Uuid
+  isRead      Boolean          @default(false) @map("is_read")
+  readAt      DateTime?        @map("read_at") @db.Timestamptz(6)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant     Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  recipient  User                   @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  dispatches NotificationDispatch[]
+
+  @@index([recipientId, isRead, createdAt(sort: Desc)])
+  @@index([tenantId])
+  @@map("Notification")
+}
+
+/// Model 39: Consolidated encrypted Email/SMS/Push channel configuration (AES-256-GCM).
+model NotificationChannelConfig {
+  id              String              @id @default(uuid()) @db.Uuid
+  tenantId        String              @map("tenant_id") @db.Uuid
+  channel         NotificationChannel
+  provider        String
+  encryptedConfig String              @map("encrypted_config") @db.Text
+  keyVersion      String              @map("key_version")
+  isEnabled       Boolean             @default(false) @map("is_enabled")
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, channel])
+  @@map("NotificationChannelConfig")
+}
+
+/// Model 40: Per-tenant notification message template.
+model NotificationTemplate {
+  id           String              @id @default(uuid()) @db.Uuid
+  tenantId     String              @map("tenant_id") @db.Uuid
+  name         String
+  channel      NotificationChannel
+  subject      String?
+  bodyTemplate String              @map("body_template") @db.Text
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, name])
+  @@map("NotificationTemplate")
+}
+
+/// Model 41: Mutable BullMQ worker notification retry state.
+model NotificationDispatch {
+  id             String              @id @default(uuid()) @db.Uuid
+  tenantId       String              @map("tenant_id") @db.Uuid
+  notificationId String?             @map("notification_id") @db.Uuid
+  channel        NotificationChannel
+  recipient      String
+  status         DeliveryStatus      @default(QUEUED)
+  retryCount     Int                 @default(0) @map("retry_count")
+  maxRetries     Int                 @default(5) @map("max_retries")
+  nextRetryAt    DateTime?           @map("next_retry_at") @db.Timestamptz(6)
+  lastError      String?             @map("last_error") @db.Text
+  sentAt         DateTime?           @map("sent_at") @db.Timestamptz(6)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant       Tenant                        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  notification Notification?                 @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+  attempts     NotificationDeliveryAttempt[]
+
+  @@index([status, nextRetryAt])
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("NotificationDispatch")
+}
+
+/// Model 42: Truly immutable append-only delivery attempt log (monthly range-partitioned on attempted_at).
+/// Composite PK (id, attempted_at) satisfies PostgreSQL 17 declarative partitioning.
+model NotificationDeliveryAttempt {
+  id                String   @default(uuid()) @db.Uuid
+  tenantId          String   @map("tenant_id") @db.Uuid
+  dispatchId        String   @map("dispatch_id") @db.Uuid
+  attemptNumber     Int      @map("attempt_number")
+  provider          String
+  providerMessageId String?  @map("provider_message_id")
+  succeeded         Boolean
+  httpStatus        Int?     @map("http_status")
+  errorMessage      String?  @map("error_message") @db.Text
+  attemptedAt       DateTime @default(now()) @map("attempted_at") @db.Timestamptz(6)
+
+  tenant   Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  dispatch NotificationDispatch @relation(fields: [dispatchId], references: [id], onDelete: Cascade)
+
+  @@id([id, attemptedAt])
+  @@index([dispatchId, attemptNumber])
+  @@index([tenantId])
+  @@map("NotificationDeliveryAttempt")
+}
+
+// ============================================================================
+// MODULE 15: referrals (4 Models — Standalone Admin-Managed Tracking per Q4)
+// ============================================================================
+
+/// Model 43: Referral program configuration.
+model ReferralSettings {
+  id                     String   @id @default(uuid()) @db.Uuid
+  tenantId               String   @unique @map("tenant_id") @db.Uuid
+  referralProgramEnabled Boolean  @default(true) @map("referral_program_enabled")
+  rewardThreshold        Int      @default(10) @map("reward_threshold")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@map("ReferralSettings")
+}
+
+/// Model 44: Student referral attribution record.
+model StudentReferral {
+  id                String         @id @default(uuid()) @db.Uuid
+  tenantId          String         @map("tenant_id") @db.Uuid
+  referrerStudentId String         @map("referrer_student_id") @db.Uuid
+  referredStudentId String         @unique @map("referred_student_id") @db.Uuid
+  status            ReferralStatus @default(PENDING)
+  verifiedAt        DateTime?      @map("verified_at") @db.Timestamptz(6)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  referrer StudentProfile @relation("ReferrerStudent", fields: [referrerStudentId], references: [id], onDelete: Restrict)
+  referred StudentProfile @relation("ReferredStudent", fields: [referredStudentId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, status])
+  @@index([referrerStudentId, status])
+  @@map("StudentReferral")
+}
+
+/// Model 45: Admin-managed referral reward offer (no commerce coupling in V1).
+model ReferralOffer {
+  id          String              @id @default(uuid()) @db.Uuid
+  tenantId    String              @map("tenant_id") @db.Uuid
+  title       String
+  description String?             @db.Text
+  status      ReferralOfferStatus @default(ACTIVE)
+  validUntil  DateTime?           @map("valid_until") @db.Timestamptz(6)
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant      Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  assignments ReferralOfferAssignment[]
+
+  @@index([tenantId, status])
+  @@map("ReferralOffer")
+}
+
+/// Model 46: Assignment of a referral offer to a student.
+model ReferralOfferAssignment {
+  id         String                   @id @default(uuid()) @db.Uuid
+  tenantId   String                   @map("tenant_id") @db.Uuid
+  studentId  String                   @map("student_id") @db.Uuid
+  offerId    String                   @map("offer_id") @db.Uuid
+  status     ReferralAssignmentStatus @default(ASSIGNED)
+  assignedAt DateTime                 @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  redeemedAt DateTime?                @map("redeemed_at") @db.Timestamptz(6)
+  createdAt  DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant  Tenant         @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  student StudentProfile @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  offer   ReferralOffer  @relation(fields: [offerId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, offerId])
+  @@index([tenantId, status])
+  @@map("ReferralOfferAssignment")
+}
+
+// ============================================================================
+// MODULE 16: sports (14 Models — Platform-Wide per Q2, FixtureCalendarView Removed per Q2b)
+// ============================================================================
+
+/// Model 47: Global Sri Lanka provinces & districts reference (NO tenantId per Q2).
+model SportsLocation {
+  id               String       @id @default(uuid()) @db.Uuid
+  name             String
+  code             String?
+  type             LocationType
+  parentLocationId String?      @map("parent_location_id") @db.Uuid
+  order            Int          @default(0)
+  isActive         Boolean      @default(true) @map("is_active")
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent   SportsLocation?  @relation("SportsLocationHierarchy", fields: [parentLocationId], references: [id], onDelete: Restrict)
+  children SportsLocation[] @relation("SportsLocationHierarchy")
+
+  @@index([type, parentLocationId])
+  @@index([type, isActive])
+  @@map("SportsLocation")
+}
+
+/// Model 48: Platform-wide sports event (PLATFORM_COMMON, ADMIN/SUPER_ADMIN managed).
+model SportsEvent {
+  id                    String      @id @default(uuid()) @db.Uuid
+  tenantId              String      @map("tenant_id") @db.Uuid
+  disciplineId          String?     @map("discipline_id") @db.Uuid
+  title                 String
+  sportType             String      @map("sport_type")
+  ageCategory           String?     @map("age_category")
+  gender                String?
+  feeLkr                Decimal     @default(0) @map("fee_lkr") @db.Decimal(12, 2)
+  maxParticipants       Int?        @map("max_participants")
+  description           String?     @db.Text
+  isTeamSport           Boolean     @default(false) @map("is_team_sport")
+  venue                 String
+  startDate             DateTime    @map("start_date") @db.Timestamptz(6)
+  endDate               DateTime?   @map("end_date") @db.Timestamptz(6)
+  status                EventStatus @default(UPCOMING)
+  registrationOpenDate  DateTime?   @map("registration_open_date") @db.Timestamptz(6)
+  registrationCloseDate DateTime?   @map("registration_close_date") @db.Timestamptz(6)
+  createdAt             DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt             DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  tenant        Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  discipline    SportsDiscipline?    @relation(fields: [disciplineId], references: [id], onDelete: SetNull)
+  registrations SportsRegistration[]
+
+  @@index([tenantId, status])
+  @@index([registrationCloseDate])
+  @@map("SportsEvent")
+}
+
+/// Model 49: Platform-wide sports discipline/category.
+model SportsDiscipline {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @map("tenant_id") @db.Uuid
+  name        String
+  category    String
+  description String   @default("") @db.Text
+  iconName    String   @default("Trophy") @map("icon_name")
+  isTeamSport Boolean  @default(false) @map("is_team_sport")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  events SportsEvent[]
+
+  @@unique([tenantId, name])
+  @@map("SportsDiscipline")
+}
+
+/// Model 50: Athlete registration for a platform-wide sports event.
+model SportsRegistration {
+  id                 String             @id @default(uuid()) @db.Uuid
+  tenantId           String             @map("tenant_id") @db.Uuid
+  eventId            String             @map("event_id") @db.Uuid
+  userId             String             @map("user_id") @db.Uuid
+  jerseyNumber       Int?               @map("jersey_number")
+  roleInTeam         String?            @map("role_in_team")
+  status             RegistrationStatus @default(PENDING)
+  notes              String?
+  registrationNumber String?            @unique @map("registration_number")
+  athleteDetails     Json?              @map("athlete_details")
+  paymentStatus      PaymentStatus      @default(PENDING) @map("payment_status")
+  totalAmountLkr     Decimal            @default(0) @map("total_amount_lkr") @db.Decimal(12, 2)
+  eventFeeLkr        Decimal            @default(0) @map("event_fee_lkr") @db.Decimal(12, 2)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  event    SportsEvent                 @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  user     User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments SportsRegistrationPayment[]
+
+  @@unique([eventId, userId])
+  @@index([eventId, paymentStatus])
+  @@index([tenantId, userId])
+  @@index([eventId, status])
+  @@map("SportsRegistration")
+}
+
+/// Model 51: Platform-wide sports team & assigned coach.
+model SportsTeam {
+  id               String    @id @default(uuid()) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  sportName        String    @map("sport_name")
+  name             String
+  coachName        String    @default("") @map("coach_name")
+  coachId          String?   @map("coach_id") @db.Uuid
+  trainingSchedule String    @default("") @map("training_schedule")
+  status           String    @default("active")
+  playersCount     Int       @default(0) @map("players_count")
+  players          Json      @default("[]")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant       Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  coach        User?                  @relation("SportsTeamCoach", fields: [coachId], references: [id], onDelete: SetNull)
+  members      SportsTeamMember[]
+  invitations  SportsTeamInvitation[]
+  homeFixtures SportsFixture[]        @relation("FixtureHomeTeam")
+  awayFixtures SportsFixture[]        @relation("FixtureAwayTeam")
+
+  @@index([tenantId, sportName])
+  @@index([coachId])
+  @@map("SportsTeam")
+}
+
+/// Model 52: Platform-wide sports tournament.
+model SportsTournament {
+  id                 String   @id @default(uuid()) @db.Uuid
+  tenantId           String   @map("tenant_id") @db.Uuid
+  name               String
+  sportName          String   @map("sport_name")
+  category           String
+  format             String
+  startDate          DateTime @map("start_date") @db.Timestamptz(6)
+  endDate            DateTime @map("end_date") @db.Timestamptz(6)
+  venue              String
+  organizer          String
+  teamsCount         Int      @default(0) @map("teams_count")
+  participatingTeams String[] @default([]) @map("participating_teams")
+  status             String   @default("upcoming")
+  trophyTitle        String   @map("trophy_title")
+  description        String   @db.Text
+  rules              String?  @db.Text
+  currentRound       String?  @map("current_round")
+  champion           String?
+  runnerUp           String?  @map("runner_up")
+  winPoints          Int      @default(2) @map("win_points")
+  drawPoints         Int      @default(1) @map("draw_points")
+  lossPoints         Int      @default(0) @map("loss_points")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant   Tenant              @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  fixtures SportsFixture[]
+  brackets TournamentBracket[]
+
+  @@index([tenantId, sportName, status])
+  @@map("SportsTournament")
+}
+
+/// Model 53: Scheduled sports match / fixture (also backs frontend Sports Calendar via start_time).
+model SportsFixture {
+  id              String      @id @default(uuid()) @db.Uuid
+  tenantId        String      @map("tenant_id") @db.Uuid
+  tournamentId    String?     @map("tournament_id") @db.Uuid
+  sportName       String      @map("sport_name")
+  homeTeam        String      @map("home_team")
+  awayTeam        String      @map("away_team")
+  homeTeamId      String?     @map("home_team_id") @db.Uuid
+  awayTeamId      String?     @map("away_team_id") @db.Uuid
+  homeDistrict    String?     @map("home_district")
+  awayDistrict    String?     @map("away_district")
+  competitionName String      @map("competition_name")
+  roundName       String?     @map("round_name")
+  startTime       DateTime    @map("start_time") @db.Timestamptz(6)
+  venue           String
+  status          MatchStatus @default(UPCOMING)
+  homeScore       String?     @map("home_score")
+  awayScore       String?     @map("away_score")
+  outcome         String?
+  recordedAt      DateTime?   @map("recorded_at") @db.Timestamptz(6)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant         Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tournament     SportsTournament? @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  homeTeamRecord SportsTeam?       @relation("FixtureHomeTeam", fields: [homeTeamId], references: [id], onDelete: SetNull)
+  awayTeamRecord SportsTeam?       @relation("FixtureAwayTeam", fields: [awayTeamId], references: [id], onDelete: SetNull)
+  liveUpdates    LiveMatchUpdate[]
+  bracketMatches BracketMatch[]
+
+  @@index([startTime, status])
+  @@index([tenantId, sportName, startTime])
+  @@index([tenantId, competitionName, status])
+  @@index([tournamentId])
+  @@index([homeTeamId])
+  @@index([awayTeamId])
+  @@map("SportsFixture")
+}
+
+/// Model 54: Bank-slip / gateway payment record for sports registrations.
+/// Partial UNIQUE (bank_ref_no) WHERE bank_ref_no IS NOT NULL added in SQL migration.
+model SportsRegistrationPayment {
+  id              String        @id @default(uuid()) @db.Uuid
+  tenantId        String        @map("tenant_id") @db.Uuid
+  registrationId  String        @map("registration_id") @db.Uuid
+  amount          Decimal       @db.Decimal(12, 2)
+  currency        String        @default("LKR")
+  paymentMethod   PaymentMethod @default(BANK_SLIP) @map("payment_method")
+  status          PaymentStatus @default(PENDING)
+  slipFileAssetId String?       @map("slip_file_asset_id") @db.Uuid
+  receiptNumber   String?       @unique @map("receipt_number")
+  bankRefNo       String?       @map("bank_ref_no")
+  notes           String?
+  submittedAt     DateTime?     @map("submitted_at") @db.Timestamptz(6)
+  approvedAt      DateTime?     @map("approved_at") @db.Timestamptz(6)
+  approvedBy      String?       @map("approved_by") @db.Uuid
+  rejectedAt      DateTime?     @map("rejected_at") @db.Timestamptz(6)
+  rejectedReason  String?       @map("rejected_reason")
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  registration        SportsRegistration   @relation(fields: [registrationId], references: [id], onDelete: Restrict)
+  slipFileAsset       FileAsset?           @relation("SportsPaymentSlip", fields: [slipFileAssetId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  paymentTransactions PaymentTransaction[]
+
+  @@index([registrationId, status])
+  @@index([tenantId, status])
+  @@index([createdAt])
+  @@map("SportsRegistrationPayment")
+}
+
+/// Model 55: Sports team roster & jersey membership.
+model SportsTeamMember {
+  id           String    @id @default(uuid()) @db.Uuid
+  tenantId     String    @map("tenant_id") @db.Uuid
+  teamId       String    @map("team_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  role         TeamRole  @default(PLAYER)
+  jerseyNumber Int?      @map("jersey_number")
+  joinedAt     DateTime  @default(now()) @map("joined_at") @db.Timestamptz(6)
+  leftAt       DateTime? @map("left_at") @db.Timestamptz(6)
+  isActive     Boolean   @default(true) @map("is_active")
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  team   SportsTeam @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([teamId, userId])
+  @@index([tenantId, teamId])
+  @@index([userId])
+  @@map("SportsTeamMember")
+}
+
+/// Model 56: Expiring sports team invitation with BEFORE UPDATE status transition trigger.
+model SportsTeamInvitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  teamId      String    @map("team_id") @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  inviteCode  String    @unique @map("invite_code")
+  status      String    @default("PENDING")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(6)
+  respondedAt DateTime? @map("responded_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  team   SportsTeam @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([teamId, userId])
+  @@index([tenantId, status])
+  @@map("SportsTeamInvitation")
+}
+
+/// Model 57: Student athlete bio, achievements & participation history.
+model AthleteProfile {
+  id                   String    @id @default(uuid()) @db.Uuid
+  tenantId             String    @map("tenant_id") @db.Uuid
+  userId               String    @unique @map("user_id") @db.Uuid
+  dateOfBirth          DateTime? @map("date_of_birth") @db.Date
+  gender               String?
+  schoolName           String?   @map("school_name")
+  province             String?
+  district             String?
+  heightCm             Decimal?  @map("height_cm") @db.Decimal(5, 2)
+  weightKg             Decimal?  @map("weight_kg") @db.Decimal(5, 2)
+  bloodType            String?   @map("blood_type")
+  emergencyContact     String?   @map("emergency_contact")
+  achievements         Json?     @default("[]")
+  participationHistory Json?     @default("[]") @map("participation_history")
+  sportsInterests      String[]  @default([]) @map("sports_interests")
+  isTeamInterested     Boolean   @default(false) @map("is_team_interested")
+  bio                  String?   @db.Text
+  profileImageUrl      String?   @map("profile_image_url")
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt            DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([district])
+  @@index([province])
+  @@map("AthleteProfile")
+}
+
+/// Model 58: Tournament bracket stage.
+model TournamentBracket {
+  id           String      @id @default(uuid()) @db.Uuid
+  tenantId     String      @map("tenant_id") @db.Uuid
+  tournamentId String      @map("tournament_id") @db.Uuid
+  type         BracketType
+  stage        Int         @default(1)
+  stageName    String      @default("Round 1") @map("stage_name")
+  matchCount   Int         @default(0) @map("match_count")
+  status       String      @default("pending")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant     Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  tournament SportsTournament @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  matches    BracketMatch[]
+
+  @@unique([tenantId, tournamentId, stage])
+  @@index([tenantId, tournamentId, status])
+  @@map("TournamentBracket")
+}
+
+/// Model 59: Match slot & progression within a tournament bracket.
+model BracketMatch {
+  id          String          @id @default(uuid()) @db.Uuid
+  tenantId    String          @map("tenant_id") @db.Uuid
+  bracketId   String          @map("bracket_id") @db.Uuid
+  fixtureId   String?         @map("fixture_id") @db.Uuid
+  matchNumber Int             @map("match_number")
+  team1Id     String?         @map("team1_id") @db.Uuid
+  team1Name   String?         @map("team1_name")
+  team1Score  Int?            @map("team1_score")
+  team2Id     String?         @map("team2_id") @db.Uuid
+  team2Name   String?         @map("team2_name")
+  team2Score  Int?            @map("team2_score")
+  winnerId    String?         @map("winner_id") @db.Uuid
+  winnerName  String?         @map("winner_name")
+  position    BracketPosition @default(WINNER_BRACKET)
+  status      MatchStatus     @default(UPCOMING)
+  scheduledAt DateTime?       @map("scheduled_at") @db.Timestamptz(6)
+  venue       String?
+  notes       String?
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant  Tenant            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  bracket TournamentBracket @relation(fields: [bracketId], references: [id], onDelete: Restrict)
+  fixture SportsFixture?    @relation(fields: [fixtureId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, bracketId, matchNumber])
+  @@index([tenantId, bracketId, status])
+  @@index([tenantId, fixtureId])
+  @@map("BracketMatch")
+}
+
+/// Model 60: Live match score & commentary update feed.
+model LiveMatchUpdate {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @map("tenant_id") @db.Uuid
+  fixtureId  String   @map("fixture_id") @db.Uuid
+  homeScore  Int      @map("home_score")
+  awayScore  Int      @map("away_score")
+  period     Int      @default(1)
+  periodTime String?  @map("period_time")
+  event      String?
+  playerName String?  @map("player_name")
+  teamId     String?  @map("team_id") @db.Uuid
+  updateTime DateTime @default(now()) @map("update_time") @db.Timestamptz(6)
+  updatedBy  String   @map("updated_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  tenant  Tenant        @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  fixture SportsFixture @relation(fields: [fixtureId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, fixtureId, createdAt])
+  @@index([tenantId, fixtureId, updateTime])
+  @@map("LiveMatchUpdate")
+}

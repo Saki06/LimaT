@@ -11,7 +11,7 @@ export interface CountdownState {
 }
 
 export function useCountdown(targetDateStr?: string | null): CountdownState {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (!targetDateStr) return;

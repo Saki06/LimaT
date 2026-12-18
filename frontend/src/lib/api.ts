@@ -9,85 +9,31 @@ import type {
   Subject,
   TeacherProfileData,
 } from '@/types/lms';
+import {
+  API_BASE_URL,
+  ApiError,
+  apiRequest,
+  apiRequestEnvelope,
+  onSessionInvalidated,
+  refreshAccessTokenSingleFlight,
+  tokenStore,
+} from './httpClient';
+import {
+  extractBackendFeatureFlags,
+  type BackendFeatureFlags,
+  type TenantMyFeaturesPayload,
+} from './featureFlags';
+import { getPresignedDownloadUrl, uploadFileAsset } from './fileUpload';
 
-/**
- * Resolves and validates the base API URL for the LMS frontend.
- * Enforces production safety by requiring an explicit HTTPS NEXT_PUBLIC_API_URL in production,
- * rejecting localhost and 127.0.0.1 without relying on console warnings, and validating URL structure via new URL().
- */
-function resolveApiBaseUrl(): string {
-  const isProduction = process.env.NODE_ENV === 'production';
-  const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
-
-  // Local development / non-production fallback and validation
-  if (!isProduction) {
-    if (!configuredUrl) {
-      return 'http://localhost:5000/api';
-    }
-    try {
-      const parsed = new URL(configuredUrl);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        throw new Error(`Invalid protocol "${parsed.protocol}". Only "http:" and "https:" are allowed.`);
-      }
-      return configuredUrl;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      throw new Error(`FATAL CONFIGURATION ERROR: Invalid NEXT_PUBLIC_API_URL ("${configuredUrl}"): ${msg}`);
-    }
-  }
-
-  // Production mode: fail closed
-  if (!configuredUrl) {
-    // Allow local production testing / builds when explicit opt-in flag is provided
-    if (process.env.ALLOW_LOCAL_PROD_BUILD === 'true') {
-      return 'http://localhost:5000/api';
-    }
-
-    throw new Error(
-      'FATAL CONFIGURATION ERROR: NEXT_PUBLIC_API_URL environment variable is required in production. ' +
-      'Silent fallback to http://localhost:5000/api is strictly prohibited in production mode. ' +
-      'Please configure NEXT_PUBLIC_API_URL to your production backend API endpoint.'
-    );
-  }
-
-  // Validate URL format using new URL()
-  let parsed: URL;
-  try {
-    parsed = new URL(configuredUrl);
-  } catch {
-    throw new Error(
-      `FATAL CONFIGURATION ERROR: NEXT_PUBLIC_API_URL is not a valid URL: "${configuredUrl}".`
-    );
-  }
-
-  // Accept only valid URLs with http: or https:
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error(
-      `FATAL CONFIGURATION ERROR: NEXT_PUBLIC_API_URL must use http: or https: protocol. Received "${parsed.protocol}".`
-    );
-  }
-
-  // Reject localhost and 127.0.0.1 in production without relying on console warnings
-  const hostname = parsed.hostname.toLowerCase();
-  const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
-  if (isLocalhost && process.env.ALLOW_LOCAL_PROD_BUILD !== 'true') {
-    throw new Error(
-      `FATAL CONFIGURATION ERROR: NEXT_PUBLIC_API_URL cannot target localhost or 127.0.0.1 in production mode ("${configuredUrl}"). ` +
-      'Production deployments must target a publicly routable HTTPS backend.'
-    );
-  }
-
-  // Require https: protocol in production
-  if (parsed.protocol !== 'https:' && process.env.ALLOW_LOCAL_PROD_BUILD !== 'true') {
-    throw new Error(
-      `FATAL CONFIGURATION ERROR: NEXT_PUBLIC_API_URL must use HTTPS protocol in production mode. Received "${parsed.protocol}".`
-    );
-  }
-
-  return configuredUrl;
-}
-
-export const API_BASE_URL = resolveApiBaseUrl();
+export {
+  API_BASE_URL,
+  ApiError,
+  apiRequest,
+  apiRequestEnvelope,
+  onSessionInvalidated,
+  refreshAccessTokenSingleFlight,
+  tokenStore,
+};
 
 export interface StudentProfileSummary {
   id?: string;
@@ -106,7 +52,11 @@ export interface ParentProfileSummary {
 
 export interface PackagePayload {
   title: string;
-  description?: string;
+  description?: string | null;
+  subject?: string | null;
+  gradeLevel?: string | null;
+  grade?: string | null;
+  priceLkr?: number;
   price?: number;
   billingCycle?: string;
   durationDays?: number;
@@ -172,6 +122,7 @@ export interface AuthResponse {
   email?: string;
   retryAfterSeconds?: number;
   token?: string;
+  refreshToken?: string;
   user?: {
     id: string;
     email: string;
@@ -373,20 +324,24 @@ async function sportsRequest<T>(
   init?: RequestInit,
   allowEmptyData = false,
 ): Promise<T> {
-  const token = api.token.get();
-
-  const response = await fetch(`${API_BASE_URL}/sports${path}`, {
-    ...init,
-    headers: {
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...init?.headers,
-    },
-  });
-  const result: { success: boolean; message?: string; data?: T } = await response.json();
-  if (!response.ok || !result.success) {
-    throw new Error(result.message || 'Sports request failed');
+  let body: unknown = undefined;
+  if (typeof init?.body === 'string') {
+    try {
+      body = JSON.parse(init.body);
+    } catch {
+      body = init.body;
+    }
+  } else if (init?.body !== undefined && init?.body !== null) {
+    body = init.body;
   }
+
+  const result = await apiRequest<T>(`/sports${path}`, {
+    method: (init?.method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE') || 'GET',
+    body,
+    headers: init?.headers as Record<string, string> | undefined,
+    signal: init?.signal ?? undefined,
+  });
+
   if (result.data === undefined) {
     if (allowEmptyData) return undefined as T;
     throw new Error(result.message || 'Sports response did not include data');
@@ -395,11 +350,16 @@ async function sportsRequest<T>(
 }
 
 export const api = {
+  // S3 Presigned File Upload & Download API (backend-new /api/v1/files)
+  files: {
+    upload: uploadFileAsset,
+    presignDownload: getPresignedDownloadUrl,
+  },
   privateFiles: {
     async fetchBlobUrl(path: string): Promise<{ url: string; mimeType: string }> {
       if (!path || !path.startsWith('/api/')) throw new Error('Unsupported private file path.');
       const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL.replace(/\/api\/?$/, '')}${path}`, {
+      const res = await fetch(`${API_BASE_URL.replace(/\/api(?:\/v1)?\/?$/, '')}${path}`, {
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       });
       if (!res.ok) throw new Error('The file is unavailable or access was denied.');
@@ -413,7 +373,7 @@ export const api = {
         let blob: Blob;
         if (path.startsWith('/api/')) {
           const token = api.token.get();
-          const res = await fetch(`${API_BASE_URL.replace(/\/api\/?$/, '')}${path}`, {
+          const res = await fetch(`${API_BASE_URL.replace(/\/api(?:\/v1)?\/?$/, '')}${path}`, {
             headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
           });
           if (!res.ok) throw new Error('The file is unavailable or access was denied.');
@@ -445,18 +405,14 @@ export const api = {
       }
     },
   },
-  // Tutor self-service subscription (plan view / change)
+  // Tutor self-service SaaS subscription (backend-new /api/v1/saas-subscriptions)
   subscription: {
     async getMine() {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const response = await fetch(`${API_BASE_URL}/subscription/me`, { method: 'GET', headers });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to load subscription');
-      }
-      return result;
+      return apiRequest('/saas-subscriptions/me', { method: 'GET' });
+    },
+
+    async getPlans(signal?: AbortSignal) {
+      return apiRequest('/saas-subscriptions/plans', { method: 'GET', auth: false, signal });
     },
 
     async submitPayment(data: {
@@ -470,53 +426,109 @@ export const api = {
       transferDate?: string;
       note?: string;
       file?: File;
+      slipFileAssetId?: string;
+      amountLkr?: number;
+      billingCycle?: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
     }) {
-      const token = api.token.get();
-      const body = new FormData();
-      for (const [key, value] of Object.entries(data)) {
-        if (value !== undefined && value !== null) {
-          if (value instanceof File) body.append('file', value);
-          else body.append(key, String(value));
-        }
-      }
-      const response = await fetch(`${API_BASE_URL}/subscription/me/payment-request`, {
-        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body,
+      const planCodeMap: Record<'starter' | 'pro' | 'enterprise', 'SOLO_STARTER' | 'SOLO_PRO' | 'SOLO_STUDIO'> = {
+        starter: 'SOLO_STARTER',
+        pro: 'SOLO_PRO',
+        enterprise: 'SOLO_STUDIO',
+      };
+      return apiRequest('/saas-subscriptions', {
+        method: 'POST',
+        body: {
+          planCode: planCodeMap[data.plan] ?? 'SOLO_STARTER',
+          billingCycle: data.billingCycle ?? 'MONTHLY',
+          amountLkr: data.amountLkr ?? (data.plan === 'enterprise' ? 25000 : data.plan === 'pro' ? 15000 : 5000),
+          ...(data.slipFileAssetId ? { slipFileAssetId: data.slipFileAssetId } : {}),
+          ...(data.reference ? { bankRefNo: data.reference } : {}),
+        },
       });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.message || 'Failed to submit payment request');
-      return result;
     },
 
-    async cancelPayment() {
-      return api.subscription._send('DELETE', '/subscription/me/payment-request');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async cancelPayment(): Promise<any> {
+      throw new ApiError({
+        status: 501,
+        code: 'ENDPOINT_NOT_SUPPORTED',
+        message: 'Self-service payment cancellation is not exposed in backend-new.',
+      });
     },
 
     async listRequests() {
-      return api.subscription._send('GET', '/subscription/requests');
+      return apiRequest('/saas-subscriptions', { method: 'GET' });
     },
 
     async getRequestSlip(tenantId: string) {
-      return api.subscription._send('GET', `/subscription/requests/${encodeURIComponent(tenantId)}/slip/details`);
+      return apiRequest(`/super-admin/tenants/${encodeURIComponent(tenantId)}`, { method: 'GET' });
     },
 
     async getBankDetails() {
-      return api.subscription._send('GET', '/subscription/bank-details');
+      const res = await apiRequestEnvelope<{
+        bankName?: string | null;
+        bankAccountName?: string | null;
+        bankAccountNumber?: string | null;
+        bankBranch?: string | null;
+        bankBranchCode?: string | null;
+        bankAccounts?: unknown[];
+      }>('/teachers/me', { method: 'GET' });
+      if (!res.success || !res.data) return { success: false, data: null };
+      return {
+        success: true,
+        data: {
+          bankName: res.data.bankName ?? null,
+          accountName: res.data.bankAccountName ?? null,
+          accountNumber: res.data.bankAccountNumber ?? null,
+          branch: res.data.bankBranch ?? null,
+          branchCode: res.data.bankBranchCode ?? null,
+          bankAccounts: res.data.bankAccounts ?? [],
+        },
+      };
     },
 
     async getPaymentMethods(signal?: AbortSignal) {
-      const response = await fetch(`${API_BASE_URL}/subscription/payment-methods`, {
+      // Derived from /tenants/my-features when authenticated; safe defaults when anonymous
+      if (!tokenStore.getAccess()) {
+        return {
+          success: true,
+          data: { enableCardPayment: false, enableBankSlip: true },
+        };
+      }
+      const res = await apiRequest<TenantMyFeaturesPayload>('/tenants/my-features', {
         method: 'GET',
         signal,
       });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to load payment methods');
-      }
-      return result;
+      const flags = extractBackendFeatureFlags(res.data?.enabledFeatures);
+      return {
+        success: true,
+        data: {
+          enableCardPayment: flags.enableCardPayment,
+          enableBankSlip: flags.enableBankSlip,
+        },
+      };
     },
 
-    async updatePaymentMethods(data: { enableCardPayment: boolean; enableBankSlip: boolean }) {
-      return api.subscription._send('PUT', '/subscription/payment-methods', data);
+    async updatePaymentMethods(data: { enableCardPayment: boolean; enableBankSlip: boolean; tenantId?: string }) {
+      let targetTenantId = data.tenantId?.trim() || '';
+      if (!targetTenantId) {
+        const list = await apiRequest<Array<{ id: string }>>('/super-admin/tenants?limit=1', { method: 'GET' });
+        targetTenantId = Array.isArray(list.data) && list.data[0]?.id ? list.data[0].id : '';
+      }
+      if (!targetTenantId) {
+        throw new ApiError({
+          status: 400,
+          code: 'NO_TENANT_SELECTED',
+          message: 'No tenant available to update payment settings.',
+        });
+      }
+      return apiRequest(`/super-admin/tenants/${encodeURIComponent(targetTenantId)}/features`, {
+        method: 'PATCH',
+        body: {
+          enableCardPayment: data.enableCardPayment,
+          enableBankSlip: data.enableBankSlip,
+        },
+      });
     },
 
     async updateBankDetails(data: {
@@ -526,35 +538,38 @@ export const api = {
       branch: string;
       branchCode?: string;
     }) {
-      return api.subscription._send('PUT', '/subscription/bank-details', data);
+      return apiRequest('/teachers/me', {
+        method: 'PATCH',
+        body: {
+          bankName: data.bankName,
+          bankAccountName: data.accountName,
+          bankAccountNumber: data.accountNumber,
+          bankBranch: data.branch,
+          ...(data.branchCode !== undefined ? { bankBranchCode: data.branchCode } : {}),
+        },
+      });
     },
 
     async decideRequest(
-      tenantId: string,
+      subscriptionId: string,
       decision: 'APPROVE' | 'REJECT',
       reason?: string
     ) {
-      return api.subscription._send('PATCH', `/subscription/requests/${tenantId}`, {
-        decision,
-        reason,
+      return apiRequest(`/saas-subscriptions/${encodeURIComponent(subscriptionId)}/review`, {
+        method: 'POST',
+        body: {
+          decision,
+          ...(reason ? { reviewNotes: reason } : {}),
+        },
       });
     },
 
     async _send(method: string, path: string, body?: unknown, signal?: AbortSignal) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const response = await fetch(`${API_BASE_URL}${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+      return apiRequest(path, {
+        method: method as 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+        body,
         signal,
       });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Request failed');
-      }
-      return result;
     },
   },
 
@@ -583,33 +598,17 @@ export const api = {
   },
   // Super Admin - Tenant API
   tenants: {
-    async getAll(params?: { search?: string; status?: string; limit?: number; cursor?: string }) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
+    async getAll(params?: { search?: string; status?: string; limit?: number; page?: number; cursor?: string }) {
       const query = new URLSearchParams();
       if (params?.search) query.append('search', params.search);
       if (params?.status) query.append('status', params.status);
       if (params?.limit) query.append('limit', params.limit.toString());
-      if (params?.cursor) query.append('cursor', params.cursor);
+      if (params?.page) query.append('page', params.page.toString());
       const qs = query.toString();
-
-      const response = await fetch(`${API_BASE_URL}/tenants${qs ? `?${qs}` : ''}`, {
-        method: 'GET',
-        headers,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to load tenants');
-      }
-
-      return result;
+      return apiRequest(`/super-admin/tenants${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
-    async create(data: {
+    async create(_data: {
       name: string;
       subdomain: string;
       plan: string;
@@ -621,64 +620,27 @@ export const api = {
       tagline?: string;
       type: string;
       enabledFeatures: Record<string, boolean>;
-    }) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${API_BASE_URL}/tenants`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(data),
+    }): Promise<{ success: boolean; data: never }> {
+      throw new ApiError({
+        status: 501,
+        code: 'TENANT_CREATION_VIA_TUTOR_ONBOARDING',
+        message: 'Solo Tutor tenants are provisioned via POST /api/v1/teachers/onboard (challenge-first onboarding).',
       });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to create tenant');
-      }
-
-      return result;
     },
 
-    async getMyFeatures(): Promise<{ success: boolean; data?: { tenantId: string | null; enabledFeatures: Record<string, boolean> } }> {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const response = await fetch(`${API_BASE_URL}/tenants/my-features`, { method: 'GET', headers });
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'Failed to load tenant features');
-      }
-      return result;
+    async getMyFeatures(signal?: AbortSignal): Promise<{ success: boolean; data?: TenantMyFeaturesPayload }> {
+      return apiRequest<TenantMyFeaturesPayload>('/tenants/my-features', { method: 'GET', signal });
     },
 
     async updateFeatures(
       tenantId: string,
-      enabledFeatures: Record<string, boolean>
+      enabledFeatures: Partial<BackendFeatureFlags> | Record<string, boolean>
     ) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(
-        `${API_BASE_URL}/tenants/${tenantId}/features`,
-        {
-          method: "PATCH",
-          headers,
-          body: JSON.stringify({ enabledFeatures }),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Failed to update tenant features"
-        );
-      }
-
-      return result;
+      const typed = extractBackendFeatureFlags(enabledFeatures);
+      return apiRequest(`/super-admin/tenants/${encodeURIComponent(tenantId)}/features`, {
+        method: 'PATCH',
+        body: typed,
+      });
     },
 
     async update(
@@ -696,103 +658,89 @@ export const api = {
         tagline?: string;
       }
     ) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(
-        `${API_BASE_URL}/tenants/${tenantId}`,
-        {
-          method: "PATCH",
-          headers,
-          body: JSON.stringify(data),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Failed to update tenant"
-        );
+      if (data.status) {
+        return apiRequest(`/super-admin/tenants/${encodeURIComponent(tenantId)}/status`, {
+          method: 'PATCH',
+          body: { status: data.status },
+        });
       }
-
-      return result;
+      return apiRequest('/tenants/me', {
+        method: 'PATCH',
+        body: {
+          ...(data.name !== undefined ? { name: data.name } : {}),
+          ...(data.contactPhone !== undefined ? { contactPhone: data.contactPhone } : {}),
+          ...(data.address !== undefined ? { address: data.address } : {}),
+        },
+      });
     },
 
-    async getArchived() {
-      const token = api.token.get();
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(`${API_BASE_URL}/tenants/archived`, {
-        method: "GET",
-        headers,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to load archived tenants");
-      }
-
-      return result;
+    async getArchived(params?: { page?: number; limit?: number }) {
+      const query = new URLSearchParams();
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      return apiRequest(`/tenants/archived${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async archive(tenantId: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(
-        `${API_BASE_URL}/tenants/${encodeURIComponent(tenantId)}/archive`,
-        {
-          method: "PATCH",
-          headers,
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to archive tenant");
-      }
-
-      return result;
+      return apiRequest(`/tenants/${encodeURIComponent(tenantId)}/archive`, { method: 'PATCH' });
     },
 
     async restore(tenantId: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const response = await fetch(
-        `${API_BASE_URL}/tenants/${encodeURIComponent(tenantId)}/restore`,
-        {
-          method: "PATCH",
-          headers,
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Failed to restore tenant");
-      }
-
-      return result;
+      return apiRequest(`/tenants/${encodeURIComponent(tenantId)}/restore`, { method: 'PATCH' });
     },
   },
 
-  // Auth API
+  // Auth API (backend-new /api/v1/auth & /api/v1/teachers/onboard)
   auth: {
     async login(credentials: { email: string; password: string; expectedRole?: string }): Promise<AuthResponse> {
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials),
-      });
-      return response.json();
+      try {
+        const res = await apiRequest<{
+          tokens?: { accessToken?: string; refreshToken?: string };
+          accessToken?: string;
+          refreshToken?: string;
+          token?: string;
+          user?: AuthResponse['user'];
+        }>('/auth/login', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          // Strictly send ONLY email & password per backend-new loginSchema.strict()
+          body: { email: credentials.email.trim().toLowerCase(), password: credentials.password },
+        });
+        const accessToken = res.data?.tokens?.accessToken ?? res.data?.accessToken ?? res.data?.token;
+        const refreshToken = res.data?.tokens?.refreshToken ?? res.data?.refreshToken;
+        const user = res.data?.user;
+        if (credentials.expectedRole && user?.role && user.role !== credentials.expectedRole) {
+          return {
+            success: false,
+            code: 'ROLE_MISMATCH',
+            message: `This account is registered as ${user.role}, not ${credentials.expectedRole}. Please switch to the matching portal tab.`,
+          };
+        }
+        return {
+          success: true,
+          message: res.message,
+          token: accessToken,
+          refreshToken,
+          user,
+        };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return {
+            success: false,
+            code: err.code,
+            message: err.message,
+            requiresEmailVerification: err.code === 'EMAIL_NOT_VERIFIED',
+          };
+        }
+        throw err;
+      }
+    },
+
+    async refresh(): Promise<{ success: boolean; accessToken?: string }> {
+      const next = await refreshAccessTokenSingleFlight();
+      return next ? { success: true, accessToken: next } : { success: false };
     },
 
     async googleAuth(data: {
@@ -800,15 +748,74 @@ export const api = {
       requestedRole?: 'student' | 'teacher' | 'parent' | 'admin' | 'super_admin';
       tenantId?: string;
     }): Promise<AuthResponse> {
-      const response = await fetch(`${API_BASE_URL}/auth/google`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      return response.json();
+      try {
+        const res = await apiRequest<{
+          user: NonNullable<AuthResponse['user']>;
+          tokens: { accessToken: string; refreshToken: string; expiresInSeconds?: number };
+        }>('/auth/google', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body: {
+            credential: data.credential,
+            ...(data.requestedRole ? { requestedRole: data.requestedRole } : {}),
+            ...(data.tenantId ? { tenantId: data.tenantId } : {}),
+          },
+        });
+        const accessToken = res.data?.tokens?.accessToken;
+        const refreshToken = res.data?.tokens?.refreshToken;
+        if (accessToken) tokenStore.setAccess(accessToken);
+        if (refreshToken) tokenStore.setRefresh(refreshToken);
+        return {
+          success: true,
+          message: res.message,
+          token: accessToken,
+          refreshToken,
+          user: res.data?.user,
+        };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return {
+            success: false,
+            code: err.code,
+            message: err.message,
+          };
+        }
+        return {
+          success: false,
+          code: 'GOOGLE_AUTH_FAILED',
+          message: err instanceof Error ? err.message : 'Google Sign-In failed.',
+        };
+      }
+    },
+
+    async requestRegisterChallenge(data: {
+      email: string;
+      role: 'STUDENT' | 'PARENT';
+      studentIdNo?: string;
+    }): Promise<{ success: boolean; message: string; code?: string }> {
+      try {
+        const res = await apiRequest('/auth/register/challenge', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body: {
+            email: data.email.trim().toLowerCase(),
+            role: data.role,
+            ...(data.studentIdNo?.trim() ? { studentIdNo: data.studentIdNo.trim() } : {}),
+          },
+        });
+        return { success: true, message: res.message || 'Verification challenge sent to your email.' };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message };
+        }
+        throw err;
+      }
     },
 
     async registerStudent(data: {
+      challengeToken?: string;
       firstName: string;
       lastName?: string;
       email: string;
@@ -822,31 +829,122 @@ export const api = {
       studentIdNo?: string;
       referralCode?: string;
     }): Promise<AuthResponse> {
-      const response = await fetch(`${API_BASE_URL}/auth/register/student`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      return response.json();
+      try {
+        const body: Record<string, unknown> = {
+          firstName: data.firstName.trim(),
+          lastName: (data.lastName?.trim() || data.firstName.trim()),
+          password: data.password,
+          role: 'STUDENT',
+          ...(data.referralCode?.trim() ? { referralCode: data.referralCode.trim().toUpperCase() } : {}),
+          ...(data.challengeToken ? { challengeToken: data.challengeToken.trim() } : { email: data.email.trim().toLowerCase() }),
+        };
+        const res = await apiRequest<{
+          accessToken?: string;
+          refreshToken?: string;
+          user?: AuthResponse['user'];
+        }>('/auth/register/student', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body,
+        });
+        return {
+          success: true,
+          message: res.message,
+          token: res.data?.accessToken,
+          refreshToken: res.data?.refreshToken,
+          user: res.data?.user,
+        };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message, email: data.email };
+        }
+        throw err;
+      }
+    },
+
+    async requestTutorOnboardChallenge(email: string): Promise<{ success: boolean; message: string; code?: string }> {
+      try {
+        const res = await apiRequest('/teachers/onboard/challenge', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body: { email: email.trim().toLowerCase() },
+        });
+        return { success: true, message: res.message || 'Solo Tutor onboarding challenge sent to your email.' };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message };
+        }
+        throw err;
+      }
     },
 
     async registerTutor(data: {
+      challengeToken?: string;
       firstName: string;
       lastName?: string;
       email: string;
       password: string;
+      studioName?: string;
+      slug?: string;
       specialization?: string;
+      district?: string;
+      bio?: string;
+      mediums?: string[];
+      contactPhone?: string;
       employeeNo?: string;
     }): Promise<AuthResponse> {
-      const response = await fetch(`${API_BASE_URL}/auth/register/tutor`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      return response.json();
+      try {
+        const first = data.firstName.trim();
+        const last = data.lastName?.trim() || first;
+        const studioName = (data.studioName?.trim() || `${first} ${last} Studio`).slice(0, 120);
+        const derivedSlug = (data.slug?.trim() || `${first}-${last}-studio`)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 46);
+        const safeSlug = derivedSlug.length >= 4 ? derivedSlug : `${derivedSlug || 'tutor'}-studio`;
+        const body: Record<string, unknown> = {
+          firstName: first,
+          lastName: last,
+          password: data.password,
+          studioName,
+          slug: safeSlug,
+          ...(data.challengeToken ? { challengeToken: data.challengeToken.trim() } : { email: data.email.trim().toLowerCase() }),
+          ...(data.specialization ? { specialization: data.specialization.trim() } : {}),
+          ...(data.district ? { district: data.district.trim() } : {}),
+          ...(data.bio ? { bio: data.bio.trim() } : {}),
+          ...(data.mediums && data.mediums.length > 0 ? { mediums: data.mediums } : {}),
+          ...(data.contactPhone ? { contactPhone: data.contactPhone.trim() } : {}),
+        };
+        const res = await apiRequest<{
+          accessToken?: string;
+          refreshToken?: string;
+          user?: AuthResponse['user'];
+        }>('/teachers/onboard', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body,
+        });
+        return {
+          success: true,
+          message: res.message,
+          token: res.data?.accessToken,
+          refreshToken: res.data?.refreshToken,
+          user: res.data?.user,
+        };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message, email: data.email };
+        }
+        throw err;
+      }
     },
 
     async registerParent(data: {
+      challengeToken?: string;
       firstName: string;
       lastName?: string;
       email: string;
@@ -854,62 +952,134 @@ export const api = {
       phoneNumber?: string;
       childStudentId?: string;
     }): Promise<AuthResponse> {
-      const response = await fetch(`${API_BASE_URL}/auth/register/parent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      return response.json();
+      try {
+        const body: Record<string, unknown> = {
+          firstName: data.firstName.trim(),
+          lastName: (data.lastName?.trim() || data.firstName.trim()),
+          password: data.password,
+          role: 'PARENT',
+          ...(data.childStudentId?.trim() ? { studentIdNo: data.childStudentId.trim() } : {}),
+          ...(data.challengeToken ? { challengeToken: data.challengeToken.trim() } : { email: data.email.trim().toLowerCase() }),
+        };
+        const res = await apiRequest<{
+          accessToken?: string;
+          refreshToken?: string;
+          user?: AuthResponse['user'];
+        }>('/auth/register/parent', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body,
+        });
+        return {
+          success: true,
+          message: res.message,
+          token: res.data?.accessToken,
+          refreshToken: res.data?.refreshToken,
+          user: res.data?.user,
+        };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message, email: data.email };
+        }
+        throw err;
+      }
     },
 
-    async forgotPassword(email: string): Promise<{ success: boolean; message: string }> {
-      const response = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      return response.json();
+    async forgotPassword(email: string): Promise<{ success: boolean; message: string; code?: string }> {
+      try {
+        const res = await apiRequest('/auth/forgot-password', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body: { email: email.trim().toLowerCase() },
+        });
+        return { success: true, message: res.message || 'Password reset instructions sent.' };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message };
+        }
+        throw err;
+      }
     },
 
-    async verifyResetCode(email: string, otp: string): Promise<{ success: boolean; message: string }> {
-      const response = await fetch(`${API_BASE_URL}/auth/verify-reset-code`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp }),
-      });
-      return response.json();
+    async verifyResetCode(_email: string, _otp: string): Promise<{ success: boolean; message: string; code?: string }> {
+      return {
+        success: false,
+        code: 'ENDPOINT_NOT_SUPPORTED',
+        message: 'Submit your reset token and new password directly via password reset.',
+      };
     },
 
-    async resetPassword(data: { email: string; otp: string; newPassword: string }): Promise<{ success: boolean; message: string; code?: string }> {
-      const response = await fetch(`${API_BASE_URL}/auth/reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      return response.json();
+    async resetPassword(data: {
+      token?: string;
+      email?: string;
+      otp?: string;
+      newPassword: string;
+    }): Promise<{ success: boolean; message: string; code?: string }> {
+      try {
+        const token = (data.token || data.otp || '').trim();
+        const res = await apiRequest('/auth/reset-password', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body: { token, newPassword: data.newPassword },
+        });
+        return { success: true, message: res.message || 'Password updated successfully.' };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message };
+        }
+        throw err;
+      }
+    },
+
+    async changePassword(data: {
+      currentPassword: string;
+      newPassword: string;
+    }): Promise<{ success: boolean; message: string; code?: string }> {
+      try {
+        const res = await apiRequest('/auth/change-password', {
+          method: 'POST',
+          body: { currentPassword: data.currentPassword, newPassword: data.newPassword },
+        });
+        return { success: true, message: res.message || 'Password changed successfully.' };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message };
+        }
+        throw err;
+      }
     },
 
     async verifyEmail(token: string): Promise<AuthResponse> {
-      const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      });
-      return response.json();
+      try {
+        const res = await apiRequest<{ verified?: boolean }>('/auth/verify-email', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body: { token: token.trim() },
+        });
+        return { success: true, verified: true, message: res.message };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message };
+        }
+        throw err;
+      }
     },
 
-    async activateAccount(data: { token: string; password: string }): Promise<{
+    async activateAccount(_data: { token: string; password: string }): Promise<{
       success: boolean;
       code?: string;
       message: string;
       requiresLogin?: boolean;
     }> {
-      const response = await fetch(`${API_BASE_URL}/auth/activate-account`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      return response.json();
+      return {
+        success: false,
+        code: 'ENDPOINT_NOT_SUPPORTED',
+        message: 'Account activation endpoint is not used in backend-new; use challenge-first registration or password reset.',
+      };
     },
 
     async resendVerification(email: string): Promise<{
@@ -918,31 +1088,46 @@ export const api = {
       code?: string;
       retryAfterSeconds?: number;
     }> {
-      const response = await fetch(`${API_BASE_URL}/auth/resend-verification`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      return response.json();
+      try {
+        const res = await apiRequest('/auth/resend-verification', {
+          method: 'POST',
+          auth: false,
+          retryOnUnauthorized: false,
+          body: { email: email.trim().toLowerCase() },
+        });
+        return { success: true, message: res.message || 'Verification email sent.' };
+      } catch (err: unknown) {
+        if (err instanceof ApiError) {
+          return { success: false, code: err.code, message: err.message };
+        }
+        throw err;
+      }
     },
 
     async logout(existingToken?: string | null): Promise<{ success: boolean; message?: string }> {
-      const token = existingToken ?? api.token.get();
+      const token = existingToken ?? tokenStore.getAccess();
+      const refreshToken = tokenStore.getRefresh();
       if (!token) {
+        tokenStore.clearAll();
         return { success: true, message: 'No active token' };
       }
-      const response = await fetch(`${API_BASE_URL}/auth/logout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      return response.json();
+      try {
+        const res = await apiRequest('/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+          retryOnUnauthorized: false,
+          body: refreshToken ? { refreshToken } : {},
+        });
+        return { success: true, message: res.message };
+      } catch {
+        return { success: false, message: 'Logout request failed' };
+      } finally {
+        tokenStore.clearAll();
+      }
     },
   },
 
-  // Courses & Subjects API
+  // Courses & Subjects API (backend-new /api/v1/courses)
   courses: {
     async getAll(params?: { search?: string; tenantId?: string; page?: number; limit?: number; cursor?: string }) {
       const query = new URLSearchParams();
@@ -951,83 +1136,187 @@ export const api = {
       if (params?.page) query.append('page', params.page.toString());
       if (params?.limit) query.append('limit', params.limit.toString());
       if (params?.cursor) query.append('cursor', params.cursor);
-
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/courses?${query.toString()}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      return res.json();
+      const qs = query.toString();
+      return apiRequestEnvelope(`/courses${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
-    async getMyCourses() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/courses/my-courses`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+    async getMyCourses(params?: { page?: number; limit?: number }) {
+      const query = new URLSearchParams();
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      return apiRequestEnvelope(`/courses/my-courses${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getById(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/courses/${id}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      return res.json();
+      return apiRequestEnvelope(`/courses/${encodeURIComponent(id)}`, { method: 'GET' });
     },
 
     async create(courseData: {
       title: string;
-      code: string;
-      description?: string;
+      code?: string;
+      slug?: string;
+      description?: string | null;
+      subject?: string | null;
+      gradeLevel?: string | null;
+      medium?: string | null;
+      isPublished?: boolean;
       syllabus?: Course['units'] | Record<string, unknown>;
     }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/courses`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(courseData),
-      });
-      return res.json();
+      const rawSlugBase = (courseData.slug || courseData.code || courseData.title || 'course')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60);
+      const safeBase = rawSlugBase.length >= 2 ? rawSlugBase : 'course';
+      const slug = `${safeBase}-${Date.now().toString(36).slice(-4)}`;
+      const body: Record<string, unknown> = {
+        title: courseData.title.trim(),
+        slug,
+        isPublished: courseData.isPublished ?? true,
+      };
+      if (courseData.description !== undefined) body.description = courseData.description;
+      if (courseData.subject !== undefined) body.subject = courseData.subject;
+      if (courseData.gradeLevel !== undefined) body.gradeLevel = courseData.gradeLevel;
+      if (courseData.medium !== undefined) body.medium = courseData.medium;
+      return apiRequestEnvelope('/courses', { method: 'POST', body });
     },
 
     async update(id: string, courseData: {
       title?: string;
+      slug?: string;
       code?: string;
-      description?: string;
+      description?: string | null;
+      subject?: string | null;
+      gradeLevel?: string | null;
+      medium?: string | null;
+      isPublished?: boolean;
       syllabus?: Course['units'] | Record<string, unknown>;
     }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/courses/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      const body: Record<string, unknown> = {};
+      if (courseData.title !== undefined) body.title = courseData.title.trim();
+      if (courseData.slug !== undefined) body.slug = courseData.slug.trim().toLowerCase();
+      if (courseData.description !== undefined) body.description = courseData.description;
+      if (courseData.subject !== undefined) body.subject = courseData.subject;
+      if (courseData.gradeLevel !== undefined) body.gradeLevel = courseData.gradeLevel;
+      if (courseData.medium !== undefined) body.medium = courseData.medium;
+      if (courseData.isPublished !== undefined) body.isPublished = courseData.isPublished;
+      if (Object.keys(body).length === 0) {
+        return { success: true, data: null, message: 'No course metadata changes to sync' };
+      }
+      return apiRequestEnvelope(`/courses/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+    },
+
+    async createModule(courseId: string, data: { title: string; description?: string | null; orderIndex: number; isPublished?: boolean }) {
+      return apiRequestEnvelope(`/courses/${encodeURIComponent(courseId)}/modules`, {
+        method: 'POST',
+        body: {
+          title: data.title.trim(),
+          ...(data.description !== undefined ? { description: data.description } : {}),
+          orderIndex: Math.max(1, Math.floor(data.orderIndex)),
+          isPublished: data.isPublished ?? true,
         },
-        body: JSON.stringify(courseData),
       });
-      return res.json();
+    },
+
+    async updateModule(courseId: string, moduleId: string, data: { title?: string; description?: string | null; orderIndex?: number; isPublished?: boolean }) {
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) body.title = data.title.trim();
+      if (data.description !== undefined) body.description = data.description;
+      if (data.orderIndex !== undefined) body.orderIndex = Math.max(1, Math.floor(data.orderIndex));
+      if (data.isPublished !== undefined) body.isPublished = data.isPublished;
+      return apiRequestEnvelope(`/courses/${encodeURIComponent(courseId)}/modules/${encodeURIComponent(moduleId)}`, {
+        method: 'PATCH',
+        body,
+      });
+    },
+
+    async deleteModule(courseId: string, moduleId: string) {
+      return apiRequestEnvelope(`/courses/${encodeURIComponent(courseId)}/modules/${encodeURIComponent(moduleId)}`, {
+        method: 'DELETE',
+      });
+    },
+
+    async createLesson(
+      courseId: string,
+      moduleId: string,
+      data: {
+        title: string;
+        contentType?: 'VIDEO' | 'TEXT' | 'PDF' | 'LINK';
+        contentBody?: string | null;
+        videoUrl?: string | null;
+        fileAssetId?: string | null;
+        durationMinutes?: number | null;
+        orderIndex: number;
+        isFreePreview?: boolean;
+        isPublished?: boolean;
+      }
+    ) {
+      return apiRequestEnvelope(
+        `/courses/${encodeURIComponent(courseId)}/modules/${encodeURIComponent(moduleId)}/lessons`,
+        {
+          method: 'POST',
+          body: {
+            title: data.title.trim(),
+            contentType: data.contentType || 'TEXT',
+            ...(data.contentBody !== undefined ? { contentBody: data.contentBody } : {}),
+            ...(data.videoUrl ? { videoUrl: data.videoUrl } : {}),
+            ...(data.fileAssetId ? { fileAssetId: data.fileAssetId } : {}),
+            ...(data.durationMinutes ? { durationMinutes: Math.max(1, Math.floor(data.durationMinutes)) } : {}),
+            orderIndex: Math.max(1, Math.floor(data.orderIndex)),
+            isFreePreview: data.isFreePreview ?? false,
+            isPublished: data.isPublished ?? true,
+          },
+        }
+      );
+    },
+
+    async updateLesson(
+      courseId: string,
+      moduleId: string,
+      lessonId: string,
+      data: {
+        title?: string;
+        contentType?: 'VIDEO' | 'TEXT' | 'PDF' | 'LINK';
+        contentBody?: string | null;
+        videoUrl?: string | null;
+        fileAssetId?: string | null;
+        durationMinutes?: number | null;
+        orderIndex?: number;
+        isFreePreview?: boolean;
+        isPublished?: boolean;
+      }
+    ) {
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) body.title = data.title.trim();
+      if (data.contentType !== undefined) body.contentType = data.contentType;
+      if (data.contentBody !== undefined) body.contentBody = data.contentBody;
+      if (data.videoUrl !== undefined) body.videoUrl = data.videoUrl || null;
+      if (data.fileAssetId !== undefined) body.fileAssetId = data.fileAssetId || null;
+      if (data.durationMinutes !== undefined) body.durationMinutes = data.durationMinutes;
+      if (data.orderIndex !== undefined) body.orderIndex = Math.max(1, Math.floor(data.orderIndex));
+      if (data.isFreePreview !== undefined) body.isFreePreview = data.isFreePreview;
+      if (data.isPublished !== undefined) body.isPublished = data.isPublished;
+      return apiRequestEnvelope(
+        `/courses/${encodeURIComponent(courseId)}/modules/${encodeURIComponent(moduleId)}/lessons/${encodeURIComponent(lessonId)}`,
+        { method: 'PATCH', body }
+      );
+    },
+
+    async deleteLesson(courseId: string, moduleId: string, lessonId: string) {
+      return apiRequestEnvelope(
+        `/courses/${encodeURIComponent(courseId)}/modules/${encodeURIComponent(moduleId)}/lessons/${encodeURIComponent(lessonId)}`,
+        { method: 'DELETE' }
+      );
     },
 
     async delete(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/courses/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/courses/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
   },
 
-  // Tutor Study Packages API
+  // Tutor Study Packages API (backend-new /api/v1/packages & /api/v1/subscriptions)
   packages: {
     async getAll(params?: { search?: string; tenantId?: string; page?: number; limit?: number; cursor?: string }) {
       const query = new URLSearchParams();
@@ -1036,226 +1325,224 @@ export const api = {
       if (params?.page) query.append('page', params.page.toString());
       if (params?.limit) query.append('limit', params.limit.toString());
       if (params?.cursor) query.append('cursor', params.cursor);
-
-      const res = await fetch(`${API_BASE_URL}/packages?${query.toString()}`);
-      return res.json();
+      const qs = query.toString();
+      return apiRequestEnvelope(`/packages${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
-    async getMyPackages() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/my-packages`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+    async getMyPackages(params?: { page?: number; limit?: number }) {
+      const query = new URLSearchParams();
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      return apiRequestEnvelope(`/packages/my-packages${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getById(id: string) {
-      const res = await fetch(`${API_BASE_URL}/packages/${id}`);
-      return res.json();
+      return apiRequestEnvelope(`/packages/${encodeURIComponent(id)}`, { method: 'GET' });
     },
 
     async create(packageData: PackagePayload) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(packageData),
-      });
-      return res.json();
+      const priceVal = packageData.priceLkr ?? packageData.price ?? 0;
+      const body: Record<string, unknown> = {
+        title: packageData.title.trim(),
+        priceLkr: Number(priceVal),
+        billingCycle: packageData.billingCycle || 'MONTHLY',
+        durationDays: packageData.durationDays ?? 30,
+        isPublished: packageData.isPublished ?? false,
+      };
+      if (packageData.description !== undefined) body.description = packageData.description;
+      if (packageData.subject !== undefined) body.subject = packageData.subject ? String(packageData.subject).trim().slice(0, 80) : null;
+      const gradeVal = packageData.gradeLevel ?? packageData.grade;
+      if (gradeVal !== undefined) body.gradeLevel = gradeVal ? String(gradeVal).trim().slice(0, 40) : null;
+      return apiRequestEnvelope('/packages', { method: 'POST', body });
     },
 
     async update(id: string, packageData: Partial<PackagePayload>) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(packageData),
-      });
-      return res.json();
+      const body: Record<string, unknown> = {};
+      if (packageData.title !== undefined) body.title = packageData.title.trim();
+      if (packageData.description !== undefined) body.description = packageData.description;
+      if (packageData.subject !== undefined) body.subject = packageData.subject ? String(packageData.subject).trim().slice(0, 80) : null;
+      const gradeVal = packageData.gradeLevel ?? packageData.grade;
+      if (gradeVal !== undefined) body.gradeLevel = gradeVal ? String(gradeVal).trim().slice(0, 40) : null;
+      const priceVal = packageData.priceLkr ?? packageData.price;
+      if (priceVal !== undefined) body.priceLkr = Number(priceVal);
+      if (packageData.billingCycle !== undefined) body.billingCycle = packageData.billingCycle;
+      if (packageData.durationDays !== undefined) body.durationDays = packageData.durationDays;
+      if (packageData.isPublished !== undefined) body.isPublished = packageData.isPublished;
+      return apiRequestEnvelope(`/packages/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     },
 
     async delete(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/packages/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
     async subscribe(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/${id}/subscribe`, {
+      return apiRequestEnvelope('/subscriptions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        body: { packageId: id, paymentMethod: 'BANK_SLIP' },
       });
-      return res.json();
     },
 
     async getSubscribers(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/${id}/subscribers`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/subscriptions?packageId=${encodeURIComponent(id)}`, { method: 'GET' });
     },
 
     async getTeacherSubscribers(params?: { status?: string; search?: string }) {
-      const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.status) query.append('status', params.status);
       if (params?.search) query.append('search', params.search);
-
-      const res = await fetch(`${API_BASE_URL}/packages/teacher/subscribers?${query.toString()}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const qs = query.toString();
+      return apiRequestEnvelope(`/subscriptions${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getSubscriptionSlip(subscriptionId: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/subscriptions/${encodeURIComponent(subscriptionId)}/slip/details`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        cache: 'no-store',
-      });
-      return res.json();
+      const res = await apiRequestEnvelope<{
+        slipUrl?: string | null;
+        slipFileAssetId?: string | null;
+        slipFileName?: string | null;
+        slipError?: 'missing_file' | 'unauthorized' | 'unavailable' | null;
+        slipErrorMessage?: string | null;
+        paymentTransactions?: Array<{ evidenceFileAssetId?: string | null }>;
+      }>(`/subscriptions/${encodeURIComponent(subscriptionId)}`, { method: 'GET' });
+      if (res.success && res.data && !res.data.slipUrl) {
+        const fileAssetId =
+          res.data.slipFileAssetId || res.data.paymentTransactions?.[0]?.evidenceFileAssetId || null;
+        if (!fileAssetId) {
+          res.data.slipError = 'missing_file';
+          res.data.slipErrorMessage = 'No bank deposit slip file has been uploaded for this subscription.';
+        } else {
+          try {
+            const presigned = await getPresignedDownloadUrl(fileAssetId);
+            res.data.slipUrl = presigned.downloadUrl;
+            res.data.slipError = null;
+            res.data.slipErrorMessage = null;
+          } catch (err: unknown) {
+            const status = typeof err === 'object' && err !== null && 'status' in err
+              ? Number((err as { status?: number }).status)
+              : 0;
+            if (status === 401 || status === 403) {
+              res.data.slipError = 'unauthorized';
+              res.data.slipErrorMessage = 'You are not authorized to view this bank deposit slip.';
+            } else {
+              res.data.slipError = 'unavailable';
+              res.data.slipErrorMessage = 'Bank deposit slip file is currently unavailable or could not be loaded.';
+            }
+          }
+        }
+      }
+      return res;
     },
 
     async verifySlip(subscriptionId: string, action: 'APPROVE' | 'REJECT', notes?: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/packages/subscriptions/${subscriptionId}/verify`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ action, notes }),
+      return apiRequestEnvelope(`/subscriptions/${encodeURIComponent(subscriptionId)}/review`, {
+        method: 'POST',
+        body: { decision: action, ...(notes ? { paymentNotes: notes } : {}) },
       });
-      return res.json();
     },
   },
 
-  // Live Video Classes API
+  // Live Video Classes API (backend-new /api/v1/classes)
   liveClasses: {
     async getAll(params?: { status?: string; courseId?: string; packageId?: string }) {
-      const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.status) query.append('status', params.status);
       if (params?.courseId) query.append('courseId', params.courseId);
-      if (params?.packageId) query.append('packageId', params.packageId);
-
-      const res = await fetch(`${API_BASE_URL}/live-classes?${query.toString()}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const qs = query.toString();
+      return apiRequest(`/classes${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getById(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/live-classes/${id}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest(`/classes/${encodeURIComponent(id)}`, { method: 'GET' });
     },
 
-    async create(data: LiveClassPayload) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/live-classes`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+    async create(data: LiveClassPayload & { subject?: string | null; endTime?: string }) {
+      const startMs = data.startTime ? new Date(data.startTime).getTime() : Date.now() + 3600_000;
+      const safeStartMs = Number.isFinite(startMs) ? startMs : Date.now() + 3600_000;
+      const durMins = Number(data.durationMinutes) > 0 ? Number(data.durationMinutes) : 60;
+      const startIso = new Date(safeStartMs).toISOString();
+      const endIso =
+        data.endTime && Number.isFinite(new Date(data.endTime).getTime()) && new Date(data.endTime).getTime() > safeStartMs
+          ? new Date(data.endTime).toISOString()
+          : new Date(safeStartMs + durMins * 60_000).toISOString();
+      const rawPlatform = String(data.platform || 'JITSI').toUpperCase();
+      const platform = rawPlatform === 'ZOOM' || rawPlatform === 'GOOGLE_MEET' || rawPlatform === 'JITSI' ? rawPlatform : 'JITSI';
+      const body: Record<string, unknown> = {
+        title: (data.title || 'Live Class').trim(),
+        platform,
+        meetingUrl: data.meetingUrl || 'https://meet.jit.si/newtoz-live-session',
+        startTime: startIso,
+        endTime: endIso,
+      };
+      const subj = data.subject ?? data.topic;
+      if (subj) body.subject = String(subj).trim().slice(0, 80);
+      if (data.courseId) body.courseId = data.courseId;
+      if (data.packageId) body.packageId = data.packageId;
+      if (data.meetingId) body.meetingId = String(data.meetingId).trim().slice(0, 120);
+      if (data.passcode) body.passcode = String(data.passcode).trim().slice(0, 64);
+      return apiRequest('/classes', { method: 'POST', body });
     },
 
-    async update(id: string, data: Partial<LiveClassPayload> & { status?: string }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/live-classes/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+    async update(id: string, data: Partial<LiveClassPayload> & { status?: string; subject?: string | null; endTime?: string }) {
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) body.title = data.title.trim();
+      const subj = data.subject ?? data.topic;
+      if (subj !== undefined) body.subject = subj ? String(subj).trim().slice(0, 80) : null;
+      if (data.meetingUrl !== undefined && data.meetingUrl) body.meetingUrl = data.meetingUrl;
+      if (data.recordingUrl !== undefined) body.recordingUrl = data.recordingUrl || null;
+      if (data.startTime !== undefined) {
+        const sMs = new Date(data.startTime).getTime();
+        if (Number.isFinite(sMs)) {
+          body.startTime = new Date(sMs).toISOString();
+          if (data.endTime) {
+            body.endTime = new Date(data.endTime).toISOString();
+          } else if (data.durationMinutes) {
+            body.endTime = new Date(sMs + Math.max(15, Number(data.durationMinutes)) * 60_000).toISOString();
+          }
+        }
+      } else if (data.endTime !== undefined) {
+        body.endTime = new Date(data.endTime).toISOString();
+      }
+      if (data.status !== undefined) body.status = String(data.status).toUpperCase();
+      return apiRequest(`/classes/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     },
 
     async updateStatus(id: string, status: 'SCHEDULED' | 'LIVE' | 'COMPLETED' | 'CANCELLED') {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/live-classes/${id}/status`, {
+      return apiRequest(`/classes/${encodeURIComponent(id)}/status`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ status }),
+        body: { status },
       });
-      return res.json();
     },
 
     async delete(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/live-classes/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest(`/classes/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
     async join(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/live-classes/${id}/join`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest(`/classes/${encodeURIComponent(id)}/attendance/join`, { method: 'POST', body: {} });
+    },
+
+    async leave(id: string) {
+      return apiRequest(`/classes/${encodeURIComponent(id)}/attendance/leave`, { method: 'PATCH', body: {} });
+    },
+
+    async getAttendance(id: string) {
+      return apiRequestEnvelope<Array<{
+        id: string;
+        sessionId: string;
+        studentId: string;
+        studentUserId?: string | null;
+        studentName: string;
+        studentEmail?: string | null;
+        joinedAt: string;
+        leftAt?: string | null;
+        durationSeconds: number;
+      }>>(`/classes/${encodeURIComponent(id)}/attendance`, { method: 'GET' });
     },
   },
 
   // Assignments & Homework Grading API
   assignments: {
     async getAll(params?: { courseId?: string; status?: string; subjectName?: string; search?: string; limit?: number; cursor?: string }) {
-      const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.courseId) query.append('courseId', params.courseId);
       if (params?.status) query.append('status', params.status);
@@ -1263,39 +1550,29 @@ export const api = {
       if (params?.search) query.append('search', params.search);
       if (params?.limit) query.append('limit', params.limit.toString());
       if (params?.cursor) query.append('cursor', params.cursor);
-
-      const res = await fetch(`${API_BASE_URL}/assignments?${query.toString()}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const qs = query.toString();
+      return apiRequestEnvelope(`/assignments${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getById(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/assignments/${id}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/assignments/${encodeURIComponent(id)}`, { method: 'GET' });
     },
 
     async uploadAttachment(id: string, file: File) {
-      const token = api.token.get();
-      const body = new FormData();
-      body.append('file', file);
-      const res = await fetch(`${API_BASE_URL}/assignments/${id}/attachment`, {
-        method: 'POST', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body,
+      const uploaded = await uploadFileAsset({
+        file,
+        category: 'ASSIGNMENT_ATTACHMENT',
+        entityId: id,
       });
-      const result = await res.json();
-      if (!res.ok || !result.success) throw new Error(result.message || 'Assignment attachment upload failed.');
-      return result;
+      return apiRequest(`/assignments/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: { attachmentFileAssetId: uploaded.id },
+      });
     },
 
     async create(data: {
       title: string;
+      description?: string | null;
       instructions?: string;
       courseId?: string;
       subjectName?: string;
@@ -1305,23 +1582,32 @@ export const api = {
       status?: string;
       attachmentUrl?: string;
       attachmentName?: string;
+      attachmentFileAssetId?: string | null;
     }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/assignments`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+      const parsedDue = data.dueDate ? new Date(data.dueDate) : new Date(Date.now() + 7 * 86400_000);
+      const isoDue = Number.isFinite(parsedDue.getTime()) ? parsedDue.toISOString() : new Date(Date.now() + 7 * 86400_000).toISOString();
+      const rawStatus = String(data.status || 'PUBLISHED').toUpperCase();
+      const status = rawStatus === 'DRAFT' || rawStatus === 'CLOSED' ? rawStatus : 'PUBLISHED';
+      const body: Record<string, unknown> = {
+        courseId: data.courseId,
+        title: data.title.trim(),
+        dueDate: isoDue,
+        maxMarks: Number(data.maxMarks) > 0 ? Math.floor(Number(data.maxMarks)) : 100,
+        status,
+      };
+      const desc = data.description ?? data.instructions;
+      if (desc !== undefined) body.description = desc ? String(desc).trim() : null;
+      if (data.subjectName !== undefined) body.subjectName = data.subjectName ? String(data.subjectName).trim().slice(0, 120) : null;
+      if (data.topicName !== undefined) body.topicName = data.topicName ? String(data.topicName).trim().slice(0, 120) : null;
+      if (data.attachmentFileAssetId !== undefined) body.attachmentFileAssetId = data.attachmentFileAssetId;
+      return apiRequestEnvelope('/assignments', { method: 'POST', body });
     },
 
     async update(
       id: string,
       data: {
         title?: string;
+        description?: string | null;
         instructions?: string;
         courseId?: string;
         subjectName?: string;
@@ -1331,103 +1617,90 @@ export const api = {
         status?: string;
         attachmentUrl?: string;
         attachmentName?: string;
+        attachmentFileAssetId?: string | null;
       }
     ) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/assignments/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) body.title = data.title.trim();
+      const desc = data.description ?? data.instructions;
+      if (desc !== undefined) body.description = desc ? String(desc).trim() : null;
+      if (data.subjectName !== undefined) body.subjectName = data.subjectName ? String(data.subjectName).trim().slice(0, 120) : null;
+      if (data.topicName !== undefined) body.topicName = data.topicName ? String(data.topicName).trim().slice(0, 120) : null;
+      if (data.maxMarks !== undefined) body.maxMarks = Math.max(1, Math.floor(Number(data.maxMarks)));
+      if (data.dueDate !== undefined) {
+        const parsed = new Date(data.dueDate);
+        if (Number.isFinite(parsed.getTime())) body.dueDate = parsed.toISOString();
+      }
+      if (data.status !== undefined) {
+        const s = String(data.status).toUpperCase();
+        if (s === 'DRAFT' || s === 'PUBLISHED' || s === 'CLOSED') body.status = s;
+      }
+      if (data.attachmentFileAssetId !== undefined) body.attachmentFileAssetId = data.attachmentFileAssetId;
+      return apiRequestEnvelope(`/assignments/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     },
 
     async delete(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/assignments/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/assignments/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
-    async submit(id: string, data: { textContent?: string; file?: File }) {
-      const token = api.token.get();
-      const body = new FormData();
-      if (data.textContent !== undefined) body.append('textContent', data.textContent);
-      if (data.file) body.append('file', data.file);
-      const res = await fetch(`${API_BASE_URL}/assignments/${id}/submit`, {
-        method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body,
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok || payload?.success === false) {
-        throw new Error(payload?.message || `Assignment submission failed (${res.status})`);
+    async submit(id: string, data: { textContent?: string; submissionFileAssetId?: string; file?: File }) {
+      let submissionFileAssetId = data.submissionFileAssetId;
+      if (!submissionFileAssetId && data.file) {
+        const uploaded = await uploadFileAsset({
+          file: data.file,
+          category: 'ASSIGNMENT_SUBMISSION',
+          entityId: id,
+        });
+        submissionFileAssetId = uploaded.id;
       }
-      return payload;
+      return apiRequest(`/assignments/${encodeURIComponent(id)}/submissions`, {
+        method: 'POST',
+        body: {
+          ...(data.textContent !== undefined ? { textContent: data.textContent } : {}),
+          ...(submissionFileAssetId ? { submissionFileAssetId } : {}),
+        },
+      });
     },
 
     async gradeSubmission(
       submissionId: string,
-      data: { marksObtained: number; teacherFeedback?: string; status?: string }
+      data: { marksObtained: number; teacherFeedback?: string; status?: string; assignmentId?: string }
     ) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/assignments/submissions/${submissionId}/grade`, {
+      const path = data.assignmentId
+        ? `/assignments/${encodeURIComponent(data.assignmentId)}/submissions/${encodeURIComponent(submissionId)}/grade`
+        : `/assignments/submissions/${encodeURIComponent(submissionId)}/grade`;
+      const rawStatus = String(data.status || 'MARKED').toUpperCase();
+      const normalizedStatus = rawStatus === 'RESULT_RELEASED' || rawStatus === 'RELEASED' ? 'RESULT_RELEASED' : 'MARKED';
+      return apiRequestEnvelope(path, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        body: {
+          marksObtained: Number(data.marksObtained),
+          ...(data.teacherFeedback !== undefined ? { teacherFeedback: data.teacherFeedback } : {}),
+          status: normalizedStatus,
         },
-        body: JSON.stringify(data),
       });
-      return res.json();
     },
 
     async getSubmissions(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/assignments/${id}/submissions`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/assignments/${encodeURIComponent(id)}/submissions`, { method: 'GET' });
     },
 
-    async getTeacherSubmissions(params?: { status?: string; assignmentId?: string; search?: string }) {
-      const token = api.token.get();
+    async getTeacherSubmissions(params?: { status?: string; assignmentId?: string; search?: string; page?: number; limit?: number }) {
       const query = new URLSearchParams();
       if (params?.status) query.append('status', params.status);
       if (params?.assignmentId) query.append('assignmentId', params.assignmentId);
       if (params?.search) query.append('search', params.search);
-
-      const res = await fetch(`${API_BASE_URL}/assignments/teacher/submissions?${query.toString()}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      return apiRequestEnvelope(`/assignments/teacher/submissions${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async extendDeadline(id: string, data: { extensionHours?: number; newDueDate?: string }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/assignments/${id}/extend-deadline`, {
+      return apiRequestEnvelope(`/assignments/${encodeURIComponent(id)}/extend-deadline`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
+        body: data,
       });
-      return res.json();
     },
   },
 
@@ -1442,7 +1715,6 @@ export const api = {
       search?: string;
       mine?: boolean;
     }) {
-      const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.resourceType) query.append('resourceType', params.resourceType);
       if (params?.subject) query.append('subject', params.subject);
@@ -1451,269 +1723,447 @@ export const api = {
       if (params?.examType) query.append('examType', params.examType);
       if (params?.search) query.append('search', params.search);
       if (params?.mine) query.append('mine', 'true');
-
-      const res = await fetch(`${API_BASE_URL}/resources?${query.toString()}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const qs = query.toString();
+      return apiRequestEnvelope(`/resources${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getById(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/resources/${id}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}`, { method: 'GET' });
     },
 
-    async uploadFile(file: File, category: 'RESOURCE_DOCUMENT' | 'RESOURCE_MARKING_SCHEME' = 'RESOURCE_DOCUMENT') {
-      const token = api.token.get();
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('category', category);
-      const res = await fetch(`${API_BASE_URL}/resources/upload-file`, {
-        method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: formData,
+    async uploadFile(
+      file: File,
+      _category: 'RESOURCE_DOCUMENT' | 'RESOURCE_MARKING_SCHEME' = 'RESOURCE_DOCUMENT',
+      entityId?: string
+    ): Promise<{
+      success: boolean;
+      message?: string;
+      data: (Awaited<ReturnType<typeof uploadFileAsset>> & { fileUrl?: string; fileName?: string; fileSize?: string; fileType?: string }) | null;
+    }> {
+      if (!entityId) {
+        return {
+          success: false,
+          message: 'Resource entityId is required for presigned MinIO upload (create resource before uploading file).',
+          data: null,
+        };
+      }
+      const uploaded = await uploadFileAsset({
+        file,
+        category: 'LIBRARY_RESOURCE',
+        entityId,
       });
-      return res.json();
+      return {
+        success: true,
+        data: {
+          ...uploaded,
+          fileUrl: uploaded.id,
+          fileName: uploaded.originalFileName || file.name,
+          fileSize: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+          fileType: file.type,
+        },
+      };
     },
 
-    async getFileBlob(fileUrl: string): Promise<Blob> {
-      const match = /^\/api\/resources\/files\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.exec(fileUrl);
-      if (!match) throw new Error('Invalid resource file reference');
-      const token = api.token.get();
-      const response = await fetch(`${API_BASE_URL}/resources/files/${match[1]}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        cache: 'no-store',
-      });
+    async getFileBlob(fileIdOrUrl: string): Promise<Blob> {
+      const uuidMatch = /([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/i.exec(fileIdOrUrl);
+      if (!uuidMatch) throw new Error('Invalid resource file reference');
+      const presigned = await getPresignedDownloadUrl(uuidMatch[1]);
+      const response = await fetch(presigned.downloadUrl, { cache: 'no-store' });
       if (!response.ok) throw new Error('Resource file is unavailable');
       return response.blob();
     },
 
-    async create(data: ResourcePayload) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/resources`, {
+    async create(data: ResourcePayload & { file?: File; fileAssetId?: string | null; packageId?: string | null }) {
+      const rawType = String(data.resourceType || 'OTHER').toUpperCase();
+      const resourceType =
+        rawType === 'PAST_PAPER' || rawType === 'TUTE' || rawType === 'NOTES' || rawType === 'BOOK' || rawType === 'VIDEO_LINK'
+          ? rawType
+          : 'OTHER';
+      const rawVis = String(data.visibility || 'PUBLIC').toUpperCase();
+      const visibility =
+        rawVis === 'SUBSCRIBERS_ONLY' || rawVis === 'PRIVATE' ? rawVis : 'PUBLIC';
+      const body: Record<string, unknown> = {
+        title: String(data.title || 'Untitled Resource').trim(),
+        resourceType,
+        visibility,
+      };
+      if (data.description !== undefined) body.description = data.description ? String(data.description).trim() : null;
+      if (data.packageId) body.packageId = data.packageId;
+      if (data.fileAssetId) body.fileAssetId = data.fileAssetId;
+
+      const created = await apiRequestEnvelope<{ id: string } & Record<string, unknown>>('/resources', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
+        body,
       });
-      return res.json();
+
+      if (created.success && created.data?.id && data.file) {
+        const uploaded = await uploadFileAsset({
+          file: data.file,
+          category: 'LIBRARY_RESOURCE',
+          entityId: created.data.id,
+        });
+        await apiRequestEnvelope(`/resources/${encodeURIComponent(created.data.id)}`, {
+          method: 'PATCH',
+          body: { fileAssetId: uploaded.id },
+        });
+        created.data.fileAssetId = uploaded.id;
+      }
+      return created;
     },
 
-    async update(id: string, data: Partial<ResourcePayload>) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/resources/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+    async update(id: string, data: Partial<ResourcePayload> & { fileAssetId?: string | null; packageId?: string | null }) {
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) body.title = String(data.title).trim();
+      if (data.description !== undefined) body.description = data.description ? String(data.description).trim() : null;
+      if (data.resourceType !== undefined) {
+        const rawType = String(data.resourceType).toUpperCase();
+        body.resourceType =
+          rawType === 'PAST_PAPER' || rawType === 'TUTE' || rawType === 'NOTES' || rawType === 'BOOK' || rawType === 'VIDEO_LINK'
+            ? rawType
+            : 'OTHER';
+      }
+      if (data.visibility !== undefined) {
+        const rawVis = String(data.visibility).toUpperCase();
+        body.visibility = rawVis === 'SUBSCRIBERS_ONLY' || rawVis === 'PRIVATE' ? rawVis : 'PUBLIC';
+      }
+      if (data.packageId !== undefined) body.packageId = data.packageId || null;
+      if (data.fileAssetId !== undefined) body.fileAssetId = data.fileAssetId || null;
+      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     },
 
     async delete(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/resources/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
     async recordView(id: string) {
-      const res = await fetch(`${API_BASE_URL}/resources/${id}/view`, {
-        method: 'POST',
-      });
-      return res.json();
+      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}/view`, { method: 'POST', body: {} });
     },
 
     async recordDownload(id: string) {
-      const res = await fetch(`${API_BASE_URL}/resources/${id}/download`, {
-        method: 'POST',
-      });
-      return res.json();
+      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}/download`, { method: 'POST', body: {} });
     },
 
     async getSaved() {
-      const token = api.token.get();
-      if (!token) return { success: true, data: [] as string[] };
-      const res = await fetch(`${API_BASE_URL}/resources/saved`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      return res.json();
+      if (!tokenStore.getAccess()) return { success: true, data: [] as string[] };
+      return apiRequestEnvelope('/resources/saved', { method: 'GET' });
     },
 
     async toggleSave(id: string) {
-      const token = api.token.get();
-      if (!token) return { success: false, message: 'Authentication required' };
-      const res = await fetch(`${API_BASE_URL}/resources/${encodeURIComponent(id)}/save`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      return res.json();
+      if (!tokenStore.getAccess()) return { success: false, message: 'Authentication required' };
+      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}/bookmark`, { method: 'POST', body: {} });
     },
   },
 
-  // Online Quizzes & MCQs API
+  // Online Quizzes & MCQs API (backend-new /api/v1/quizzes)
   quizzes: {
     async getAll(params?: { courseId?: string; search?: string }): Promise<{
       success: boolean;
       data: Array<Quiz | StudentQuiz>;
     }> {
-      const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.courseId) query.append('courseId', params.courseId);
       if (params?.search) query.append('search', params.search);
-
-      const res = await fetch(`${API_BASE_URL}/quizzes?${query.toString()}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const qs = query.toString();
+      const res = await apiRequestEnvelope<Array<Quiz | StudentQuiz>>(`/quizzes${qs ? `?${qs}` : ''}`, { method: 'GET' });
+      return { success: res.success, data: res.data ?? [] };
     },
 
     async getById(id: string): Promise<{ success: boolean; data: Quiz | StudentQuiz }> {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/quizzes/${id}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const res = await apiRequestEnvelope<Quiz | StudentQuiz>(`/quizzes/${encodeURIComponent(id)}`, { method: 'GET' });
+      return { success: res.success, data: res.data as Quiz | StudentQuiz };
     },
 
     async create(data: Partial<Quiz> & Record<string, unknown>) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/quizzes`, {
+      const rawStatus = String(data.status || 'DRAFT').toUpperCase();
+      const targetStatus = rawStatus === 'PUBLISHED' || rawStatus === 'CLOSED' ? rawStatus : 'DRAFT';
+      const questionsList = Array.isArray(data.questions) ? (data.questions as unknown as Array<Record<string, unknown>>) : [];
+      const body: Record<string, unknown> = {
+        courseId: data.courseId,
+        title: String(data.title || 'Untitled Quiz').trim(),
+        durationMinutes: Math.max(1, Math.floor(Number(data.durationMinutes) || 30)),
+        maxMarks: Math.max(1, Math.floor(Number(data.maxMarks ?? data.totalMarks) || 100)),
+        maxAttempts: data.maxAttempts !== undefined ? data.maxAttempts : (data.allowRetake ? 3 : 1),
+        // Create as DRAFT first if questions need to be attached before publishing
+        status: questionsList.length > 0 ? 'DRAFT' : targetStatus,
+      };
+      const desc = (data.description ?? data.instructions) as string | undefined;
+      if (desc !== undefined) body.description = desc ? String(desc).trim() : null;
+      if (data.topicName !== undefined) body.topicName = data.topicName ? String(data.topicName).trim().slice(0, 120) : null;
+      if (data.dueDate) {
+        const parsed = new Date(String(data.dueDate));
+        if (Number.isFinite(parsed.getTime())) body.dueDate = parsed.toISOString();
+      }
+
+      const created = await apiRequestEnvelope<Quiz & { id: string }>('/quizzes', { method: 'POST', body });
+      if (created.success && created.data?.id && questionsList.length > 0) {
+        const quizId = created.data.id;
+        for (let i = 0; i < questionsList.length; i++) {
+          const q = questionsList[i];
+          const qTypeRaw = String(q.questionType || q.type || 'MCQ').toUpperCase();
+          const questionType =
+            qTypeRaw === 'MULTI_SELECT' || qTypeRaw === 'TRUE_FALSE' || qTypeRaw === 'SHORT_ANSWER' ? qTypeRaw : 'MCQ';
+          const options = Array.isArray(q.optionsJson ?? q.options)
+            ? ((q.optionsJson ?? q.options) as string[]).map((o) => String(o).trim()).filter(Boolean)
+            : undefined;
+          let correctAnswer: unknown = q.correctAnswerJson ?? q.correctAnswer ?? q.correctOptionIndex;
+          if (typeof correctAnswer === 'number' && options && options[correctAnswer] !== undefined) {
+            correctAnswer = options[correctAnswer];
+          }
+          await apiRequestEnvelope(`/quizzes/${encodeURIComponent(quizId)}/questions`, {
+            method: 'POST',
+            body: {
+              orderIndex: i + 1,
+              questionType,
+              prompt: String(q.prompt || q.questionText || `Question ${i + 1}`).trim(),
+              ...(options && options.length >= 2 ? { optionsJson: options } : {}),
+              marks: Math.max(1, Math.floor(Number(q.marks) || 10)),
+              correctAnswerJson: correctAnswer ?? (options?.[0] || 'A'),
+              ...(q.explanation ? { explanation: String(q.explanation).trim() } : {}),
+            },
+          });
+        }
+        if (targetStatus !== 'DRAFT') {
+          await apiRequest(`/quizzes/${encodeURIComponent(quizId)}`, {
+            method: 'PATCH',
+            body: { status: targetStatus },
+          });
+        }
+      }
+      return created;
+    },
+
+    async createQuestion(quizId: string, data: {
+      orderIndex: number;
+      questionType: 'MCQ' | 'MULTI_SELECT' | 'TRUE_FALSE' | 'SHORT_ANSWER';
+      prompt: string;
+      optionsJson?: string[] | null;
+      marks?: number;
+      correctAnswerJson: unknown;
+      explanation?: string | null;
+    }) {
+      return apiRequestEnvelope(`/quizzes/${encodeURIComponent(quizId)}/questions`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
+        body: data,
       });
-      return res.json();
+    },
+
+    async updateQuestion(quizId: string, questionId: string, data: Record<string, unknown>) {
+      return apiRequestEnvelope(`/quizzes/${encodeURIComponent(quizId)}/questions/${encodeURIComponent(questionId)}`, {
+        method: 'PATCH',
+        body: data,
+      });
+    },
+
+    async deleteQuestion(quizId: string, questionId: string) {
+      return apiRequestEnvelope(`/quizzes/${encodeURIComponent(quizId)}/questions/${encodeURIComponent(questionId)}`, {
+        method: 'DELETE',
+      });
     },
 
     async update(id: string, data: Partial<Quiz> & Record<string, unknown>) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/quizzes/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) body.title = String(data.title).trim();
+      const desc = (data.description ?? data.instructions) as string | undefined;
+      if (desc !== undefined) body.description = desc ? String(desc).trim() : null;
+      if (data.topicName !== undefined) body.topicName = data.topicName ? String(data.topicName).trim().slice(0, 120) : null;
+      if (data.durationMinutes !== undefined) body.durationMinutes = Math.max(1, Math.floor(Number(data.durationMinutes)));
+      if (data.maxMarks !== undefined || data.totalMarks !== undefined) {
+        body.maxMarks = Math.max(1, Math.floor(Number(data.maxMarks ?? data.totalMarks)));
+      }
+      if (data.maxAttempts !== undefined) body.maxAttempts = data.maxAttempts;
+      if (data.dueDate !== undefined) {
+        if (!data.dueDate) {
+          body.dueDate = null;
+        } else {
+          const parsed = new Date(String(data.dueDate));
+          if (Number.isFinite(parsed.getTime())) body.dueDate = parsed.toISOString();
+        }
+      }
+      if (data.status !== undefined) {
+        const s = String(data.status).toUpperCase();
+        if (s === 'DRAFT' || s === 'PUBLISHED' || s === 'CLOSED') body.status = s;
+      }
+      return apiRequest(`/quizzes/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     },
 
     async delete(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/quizzes/${id}`, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest(`/quizzes/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
-    async submitAttempt(id: string, data: { answers: QuizAttemptRecord['answers']; timeSpentSeconds?: number }): Promise<{
+    async startAttempt(id: string): Promise<{
       success: boolean;
-      data: QuizAttemptResult;
+      data: {
+        attemptToken: string;
+        expiresAt: string;
+        durationMinutes: number;
+        attemptNumber?: number;
+        questions?: Array<Record<string, unknown>>;
+      };
     }> {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/quizzes/${id}/attempt`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok || payload?.success === false) {
-        throw new Error(payload?.message || `Quiz attempt submission failed (${res.status})`);
+      return apiRequest(`/quizzes/${encodeURIComponent(id)}/attempts/start`, { method: 'POST' });
+    },
+
+    async listAttempts(id: string) {
+      return apiRequest(`/quizzes/${encodeURIComponent(id)}/attempts`, { method: 'GET' });
+    },
+
+    async submitAttempt(
+      id: string,
+      data: {
+        attemptToken: string;
+        answers: QuizAttemptRecord['answers'];
+        timeSpentSeconds?: number;
+        idempotencyKey?: string;
       }
-      return payload;
+    ): Promise<{
+      success: boolean;
+      data: QuizAttemptResult & {
+        attempt?: {
+          id?: string;
+          score?: number;
+          maxScore?: number;
+          percentage?: number;
+          grade?: string;
+        };
+        passed?: boolean;
+        alreadyGraded?: boolean;
+      };
+    }> {
+      const res = await apiRequest<{
+        attempt?: {
+          id?: string;
+          score?: number;
+          maxScore?: number;
+          percentage?: number;
+          grade?: string;
+        };
+        score?: number;
+        passed?: boolean;
+        alreadyGraded?: boolean;
+      } & Partial<QuizAttemptResult>>(`/quizzes/${encodeURIComponent(id)}/attempts/submit`, {
+        method: 'POST',
+        body: {
+          attemptToken: data.attemptToken,
+          answers: data.answers,
+          ...(data.timeSpentSeconds !== undefined ? { timeSpentSeconds: data.timeSpentSeconds } : {}),
+          ...(data.idempotencyKey ? { idempotencyKey: data.idempotencyKey } : {}),
+        },
+      });
+      const rawScore = res.data?.attempt?.score ?? res.data?.score;
+      const numericScore =
+        rawScore !== null && rawScore !== undefined && Number.isFinite(Number(rawScore))
+          ? Number(rawScore)
+          : undefined;
+      return {
+        ...res,
+        data: {
+          ...(res.data as QuizAttemptResult),
+          ...(numericScore !== undefined ? { score: numericScore } : {}),
+          ...(res.data?.attempt
+            ? {
+              attempt: {
+                ...res.data.attempt,
+                ...(numericScore !== undefined ? { score: numericScore } : {}),
+              },
+            }
+            : {}),
+          ...(res.data?.passed !== undefined ? { passed: res.data.passed } : {}),
+          ...(res.data?.alreadyGraded !== undefined ? { alreadyGraded: res.data.alreadyGraded } : {}),
+        },
+      };
     },
 
     async extendDeadline(id: string, data: { extensionHours?: number; newDueDate?: string }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/quizzes/${id}/extend-deadline`, {
+      return apiRequestEnvelope(`/quizzes/${encodeURIComponent(id)}/extend-deadline`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
+        body: data,
       });
-      return res.json();
     },
   },
 
-  // Teacher Studio Profile & Payout APIs
+  // Teacher Studio Profile & Payout APIs (backend-new /api/v1/teachers)
   teachers: {
     async getDashboard() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/teachers/me/dashboard`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope('/teachers/me/dashboard', { method: 'GET' });
     },
 
     async getMyProfile(signal?: AbortSignal) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/teachers/me`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal,
-      });
-      return res.json();
+      return apiRequestEnvelope('/teachers/me', { method: 'GET', signal });
     },
 
     async updateMyProfile(data: Partial<TeacherProfileData> & Record<string, unknown>) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/teachers/me`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+      // Strictly forward only fields supported by backend-new updateTeacherProfileSchema.strict()
+      const body: Record<string, unknown> = {};
+      if (data.specialization !== undefined) body.specialization = data.specialization ? String(data.specialization).trim().slice(0, 120) : null;
+      if (data.bio !== undefined) body.bio = data.bio ? String(data.bio).trim().slice(0, 2000) : null;
+      if (data.district !== undefined) body.district = data.district ? String(data.district).trim().slice(0, 80) : null;
+      if (Array.isArray(data.mediums)) body.mediums = data.mediums;
+      if (data.experienceYears !== undefined && data.experienceYears !== null) {
+        const exp = Number(data.experienceYears);
+        if (Number.isFinite(exp) && exp >= 0 && exp <= 70) body.experienceYears = Math.floor(exp);
+      }
+      if (data.studioName !== undefined) body.studioName = data.studioName ? String(data.studioName).trim().slice(0, 120) : undefined;
+      if (data.firstName !== undefined || data.lastName !== undefined || data.name !== undefined) {
+        const displayName =
+          typeof data.name === 'string' && data.name.trim()
+            ? data.name.trim().slice(0, 120)
+            : [typeof data.firstName === 'string' ? data.firstName.trim() : '', typeof data.lastName === 'string' ? data.lastName.trim() : '']
+              .filter(Boolean)
+              .join(' ')
+              .slice(0, 120);
+        if (displayName) body.displayName = displayName;
+      }
+      if (data.avatarUrl !== undefined) {
+        const trimmedAvatar = typeof data.avatarUrl === 'string' ? data.avatarUrl.trim() : '';
+        if (!trimmedAvatar) {
+          body.avatarUrl = null;
+        } else if (
+          /^https?:\/\//i.test(trimmedAvatar) ||
+          (trimmedAvatar.length <= 350_000 && /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmedAvatar))
+        ) {
+          body.avatarUrl = trimmedAvatar;
+        }
+      }
+      if (data.contactPhone !== undefined) body.contactPhone = data.contactPhone ? String(data.contactPhone).trim().slice(0, 32) : null;
+      if (data.address !== undefined) body.address = data.address ? String(data.address).trim().slice(0, 255) : null;
+      if (data.bankName !== undefined) body.bankName = data.bankName ? String(data.bankName).trim().slice(0, 120) : null;
+      if (data.bankAccountName !== undefined) body.bankAccountName = data.bankAccountName ? String(data.bankAccountName).trim().slice(0, 120) : null;
+      if (data.bankAccountNumber !== undefined) body.bankAccountNumber = data.bankAccountNumber ? String(data.bankAccountNumber).trim().slice(0, 60) : null;
+      if (data.bankBranch !== undefined) body.bankBranch = data.bankBranch ? String(data.bankBranch).trim().slice(0, 120) : null;
+      if (data.bankBranchCode !== undefined) body.bankBranchCode = data.bankBranchCode ? String(data.bankBranchCode).trim().slice(0, 40) : null;
+      if (Array.isArray(data.bankAccounts)) {
+        body.bankAccounts = (data.bankAccounts as unknown[])
+          .filter((acc): acc is Record<string, unknown> => Boolean(acc && typeof acc === 'object'))
+          .slice(0, 10)
+          .map((acc) => ({
+            id: String(acc.id || `bank_${Date.now()}`).slice(0, 80),
+            bankName: String(acc.bankName || '').trim().slice(0, 120),
+            bankAccountName: String(acc.bankAccountName || '').trim().slice(0, 120),
+            bankAccountNumber: String(acc.bankAccountNumber || '').trim().slice(0, 60),
+            bankBranch: String(acc.bankBranch || '').trim().slice(0, 120),
+            bankBranchCode: String(acc.bankBranchCode || '').trim().slice(0, 40),
+            isPrimary: Boolean(acc.isPrimary),
+          }))
+          .filter((acc) => acc.bankName.length >= 2 && acc.bankAccountName.length >= 2 && acc.bankAccountNumber.length >= 4);
+      }
+      if (Object.keys(body).length === 0) {
+        return {
+          success: false,
+          error: 'No supported profile fields provided.',
+          message: 'No supported profile fields provided.',
+          data: undefined,
+        };
+      }
+      return apiRequest('/teachers/me', { method: 'PATCH', body });
     },
 
-    async getPublicProfile(slugOrId: string) {
-      const res = await fetch(`${API_BASE_URL}/teachers/public/${slugOrId}`);
-      return res.json();
+    async getPublicProfile(idOrSlug: string) {
+      const trimmed = idOrSlug.trim();
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(trimmed);
+      if (isUuid) {
+        return apiRequest(`/teachers/${encodeURIComponent(trimmed)}`, { method: 'GET', auth: false });
+      }
+      return apiRequest(`/teachers/by-slug/${encodeURIComponent(trimmed.toLowerCase())}`, { method: 'GET', auth: false });
     },
 
     async getMarketplace(params?: {
@@ -1721,26 +2171,28 @@ export const api = {
       medium?: string;
       district?: string;
       search?: string;
+      limit?: number;
     }) {
       const query = new URLSearchParams();
-      if (params?.subject) query.append('subject', params.subject);
-      if (params?.medium) query.append('medium', params.medium);
+      if (params?.subject) query.append('specialization', params.subject);
       if (params?.district) query.append('district', params.district);
       if (params?.search) query.append('search', params.search);
-
-      const res = await fetch(`${API_BASE_URL}/teachers/marketplace?${query.toString()}`);
-      return res.json();
+      query.append('limit', String(params?.limit ?? 100));
+      const qs = query.toString();
+      return apiRequestEnvelope(`/teachers${qs ? `?${qs}` : ''}`, { method: 'GET', auth: false });
     },
   },
 
   // Sports Events and Registrations
   sports: {
-    async getNotifications(offset = 0): Promise<SportsNotification[]> {
-      return sportsRequest<SportsNotification[]>(`/notifications?limit=100&offset=${offset}`);
+    async getNotifications(_offset = 0): Promise<SportsNotification[]> {
+      // Dedicated /sports/notifications route is not part of backend-new v1; return empty list cleanly without 404.
+      return [];
     },
 
-    async markNotificationRead(id: string): Promise<void> {
-      await sportsRequest<undefined>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }, true);
+    async markNotificationRead(_id: string): Promise<void> {
+      // Dedicated /sports/notifications route is not part of backend-new v1; no-op cleanly without 404.
+      return;
     },
 
     async getEvents(): Promise<SportsEvent[]> {
@@ -1751,7 +2203,8 @@ export const api = {
         disciplineId: string | null;
         ageCategory: string | null;
         gender: string | null;
-        fee: number;
+        fee?: number | string | null;
+        feeLkr?: number | string | null;
         maxParticipants: number | null;
         description: string | null;
         isTeamSport: boolean;
@@ -1762,14 +2215,14 @@ export const api = {
         _count?: { registrations: number };
         registrations?: Array<{ userId: string }>;
       }>>('/events');
-      return result.map((event) => ({
+      return (Array.isArray(result) ? result : []).map((event) => ({
         id: event.id,
         title: event.title,
         sportType: event.sportType,
         disciplineId: event.disciplineId,
         ageCategory: event.ageCategory,
         gender: event.gender,
-        fee: event.fee,
+        fee: Number(event.fee ?? event.feeLkr ?? 0),
         maxParticipants: event.maxParticipants,
         description: event.description,
         isTeamSport: event.isTeamSport,
@@ -1793,22 +2246,26 @@ export const api = {
     async createPayment(registrationId: string, amount: number): Promise<SportsPayment> {
       return sportsRequest<SportsPayment>('/payments', {
         method: 'POST',
-        body: JSON.stringify({ registrationId, amount, paymentMethod: 'BANK_TRANSFER', currency: 'LKR' }),
+        body: JSON.stringify({ registrationId, amount, paymentMethod: 'BANK_SLIP' }),
       });
     },
 
-    async submitPayment(paymentId: string, file: File, bankRefNo: string): Promise<void> {
-      const body = new FormData();
-      body.append('file', file);
-      body.append('bankRefNo', bankRefNo);
-      const token = api.token.get();
-      const response = await fetch(`${API_BASE_URL}/sports/payments/${encodeURIComponent(paymentId)}/submit`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body,
+    async submitPayment(registrationId: string, file: File, bankRefNo: string, amount = 0): Promise<void> {
+      const uploaded = await uploadFileAsset({
+        file,
+        category: 'SPORTS_PAYMENT_EVIDENCE',
+        entityId: registrationId,
       });
-      const result: { success: boolean; message?: string } = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.message || 'Unable to submit payment evidence.');
+      await apiRequest('/sports/payments', {
+        method: 'POST',
+        body: {
+          registrationId,
+          amount,
+          paymentMethod: 'BANK_SLIP',
+          slipFileAssetId: uploaded.id,
+          bankRefNo,
+        },
+      });
     },
 
     async getSubmittedPayments(): Promise<SportsPayment[]> {
@@ -1824,16 +2281,24 @@ export const api = {
     },
 
     async decidePayment(id: string, decision: 'approve' | 'reject', rejectedReason?: string): Promise<void> {
-      await sportsRequest<SportsPayment>(`/payments/${encodeURIComponent(id)}/${decision}`, {
+      await sportsRequest<SportsPayment>(`/payments/${encodeURIComponent(id)}/review`, {
         method: 'POST',
-        body: JSON.stringify(decision === 'reject' ? { rejectedReason } : {}),
+        body: JSON.stringify({
+          decision: decision === 'approve' ? 'APPROVE' : 'REJECT',
+          ...(decision === 'reject' && rejectedReason ? { rejectedReason } : {}),
+        }),
       });
     },
 
     async register(input: SportsRegistrationInput): Promise<SportsRegistration> {
-      return sportsRequest<SportsRegistration>('/register', {
+      return sportsRequest<SportsRegistration>('/registrations', {
         method: 'POST',
-        body: JSON.stringify(input),
+        body: JSON.stringify({
+          eventId: input.eventId,
+          ...(input.jerseyNumber !== undefined ? { jerseyNumber: input.jerseyNumber } : {}),
+          ...(input.roleInTeam !== undefined ? { roleInTeam: input.roleInTeam } : {}),
+          ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        }),
       });
     },
 
@@ -1865,19 +2330,19 @@ export const api = {
     },
 
     async getDisciplines(): Promise<Array<SportsDiscipline & { events: SportsEvent[] }>> {
-      const data = await sportsRequest<Array<SportsDiscipline & { events: Array<Record<string, unknown>> }>>(
+      const data = await sportsRequest<Array<SportsDiscipline & { events?: Array<Record<string, unknown>> }>>(
         '/disciplines',
       );
-      return data.map((discipline) => ({
+      return (Array.isArray(data) ? data : []).map((discipline) => ({
         ...discipline,
-        events: discipline.events.map((event) => ({
+        events: (Array.isArray(discipline.events) ? discipline.events : []).map((event) => ({
           id: String(event.id),
           title: String(event.title),
           sportType: String(event.sportType),
           disciplineId: typeof event.disciplineId === 'string' ? event.disciplineId : null,
           ageCategory: typeof event.ageCategory === 'string' ? event.ageCategory : null,
           gender: typeof event.gender === 'string' ? event.gender : null,
-          fee: Number(event.fee) || 0,
+          fee: Number(event.fee ?? event.feeLkr ?? 0) || 0,
           maxParticipants: typeof event.maxParticipants === 'number' ? event.maxParticipants : null,
           description: typeof event.description === 'string' ? event.description : null,
           isTeamSport: Boolean(event.isTeamSport),
@@ -1915,12 +2380,14 @@ export const api = {
     },
 
     async createEvent(input: {
+      tenantId?: string;
       disciplineId?: string | null;
       title: string;
       sportType: string;
       ageCategory?: string | null;
       gender?: string | null;
       fee?: number;
+      feeLkr?: number;
       maxParticipants?: number | null;
       venue: string;
       startDate: string;
@@ -1928,9 +2395,28 @@ export const api = {
       description?: string;
       isTeamSport?: boolean;
     }): Promise<SportsEvent> {
+      const resolvedStart = input.startDate.includes('T') ? input.startDate : new Date(`${input.startDate}T08:00:00Z`).toISOString();
+      const resolvedEnd = input.endDate
+        ? (input.endDate.includes('T') ? input.endDate : new Date(`${input.endDate}T18:00:00Z`).toISOString())
+        : null;
+      const body: Record<string, unknown> = {
+        ...(input.tenantId ? { tenantId: input.tenantId } : {}),
+        ...(input.disciplineId !== undefined ? { disciplineId: input.disciplineId } : {}),
+        title: input.title,
+        sportType: input.sportType,
+        ...(input.ageCategory !== undefined ? { ageCategory: input.ageCategory } : {}),
+        ...(input.gender !== undefined ? { gender: input.gender } : {}),
+        feeLkr: Number(input.feeLkr ?? input.fee ?? 0),
+        ...(input.maxParticipants !== undefined ? { maxParticipants: input.maxParticipants } : {}),
+        venue: input.venue,
+        startDate: resolvedStart,
+        ...(resolvedEnd !== null ? { endDate: resolvedEnd } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        isTeamSport: Boolean(input.isTeamSport),
+      };
       return sportsRequest<SportsEvent>('/events', {
         method: 'POST',
-        body: JSON.stringify(input),
+        body: JSON.stringify(body),
       });
     },
 
@@ -1939,10 +2425,18 @@ export const api = {
       registrationNumber?: string;
       athleteDetails: Record<string, unknown>;
     }): Promise<SportsRegistration[]> {
-      return sportsRequest<SportsRegistration[]>('/registrations/championship', {
-        method: 'POST',
-        body: JSON.stringify(input),
-      });
+      const results: SportsRegistration[] = [];
+      for (const eventId of input.eventIds) {
+        const reg = await sportsRequest<SportsRegistration>('/registrations', {
+          method: 'POST',
+          body: JSON.stringify({
+            eventId,
+            athleteDetails: input.athleteDetails,
+          }),
+        });
+        results.push(reg);
+      }
+      return results;
     },
 
     async getRegistrations(): Promise<SportsRegistration[]> {
@@ -1950,12 +2444,20 @@ export const api = {
     },
 
     async updateRegistrationStatus(
-      registrationNumber: string,
-      status: 'Confirmed' | 'Pending' | 'Approved' | 'Rejected',
+      registrationId: string,
+      status: 'Confirmed' | 'Pending' | 'Approved' | 'Rejected' | 'CONFIRMED' | 'PENDING' | 'CANCELLED' | 'WAITLISTED',
     ): Promise<void> {
-      await sportsRequest<{ registrationNumber: string; status: string }>(
-        `/registrations/${encodeURIComponent(registrationNumber)}/status`,
-        { method: 'PATCH', body: JSON.stringify({ status }) },
+      const normalizedStatus =
+        status === 'Confirmed' || status === 'Approved' || status === 'CONFIRMED'
+          ? 'CONFIRMED'
+          : status === 'Pending' || status === 'PENDING'
+            ? 'PENDING'
+            : status === 'WAITLISTED'
+              ? 'WAITLISTED'
+              : 'CANCELLED';
+      await sportsRequest<{ id: string; status: string }>(
+        `/registrations/${encodeURIComponent(registrationId)}/status`,
+        { method: 'PATCH', body: JSON.stringify({ status: normalizedStatus }) },
       );
     },
 
@@ -1963,10 +2465,10 @@ export const api = {
       return sportsRequest<SportsTeamRecord[]>('/teams');
     },
 
-    async inviteTeamMember(teamId: string, recipientEmail: string): Promise<{ id: string; code: string }> {
-      return sportsRequest<{ id: string; code: string }>(`/teams/${encodeURIComponent(teamId)}/invite`, {
+    async inviteTeamMember(teamId: string, userId: string): Promise<{ id: string; code: string }> {
+      return sportsRequest<{ id: string; code: string }>(`/teams/${encodeURIComponent(teamId)}/invitations`, {
         method: 'POST',
-        body: JSON.stringify({ recipientEmail }),
+        body: JSON.stringify({ userId }),
       });
     },
 
@@ -1978,10 +2480,10 @@ export const api = {
       return sportsRequest<SportsTeamMembership[]>('/my-teams');
     },
 
-    async respondTeamInvitation(invitationCode: string, decision: 'accept' | 'reject'): Promise<void> {
-      await sportsRequest<unknown>(`/teams/invitations/${decision}`, {
+    async respondTeamInvitation(invitationId: string, decision: 'accept' | 'reject'): Promise<void> {
+      await sportsRequest<unknown>(`/invitations/${encodeURIComponent(invitationId)}/respond`, {
         method: 'POST',
-        body: JSON.stringify({ invitationCode }),
+        body: JSON.stringify({ decision: decision === 'accept' ? 'ACCEPTED' : 'REJECTED' }),
       }, true);
     },
 
@@ -2038,16 +2540,8 @@ export const api = {
     },
 
     async getFixtures(): Promise<SportsFixtureRecord[]> {
-      const fixtures: SportsFixtureRecord[] = [];
-      const limit = 100;
-      let page = 1;
-      let batch: SportsFixtureRecord[];
-      do {
-        batch = await sportsRequest<SportsFixtureRecord[]>(`/fixtures?limit=${limit}&page=${page}`);
-        fixtures.push(...batch);
-        page += 1;
-      } while (batch.length === limit);
-      return fixtures;
+      const data = await sportsRequest<SportsFixtureRecord[]>('/fixtures');
+      return Array.isArray(data) ? data : [];
     },
 
     async createFixture(
@@ -2070,21 +2564,98 @@ export const api = {
     },
 
     async getStandings(): Promise<SportsStandingRecord[]> {
-      return sportsRequest<SportsStandingRecord[]>('/standings');
+      type GroupedStandingRow = {
+        rank?: number;
+        team?: string;
+        teamName?: string;
+        schoolName?: string;
+        played?: number;
+        won?: number;
+        drawn?: number;
+        lost?: number;
+        scoredFor?: number;
+        scoredAgainst?: number;
+        points?: number;
+        form?: ('W' | 'D' | 'L')[];
+        diffOrNrr?: string;
+        statusText?: string;
+        statusType?: 'qualified' | 'playoff' | 'neutral' | 'danger';
+      };
+      type GroupedStandingBucket = {
+        groupKey?: string;
+        sportName?: string;
+        sport?: string;
+        competitionName?: string;
+        division?: string;
+        rows?: GroupedStandingRow[];
+      };
+
+      const raw = await sportsRequest<Array<SportsStandingRecord | GroupedStandingBucket>>('/standings');
+      if (!Array.isArray(raw)) return [];
+
+      const flattened: SportsStandingRecord[] = [];
+      for (const item of raw) {
+        if ('rows' in item && Array.isArray(item.rows)) {
+          const groupKey = item.groupKey || `${item.sportName || 'sport'}:${item.competitionName || 'league'}`;
+          const sport = item.sportName || item.sport || 'General';
+          const competitionName = item.competitionName || 'League Standings';
+          for (const row of item.rows) {
+            const teamName = row.teamName || row.team || 'Team';
+            flattened.push({
+              id: `${groupKey}:${teamName}`,
+              rank: Number(row.rank ?? 0),
+              teamName,
+              schoolName: row.schoolName || teamName,
+              sport,
+              division: item.division || competitionName,
+              played: Number(row.played ?? 0),
+              won: Number(row.won ?? 0),
+              drawn: Number(row.drawn ?? 0),
+              lost: Number(row.lost ?? 0),
+              scoredFor: Number(row.scoredFor ?? 0),
+              scoredAgainst: Number(row.scoredAgainst ?? 0),
+              diffOrNrr: String(row.diffOrNrr ?? '0'),
+              points: Number(row.points ?? 0),
+              form: Array.isArray(row.form) ? row.form : [],
+              statusText: row.statusText || 'Active',
+              statusType: row.statusType || 'neutral',
+              groupKey,
+              competitionName,
+            });
+          }
+        } else {
+          const flat = item as Partial<SportsStandingRecord>;
+          flattened.push({
+            id: flat.id || `${flat.groupKey || 'g'}:${flat.teamName || 'team'}`,
+            rank: Number(flat.rank ?? 0),
+            teamName: flat.teamName || 'Team',
+            schoolName: flat.schoolName || flat.teamName || 'Team',
+            sport: flat.sport || 'General',
+            division: flat.division || flat.competitionName || 'League',
+            played: Number(flat.played ?? 0),
+            won: Number(flat.won ?? 0),
+            drawn: Number(flat.drawn ?? 0),
+            lost: Number(flat.lost ?? 0),
+            scoredFor: Number(flat.scoredFor ?? 0),
+            scoredAgainst: Number(flat.scoredAgainst ?? 0),
+            diffOrNrr: String(flat.diffOrNrr ?? '0'),
+            points: Number(flat.points ?? 0),
+            form: Array.isArray(flat.form) ? flat.form : [],
+            statusText: flat.statusText || 'Active',
+            statusType: flat.statusType || 'neutral',
+            groupKey: flat.groupKey || 'default',
+            competitionName: flat.competitionName || 'League Standings',
+          });
+        }
+      }
+      return flattened;
     },
   },
 
-  // Student Workspace APIs (Profile, Dashboard Cockpit, Learning Analytics)
+  // Student Workspace APIs (backend-new /api/v1/students)
   students: {
     async getMyProfile() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/me`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        cache: 'no-store',
-      });
-      return res.json();
+      return apiRequestEnvelope('/students/me', { method: 'GET' });
     },
 
     async updateMyProfile(data: {
@@ -2111,207 +2682,195 @@ export const api = {
       guardianOccupation?: string;
       emergencyContact?: string;
       bio?: string;
-    }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/me`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
+    }): Promise<{
+      success: boolean;
+      message?: string;
+      data?: Record<string, unknown> & {
+        user?: { firstName?: string; lastName?: string; avatarUrl?: string | null };
+      };
+    }> {
+      // 1. User identity fields go to PATCH /api/v1/users/me (updateUserProfileSchema.strict)
+      const userBody: Record<string, unknown> = {};
+      if (typeof data.firstName === 'string' && data.firstName.trim()) {
+        userBody.firstName = data.firstName.trim().slice(0, 80);
+      }
+      if (typeof data.lastName === 'string' && data.lastName.trim()) {
+        userBody.lastName = data.lastName.trim().slice(0, 80);
+      }
+      if (data.avatarUrl !== undefined) {
+        const trimmedAvatar = typeof data.avatarUrl === 'string' ? data.avatarUrl.trim() : '';
+        if (!trimmedAvatar) {
+          userBody.avatarUrl = null;
+        } else if (
+          /^https?:\/\//i.test(trimmedAvatar) ||
+          (trimmedAvatar.length <= 350_000 && /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmedAvatar))
+        ) {
+          userBody.avatarUrl = trimmedAvatar;
+        }
+      }
+
+      let savedUser: { firstName?: string; lastName?: string; avatarUrl?: string | null } | undefined;
+      if (Object.keys(userBody).length > 0) {
+        const userRes = await apiRequestEnvelope<{ firstName?: string; lastName?: string; avatarUrl?: string | null }>('/users/me', {
+          method: 'PATCH',
+          body: userBody,
+        });
+        if (userRes.success && userRes.data) {
+          savedUser = userRes.data;
+        }
+      }
+
+      // 2. Strictly forward only fields accepted by updateStudentProfileSchema.strict()
+      const studentBody: Record<string, unknown> = {};
+      if (data.phoneNumber !== undefined) studentBody.phoneNumber = data.phoneNumber.trim() ? data.phoneNumber.trim().slice(0, 32) : null;
+      if (data.gradeLevel !== undefined) studentBody.gradeLevel = data.gradeLevel.trim() ? data.gradeLevel.trim().slice(0, 40) : null;
+      if (data.section !== undefined) studentBody.section = data.section.trim() ? data.section.trim().slice(0, 40) : null;
+      if (data.medium !== undefined) studentBody.medium = data.medium.trim() ? data.medium.trim().slice(0, 40) : null;
+      if (data.district !== undefined) studentBody.district = data.district.trim() ? data.district.trim().slice(0, 80) : null;
+      if (data.dob !== undefined) {
+        const trimmedDob = data.dob.trim();
+        if (!trimmedDob) {
+          studentBody.dob = null;
+        } else if (!Number.isNaN(Date.parse(trimmedDob))) {
+          studentBody.dob = trimmedDob;
+        }
+      }
+      if (data.gender !== undefined) studentBody.gender = data.gender.trim() ? data.gender.trim().slice(0, 24) : null;
+      if (data.address !== undefined) studentBody.address = data.address.trim() ? data.address.trim().slice(0, 255) : null;
+      if (data.bio !== undefined) studentBody.bio = data.bio.trim() ? data.bio.trim().slice(0, 1000) : null;
+
+      if (Object.keys(studentBody).length === 0) {
+        return {
+          success: true,
+          message: 'Profile updated',
+          data: savedUser ? { user: savedUser } : {},
+        };
+      }
+
+      const studentRes = await apiRequestEnvelope<Record<string, unknown>>('/students/me', {
+        method: 'PATCH',
+        body: studentBody,
       });
-      return res.json();
+      if (studentRes.success && studentRes.data && savedUser) {
+        return {
+          ...studentRes,
+          data: { ...studentRes.data, user: savedUser },
+        };
+      }
+      return studentRes;
     },
 
     async getDashboardOverview(signal?: AbortSignal) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/dashboard`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal,
-      });
-      return res.json();
+      return apiRequestEnvelope('/students/dashboard', { method: 'GET', signal });
     },
 
     async getMyCourses(signal?: AbortSignal) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/my-courses`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal,
-      });
-      return res.json();
+      return apiRequestEnvelope('/students/my-courses', { method: 'GET', signal });
     },
 
     async getCompletedLessons() {
-      const token = api.token.get();
-      if (!token) return { success: true, data: [] as string[] };
-      const res = await fetch(`${API_BASE_URL}/students/completed-lessons`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      return res.json();
+      if (!tokenStore.getAccess()) return { success: true, data: [] as string[] };
+      return apiRequestEnvelope('/students/completed-lessons', { method: 'GET' });
     },
 
-    async toggleLessonCompletion(lessonId: string, courseId?: string, completed?: boolean) {
-      const token = api.token.get();
-      if (!token) return { success: false, message: 'Authentication required' };
-      const res = await fetch(`${API_BASE_URL}/students/completed-lessons/toggle`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ lessonId, courseId, completed }),
-      });
-      return res.json();
+    async toggleLessonCompletion(lessonId: string, _courseId?: string, _completed?: boolean) {
+      if (!tokenStore.getAccess()) return { success: false, message: 'Authentication required' };
+      return apiRequest(`/lessons/${encodeURIComponent(lessonId)}/complete`, { method: 'POST' });
     },
 
     async enrollCourse(courseId: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/courses/${courseId}/enroll`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/enrollments', { method: 'POST', body: { courseId } });
     },
 
     async getMyPackages() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/my-packages`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/students/my-packages', { method: 'GET' });
     },
 
     async subscribePackage(packageId: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/packages/${packageId}/subscribe`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/subscriptions', { method: 'POST', body: { packageId, paymentMethod: 'BANK_SLIP' } });
     },
 
     async checkoutPackage(packageId: string, data?: {
       paymentMethod?: string;
+      paidAmountLkr?: number;
       bankRefNo?: string;
+      bankName?: string;
+      slipFileAssetId?: string;
       file?: File;
       paymentNotes?: string;
       cardNumber?: string;
       cardExpiry?: string;
       cardCvc?: string;
     }) {
-      const token = api.token.get();
-      const body = new FormData();
-      for (const [key, value] of Object.entries(data || {})) {
-        if (value !== undefined && value !== null && value !== '') {
-          if (value instanceof File) body.append('file', value);
-          else body.append(key, String(value));
-        }
+      let slipFileAssetId = data?.slipFileAssetId;
+      if (!slipFileAssetId && data?.file) {
+        const uploaded = await uploadFileAsset({
+          file: data.file,
+          category: 'PACKAGE_PAYMENT_EVIDENCE',
+          entityId: packageId,
+        });
+        slipFileAssetId = uploaded.id;
       }
-      const res = await fetch(`${API_BASE_URL}/students/packages/${packageId}/checkout`, {
+      const rawRef = (data?.bankRefNo || '').trim().replace(/[^\x21-\x7e ]+/g, '');
+      const bankRefNo = rawRef.length >= 3 ? rawRef.slice(0, 120) : `SLIP-${Date.now().toString().slice(-8)}`;
+      const paidAmountLkr =
+        typeof data?.paidAmountLkr === 'number' && Number.isFinite(data.paidAmountLkr) && data.paidAmountLkr >= 0
+          ? data.paidAmountLkr
+          : 0;
+      return apiRequestEnvelope('/subscriptions', {
         method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        body: {
+          packageId,
+          paidAmountLkr,
+          paymentMethod: 'BANK_SLIP',
+          bankRefNo,
+          ...(data?.bankName && data.bankName.trim().length >= 2 ? { bankName: data.bankName.trim().slice(0, 120) } : {}),
+          ...(slipFileAssetId ? { slipFileAssetId } : {}),
         },
-        body,
       });
-      return res.json();
     },
 
     async getMyPurchases() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/my-purchases`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/students/my-purchases', { method: 'GET' });
     },
 
     async getMyAssignments() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/my-assignments`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/students/my-assignments', { method: 'GET' });
     },
 
-    async submitAssignment(assignmentId: string, data: { textContent?: string; file?: File }) {
-      const token = api.token.get();
-      const body = new FormData();
-      if (data.textContent !== undefined) body.append('textContent', data.textContent);
-      if (data.file) body.append('file', data.file);
-      const res = await fetch(`${API_BASE_URL}/students/assignments/${assignmentId}/submit`, {
-        method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body,
-      });
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok || payload?.success === false) {
-        throw new Error(payload?.message || `Assignment submission failed (${res.status})`);
+    async submitAssignment(assignmentId: string, data: { textContent?: string; submissionFileAssetId?: string; file?: File }) {
+      let submissionFileAssetId = data.submissionFileAssetId;
+      if (!submissionFileAssetId && data.file) {
+        const uploaded = await uploadFileAsset({
+          file: data.file,
+          category: 'ASSIGNMENT_SUBMISSION',
+          entityId: assignmentId,
+        });
+        submissionFileAssetId = uploaded.id;
       }
-      return payload;
+      return apiRequest(`/assignments/${encodeURIComponent(assignmentId)}/submissions`, {
+        method: 'POST',
+        body: {
+          ...(data.textContent !== undefined ? { textContent: data.textContent } : {}),
+          ...(submissionFileAssetId ? { submissionFileAssetId } : {}),
+        },
+      });
     },
 
     async getMyResults() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/my-results`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/students/my-results', { method: 'GET' });
     },
 
     async getMyLiveClasses() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/my-live-classes`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/students/my-live-classes', { method: 'GET' });
     },
 
     async joinLiveClass(sessionId: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/live-classes/${sessionId}/join`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest(`/classes/${encodeURIComponent(sessionId)}/attendance/join`, { method: 'POST' });
     },
 
     async getMyTimetable(signal?: AbortSignal) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/my-timetable`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal,
-      });
-      return res.json();
+      return apiRequest('/students/my-timetable', { method: 'GET', signal });
     },
 
     async getMyLibraryResources(params?: {
@@ -2321,56 +2880,32 @@ export const api = {
       medium?: string;
       search?: string;
     }) {
-      const token = api.token.get();
       const query = new URLSearchParams();
       if (params?.resourceType) query.append('resourceType', params.resourceType);
       if (params?.subject) query.append('subject', params.subject);
       if (params?.year) query.append('year', params.year.toString());
       if (params?.medium) query.append('medium', params.medium);
       if (params?.search) query.append('search', params.search);
-
-      const res = await fetch(`${API_BASE_URL}/students/my-resources?${query.toString()}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const qs = query.toString();
+      return apiRequest(`/students/my-resources${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getGuardianRequests() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/guardian-requests`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/students/me/guardian-requests', { method: 'GET' });
     },
 
     async respondToGuardianRequest(requestId: string, action: 'ACCEPT' | 'DECLINE') {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/students/guardian-requests/${requestId}/respond`, {
+      return apiRequest(`/students/me/guardian-requests/${encodeURIComponent(requestId)}/respond`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ action }),
+        body: { action: action === 'ACCEPT' ? 'ACCEPT' : 'REJECT' },
       });
-      return res.json();
     },
   },
 
-  // Parent & Guardian Portal API
+  // Parent & Guardian Portal API (backend-new /api/v1/parents)
   parents: {
     async getMyProfile() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/parents/me`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/parents/me', { method: 'GET' });
     },
 
     async updateMyProfile(data: {
@@ -2384,75 +2919,76 @@ export const api = {
       address?: string;
       bio?: string;
     }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/parents/me`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+      const userBody: Record<string, unknown> = {};
+      if (typeof data.firstName === 'string' && data.firstName.trim()) {
+        userBody.firstName = data.firstName.trim().slice(0, 80);
+      }
+      if (typeof data.lastName === 'string' && data.lastName.trim()) {
+        userBody.lastName = data.lastName.trim().slice(0, 80);
+      }
+      if (data.avatarUrl !== undefined) {
+        const trimmedAvatar = typeof data.avatarUrl === 'string' ? data.avatarUrl.trim() : '';
+        if (!trimmedAvatar) {
+          userBody.avatarUrl = null;
+        } else if (
+          /^https?:\/\//i.test(trimmedAvatar) ||
+          (trimmedAvatar.length <= 350_000 && /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmedAvatar))
+        ) {
+          userBody.avatarUrl = trimmedAvatar;
+        }
+      }
+
+      if (Object.keys(userBody).length > 0) {
+        await apiRequest('/users/me', { method: 'PATCH', body: userBody });
+      }
+
+      const parentBody: Record<string, unknown> = {};
+      if (data.phoneNumber !== undefined) parentBody.phoneNumber = data.phoneNumber.trim() ? data.phoneNumber.trim().slice(0, 32) : null;
+      if (data.dob !== undefined) {
+        const trimmedDob = data.dob.trim();
+        if (!trimmedDob) parentBody.dob = null;
+        else if (!Number.isNaN(Date.parse(trimmedDob))) parentBody.dob = trimmedDob;
+      }
+      if (data.gender !== undefined) parentBody.gender = data.gender.trim() ? data.gender.trim().slice(0, 24) : null;
+      if (data.medium !== undefined) parentBody.medium = data.medium.trim() ? data.medium.trim().slice(0, 40) : null;
+      if (data.address !== undefined) parentBody.address = data.address.trim() ? data.address.trim().slice(0, 255) : null;
+      if (data.bio !== undefined) parentBody.bio = data.bio.trim() ? data.bio.trim().slice(0, 1000) : null;
+
+      if (Object.keys(parentBody).length === 0) {
+        return { success: true, message: 'Profile updated', data: {} };
+      }
+      return apiRequestEnvelope('/parents/me', { method: 'PATCH', body: parentBody });
     },
 
     async getMyChildren() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/parents/children`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/parents/me/children', { method: 'GET' });
     },
 
     async getSportsAchievements() {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/parents/sports-achievements`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest('/parents/sports-achievements', { method: 'GET' });
     },
 
     async linkChild(studentIdentifier: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/parents/link-child`, {
+      const clean = studentIdentifier.trim();
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
+      return apiRequest('/parents/me/links', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ studentIdentifier }),
+        body: isUuid ? { studentId: clean } : { studentIdNo: clean.toUpperCase() },
       });
-      return res.json();
     },
 
-    async unlinkChild(studentId: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/parents/unlink-child/${encodeURIComponent(studentId)}`, {
+    async unlinkChild(linkId: string) {
+      return apiRequest(`/parents/me/links/${encodeURIComponent(linkId)}`, {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
       });
-      return res.json();
     },
 
     async getDashboard(childId?: string) {
-      const token = api.token.get();
       const query = childId ? `?childId=${encodeURIComponent(childId)}` : '';
-      const res = await fetch(`${API_BASE_URL}/parents/dashboard${query}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequest(`/parents/dashboard${query}`, { method: 'GET' });
     },
 
-    async submitLeaveRequest(data: {
+    async submitLeaveRequest(_data: {
       childId: string;
       startDate: string;
       endDate?: string;
@@ -2460,48 +2996,49 @@ export const api = {
       note: string;
       tutorName?: string;
     }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/parents/leave-request`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+      return {
+        success: false,
+        code: 'PARENT_LEAVE_REQUEST_EXCLUDED',
+        message: 'Parent leave requests are excluded from Newtoz LMS v1.',
+      };
     },
 
     async submitDepositSlip(data: {
       childId: string;
-        packageId: string;
+      packageId: string;
       slipRefNumber: string;
       bankName?: string;
       branchName?: string;
-        depositedDate: string;
-        amountLkr: number;
+      depositedDate: string;
+      amountLkr: number;
       file?: File;
+      slipFileAssetId?: string;
     }) {
-      const token = api.token.get();
-      const body = new FormData();
-      for (const [key, value] of Object.entries(data)) {
-        if (value !== undefined && value !== null) {
-          if (value instanceof File) body.append('file', value);
-          else body.append(key, String(value));
-        }
+      let slipFileAssetId = data.slipFileAssetId;
+      if (!slipFileAssetId && data.file) {
+        const uploaded = await uploadFileAsset({
+          file: data.file,
+          category: 'PACKAGE_PAYMENT_EVIDENCE',
+          entityId: data.packageId,
+        });
+        slipFileAssetId = uploaded.id;
       }
-      const res = await fetch(`${API_BASE_URL}/parents/deposit-slip`, {
+      return apiRequestEnvelope('/subscriptions', {
         method: 'POST',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        body: {
+          packageId: data.packageId,
+          studentId: data.childId,
+          paidAmountLkr: Number(data.amountLkr) || 0,
+          paymentMethod: 'BANK_SLIP',
+          bankRefNo: data.slipRefNumber,
+          ...(data.bankName && data.bankName.trim().length >= 2 ? { bankName: data.bankName.trim().slice(0, 120) } : {}),
+          ...(slipFileAssetId ? { slipFileAssetId } : {}),
         },
-        body,
       });
-      return res.json();
     },
   },
 
-  // Announcements & Notice Board API
+  // Announcements & Notice Board API (backend-new /api/v1/announcements)
   announcements: {
     async getAll(params?: { search?: string; priority?: string; audience?: string; role?: string; tenantId?: string }) {
       const query = new URLSearchParams();
@@ -2510,108 +3047,113 @@ export const api = {
       if (params?.audience) query.append('audience', params.audience);
       if (params?.role) query.append('role', params.role);
       if (params?.tenantId) query.append('tenantId', params.tenantId);
-
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/announcements?${query.toString()}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      const qs = query.toString();
+      return apiRequestEnvelope(`/announcements${qs ? `?${qs}` : ''}`, { method: 'GET' });
     },
 
     async getById(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/announcements/${id}`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/announcements/${encodeURIComponent(id)}`, { method: 'GET' });
     },
 
     async create(data: {
       title: string;
-      message: string;
+      message?: string;
+      content?: string;
       targetAudience?: string;
-      priority?: 'normal' | 'high' | 'urgent';
+      priority?: string;
       isPinned?: boolean;
       authorName?: string;
       authorRole?: string;
     }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/announcements`, {
+      const rawPriority = String(data.priority || 'NORMAL').toUpperCase();
+      const priority =
+        rawPriority === 'LOW' || rawPriority === 'HIGH' || rawPriority === 'URGENT' ? rawPriority : 'NORMAL';
+      const rawAud = String(data.targetAudience || 'ALL').toUpperCase();
+      const targetAudience =
+        rawAud.includes('STUDENT')
+          ? 'STUDENTS'
+          : rawAud.includes('PARENT')
+            ? 'PARENTS'
+            : rawAud.includes('TEACHER') || rawAud.includes('FACULTY')
+              ? 'TEACHERS'
+              : 'ALL';
+      const content = String(data.content ?? data.message ?? '').trim();
+      return apiRequestEnvelope('/announcements', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        body: {
+          title: data.title.trim(),
+          content,
+          priority,
+          targetAudience,
+          ...(data.isPinned !== undefined ? { isPinned: Boolean(data.isPinned) } : {}),
         },
-        body: JSON.stringify(data),
       });
-      return res.json();
     },
 
     async update(id: string, data: Partial<{
       title: string;
       message: string;
+      content: string;
       targetAudience: string;
-      priority: 'normal' | 'high' | 'urgent';
+      priority: string;
       isPinned: boolean;
     }>) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/announcements/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-      return res.json();
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) body.title = data.title.trim();
+      const content = data.content ?? data.message;
+      if (content !== undefined) body.content = content.trim();
+      if (data.priority !== undefined) {
+        const p = String(data.priority).toUpperCase();
+        body.priority = p === 'LOW' || p === 'HIGH' || p === 'URGENT' ? p : 'NORMAL';
+      }
+      if (data.targetAudience !== undefined) {
+        const rawAud = String(data.targetAudience).toUpperCase();
+        body.targetAudience =
+          rawAud.includes('STUDENT')
+            ? 'STUDENTS'
+            : rawAud.includes('PARENT')
+              ? 'PARENTS'
+              : rawAud.includes('TEACHER') || rawAud.includes('FACULTY')
+                ? 'TEACHERS'
+                : 'ALL';
+      }
+      if (data.isPinned !== undefined) body.isPinned = Boolean(data.isPinned);
+      return apiRequestEnvelope(`/announcements/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     },
 
     async delete(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/announcements/${id}`, {
-        method: 'DELETE',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/announcements/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
-    async togglePin(id: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/announcements/${id}/pin`, {
+    async togglePin(id: string, isPinned = true) {
+      return apiRequestEnvelope(`/announcements/${encodeURIComponent(id)}/pin`, {
         method: 'PATCH',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        body: { isPinned },
       });
-      return res.json();
     },
 
     async markRead(announcementIds: string[]) {
-      const token = api.token.get();
-      if (!token || announcementIds.length === 0) {
+      if (!tokenStore.getAccess() || announcementIds.length === 0) {
         return { success: true, markedCount: 0, readIds: [] };
       }
-      const res = await fetch(`${API_BASE_URL}/announcements/mark-read`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ announcementIds }),
-      });
-      return res.json();
+      const readIds: string[] = [];
+      for (const id of announcementIds) {
+        try {
+          const r = await apiRequestEnvelope(`/announcements/${encodeURIComponent(id)}/read`, {
+            method: 'POST',
+            body: {},
+          });
+          if (r.success) readIds.push(id);
+        } catch {
+          // continue marking remaining IDs
+        }
+      }
+      return { success: true, markedCount: readIds.length, readIds };
     },
   },
 
-  // Super Admin Profile APIs
+  // Super Admin Profile & Statistics APIs (backend-new /api/v1/super-admin)
   superAdminProfile: {
-
     async getTenantStatistics(): Promise<{
       success: boolean;
       data: {
@@ -2621,28 +3163,7 @@ export const api = {
         inactiveTenants: number;
       };
     }> {
-      const token = api.token.get();
-
-      const res = await fetch(
-        `${API_BASE_URL}/super-admin/statistics/tenants`,
-        {
-          method: 'GET',
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          cache: 'no-store',
-        }
-      );
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(
-          result.message || 'Failed to fetch tenant statistics'
-        );
-      }
-
-      return result;
+      return apiRequest('/super-admin/statistics/tenants', { method: 'GET' });
     },
 
     async getMonthlySaasMrr(): Promise<{
@@ -2654,28 +3175,7 @@ export const api = {
         calculatedAt: string;
       };
     }> {
-      const token = api.token.get();
-
-      const res = await fetch(
-        `${API_BASE_URL}/super-admin/statistics/mrr`,
-        {
-          method: 'GET',
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          cache: 'no-store',
-        }
-      );
-
-      const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        throw new Error(
-          result.message || 'Failed to fetch monthly SaaS MRR'
-        );
-      }
-
-      return result;
+      return apiRequest('/super-admin/statistics/mrr', { method: 'GET' });
     },
 
     async getStudentStatistics(): Promise<{
@@ -2684,51 +3184,18 @@ export const api = {
         totalStudents: number;
       };
     }> {
-      const token = api.token.get();
-
-      const res = await fetch(
-        `${API_BASE_URL}/super-admin/statistics/students`,
-        {
-          method: 'GET',
-          headers: {
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          cache: 'no-store',
-        }
-      );
-
-      const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        throw new Error(
-          result.message || 'Failed to fetch student statistics'
-        );
-      }
-
-      return result;
+      return apiRequest('/super-admin/statistics/students', { method: 'GET' });
     },
 
     async get(signal?: AbortSignal) {
-      const token = api.token.get();
-
-      const res = await fetch(`${API_BASE_URL}/super-admin/profile`, {
-        method: 'GET',
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal,
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(result.message || 'Failed to fetch Super Admin profile');
-      }
-
-      return result;
+      return apiRequest('/super-admin/profile', { method: 'GET', signal });
     },
 
     async update(data: {
+      title?: string | null;
+      avatarFileAssetId?: string | null;
+      firstName?: string;
+      lastName?: string;
       fullName?: string | null;
       preferredName?: string | null;
       phone?: string | null;
@@ -2744,96 +3211,87 @@ export const api = {
       languages?: string | null;
       rootAuthorityId?: string | null;
     }) {
-      const token = api.token.get();
-
-      const res = await fetch(`${API_BASE_URL}/super-admin/profile`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
-      });
-
-      const result = await res.json();
-
-      if (!res.ok) {
-        throw new Error(result.message || 'Failed to update Super Admin profile');
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) {
+        body.title = data.title;
+      } else if (data.preferredName !== undefined) {
+        body.title = data.preferredName;
       }
-
-
-      return result;
+      if (data.avatarFileAssetId !== undefined) {
+        body.avatarFileAssetId = data.avatarFileAssetId;
+      }
+      if (data.firstName !== undefined) {
+        body.firstName = data.firstName.trim();
+      }
+      if (data.lastName !== undefined) {
+        body.lastName = data.lastName.trim();
+      }
+      if (!body.firstName && !body.lastName && typeof data.fullName === 'string' && data.fullName.trim()) {
+        const parts = data.fullName.trim().split(/\s+/).filter(Boolean);
+        if (parts.length >= 2) {
+          body.firstName = parts[0];
+          body.lastName = parts.slice(1).join(' ');
+        } else if (parts.length === 1) {
+          body.firstName = parts[0];
+          body.lastName = parts[0];
+        }
+      }
+      return apiRequest('/super-admin/profile', { method: 'PATCH', body });
     },
 
     async uploadAvatar(file: File): Promise<{
       success: boolean;
       message: string;
-      data: { avatarUrl: string };
+      data: { avatarUrl: string; avatarFileAssetId: string };
     }> {
-      const token = api.token.get();
-
-      if (!token) {
+      const accessToken = tokenStore.getAccess();
+      if (!accessToken) {
         throw new Error('Authentication required');
       }
-
-      const formData = new FormData();
-      formData.append('avatar', file);
-
-      const res = await fetch(
-        `${API_BASE_URL}/super-admin/profile/avatar`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
+      // Decode authenticated userId from JWT sub claim to bind PROFILE_AVATAR ownership
+      const parts = accessToken.split('.');
+      let userId = '';
+      if (parts.length >= 2) {
+        try {
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: string };
+          userId = typeof payload.sub === 'string' ? payload.sub : '';
+        } catch {
+          userId = '';
         }
-      );
-
-      const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        throw new Error(
-          result.message || 'Failed to upload profile picture'
-        );
       }
-
-      return result;
+      if (!userId) {
+        throw new Error('Authenticated user identity required for avatar upload');
+      }
+      const uploaded = await uploadFileAsset({
+        file,
+        category: 'PROFILE_AVATAR',
+        entityId: userId,
+      });
+      await apiRequest('/super-admin/profile', {
+        method: 'PATCH',
+        body: { avatarFileAssetId: uploaded.id },
+      });
+      const presigned = await getPresignedDownloadUrl(uploaded.id);
+      return {
+        success: true,
+        message: 'Super Admin avatar updated',
+        data: { avatarUrl: presigned.downloadUrl, avatarFileAssetId: uploaded.id },
+      };
     },
-    async getAvatarBlob(avatarUrl: string): Promise<Blob> {
+    async getAvatarBlob(avatarUrlOrFileId: string): Promise<Blob> {
       const token = api.token.get();
-
       if (!token) {
         throw new Error('Authentication required');
       }
-
-      const prefix = '/api/super-admin/avatars/';
-
-      if (!avatarUrl.startsWith(prefix)) {
-        throw new Error('Invalid avatar URL');
+      const uuidMatch = avatarUrlOrFileId.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+      if (!uuidMatch) {
+        throw new Error('Invalid avatar file identifier');
       }
-
-      const fileId = avatarUrl.slice(prefix.length);
-
-      if (!/^[0-9a-f-]{36}$/i.test(fileId)) {
-        throw new Error('Invalid avatar filename');
-      }
-
-      const res = await fetch(
-        `${API_BASE_URL}/super-admin/avatars/${fileId}`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          cache: 'no-store',
-        }
-      );
-
+      const presigned = await getPresignedDownloadUrl(uuidMatch[0]);
+      const res = await fetch(presigned.downloadUrl, { method: 'GET', cache: 'no-store' });
       if (!res.ok) {
         throw new Error('Failed to load profile picture');
       }
-
       return res.blob();
     },
 
@@ -2842,280 +3300,160 @@ export const api = {
       message: string;
       data: { avatarUrl: null };
     }> {
-      const token = api.token.get();
-
-      if (!token) {
+      if (!tokenStore.getAccess()) {
         throw new Error('Authentication required');
       }
-
-      const res = await fetch(
-        `${API_BASE_URL}/super-admin/profile/avatar`,
-        {
-          method: 'DELETE',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
-
-      const result = await res.json();
-
-      if (!res.ok || !result.success) {
-        throw new Error(
-          result.message || 'Failed to delete profile picture'
-        );
-      }
-
-      return result;
+      await apiRequest('/super-admin/profile', {
+        method: 'PATCH',
+        body: { avatarFileAssetId: null },
+      });
+      return {
+        success: true,
+        message: 'Super Admin avatar removed',
+        data: { avatarUrl: null },
+      };
     },
   },
   // School Admin Workspace APIs
   admin: {
     async getOverview() {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/overview`, { headers });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to fetch admin overview');
-      return data.data;
+      const res = await apiRequest('/admin/overview', { method: 'GET' });
+      return res.data;
     },
     async getStaff() {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/staff`, { headers });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to fetch staff');
-      return data.data;
+      const res = await apiRequest('/admin/teachers?limit=100', { method: 'GET' });
+      return res.data;
+    },
+    async verifyTeacher(id: string, isVerified: boolean) {
+      const res = await apiRequest(`/admin/teachers/${encodeURIComponent(id)}/verify`, {
+        method: 'PATCH',
+        body: { isVerified },
+      });
+      return res.data;
+    },
+    async getAuditLogs(params?: { page?: number; limit?: number }) {
+      const query = new URLSearchParams();
+      if (params?.page) query.append('page', String(params.page));
+      if (params?.limit) query.append('limit', String(params.limit));
+      const qs = query.toString();
+      const res = await apiRequest(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { method: 'GET' });
+      return res.data;
     },
     async createStaff(
-      input: Omit<StaffInput, 'gender' | 'dateOfBirth' | 'joiningDate'> &
+      _input: Omit<StaffInput, 'gender' | 'dateOfBirth' | 'joiningDate'> &
         Partial<Pick<StaffInput, 'gender' | 'dateOfBirth' | 'joiningDate'>>
-    ) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/staff`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(input),
+    ): Promise<{ id: string; teams?: string[]; workload?: number; activationStatus?: string }> {
+      throw new ApiError({
+        status: 501,
+        code: 'ENDPOINT_NOT_SUPPORTED',
+        message: 'Solo Tutors onboard via challenge-first POST /api/v1/teachers/onboard.',
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to create staff');
-      return { ...data.data, message: data.message, activationStatus: data.data?.activationStatus };
     },
     async updateStaff(id: string, input: Partial<StaffInput>) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/staff/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(input),
+      const isActive = input.status ? input.status.toUpperCase() === 'ACTIVE' : true;
+      const res = await apiRequest(`/admin/users/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        body: { isActive },
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to update staff');
-      return data.data;
+      return res.data;
     },
     async updateStaffStatus(id: string, status: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/staff/${encodeURIComponent(id)}/status`, {
+      const isActive = status.toUpperCase() === 'ACTIVE';
+      const res = await apiRequest(`/admin/users/${encodeURIComponent(id)}/status`, {
         method: 'PATCH',
-        headers,
-        body: JSON.stringify({ status }),
+        body: { isActive },
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to update staff status');
-      return data.data;
+      return res.data;
     },
     async getStudents(search?: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const url = new URL(`${API_BASE_URL}/admin/students`);
-      if (search) url.searchParams.set('search', search);
-      const res = await fetch(url.toString(), { headers });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to fetch students');
-      return data.data;
+      const query = new URLSearchParams({ role: 'STUDENT', limit: '100' });
+      if (search) query.set('search', search);
+      const res = await apiRequest(`/admin/users?${query.toString()}`, { method: 'GET' });
+      return res.data;
     },
-    async createStudent(input: { name: string; email: string; grade?: string; section?: string; studentIdNo?: string }) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/students`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(input),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    async createStudent(_input: { name: string; email: string; grade?: string; section?: string; studentIdNo?: string }): Promise<any> {
+      throw new ApiError({
+        status: 501,
+        code: 'ENDPOINT_NOT_SUPPORTED',
+        message: 'Students register via challenge-first POST /api/v1/auth/register/student.',
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to create student');
-      return { ...data.data, message: data.message, activationStatus: data.data?.activationStatus };
     },
     async deleteUser(id: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/users/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to delete user');
-      return data;
+      return apiRequest(`/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
     async updateStudentStatus(id: string, status: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/students/${encodeURIComponent(id)}/status`, {
+      const isActive = status.toUpperCase() === 'ACTIVE';
+      const res = await apiRequest(`/admin/users/${encodeURIComponent(id)}/status`, {
         method: 'PATCH',
-        headers,
-        body: JSON.stringify({ status }),
+        body: { isActive },
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to update student status');
-      return data.data;
+      return res.data;
     },
     async getSettings() {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/settings`, { headers });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to fetch settings');
-      return data.data;
+      const res = await apiRequest('/tenants/me', { method: 'GET' });
+      return res.data;
     },
     async updateSettings(settingsData: AdminSettingsPayload) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/settings`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(settingsData),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to save settings');
-      return data.data;
+      const res = await apiRequest('/tenants/me', { method: 'PATCH', body: settingsData });
+      return res.data;
     },
     async getClasses() {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/classes`, { headers });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to fetch classes');
-      return data.data;
+      const res = await apiRequest('/classes', { method: 'GET' });
+      return res.data;
     },
     async createClass(classData: Partial<SchoolClass>) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/classes`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(classData),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to create class');
-      return data.data;
+      const res = await apiRequest('/classes', { method: 'POST', body: classData });
+      return res.data;
     },
     async updateClass(id: string, classData: Partial<SchoolClass>) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/classes/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(classData),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to update class');
-      return data.data;
+      const res = await apiRequest(`/classes/${encodeURIComponent(id)}`, { method: 'PATCH', body: classData });
+      return res.data;
     },
     async deleteClass(id: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/classes/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to delete class');
-      return data.data;
+      const res = await apiRequest(`/classes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return res.data;
     },
     async getSubjects() {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/subjects`, { headers });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to fetch subjects');
-      return data.data;
+      const res = await apiRequest('/courses', { method: 'GET' });
+      return res.data;
     },
     async createSubject(subjectData: Partial<Subject>) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/subjects`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(subjectData),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to create subject');
-      return data.data;
+      const res = await apiRequest('/courses', { method: 'POST', body: subjectData });
+      return res.data;
     },
     async updateSubject(id: string, subjectData: Partial<Subject>) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/subjects/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(subjectData),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to update subject');
-      return data.data;
+      const res = await apiRequest(`/courses/${encodeURIComponent(id)}`, { method: 'PATCH', body: subjectData });
+      return res.data;
     },
     async deleteSubject(id: string) {
-      const token = api.token.get();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-      const res = await fetch(`${API_BASE_URL}/admin/subjects/${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers,
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.message || 'Failed to delete subject');
-      return data.data;
+      const res = await apiRequest(`/courses/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      return res.data;
     },
   },
 
   // Token and Local Storage Helpers
 
   academic: {
-    async request<T = any>(path: string, method: 'GET' | 'POST' | 'PATCH' | 'PUT' = 'GET', body?: unknown) {
-      const token = api.token.get();
-      const response = await fetch(`${API_BASE_URL}/academic${path}`, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || payload?.success === false) {
-        throw new Error(payload?.message || 'The academic request could not be completed.');
+    async request<
+      T = Array<{ id: string;[key: string]: unknown }> & {
+        items?: Array<{ id: string;[key: string]: unknown }>;
+        page?: number;
+        total?: number;
+        teachers?: Array<{ id: string;[key: string]: unknown }>;
+        students?: Array<{ id: string;[key: string]: unknown }>;
+        summary?: Record<string, unknown>;
+        assessment?: Record<string, unknown>;
+        record?: Record<string, unknown>;
+        result?: Record<string, unknown>;
+        id?: string;
       }
-      return payload as { success: boolean; data: T };
+    >(_path: string, _method: 'GET' | 'POST' | 'PATCH' | 'PUT' = 'GET', _body?: unknown): Promise<{ success: boolean; data: T }> {
+      throw new ApiError({
+        status: 410,
+        code: 'ACADEMIC_ERP_EXCLUDED',
+        message: 'School-only Academic ERP endpoints (/academic/*) are excluded from Newtoz Solo Tutor LMS backend-new.',
+      });
     },
     years(filters: Record<string, string | undefined> = {}) {
       const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1])));
@@ -3217,79 +3555,49 @@ export const api = {
 
   token: {
     get(): string | null {
-      if (typeof window === 'undefined') return null;
-      return localStorage.getItem('lms_token');
+      return tokenStore.getAccess();
     },
     set(token: string): void {
-      if (typeof window === 'undefined') return;
-      localStorage.setItem('lms_token', token);
+      tokenStore.setAccess(token);
     },
     remove(): void {
-      if (typeof window === 'undefined') return;
-      localStorage.removeItem('lms_token');
+      tokenStore.clearAll();
+    },
+    getRefresh(): string | null {
+      return tokenStore.getRefresh();
+    },
+    setRefresh(token: string): void {
+      tokenStore.setRefresh(token);
     },
   },
 
-  // 1-on-1 Enrolled Tutor Chat API
+  // 1-on-1 Enrolled Tutor Chat API (backend-new /api/v1/chat)
   chat: {
     async getContacts(signal?: AbortSignal) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/chat/contacts`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal,
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        throw new Error(
-          data?.message || `Failed to load chat contacts (HTTP ${res.status})`
-        );
-      }
-      return data;
+      return apiRequest('/chat/conversations', { method: 'GET', signal });
     },
 
     async getEligibility(partnerId: string) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/chat/eligibility/${encodeURIComponent(partnerId)}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      return res.json();
+      return apiRequestEnvelope(`/chat/eligibility/${encodeURIComponent(partnerId)}`, { method: 'GET' });
     },
 
     async getMessages(partnerId: string, options?: { after?: string; skipEnrollment?: boolean }) {
-      const token = api.token.get();
       const query = new URLSearchParams();
       if (options?.after) query.append('after', options.after);
       if (options?.skipEnrollment) query.append('skipEnrollment', '1');
       const qs = query.toString();
-      const res = await fetch(
-        `${API_BASE_URL}/chat/messages/${encodeURIComponent(partnerId)}${qs ? `?${qs}` : ''}`,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        }
+      return apiRequestEnvelope(
+        `/chat/messages/${encodeURIComponent(partnerId)}${qs ? `?${qs}` : ''}`,
+        { method: 'GET' }
       );
-      return res.json();
     },
 
-    async sendMessage(data: { receiverId: string; message: string }) {
-      const token = api.token.get();
-      const res = await fetch(`${API_BASE_URL}/chat/send`, {
+    async sendMessage(data: { receiverId: string; message?: string; content?: string }) {
+      const text = (data.content ?? data.message ?? '').trim();
+      return apiRequest('/chat/messages', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(data),
+        body: { receiverId: data.receiverId, content: text },
       });
-      return res.json();
     },
   },
 

@@ -206,8 +206,12 @@ export function MySubscriptionView() {
     }
   };
 
-  const currentPlan = (data?.tenant.plan || "pro").toLowerCase() as PlanKey;
-  const renewalDate = data?.tenant.settings?.renewalDate as string | undefined;
+  const currentPlan = (
+    data?.tenant?.plan ||
+    (data as unknown as { plan?: string } | null)?.plan ||
+    "pro"
+  ).toLowerCase() as PlanKey;
+  const renewalDate = data?.tenant?.settings?.renewalDate as string | undefined;
   const pending = data?.pendingRequest ?? null;
 
   const isCardFormValid =
@@ -321,7 +325,7 @@ export function MySubscriptionView() {
             Current plan: <b>{PLAN_CARDS.find((p) => p.key === currentPlan)?.name ?? currentPlan}</b>
           </span>
           <span>
-            Monthly fee: <b>{formatLkr(Number(data.tenant.settings?.monthlyFeeLkr ?? 0))}</b>
+            Monthly fee: <b>{formatLkr(Number(data?.tenant?.settings?.monthlyFeeLkr ?? 0))}</b>
           </span>
           {renewalDate && (
             <span>
@@ -544,12 +548,12 @@ export function MySubscriptionView() {
             <div className="space-y-4 pt-1">
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 space-y-0.5">
                 <p className="font-bold">Bank transfer details</p>
-                <p>Bank: {data.bankDetails.bankName}</p>
-                <p>Account name: {data.bankDetails.accountName}</p>
+                <p>Bank: {data?.bankDetails?.bankName || "—"}</p>
+                <p>Account name: {data?.bankDetails?.accountName || "—"}</p>
                 <p>
-                  Account number: <b>{data.bankDetails.accountNumber}</b>
+                  Account number: <b>{data?.bankDetails?.accountNumber || "—"}</b>
                 </p>
-                <p>Branch: {data.bankDetails.branch}</p>
+                <p>Branch: {data?.bankDetails?.branch || "—"}</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -637,7 +641,7 @@ export function MySubscriptionView() {
         </Card>
       )}
 
-      {data.history.length > 0 && (
+      {(data?.history?.length ?? 0) > 0 && (
         <Card className="border-border bg-white p-5 space-y-3">
           <h3 className="text-sm font-black text-foreground">Subscription History</h3>
           <div className="overflow-x-auto">

@@ -1,0 +1,34 @@
+{
+  "snapshotVersion": 1,
+  "status": "APPLIED",
+  "capturedAt": "2026-12-12T13:45:44.207Z",
+  "target": {
+    "host": "127.0.0.1",
+    "port": 55432,
+    "database": "newtoz_phase22_test"
+  },
+  "migrationSha256": "f5dfbf6bccb9886274dfd9bba08b241396f5912adf786bf3dbae50bb890709b0",
+  "rollbackSha256": "711b4ddbbb25d7da3e333d58c803020b00b5fcfcfcc0376bb15a4bfdb4cd22ec",
+  "origMembership": {
+    "grantor_oid": "10",
+    "grantor_name": "postgres",
+    "admin_option": false,
+    "inherit_option": true,
+    "set_option": true
+  },
+  "preSnap": {
+    "01_public_tables_rls": "7fca1975bc8b1fea6cf49b8565e483fd677c5ab7d6d7239f2f6bafa714c30454",
+    "02_table_acls": "4717a5192d19c3deb4d9b1261cbabe19e568a9a4eedc899a53f2921d3300f0a4",
+    "03_column_acls": "9b0735f4d2bbff4e977d8baaabbab7190d3d873209565944e8ffbde37d058c8e",
+    "04_schema_privileges": "3b3c56b4cc9fb64873677eced95368d2cff00880d0c842954e263a3e6fbde824",
+    "05_public_rls_policies": "d1b2e4a0187dc54661cc7b3f8b579f9011fef4d9742fb9c3976485682a72278f",
+    "06_functions_and_acls": "7788253f70e3bc331706d73b3963ac60abe17ed5edbb1e35e0b25bdd8e0ff434",
+    "07_roles_and_memberships": "31e44aa38e92c6b656a518351999a2208e45ca1043946161d2faa7ea4b6a2491",
+    "08_default_privileges": "8db8101e11a1084ab03a4f557edfd94a6c344664cd7e6dfe0a70ed1678e8c147",
+    "09_triggers": "01296e137d3b1ca68c348db932a215ccde8b9f90829567dbaa431c89ef3cb45a",
+    "10_db_connect_acls": "e6b766c60447d35da3219ae170de103764527d51c78457dce0be7a645b5966d4",
+    "11_auth_internal_rls_policies": "924f8152701af488aebb134ae89024291af067717e0a03251178e5635a5bc9b8",
+    "12_type_ownership_and_acls": "c2fc1670a4ff6ed988d692e1d3c2424a327cd1686e643a384a4cf8f4381aa679"
+  },
+  "snapshotSha256": "da268fd9a404950397a898b4d7e96c4d79272f3c1c212b117b142cd4a0de662a"
+}

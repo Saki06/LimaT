@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { api } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import type { QuizAttemptRecord } from "@/types/lms";
 import {
@@ -21,23 +22,37 @@ import { Modal } from "@/components/ui/modal";
 import { CountdownBadge } from "@/components/shared/CountdownBadge";
 
 export function QuizViews() {
-  const { quizzes, selectedQuizId, setSelectedQuizId, submitQuizAttempt, fetchQuizzes, setCurrentView, t } = useApp();
+  const { quizzes, selectedQuizId, setSelectedQuizId, submitQuizAttempt, fetchQuizzes, setCurrentView, addToast, t } = useApp();
 
   // Always refresh quizzes on mount so completed attempts immediately show score instead of stale "Start Exam"
   useEffect(() => {
     void fetchQuizzes();
   }, [fetchQuizzes]);
 
+  // Stable render timestamp refreshed every 30s so due-date comparisons stay React 19 pure
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
   // Once due date is finished, automatically remove from student quiz portal (results viewed in Academic Progress)
   const availableQuizzes = useMemo(() => {
     return quizzes.filter((q) => {
-      const isPastDue = q.dueDate ? new Date(q.dueDate).getTime() <= Date.now() : false;
+      const isPastDue = q.dueDate ? new Date(q.dueDate).getTime() <= nowMs : false;
       return !isPastDue;
     });
-  }, [quizzes]);
+  }, [quizzes, nowMs]);
 
   const currentQuiz = availableQuizzes.find((q) => q.id === selectedQuizId) || availableQuizzes[0] || null;
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isStartingAttempt, setIsStartingAttempt] = useState(false);
+  const [loadedQuestionsByQuizId, setLoadedQuestionsByQuizId] = useState<
+    Record<string, NonNullable<typeof currentQuiz>["questions"]>
+  >({});
+  const [activeAttemptToken, setActiveAttemptToken] = useState<string | null>(null);
+  const [attemptStartedAtMs, setAttemptStartedAtMs] = useState<number>(0);
+  const isSubmittingRef = useRef(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<QuizAttemptRecord["answers"]>({});
   const [secondsRemaining, setSecondsRemaining] = useState(600);
@@ -47,15 +62,93 @@ export function QuizViews() {
     totalMarks: number;
   } | null>(null);
 
-  const questions = currentQuiz?.questions || [];
+  const normalizeBackendQuestions = useCallback(
+    (rawList: unknown): NonNullable<typeof currentQuiz>["questions"] => {
+      if (!Array.isArray(rawList)) return [];
+      return rawList.map((raw) => {
+        const q = raw as Record<string, unknown>;
+        const rawType = String(q.type || q.questionType || "mcq").toLowerCase();
+        const type: "mcq" | "true_false" | "multi_select" | "short_answer" | "numerical" =
+          rawType === "true_false" || rawType === "true-false"
+            ? "true_false"
+            : rawType === "multi_select" || rawType === "multi-select"
+              ? "multi_select"
+              : rawType === "short_answer" || rawType === "short-answer"
+                ? "short_answer"
+                : rawType === "numerical"
+                  ? "numerical"
+                  : "mcq";
+        const rawOpts = Array.isArray(q.options)
+          ? q.options
+          : Array.isArray(q.optionsJson)
+            ? q.optionsJson
+            : [];
+        const options = rawOpts.map((opt) =>
+          typeof opt === "string"
+            ? opt
+            : opt && typeof opt === "object" && "text" in (opt as Record<string, unknown>)
+              ? String((opt as Record<string, unknown>).text)
+              : String(opt)
+        );
+        return {
+          id: String(q.id || ""),
+          questionText: String(q.questionText || q.text || q.prompt || ""),
+          type,
+          options,
+          marks: Number(q.marks) || 1,
+        };
+      });
+    },
+    []
+  );
+
+  // Fetch full student-safe questions for the selected quiz when list response omits questions[]
+  useEffect(() => {
+    const qId = currentQuiz?.id;
+    if (!qId) return;
+    if (Array.isArray(currentQuiz.questions) && currentQuiz.questions.length > 0) return;
+    if (loadedQuestionsByQuizId[qId] && loadedQuestionsByQuizId[qId].length > 0) return;
+
+    let cancelled = false;
+    void api.quizzes
+      .getById(qId)
+      .then((res) => {
+        if (cancelled || !res?.success || !res.data) return;
+        const normalized = normalizeBackendQuestions((res.data as { questions?: unknown }).questions);
+        if (normalized.length > 0) {
+          setLoadedQuestionsByQuizId((prev) => ({ ...prev, [qId]: normalized }));
+        }
+      })
+      .catch(() => {
+        // Ignore preview fetch failure; handleStartQuiz will retry explicitly
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentQuiz?.id, currentQuiz?.questions, loadedQuestionsByQuizId, normalizeBackendQuestions]);
+
+  const questions =
+    (currentQuiz?.questions && currentQuiz.questions.length > 0
+      ? currentQuiz.questions
+      : currentQuiz?.id
+        ? loadedQuestionsByQuizId[currentQuiz.id] || []
+        : []);
   const activeQuestion = questions[currentQuestionIndex] || null;
   const isLastQuestion = questions.length > 0 && currentQuestionIndex === questions.length - 1;
 
   const handleAutoSubmit = useCallback(async () => {
-    if (!currentQuiz) return;
+    if (!currentQuiz || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setIsPlaying(false);
     try {
-      const score = await submitQuizAttempt(currentQuiz.id, selectedAnswers);
+      const elapsedSeconds = attemptStartedAtMs > 0
+        ? Math.max(0, Math.round((Date.now() - attemptStartedAtMs) / 1000))
+        : undefined;
+      const score = await submitQuizAttempt(currentQuiz.id, selectedAnswers, {
+        attemptToken: activeAttemptToken || undefined,
+        timeSpentSeconds: elapsedSeconds,
+      });
+      setActiveAttemptToken(null);
       setEvaluationResult({
         score,
         totalMarks: currentQuiz.totalMarks
@@ -63,8 +156,10 @@ export function QuizViews() {
       setIsResultModalOpen(true);
     } catch {
       // Error notification already handled by submitQuizAttempt
+    } finally {
+      isSubmittingRef.current = false;
     }
-  }, [currentQuiz, selectedAnswers, submitQuizAttempt]);
+  }, [currentQuiz, selectedAnswers, submitQuizAttempt, activeAttemptToken, attemptStartedAtMs]);
 
   const handleAutoSubmitRef = useRef(handleAutoSubmit);
   useEffect(() => {
@@ -92,17 +187,54 @@ export function QuizViews() {
     };
   }, [isPlaying, secondsRemaining]);
 
-  const handleStartQuiz = () => {
-    if (!currentQuiz) return;
+  const handleStartQuiz = async () => {
+    if (!currentQuiz || isStartingAttempt) return;
     const alreadyAttempted =
       currentQuiz.userAttempt?.score !== undefined ||
       currentQuiz.userAttempt?.status === "submitted" ||
       currentQuiz.userAttempt?.status === "result_released";
     if (alreadyAttempted && !currentQuiz.allowRetake) return;
-    setIsPlaying(true);
-    setCurrentQuestionIndex(0);
-    setSelectedAnswers({});
-    setSecondsRemaining((currentQuiz.durationMinutes || 10) * 60);
+
+    setIsStartingAttempt(true);
+    try {
+      const [started, detailRes] = await Promise.all([
+        api.quizzes.startAttempt(currentQuiz.id),
+        questions.length > 0 ? Promise.resolve(null) : api.quizzes.getById(currentQuiz.id),
+      ]);
+      const attemptToken = started?.data?.attemptToken;
+      if (!attemptToken) {
+        throw new Error("Quiz server did not issue a signed attempt token.");
+      }
+
+      const rawFetchedQuestions =
+        (Array.isArray(started.data.questions) && started.data.questions.length > 0
+          ? started.data.questions
+          : (detailRes?.data as { questions?: unknown } | undefined)?.questions) ?? [];
+      const normalizedQuestions = normalizeBackendQuestions(rawFetchedQuestions);
+      if (normalizedQuestions.length > 0) {
+        setLoadedQuestionsByQuizId((prev) => ({ ...prev, [currentQuiz.id]: normalizedQuestions }));
+      }
+
+      const expiresAtMs = started.data.expiresAt ? new Date(started.data.expiresAt).getTime() : 0;
+      const serverSeconds = expiresAtMs > Date.now()
+        ? Math.max(1, Math.floor((expiresAtMs - Date.now()) / 1000))
+        : (started.data.durationMinutes || currentQuiz.durationMinutes || 10) * 60;
+
+      setActiveAttemptToken(attemptToken);
+      setAttemptStartedAtMs(Date.now());
+      setCurrentQuestionIndex(0);
+      setSelectedAnswers({});
+      setSecondsRemaining(serverSeconds);
+      setIsPlaying(true);
+    } catch (err: unknown) {
+      addToast({
+        type: "error",
+        title: "Cannot Start Quiz",
+        message: err instanceof Error ? err.message : "Unable to start timed quiz attempt.",
+      });
+    } finally {
+      setIsStartingAttempt(false);
+    }
   };
 
   const handleToggleMultiOption = (questionId: string, optionIndex: number) => {
@@ -275,7 +407,7 @@ export function QuizViews() {
                     Your quiz attempt has been recorded and is awaiting evaluation.
                   </p>
                 </div>
-              ) : (currentQuiz.dueDate && new Date(currentQuiz.dueDate).getTime() <= Date.now()) ? (
+              ) : (currentQuiz.dueDate && new Date(currentQuiz.dueDate).getTime() <= nowMs) ? (
                 <div className="p-6 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">
                   <p className="text-xs text-rose-800 font-bold uppercase tracking-wider">
                     Quiz Window Closed

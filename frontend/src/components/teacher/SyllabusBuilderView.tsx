@@ -182,23 +182,29 @@ export function SyllabusBuilderView() {
     addToast,
     currentUser,
     currentRole,
+    teacherProfile,
     isFeatureEnabled,
     quizzes,
     assignments,
     setCurrentView
   } = useApp();
 
-  // If viewed by an individual teacher, show only their own courses/batches
+  // If viewed by an individual teacher, show only their own courses/batches.
+  // In backend-new, Course.teacherId is TeacherProfile.id (not User.id), and PostgreSQL FORCE RLS
+  // already scopes GET /api/v1/courses strictly to the authenticated Solo Tutor's tenant.
   const visibleCourses = useMemo(() => {
     if (currentRole === "teacher") {
-      return courses.filter(
+      const myProfileId = teacherProfile?.id;
+      const matched = courses.filter(
         (c) =>
+          (c.teacherId && myProfileId && c.teacherId === myProfileId) ||
           (c.teacherId && currentUser?.id && c.teacherId === currentUser.id) ||
           (!c.teacherId && c.teacherName && currentUser?.name && c.teacherName.toLowerCase() === currentUser.name.toLowerCase())
       );
+      return matched.length > 0 ? matched : courses;
     }
     return courses;
-  }, [courses, currentRole, currentUser]);
+  }, [courses, currentRole, currentUser, teacherProfile]);
 
   const [courseIdState, setActiveCourseId] = useState<string>(
     selectedCourseId || visibleCourses[0]?.id || ""
@@ -315,6 +321,7 @@ export function SyllabusBuilderView() {
   const [lessonVideoDuration, setLessonVideoDuration] = useState("45 mins");
   const [lessonSlidesCount, setLessonSlidesCount] = useState<number>(10);
   const [uploadedMainFile, setUploadedMainFile] = useState<{ name: string; size: string; type: string; url?: string } | null>(null);
+  const [uploadedMainRawFile, setUploadedMainRawFile] = useState<File | null>(null);
   const [supplementaryFiles, setSupplementaryFiles] = useState<{ name: string; size: string; type: string; url?: string }[]>([]);
 
   // Edit Unit Modal state
@@ -340,15 +347,23 @@ export function SyllabusBuilderView() {
   const [editLessonVideoDuration, setEditLessonVideoDuration] = useState("45 mins");
   const [editLessonSlidesCount, setEditLessonSlidesCount] = useState<number>(10);
   const [editUploadedMainFile, setEditUploadedMainFile] = useState<{ name: string; size: string; type: string; url?: string } | null>(null);
+  const [editUploadedMainRawFile, setEditUploadedMainRawFile] = useState<File | null>(null);
   const [editSupplementaryFiles, setEditSupplementaryFiles] = useState<{ name: string; size: string; type: string; url?: string }[]>([]);
 
   // Fall back to an enabled delivery format if the current format is disabled by admin
   useEffect(() => {
-    if (lessonContentType === "pdf" && !isFeatureEnabled("sub_syllabus_digital_books")) {
-      setLessonContentType(isFeatureEnabled("sub_syllabus_video") ? "video" : "rich_text");
-    } else if (lessonContentType === "video" && !isFeatureEnabled("sub_syllabus_video")) {
-      setLessonContentType(isFeatureEnabled("sub_syllabus_digital_books") ? "pdf" : "rich_text");
-    }
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (lessonContentType === "pdf" && !isFeatureEnabled("sub_syllabus_digital_books")) {
+        setLessonContentType(isFeatureEnabled("sub_syllabus_video") ? "video" : "rich_text");
+      } else if (lessonContentType === "video" && !isFeatureEnabled("sub_syllabus_video")) {
+        setLessonContentType(isFeatureEnabled("sub_syllabus_digital_books") ? "pdf" : "rich_text");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [lessonContentType, isFeatureEnabled]);
 
   // View Lesson modal state
@@ -506,7 +521,10 @@ export function SyllabusBuilderView() {
         viewingLesson.unitId,
         viewingLesson.topicId,
         viewingLesson.lesson.id,
-        { attachments: updatedAttachments }
+        { attachments: updatedAttachments },
+        undefined,
+        undefined,
+        file
       );
       addToast({
         type: "success",
@@ -657,6 +675,7 @@ export function SyllabusBuilderView() {
     setEditLessonSourceTopicId(topicId);
     setEditLessonTargetUnitId(unitId);
     setEditLessonTargetTopicId(topicId);
+    setEditUploadedMainRawFile(null);
     setEditLessonId(lesson.id);
     setEditLessonTitle(lesson.title);
     setEditLessonDescription(lesson.description || "");
@@ -694,6 +713,7 @@ export function SyllabusBuilderView() {
         type: fileExt,
         url: fileUrl
       });
+      setEditUploadedMainRawFile(file);
       if (!editLessonTitle) {
         const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
         setEditLessonTitle(cleanName);
@@ -755,9 +775,11 @@ export function SyllabusBuilderView() {
         attachments: allAttachments
       },
       editLessonTargetUnitId,
-      editLessonTargetTopicId
+      editLessonTargetTopicId,
+      editUploadedMainRawFile
     );
 
+    setEditUploadedMainRawFile(null);
     setIsEditLessonModalOpen(false);
   };
 
@@ -773,6 +795,7 @@ export function SyllabusBuilderView() {
     setLessonBody("");
     setLessonVideoUrl("");
     setUploadedMainFile(null);
+    setUploadedMainRawFile(null);
     setSupplementaryFiles([]);
     setIsCreateLessonModalOpen(true);
   };
@@ -789,6 +812,7 @@ export function SyllabusBuilderView() {
         type: fileExt,
         url: fileUrl
       });
+      setUploadedMainRawFile(file);
       if (!lessonTitle) {
         const cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
         setLessonTitle(cleanName);
@@ -840,16 +864,23 @@ export function SyllabusBuilderView() {
       }
     }
 
-    createLesson(activeCourse.id, unitId, topicId, {
-      title: lessonTitle.trim(),
-      description: lessonDescription.trim() || undefined,
-      contentType: lessonContentType,
-      contentBody: finalContentBody,
-      videoUrl: lessonContentType === "video" ? lessonVideoUrl : undefined,
-      slidesCount: lessonContentType === "slides" ? lessonSlidesCount : undefined,
-      attachments: allAttachments
-    });
+    createLesson(
+      activeCourse.id,
+      unitId,
+      topicId,
+      {
+        title: lessonTitle.trim(),
+        description: lessonDescription.trim() || undefined,
+        contentType: lessonContentType,
+        contentBody: finalContentBody,
+        videoUrl: lessonContentType === "video" ? lessonVideoUrl : undefined,
+        slidesCount: lessonContentType === "slides" ? lessonSlidesCount : undefined,
+        attachments: allAttachments
+      },
+      uploadedMainRawFile
+    );
 
+    setUploadedMainRawFile(null);
     setIsCreateLessonModalOpen(false);
   };
 

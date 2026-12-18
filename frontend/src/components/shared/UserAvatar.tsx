@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
 
 interface UserAvatarProps {
@@ -62,14 +62,10 @@ export function UserAvatar({
   className = "h-10 w-10 rounded-xl",
   textClassName = "text-sm font-bold text-white",
 }: UserAvatarProps) {
-  const [imgError, setImgError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const resolvedSrc = resolveAvatarSrc(src);
 
-  useEffect(() => {
-    setImgError(false);
-  }, [resolvedSrc]);
-
-  if (resolvedSrc && !imgError) {
+  if (resolvedSrc && failedSrc !== resolvedSrc) {
     return (
       <div className={`${className} overflow-hidden shrink-0 bg-slate-100 ring-1 ring-slate-200/70`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -77,7 +73,7 @@ export function UserAvatar({
           src={resolvedSrc}
           alt={name}
           referrerPolicy="no-referrer"
-          onError={() => setImgError(true)}
+          onError={() => setFailedSrc(resolvedSrc)}
           className="h-full w-full object-cover"
         />
       </div>

@@ -1,0 +1,143 @@
+# ============================================================================
+# Newtoz LMS — 4-Process Isolated Runtime Compose Topology (Staging / Prod Ref)
+#
+# Network Security Boundary:
+#   - ONLY `api-user` exposes a public HTTP port (4000).
+#   - `auth-service` (4010) and `nonce-broker` (4020) are strictly internal IPC services.
+#   - Each process uses its own least-privilege PostgreSQL 17 role URL:
+#       * api-user:      newtoz_user_role (+ optional admin/superadmin pools)
+#       * auth-service:  newtoz_auth_role
+#       * nonce-broker:  newtoz_broker_role
+#       * worker:        newtoz_worker_role
+# ============================================================================
+
+services:
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "dist/auth-service.js"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      AUTH_SERVICE_HOST: 0.0.0.0
+      AUTH_SERVICE_PORT: 4010
+      AUTH_DATABASE_URL: ${AUTH_DATABASE_URL:?AUTH_DATABASE_URL is required (newtoz_auth_role)}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-newtoz-lms}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-newtoz-lms-api}
+      AUTH_SERVICE_SHARED_TOKEN: ${AUTH_SERVICE_SHARED_TOKEN:?AUTH_SERVICE_SHARED_TOKEN is required}
+    networks:
+      - newtoz_internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4010/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  nonce-broker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "dist/services/nonce-broker/server.js"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NONCE_BROKER_HOST: 0.0.0.0
+      NONCE_BROKER_PORT: 4020
+      BROKER_DATABASE_URL: ${BROKER_DATABASE_URL:?BROKER_DATABASE_URL is required (newtoz_broker_role)}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-newtoz-lms}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-newtoz-lms-api}
+      CONTEXT_HMAC_KEY_ID: ${CONTEXT_HMAC_KEY_ID:?CONTEXT_HMAC_KEY_ID is required}
+      CONTEXT_HMAC_SECRET: ${CONTEXT_HMAC_SECRET:?CONTEXT_HMAC_SECRET is required}
+      NONCE_BROKER_SHARED_AUTH_TOKEN: ${NONCE_BROKER_SHARED_AUTH_TOKEN:?NONCE_BROKER_SHARED_AUTH_TOKEN is required}
+    networks:
+      - newtoz_internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4020/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  api-user:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "dist/server.js"]
+    restart: unless-stopped
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      nonce-broker:
+        condition: service_healthy
+    ports:
+      - "${API_PUBLISH_PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required (newtoz_user_role)}
+      ADMIN_DATABASE_URL: ${ADMIN_DATABASE_URL:-}
+      SUPERADMIN_DATABASE_URL: ${SUPERADMIN_DATABASE_URL:-}
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://auth-service:4010}
+      AUTH_SERVICE_SHARED_TOKEN: ${AUTH_SERVICE_SHARED_TOKEN:?AUTH_SERVICE_SHARED_TOKEN is required}
+      NONCE_BROKER_URL: ${NONCE_BROKER_URL:-http://nonce-broker:4020}
+      NONCE_BROKER_SHARED_AUTH_TOKEN: ${NONCE_BROKER_SHARED_AUTH_TOKEN:?NONCE_BROKER_SHARED_AUTH_TOKEN is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-newtoz-lms}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-newtoz-lms-api}
+      REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
+      CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS is required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
+      S3_REGION: ${S3_REGION:?S3_REGION is required}
+    networks:
+      - newtoz_internal
+      - newtoz_edge
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "dist/worker.js"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?WORKER_DATABASE_URL is required (newtoz_worker_role)}
+      REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
+      OUTBOX_ENCRYPTION_KEY_HEX: ${OUTBOX_ENCRYPTION_KEY_HEX:?OUTBOX_ENCRYPTION_KEY_HEX is required}
+      SMTP_ENABLED: ${SMTP_ENABLED:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-noreply@newtoz.lk}
+      APP_BASE_URL: ${APP_BASE_URL:?APP_BASE_URL is required}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
+      S3_REGION: ${S3_REGION:?S3_REGION is required}
+      WORKER_HEALTH_HOST: 127.0.0.1
+      WORKER_HEALTH_PORT: 4030
+    networks:
+      - newtoz_internal
+      - newtoz_edge
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4030/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+networks:
+  newtoz_internal:
+    driver: bridge
+    internal: true
+  newtoz_edge:
+    driver: bridge

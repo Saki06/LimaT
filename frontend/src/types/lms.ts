@@ -95,7 +95,8 @@ export interface Lesson {
   videoUrl?: string;
   videoDuration?: string;
   slidesCount?: number;
-  attachments?: { name: string; size: string; type: string; url?: string }[];
+  fileAssetId?: string;
+  attachments?: { name: string; size: string; type: string; url?: string; fileAssetId?: string }[];
   completedByStudentIds: string[];
 }
 
@@ -144,9 +145,22 @@ export interface Assignment {
   dueDate: string;
   status: 'draft' | 'published';
   attachmentName?: string;
+  attachmentUrl?: string;
+  attachmentFileAssetId?: string;
   submissionsCount: number;
   pendingReviewCount: number;
-  mySubmission?: any;
+  mySubmission?: StudentSubmission | {
+    id?: string;
+    studentId?: string;
+    status?: string;
+    marksObtained?: number | null;
+    teacherFeedback?: string | null;
+    submittedAt?: string | null;
+    markedAt?: string | null;
+    textContent?: string | null;
+    fileAttachmentName?: string | null;
+    fileAttachmentUrl?: string | null;
+  } | null;
   teacherName?: string;
 }
 

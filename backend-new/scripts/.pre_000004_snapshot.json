@@ -1,0 +1,18 @@
+{
+  "allowlistSha256": "766526fb7934ba517fa495b2ef84fe6e1f1666477fd90c89d47f88f54c88bdd4",
+  "migrationSha256": "5454db515ac4f0434a06223b4bfb93669e7e1fcc877b68712d35af8c47216840",
+  "preSnap": {
+    "01_public_tables_rls": "7fca1975bc8b1fea6cf49b8565e483fd677c5ab7d6d7239f2f6bafa714c30454",
+    "02_table_acls": "dad019fba9956c43317665d806b9d463f1b5133bfa405c8affa453ed34e90267",
+    "03_column_acls": "ba64a8d3ce502bf9ccf67dc875aab889da2dd07c3d1cc0db0cba7e2f6f868160",
+    "04_schema_privileges": "e6e2b35667dd6b91e74b716a40e69816a486e5ba87996c468460460f8840da91",
+    "05_public_rls_policies": "68fbddb23529c132d4370ecbd7b7bbfb624c669917fa5150227b10f840418a35",
+    "06_functions_and_acls": "46ff30b4c99af380a39282b7446118c4fc94cb5490c0a7ce6f65789874426701",
+    "07_roles_and_memberships": "29815316a3fc58508fb99f7a90dfb68e21cc8522380de16657a24ee13240a33c",
+    "08_default_privileges": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "09_triggers": "01296e137d3b1ca68c348db932a215ccde8b9f90829567dbaa431c89ef3cb45a",
+    "10_db_connect_acls": "2bf1f1f2bc131274f93d6f60b2c5d6d3f1b72ef9165ad3e71c0fe6243c213dd4",
+    "11_auth_internal_rls_policies": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "12_type_ownership_and_acls": "f18e7409d716663057cc2825c8136e1c43e64b4dabc8ee8470917f046d12926c"
+  }
+}
