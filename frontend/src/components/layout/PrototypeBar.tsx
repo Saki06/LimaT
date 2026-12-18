@@ -3,7 +3,7 @@
 import React from "react";
 import { useApp } from "@/context/AppContext";
 import type { UserRole } from "@/types/lms";
-import { Sun, Moon, Globe, Shield, GraduationCap, School, Users, Sparkles } from "lucide-react";
+import { Globe, Shield, GraduationCap, School, Users, Sparkles } from "lucide-react";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 export function PrototypeBar() {
@@ -12,8 +12,6 @@ export function PrototypeBar() {
     setCurrentRole,
     locale,
     setLocale,
-    theme,
-    setTheme,
     activeTenantId,
     setActiveTenantId,
     tenants,
@@ -141,7 +139,7 @@ export function PrototypeBar() {
           </div>
         </div>
 
-        {/* Right: Role Switcher, Language & Theme Controls */}
+        {/* Right: Role Switcher & Language Controls */}
         <div className="flex items-center gap-2 shrink-0">
           {/* Role Switcher with clean labels */}
           <div className="flex items-center bg-foreground border border-primary-hover rounded-xl p-0.5 shrink-0 isolate">
@@ -250,15 +248,6 @@ export function PrototypeBar() {
             </button>
           </div>
 
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="p-1.5 rounded-lg bg-foreground border border-primary-hover text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
-            title="Toggle Dark / Light Theme"
-          >
-            {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-accent" /> : <Moon className="h-3.5 w-3.5" />}
-          </button>
         </div>
       </div>
     </div>

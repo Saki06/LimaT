@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { queryKeys } from '@/lib/queryKeys';
@@ -58,6 +58,47 @@ const roleMap: Record<string, UserRole> = {
   ADMIN: 'admin',
   SUPER_ADMIN: 'super_admin',
 };
+
+type AppTheme = 'dark' | 'light';
+const THEME_STORAGE_KEY = 'lms_theme';
+const THEME_CHANGE_EVENT = 'newtoz-theme-change';
+const LOCALE_STORAGE_KEY = 'lms_locale';
+
+function getThemeSnapshot(): AppTheme {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+}
+
+function getServerThemeSnapshot(): AppTheme {
+  return 'light';
+}
+
+function applyDocumentTheme(theme: AppTheme) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+}
+
+function subscribeToTheme(onChange: () => void) {
+  if (typeof window === 'undefined') return () => {};
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
+    applyDocumentTheme(getThemeSnapshot());
+    onChange();
+  };
+
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  window.addEventListener('storage', handleStorage);
+  return () => {
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+    window.removeEventListener('storage', handleStorage);
+  };
+}
 
 interface ToastMessage {
   id: string;
@@ -566,26 +607,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
   const authenticatedRole = authToken && authUser?.role ? roleMap[authUser.role] : undefined;
   const currentRole = authenticatedRole || selectedRole;
-  const [locale, setLocale] = useState<LocaleCode>('en');
-  const [theme, setThemeState] = useState<'dark' | 'light'>('light');
-
-  const setTheme = useCallback((nextTheme: 'dark' | 'light') => {
-    setThemeState(nextTheme);
+  const [locale, setLocaleState] = useState<LocaleCode>('en');
+  const setLocale = useCallback((nextLocale: LocaleCode) => {
+    setLocaleState(nextLocale);
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('lms_theme', nextTheme);
+        localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale);
       } catch { }
     }
   }, []);
-
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    const applySavedLocale = (value: string | null) => {
+      if (value === 'en' || value === 'si' || value === 'ta') setLocaleState(value);
+    };
     try {
-      const savedTheme = localStorage.getItem('lms_theme');
-      if (savedTheme === 'dark' || savedTheme === 'light') {
-        setThemeState(savedTheme);
-      }
+      applySavedLocale(localStorage.getItem(LOCALE_STORAGE_KEY));
     } catch { }
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === LOCALE_STORAGE_KEY) applySavedLocale(event.newValue);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+  const theme = useSyncExternalStore(subscribeToTheme, getThemeSnapshot, getServerThemeSnapshot);
+
+  const setTheme = useCallback((nextTheme: 'dark' | 'light') => {
+    applyDocumentTheme(nextTheme);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      } catch { }
+      window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
+    }
   }, []);
   const [deviceMode, setDeviceMode] = useState<DeviceViewMode>('responsive');
   const [isSessionLoaded, setIsSessionLoaded] = useState<boolean>(false);
@@ -4309,6 +4363,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       locale,
+      setLocale,
       theme,
       deviceMode,
       currentView,
@@ -4479,6 +4534,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       currentRole,
       currentUser,
       locale,
+      setLocale,
       theme,
       deviceMode,
       currentView,
