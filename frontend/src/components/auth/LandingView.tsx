@@ -36,6 +36,8 @@ import {
   CreditCard,
   Send,
   Loader2,
+  Bell,
+  Building2,
 } from "lucide-react";
 import { TozyAnimatedMascot } from "@/components/tozy";
 import { GatewayScene } from "./gateway/GatewayScene";
@@ -43,7 +45,6 @@ import { PortalPanel } from "./gateway/PortalPanel";
 import { ForgotPasswordModal } from "./ForgotPasswordModal";
 import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { LandingFooter } from "@/components/auth/LandingFooter";
 import { StudentSignupForm } from "./StudentSignupForm";
 import { ParentSignupForm } from "./ParentSignupForm";
 import { TutorSignupForm } from "./TutorSignupForm";
@@ -53,7 +54,7 @@ import { CustomSelect } from "@/components/ui/custom-select";
 
 type SupportedRole = "student" | "parent" | "teacher" | "admin" | "super_admin";
 type AuthDisplayMode = "closed" | "drawer" | "fullpage";
-export type PortalType = "gateway" | "student" | "parent" | "staff";
+export type PortalType = "gateway" | "student" | "parent" | "staff" | "admin" | "super_admin";
 
 interface GoogleCredentialResponse {
   credential?: string;
@@ -304,19 +305,28 @@ export function LandingView({
     superAdminTapRef.current = { count: nextCount, lastAt: now };
     if (nextCount >= 5) {
       superAdminTapRef.current = { count: 0, lastAt: 0 };
-      openAuth("login", "super_admin");
+      handlePortalSwitch("super_admin");
     }
   };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "s") {
+      const hasShortcutModifier =
+        (e.altKey && e.shiftKey) || ((e.ctrlKey || e.metaKey) && e.shiftKey);
+      if (!hasShortcutModifier) return;
+      const key = e.key.toLowerCase();
+      if (e.code === "KeyS" || key === "s") {
         e.preventDefault();
-        openAuth("login", "super_admin");
+        e.stopPropagation();
+        handlePortalSwitch("super_admin");
+      } else if (e.code === "KeyA" || key === "a") {
+        e.preventDefault();
+        e.stopPropagation();
+        handlePortalSwitch("admin");
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, []);
 
   const isStudentAL = studentGrade === "Grade 12 (A/L)" || studentGrade === "Grade 13 (A/L)";
@@ -417,6 +427,10 @@ export function LandingView({
       handleRoleSelect("parent");
     } else if (type === "staff") {
       handleRoleSelect("teacher");
+    } else if (type === "admin") {
+      handleRoleSelect("admin");
+    } else if (type === "super_admin") {
+      handleRoleSelect("super_admin");
     }
   };
 
@@ -728,12 +742,7 @@ export function LandingView({
                   : "Create Account (Sign Up)"}
             </button>
           </div>
-        ) : (
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5">
-            <Lock className="h-3.5 w-3.5 text-amber-600" />
-            <span>Restricted Administrative Access • Authorized Personnel Only</span>
-          </div>
-        )}
+        ) : null}
 
 
         {/* -------------------- SIGN IN TAB CONTENT -------------------- */}
@@ -1102,8 +1111,182 @@ export function LandingView({
   }
 
   // =========================================================================
-  const footerSignInRole: SupportedRole = portalType === "parent" ? "parent" : portalType === "staff" ? "teacher" : selectedRole;
-  const renderModernFooter = () => <LandingFooter onSignIn={() => openAuth("login", footerSignInRole)} />;
+  const renderModernFooter = (dark: boolean, bgClassName: string) => (
+    <footer className={`relative z-10 overflow-hidden transition-colors duration-300 ${bgClassName}`}>
+      <div className="max-w-[1520px] mx-auto px-4 sm:px-8 lg:px-12 pt-5 pb-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-6">
+          {/* Column 1: Brand & Mediums */}
+          <div className="space-y-2 text-left">
+            <div className="flex items-center gap-2.5">
+              <div className="relative h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-emerald-300 to-amber-300 p-0.5 shadow-xs shrink-0 ring-1 ring-emerald-500/20">
+                <Image
+                  src="/images/tozy_icon.jpg"
+                  alt="Tozy - Newtoz Mascot"
+                  width={36}
+                  height={36}
+                  unoptimized
+                  className="w-full h-full object-cover rounded-[10px] bg-white"
+                />
+              </div>
+              <div>
+                <h3
+                  className={`text-sm font-black tracking-tight leading-none ${dark ? "text-white" : "text-foreground"}`}
+                >
+                  Newtoz
+                </h3>
+                <p
+                  className={`text-[9px] font-extrabold uppercase tracking-widest mt-0.5 ${dark ? "text-emerald-300" : "text-primary"}`}
+                >
+                  Shape Your Future
+                </p>
+              </div>
+            </div>
+
+            <p className={`text-[11px] leading-relaxed max-w-xs ${dark ? "text-slate-400" : "text-slate-500"}`}>
+              Sri Lanka&apos;s unified digital tuition &amp; learning platform for students, tutors, and parents.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${dark
+                  ? "bg-emerald-950/80 border-emerald-700/60 text-emerald-300"
+                  : "bg-emerald-50 border-emerald-200/70 text-primary"
+                  }`}
+              >
+                English
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${dark
+                  ? "bg-sky-950/80 border-sky-700/60 text-sky-300"
+                  : "bg-sky-50 border-sky-200/70 text-sky-800"
+                  }`}
+              >
+                සිංහල
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${dark
+                  ? "bg-amber-950/80 border-amber-700/60 text-amber-300"
+                  : "bg-amber-50 border-amber-200/70 text-amber-800"
+                  }`}
+              >
+                தமிழ்
+              </span>
+            </div>
+          </div>
+
+          {/* Column 2: Support + Follow Us */}
+          <div className="flex flex-col items-start sm:items-end gap-3 sm:text-right">
+            <div className="space-y-1.5">
+              <p
+                className={`text-[10px] font-extrabold uppercase tracking-wider ${dark ? "text-slate-400" : "text-primary"}`}
+              >
+                Do you need any
+              </p>
+              <h4
+                className={`text-lg sm:text-xl font-black uppercase tracking-tight leading-none ${dark ? "text-white" : "text-foreground"}`}
+              >
+                Support ?
+              </h4>
+              <ul className={`space-y-1 pt-1 text-xs font-semibold ${dark ? "text-slate-300" : "text-slate-700"}`}>
+                <li>
+                  <a
+                    href="mailto:support@newtoz.com"
+                    className={`inline-flex items-center sm:justify-end gap-2 transition-colors ${dark
+                      ? "text-amber-300 hover:text-amber-200"
+                      : "text-accent-hover hover:text-[#8d5f10]"
+                      }`}
+                  >
+                    <Globe className="h-3.5 w-3.5 shrink-0" />
+                    <span>support.newtoz.com</span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="tel:+94770000000"
+                    className={`inline-flex items-center sm:justify-end gap-2 transition-colors ${dark ? "hover:text-emerald-300" : "hover:text-primary"}`}
+                  >
+                    <Phone className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    <span>+94 77 000 0000</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-0.5">
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="h-8 w-8 rounded-full bg-[#1877F2] text-white ring-2 ring-[#1877F2]/25 hover:scale-110 transition-transform flex items-center justify-center shadow-xs"
+              >
+                <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.3-1.5 1.6-1.5h1.7V4.9c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1V11H8v3h2.5v8h3z" />
+                </svg>
+              </a>
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="h-8 w-8 rounded-full bg-[#E1306C] text-white ring-2 ring-[#E1306C]/25 hover:scale-110 transition-transform flex items-center justify-center shadow-xs"
+              >
+                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+              <a
+                href="https://linkedin.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                className="h-8 w-8 rounded-full bg-[#0A66C2] text-white ring-2 ring-[#0A66C2]/25 hover:scale-110 transition-transform flex items-center justify-center shadow-xs"
+              >
+                <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.94V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+                </svg>
+              </a>
+              <a
+                href="https://youtube.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="YouTube"
+                className="h-8 w-8 rounded-full bg-[#DC2626] text-white ring-2 ring-[#DC2626]/25 hover:scale-110 transition-transform flex items-center justify-center shadow-xs"
+              >
+                <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.2V8.8l5.2 3.2-5.2 3.2z" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Slim Bottom Copyright Bar */}
+        <div
+          className={`mt-4 pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] ${dark ? "border-emerald-800/60 text-slate-400" : "border-emerald-200/60 text-slate-500"}`}
+        >
+          <p className="text-center sm:text-left">
+            &copy; {new Date().getFullYear()}{" "}
+            <span className={dark ? "text-white font-extrabold" : "text-foreground font-extrabold"}>
+              Newtoz
+            </span>
+            . All rights reserved.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span
+              className={`inline-flex items-center gap-1 font-semibold ${dark ? "text-emerald-300" : "text-primary"}`}
+            >
+              <Shield className="h-3 w-3 text-emerald-500" />
+              <span>Secure Tuition Platform</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
 
   // VIEW MODE: STANDARD LANDING PAGE (Student View OR Faculty/Admin View)
   // =========================================================================
@@ -1239,6 +1422,94 @@ export function LandingView({
             >
               <LogIn className="h-3.5 w-3.5 text-primary" />
               <span>Tutor Sign In</span>
+            </button>
+          </div>
+        </nav>
+      )}
+
+      {/* ----------------- 4. CENTRAL ADMIN PORTAL NAVIGATION ----------------- */}
+      {portalType === "admin" && (
+        <nav className="h-16 sm:h-20 border-b border-slate-200/70 bg-white/85 backdrop-blur-md px-3 sm:px-8 flex items-center justify-between sticky top-0 z-40 transition-colors">
+          <div
+            onClick={() => setLandingPortal("gateway")}
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-85 transition-opacity"
+            title="Return to All Portals"
+          >
+            <div className="relative h-9 w-9 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-tr from-slate-800 via-sky-400 to-emerald-300 p-0.5 shadow-sm shrink-0 ring-2 ring-slate-900/15 group-hover:scale-105 transition-transform">
+              <Image
+                src="/images/tozy_icon.jpg"
+                alt="Tozy - Newtoz Mascot"
+                width={44}
+                height={44}
+                unoptimized
+                className="w-full h-full object-cover rounded-[14px] bg-white"
+              />
+              <span className="absolute -top-1 -right-1 text-xs">🪽</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-black text-base sm:text-2xl tracking-tight text-foreground truncate">
+                  Newtoz
+                </span>
+              </div>
+              <p className="text-[9px] uppercase tracking-widest text-primary font-black hidden sm:block truncate">
+                Institutional Governance
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openAuth("login", "admin", "drawer")}
+              className="text-xs font-bold text-slate-700 hover:text-primary px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
+            >
+              <LogIn className="h-3.5 w-3.5 text-primary" />
+              <span>Admin Sign In</span>
+            </button>
+          </div>
+        </nav>
+      )}
+
+      {/* ----------------- 5. SUPER ADMIN PORTAL NAVIGATION ----------------- */}
+      {portalType === "super_admin" && (
+        <nav className="h-16 sm:h-20 border-b border-slate-200/70 bg-white/85 backdrop-blur-md px-3 sm:px-8 flex items-center justify-between sticky top-0 z-40 transition-colors">
+          <div
+            onClick={() => setLandingPortal("gateway")}
+            className="flex items-center gap-2.5 sm:gap-3 min-w-0 cursor-pointer group hover:opacity-85 transition-opacity"
+            title="Return to All Portals"
+          >
+            <div className="relative h-9 w-9 sm:h-11 sm:w-11 rounded-2xl bg-gradient-to-tr from-emerald-400 via-cyan-400 to-amber-300 p-0.5 shadow-sm shrink-0 ring-2 ring-primary/20 group-hover:scale-105 transition-transform">
+              <Image
+                src="/images/tozy_icon.jpg"
+                alt="Tozy - Newtoz Mascot"
+                width={44}
+                height={44}
+                unoptimized
+                className="w-full h-full object-cover rounded-[14px] bg-white"
+              />
+              <span className="absolute -top-1 -right-1 text-xs">🪽</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-black text-base sm:text-2xl tracking-tight text-foreground truncate">
+                  Newtoz
+                </span>
+              </div>
+              <p className="text-[9px] uppercase tracking-widest text-primary font-black hidden sm:block truncate">
+                Platform Master Control
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openAuth("login", "super_admin", "drawer")}
+              className="text-xs font-bold text-slate-700 hover:text-primary px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-xl hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
+            >
+              <Shield className="h-3.5 w-3.5 text-primary" />
+              <span>Super Admin Sign In</span>
             </button>
           </div>
         </nav>
@@ -1390,8 +1661,8 @@ export function LandingView({
                 </div>
               </div>
 
-              {/* 4 Clean Role Cards: Row 1 (Student | Tutor), Row 2 (Parent | Admin) on 2-col mobile grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4 lg:gap-5 my-1 sm:my-2 max-w-6xl mx-auto w-full items-stretch">
+              {/* 3 Clean Role Cards: Student | Tutor | Parent */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 lg:gap-6 my-1 sm:my-2 max-w-5xl mx-auto w-full items-stretch">
                 {/* CARD 1 (Row 1, Col 1): STUDENT */}
                 <PortalPanel
                   index={0}
@@ -1550,64 +1821,20 @@ export function LandingView({
                     Support, monitor, be part of their journey.
                   </p>
                 </PortalPanel>
-
-                {/* CARD 4 (Row 2, Col 2): ADMIN */}
-                <PortalPanel
-                  index={3}
-                  className="portal-panel--admin group rounded-2xl sm:rounded-3xl border-2 p-2 sm:p-4 xl:p-5 2xl:p-6 flex flex-col items-center justify-between text-center relative overflow-visible"
-                >
-                  {/* Peeking Tozy Elephant Mascot on Hover / Focus / Tap */}
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -top-4 -left-2 sm:-top-6 sm:-left-3 z-20 opacity-0 scale-50 translate-y-3 -rotate-12 group-hover:opacity-100 group-hover:scale-100 group-hover:translate-y-0 group-hover:-rotate-6 group-focus-within:opacity-100 group-focus-within:scale-100 group-focus-within:translate-y-0 group-focus-within:-rotate-6 group-active:opacity-100 group-active:scale-100 group-active:translate-y-0 transition-all duration-300 ease-out"
-                  >
-                    <Image
-                      src="/images/tozy_peek_mascot.png"
-                      alt=""
-                      width={84}
-                      height={60}
-                      unoptimized
-                      className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.3)]"
-                    />
-                  </span>
-                  {/* Administrator Character Illustration */}
-                  <div className="gateway-card-art relative w-14 h-14 sm:w-28 sm:h-28 xl:w-32 xl:h-32 2xl:w-40 2xl:h-40 flex items-center justify-center mt-0.5 sm:mt-2">
-                    <Image
-                      src="/images/admin_portal_transparent.webp"
-                      alt="School Principal and Administrator with Newtoz"
-                      width={160}
-                      height={160}
-                      unoptimized
-                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-2xl"
-                    />
-                  </div>
-
-                  {/* Pill Button in Slate Navy Theme */}
-                  <button
-                    type="button"
-                    onClick={() => openAuth("login", "admin", "drawer")}
-                    className={`w-full max-w-xs text-white font-black text-xs sm:text-sm xl:text-base py-1.5 sm:py-2.5 xl:py-3 px-3 sm:px-5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer mt-1 sm:mt-1.5 group ${isDarkGateway
-                      ? "bg-slate-700 hover:bg-slate-600 border border-slate-500/40"
-                      : "bg-[#1e293b] hover:bg-foreground"
-                      }`}
-                  >
-                    <Shield className="h-3.5 sm:h-5 w-3.5 sm:w-5 shrink-0" />
-                    <span>Admin</span>
-                    <ArrowRight className="h-3.5 sm:h-4 w-3.5 sm:w-4 ml-0.5 sm:ml-1 group-hover:translate-x-1 transition-transform shrink-0" />
-                  </button>
-
-                  {/* Subtitle Caption */}
-                  <p
-                    className={`text-[9.5px] sm:text-xs font-medium mt-1 max-w-xs leading-tight sm:leading-snug ${isDarkGateway ? "text-slate-300" : "text-slate-600"
-                      }`}
-                  >
-                    Campus governance, school operations &amp; analytics.
-                  </p>
-                </PortalPanel>
               </div>
 
+              {/* Balanced bottom spacing so cards breathe cleanly above the wave & footer */}
+              <div className="h-6 sm:h-8 xl:h-12" />
             </main>
           </div>
+
+          {/* Compact, Color-Matched Modern Footer for Gateway (Light & Dark synchronized) */}
+          {renderModernFooter(
+            isDarkGateway,
+            isDarkGateway
+              ? "bg-gradient-to-b from-foreground to-foreground text-slate-300"
+              : "bg-gradient-to-b from-primary-soft-border via-primary-soft-border to-primary-soft-border text-slate-700"
+          )}
         </>
       )
       }
@@ -2009,21 +2236,12 @@ export function LandingView({
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1 w-full">
                     <button
                       type="button"
-                      onClick={() => openAuth("login", "parent", "drawer")}
-                      className="bg-foreground hover:bg-foreground text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
-                    >
-                      <LogIn className="h-4 sm:h-5 w-4 sm:w-5" />
-                      <span>Guardian Sign In</span>
-                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                    </button>
-
-                    <button
-                      type="button"
                       onClick={() => openAuth("signup", "parent", "drawer")}
-                      className="bg-white/90 backdrop-blur-xs border-2 border-sky-100 hover:border-foreground text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
+                      className="bg-primary hover:bg-primary-hover text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto group"
                     >
-                      <UserPlus className="h-4 w-4 text-foreground" />
+                      <UserPlus className="h-4 sm:h-5 w-4 sm:w-5" />
                       <span>Register Parent Account</span>
+                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </button>
                   </div>
                 </div>
@@ -2223,15 +2441,6 @@ export function LandingView({
                       <span>Register as Tutor</span>
                       <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={() => openAuth("login", "teacher", "drawer")}
-                      className="bg-white/90 backdrop-blur-xs border-2 border-amber-100 hover:border-accent-hover text-slate-800 font-extrabold text-sm px-6 py-3.5 rounded-full shadow-xs hover:shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
-                    >
-                      <LogIn className="h-4 w-4 text-accent-hover" />
-                      <span>Tutor Sign In</span>
-                    </button>
                   </div>
                 </div>
 
@@ -2396,9 +2605,180 @@ export function LandingView({
         )
       }
 
+      {/* ========================================================================= */}
+      {/* 4. CENTRAL ADMIN PORTAL LANDING PAGE (Active when portalType === "admin") */}
+      {/* ========================================================================= */}
+      {portalType === "admin" && (
+        <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-slate-100 via-[#ffffff] to-primary-soft overflow-x-hidden">
+          <div className="absolute -top-24 -left-20 w-[460px] h-[460px] rounded-full bg-sky-300/25 blur-3xl pointer-events-none" />
+          <div className="absolute top-1/3 -right-20 w-[460px] h-[460px] rounded-full bg-slate-300/35 blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-14">
+            <section className="relative rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-slate-200/90 bg-gradient-to-br from-white via-slate-50 to-sky-50/70 shadow-lg p-6 sm:p-10 lg:p-14">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-6 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 text-white text-[11px] font-black uppercase tracking-wider">
+                    <Shield className="h-3.5 w-3.5 text-sky-400" />
+                    <span>Central Admin Portal</span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground leading-[1.12]">
+                      Campus governance, <br />
+                      <span className="text-primary">operations &amp; analytics.</span>
+                    </h1>
+                    <p className="text-sm sm:text-base text-slate-600 font-medium max-w-xl leading-relaxed pt-1">
+                      Manage student &amp; staff onboarding, verify tuition fee slips, oversee sports tournaments, and publish official institutional circulars from one command desk.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openAuth("login", "admin", "drawer")}
+                      className="bg-[#1e293b] hover:bg-foreground text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer group"
+                    >
+                      <Shield className="h-4 w-4" />
+                      <span>Sign In to Admin Desk</span>
+                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 flex items-center justify-center">
+                  <div className="relative w-full max-w-sm rounded-3xl bg-white border-2 border-slate-200 shadow-md p-6 sm:p-8 flex flex-col items-center text-center">
+                    <div className="absolute top-4 right-4 bg-slate-100 text-slate-800 text-[10px] font-black px-2.5 py-1 rounded-full border border-slate-200">
+                      Institutional Desk
+                    </div>
+                    <div className="relative w-40 h-40 sm:w-48 sm:h-48 flex items-center justify-center my-2">
+                      <Image
+                        src="/images/admin_portal_transparent.webp"
+                        alt="Central Administrator"
+                        width={200}
+                        height={200}
+                        unoptimized
+                        className="w-full h-full object-contain rounded-2xl"
+                      />
+                    </div>
+                    <p className="text-xs font-extrabold text-foreground mt-2">Verified Administrator Access</p>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Tenant-scoped RBAC, audit logs, and staff verification.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { icon: Users, title: "Users & Staff", desc: "Manage students, tutors, parents, and role approvals." },
+                { icon: CreditCard, title: "Fee & Slip Audits", desc: "Verify bank transfer slips and track tuition revenue." },
+                { icon: Trophy, title: "Sports & Events", desc: "Coordinate disciplines, fixtures, teams, and registrations." },
+                { icon: Bell, title: "Official Circulars", desc: "Broadcast institution-wide notices and schedules." },
+              ].map((item) => (
+                <div key={item.title} className="rounded-2xl bg-white/95 border border-slate-200 p-5 shadow-xs space-y-2">
+                  <div className="h-10 w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
+                    <item.icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-sm font-black text-foreground">{item.title}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 5. SUPER ADMIN PORTAL LANDING PAGE (Active when portalType === "super_admin") */}
+      {/* ========================================================================= */}
+      {portalType === "super_admin" && (
+        <div className="relative flex-1 flex flex-col justify-between bg-gradient-to-b from-slate-100 via-[#ffffff] to-primary-soft overflow-x-hidden">
+          <div className="absolute -top-24 -left-20 w-[480px] h-[480px] rounded-full bg-sky-300/25 blur-3xl pointer-events-none" />
+          <div className="absolute top-1/3 -right-20 w-[480px] h-[480px] rounded-full bg-emerald-300/25 blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 px-4 sm:px-8 lg:px-12 py-8 sm:py-12 max-w-7xl mx-auto w-full space-y-14">
+            <section className="relative rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-slate-200/90 bg-gradient-to-br from-white via-slate-50 to-sky-50/70 shadow-lg p-6 sm:p-10 lg:p-14">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-6 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary text-white text-[11px] font-black uppercase tracking-wider">
+                    <Sparkles className="h-3.5 w-3.5 text-sky-300" />
+                    <span>Platform Master Directorate</span>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground leading-[1.12]">
+                      Multi-tenant control &amp; <br />
+                      <span className="text-primary">platform governance.</span>
+                    </h1>
+                    <p className="text-sm sm:text-base text-slate-600 font-medium max-w-xl leading-relaxed pt-1">
+                      Oversee all registered institutions and solo tutor tenants, configure SaaS feature matrices, monitor MRR &amp; platform telemetry, and enforce root security boundaries.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openAuth("login", "super_admin", "drawer")}
+                      className="bg-primary hover:bg-primary-hover text-white font-black text-sm px-7 py-3.5 rounded-full shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer group"
+                    >
+                      <Shield className="h-4 w-4" />
+                      <span>Sign In as Super Admin</span>
+                      <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-5 flex items-center justify-center">
+                  <div className="relative w-full max-w-sm rounded-3xl bg-white border-2 border-slate-200 shadow-md p-6 sm:p-8 flex flex-col items-center text-center">
+                    <div className="h-20 w-20 rounded-2xl bg-primary-soft border border-primary-soft-border flex items-center justify-center text-primary mb-4">
+                      <Shield className="h-10 w-10" />
+                    </div>
+                    <h2 className="text-base font-black text-foreground">Root Authority Console</h2>
+                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                      Protected by PostgreSQL 17 FORCE RLS, dedicated superadmin role isolation, and immutable audit trails.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { icon: Building2, title: "Tenant Directory", desc: "Provision, suspend, archive, and restore tenant schools." },
+                { icon: Sparkles, title: "Feature Matrix", desc: "Control per-tenant capabilities and payment gateways." },
+                { icon: BarChart3, title: "Platform MRR & Stats", desc: "Track active subscriptions, students, and revenue metrics." },
+                { icon: Shield, title: "Security & Audit", desc: "Inspect platform-wide audit logs and root profile state." },
+              ].map((item) => (
+                <div key={item.title} className="rounded-2xl bg-white/95 border border-slate-200 p-5 shadow-xs space-y-2">
+                  <div className="h-10 w-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center">
+                    <item.icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-sm font-black text-foreground">{item.title}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
+                </div>
+              ))}
+            </section>
+          </div>
+        </div>
+      )}
+
       {/* Footer - only shown on Portal landing pages, matching Gateway footer */}
       {
-        portalType !== "gateway" && renderModernFooter()
+        portalType !== "gateway" && renderModernFooter(
+          false,
+          portalType === "student"
+            ? "bg-gradient-to-b from-accent-soft to-[#f8edd4] text-slate-700"
+            : portalType === "parent"
+              ? "bg-gradient-to-b from-[#eef5fc] to-[#dceaf9] text-slate-700"
+              : portalType === "staff"
+                ? "bg-gradient-to-b from-primary-soft to-primary-soft-border text-slate-700"
+                : portalType === "admin"
+                  ? "bg-gradient-to-b from-primary-soft to-slate-200 text-slate-700"
+                  : portalType === "super_admin"
+                    ? "bg-gradient-to-b from-primary-soft to-slate-200 text-slate-700"
+                    : "bg-slate-50 text-slate-700"
+        )
       }
 
       {/* ========================================================================= */}
