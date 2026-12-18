@@ -131,8 +131,8 @@ interface AppContextType {
   isLanding: boolean;
   setIsLanding: (isLanding: boolean) => void;
   isSessionLoaded: boolean;
-  landingPortal: 'gateway' | 'student' | 'parent' | 'staff';
-  setLandingPortal: (portal: 'gateway' | 'student' | 'parent' | 'staff') => void;
+  landingPortal: 'gateway' | 'student' | 'parent' | 'staff' | 'admin' | 'super_admin';
+  setLandingPortal: (portal: 'gateway' | 'student' | 'parent' | 'staff' | 'admin' | 'super_admin') => void;
   t: ReturnType<typeof getTranslation>;
 
   // Authentication State & Actions
@@ -397,8 +397,8 @@ interface AppAuthContextType {
   isSessionLoaded: boolean;
   isLanding: boolean;
   setIsLanding: (isLanding: boolean) => void;
-  landingPortal: 'gateway' | 'student' | 'parent' | 'staff';
-  setLandingPortal: (portal: 'gateway' | 'student' | 'parent' | 'staff') => void;
+  landingPortal: 'gateway' | 'student' | 'parent' | 'staff' | 'admin' | 'super_admin';
+  setLandingPortal: (portal: 'gateway' | 'student' | 'parent' | 'staff' | 'admin' | 'super_admin') => void;
   updateAuthUser: (updates: Partial<AppAuthUser>) => void;
   logoutUser: () => void;
 }
@@ -669,8 +669,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const requestedRole = searchParams.get('portal');
   const isLanding = pathname !== '/' || !authenticatedRole || requestedRole !== authenticatedRole;
   const landingParam = searchParams.get('landing');
-  const landingPortal: 'gateway' | 'student' | 'parent' | 'staff' =
-    landingParam === 'gateway' || landingParam === 'student' || landingParam === 'parent' || landingParam === 'staff'
+  const landingPortal: 'gateway' | 'student' | 'parent' | 'staff' | 'admin' | 'super_admin' =
+    landingParam === 'gateway' ||
+    landingParam === 'student' ||
+    landingParam === 'parent' ||
+    landingParam === 'staff' ||
+    landingParam === 'admin' ||
+    landingParam === 'super_admin'
       ? landingParam
       : pathname === '/faculty' ? 'staff' : 'gateway';
 
@@ -704,7 +709,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const setLandingPortal = useCallback((portal: 'gateway' | 'student' | 'parent' | 'staff') => {
+  const setLandingPortal = useCallback((portal: 'gateway' | 'student' | 'parent' | 'staff' | 'admin' | 'super_admin') => {
     updateNavigation((url) => {
       const defaultPortal = url.pathname === '/faculty' ? 'staff' : 'gateway';
       if (portal === defaultPortal) url.searchParams.delete('landing');

@@ -1171,7 +1171,6 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
           {/* Academic Stream Overview Footer */}
           <div className="p-4 sm:p-5 mb-14 sm:mb-0 rounded-2xl bg-background border border-primary-soft-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 text-xs text-slate-600">
             <div className="flex items-start sm:items-center gap-2.5 min-w-0">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse shrink-0 mt-1.5 sm:mt-0" />
               <span className="leading-snug">
                 <strong className="text-foreground">Enrolled Curriculum:</strong> {studentGrade}
               </span>

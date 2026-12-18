@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Calendar,
   Sparkles,
+  ClipboardCheck,
   FileText,
   Video,
   ExternalLink,
@@ -29,7 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CountdownBadge } from "@/components/shared/CountdownBadge";
 import {
-  EmeraldKpiCard,
   EmeraldSectionHeader,
   EmeraldEmptyState
 } from "@/components/student/StudentUI";
@@ -584,7 +584,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
               onClick={() => setCurrentView("quizzes")}
               className="bg-white/15 hover:bg-white/25 text-white border border-white/25 font-bold text-xs cursor-pointer backdrop-blur-xs h-9 px-3.5 rounded-xl transition-all flex-1 sm:flex-none justify-center"
             >
-              <Sparkles className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Quiz Arena
+              <ClipboardCheck className="h-3.5 w-3.5 mr-1.5 shrink-0" /> Quiz Arena
             </Button>
             <Button
               onClick={() => fetchDashboard(true)}
@@ -654,42 +654,7 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
       )}
 
       {/* =================================================================== */}
-      {/* 2. LEARNING OVERVIEW: 3 EXECUTIVE KPI METRIC TILES                  */}
-      {/* =================================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Metric 1: Enrolled Subjects */}
-        <EmeraldKpiCard
-          title="Enrolled Subjects"
-          value={enrolledCoursesCount}
-          icon={<BookOpen className="h-5 w-5" />}
-          actionText="View My Courses"
-          onClick={() => setCurrentView("courses")}
-          isLoading={isDashboardLoading}
-        />
-
-        {/* Metric 2: Live Masterclasses */}
-        <EmeraldKpiCard
-          title="Live Masterclasses"
-          value={upcomingLiveCount}
-          icon={<Video className="h-5 w-5" />}
-          actionText="Open Live Studio"
-          onClick={() => setCurrentView("live_schedule")}
-          isLoading={isDashboardLoading}
-        />
-
-        {/* Metric 3: Pending Homework */}
-        <EmeraldKpiCard
-          title="Pending Homework"
-          value={pendingAssignmentsCount}
-          icon={<FileText className="h-5 w-5" />}
-          actionText="View Due Dates"
-          onClick={() => setCurrentView("assignments")}
-          isLoading={isDashboardLoading}
-        />
-      </div>
-
-      {/* =================================================================== */}
-      {/* 3. MAIN WORKSPACE: 2-COLUMN BALANCED DESKTOP LAYOUT                 */}
+      {/* 2. MAIN WORKSPACE: 2-COLUMN BALANCED DESKTOP LAYOUT                 */}
       {/* =================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column (Primary Workspace - col-span-2) */}

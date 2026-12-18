@@ -1056,7 +1056,6 @@ export function LiveScheduleView() {
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              <span className="h-2 w-2 rounded-full bg-rose-500 animate-ping shrink-0" />
               Live Now ({slots.filter((s) => s.status === "live_now").length})
             </button>
             <button

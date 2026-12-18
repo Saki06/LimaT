@@ -815,21 +815,18 @@ body {
   z-index: 2;
   padding: 2px;
   border-radius: inherit;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg 220deg,
-    color-mix(in srgb, var(--portal-highlight) 30%, transparent) 255deg,
-    var(--portal-highlight) 292deg,
-    #FFFFFF 310deg,
-    transparent 338deg 360deg
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--portal-highlight) 45%, transparent),
+    transparent 45%,
+    color-mix(in srgb, var(--portal-highlight) 30%, transparent)
   );
   mask: linear-gradient(#FFFFFF 0 0) content-box, linear-gradient(#FFFFFF 0 0);
   -webkit-mask: linear-gradient(#FFFFFF 0 0) content-box, linear-gradient(#FFFFFF 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: 0.82;
+  opacity: 0;
   pointer-events: none;
-  animation: portal-border-orbit 10s linear infinite;
   transition: opacity 300ms ease;
 }
 
