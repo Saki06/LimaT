@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { SubscriptionStatus } from "../../../generated/prisma-client";
+import { PrismaClient, SubscriptionStatus } from "../../../generated/prisma-client";
 import { buildPagination, buildPaginationMeta } from "../../common/pagination/pagination";
 import { sendSuccess } from "../../common/responses/envelope";
 import {
@@ -10,7 +10,110 @@ import {
 import { CommerceService } from "./commerce.service";
 
 export class CommerceController {
-  constructor(private readonly service: CommerceService) {}
+  constructor(
+    private readonly service: CommerceService,
+    private readonly adminPrisma?: PrismaClient
+  ) {}
+
+  private async enrichSubscriptions<
+    T extends { studentId?: string | null; packageId?: string | null }
+  >(items: T[]): Promise<Array<T & Record<string, unknown>>> {
+    if (!this.adminPrisma || items.length === 0) return items as Array<T & Record<string, unknown>>;
+
+    const studentIds = Array.from(
+      new Set(items.map((item) => item.studentId).filter((id): id is string => Boolean(id)))
+    );
+    const packageIds = Array.from(
+      new Set(items.map((item) => item.packageId).filter((id): id is string => Boolean(id)))
+    );
+
+    const [students, packages] = await Promise.all([
+      studentIds.length > 0
+        ? this.adminPrisma.studentProfile.findMany({
+            where: { id: { in: studentIds } },
+            select: {
+              id: true,
+              userId: true,
+              studentIdNo: true,
+              phoneNumber: true,
+              gradeLevel: true,
+              section: true,
+              medium: true,
+              district: true,
+              user: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                  avatarUrl: true,
+                },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      packageIds.length > 0
+        ? this.adminPrisma.package.findMany({
+            where: { id: { in: packageIds } },
+            select: {
+              id: true,
+              title: true,
+              subject: true,
+              gradeLevel: true,
+              priceLkr: true,
+            },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const studentMap = new Map(students.map((s) => [s.id, s]));
+    const packageMap = new Map(packages.map((p) => [p.id, p]));
+
+    return items.map((item) => {
+      const student = item.studentId ? studentMap.get(item.studentId) : undefined;
+      const pkg = item.packageId ? packageMap.get(item.packageId) : undefined;
+      const f = (student?.user?.firstName || "").trim();
+      const l = (student?.user?.lastName || "").trim();
+      const studentName =
+        (f && l && f.toLowerCase() === l.toLowerCase() ? f : `${f} ${l}`.trim()) ||
+        student?.user?.email ||
+        "Student";
+
+      return {
+        ...item,
+        studentUserId: student?.user?.id ?? undefined,
+        studentName,
+        studentEmail: student?.user?.email ?? undefined,
+        studentAvatarUrl: student?.user?.avatarUrl ?? undefined,
+        studentPhone: student?.phoneNumber ?? undefined,
+        studentIdNo: student?.studentIdNo ?? undefined,
+        grade: student?.gradeLevel ?? undefined,
+        studentGrade: student?.gradeLevel ?? undefined,
+        stream: student?.section ?? undefined,
+        school: student?.district ?? undefined,
+        planName: pkg?.title ?? undefined,
+        packageTitle: pkg?.title ?? undefined,
+        student: student
+          ? {
+              id: student.id,
+              grade: student.gradeLevel ?? undefined,
+              section: student.section ?? undefined,
+              school: student.district ?? undefined,
+              user: student.user,
+            }
+          : undefined,
+        package: pkg
+          ? {
+              id: pkg.id,
+              title: pkg.title,
+              subject: pkg.subject,
+              gradeLevel: pkg.gradeLevel,
+              priceLkr: pkg.priceLkr,
+            }
+          : undefined,
+      };
+    });
+  }
 
   listPackages = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -142,7 +245,8 @@ export class CommerceController {
       const { items, meta } = await req.runVerifiedTx!((tx) =>
         this.service.listSubscriptions(tx, req.query as never)
       );
-      sendSuccess(res, items, "Subscriptions retrieved", 200, meta);
+      const enriched = await this.enrichSubscriptions(items);
+      sendSuccess(res, enriched, "Subscriptions retrieved", 200, meta);
     } catch (err) {
       next(err);
     }
@@ -153,7 +257,8 @@ export class CommerceController {
       const sub = await req.runVerifiedTx!((tx) =>
         this.service.getSubscriptionById(tx, String(req.params.id))
       );
-      sendSuccess(res, sub, "Subscription retrieved");
+      const [enriched] = await this.enrichSubscriptions([sub]);
+      sendSuccess(res, enriched, "Subscription retrieved");
     } catch (err) {
       next(err);
     }

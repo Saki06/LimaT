@@ -792,13 +792,18 @@ export const api = {
     async requestRegisterChallenge(data: {
       email: string;
       role: 'STUDENT' | 'PARENT';
+      studentIdNo?: string;
     }): Promise<{ success: boolean; message: string; code?: string }> {
       try {
         const res = await apiRequest('/auth/register/challenge', {
           method: 'POST',
           auth: false,
           retryOnUnauthorized: false,
-          body: { email: data.email.trim().toLowerCase(), role: data.role },
+          body: {
+            email: data.email.trim().toLowerCase(),
+            role: data.role,
+            ...(data.studentIdNo?.trim() ? { studentIdNo: data.studentIdNo.trim() } : {}),
+          },
         });
         return { success: true, message: res.message || 'Verification challenge sent to your email.' };
       } catch (err: unknown) {
@@ -830,6 +835,7 @@ export const api = {
           lastName: (data.lastName?.trim() || data.firstName.trim()),
           password: data.password,
           role: 'STUDENT',
+          ...(data.referralCode?.trim() ? { referralCode: data.referralCode.trim().toUpperCase() } : {}),
           ...(data.challengeToken ? { challengeToken: data.challengeToken.trim() } : { email: data.email.trim().toLowerCase() }),
         };
         const res = await apiRequest<{
@@ -952,6 +958,7 @@ export const api = {
           lastName: (data.lastName?.trim() || data.firstName.trim()),
           password: data.password,
           role: 'PARENT',
+          ...(data.childStudentId?.trim() ? { studentIdNo: data.childStudentId.trim() } : {}),
           ...(data.challengeToken ? { challengeToken: data.challengeToken.trim() } : { email: data.email.trim().toLowerCase() }),
         };
         const res = await apiRequest<{
@@ -2183,8 +2190,9 @@ export const api = {
       return [];
     },
 
-    async markNotificationRead(id: string): Promise<void> {
-      await sportsRequest<undefined>(`/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' }, true);
+    async markNotificationRead(_id: string): Promise<void> {
+      // Dedicated /sports/notifications route is not part of backend-new v1; no-op cleanly without 404.
+      return;
     },
 
     async getEvents(): Promise<SportsEvent[]> {
@@ -2238,19 +2246,25 @@ export const api = {
     async createPayment(registrationId: string, amount: number): Promise<SportsPayment> {
       return sportsRequest<SportsPayment>('/payments', {
         method: 'POST',
-        body: JSON.stringify({ registrationId, amount, paymentMethod: 'BANK_TRANSFER', currency: 'LKR' }),
+        body: JSON.stringify({ registrationId, amount, paymentMethod: 'BANK_SLIP' }),
       });
     },
 
-    async submitPayment(paymentId: string, file: File, bankRefNo: string): Promise<void> {
+    async submitPayment(registrationId: string, file: File, bankRefNo: string, amount = 0): Promise<void> {
       const uploaded = await uploadFileAsset({
         file,
         category: 'SPORTS_PAYMENT_EVIDENCE',
-        entityId: paymentId,
+        entityId: registrationId,
       });
-      await apiRequest(`/sports/payments/${encodeURIComponent(paymentId)}/submit`, {
+      await apiRequest('/sports/payments', {
         method: 'POST',
-        body: { slipFileAssetId: uploaded.id, bankRefNo },
+        body: {
+          registrationId,
+          amount,
+          paymentMethod: 'BANK_SLIP',
+          slipFileAssetId: uploaded.id,
+          bankRefNo,
+        },
       });
     },
 
@@ -2277,9 +2291,14 @@ export const api = {
     },
 
     async register(input: SportsRegistrationInput): Promise<SportsRegistration> {
-      return sportsRequest<SportsRegistration>('/register', {
+      return sportsRequest<SportsRegistration>('/registrations', {
         method: 'POST',
-        body: JSON.stringify(input),
+        body: JSON.stringify({
+          eventId: input.eventId,
+          ...(input.jerseyNumber !== undefined ? { jerseyNumber: input.jerseyNumber } : {}),
+          ...(input.roleInTeam !== undefined ? { roleInTeam: input.roleInTeam } : {}),
+          ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        }),
       });
     },
 
@@ -2361,12 +2380,14 @@ export const api = {
     },
 
     async createEvent(input: {
+      tenantId?: string;
       disciplineId?: string | null;
       title: string;
       sportType: string;
       ageCategory?: string | null;
       gender?: string | null;
       fee?: number;
+      feeLkr?: number;
       maxParticipants?: number | null;
       venue: string;
       startDate: string;
@@ -2374,9 +2395,28 @@ export const api = {
       description?: string;
       isTeamSport?: boolean;
     }): Promise<SportsEvent> {
+      const resolvedStart = input.startDate.includes('T') ? input.startDate : new Date(`${input.startDate}T08:00:00Z`).toISOString();
+      const resolvedEnd = input.endDate
+        ? (input.endDate.includes('T') ? input.endDate : new Date(`${input.endDate}T18:00:00Z`).toISOString())
+        : null;
+      const body: Record<string, unknown> = {
+        ...(input.tenantId ? { tenantId: input.tenantId } : {}),
+        ...(input.disciplineId !== undefined ? { disciplineId: input.disciplineId } : {}),
+        title: input.title,
+        sportType: input.sportType,
+        ...(input.ageCategory !== undefined ? { ageCategory: input.ageCategory } : {}),
+        ...(input.gender !== undefined ? { gender: input.gender } : {}),
+        feeLkr: Number(input.feeLkr ?? input.fee ?? 0),
+        ...(input.maxParticipants !== undefined ? { maxParticipants: input.maxParticipants } : {}),
+        venue: input.venue,
+        startDate: resolvedStart,
+        ...(resolvedEnd !== null ? { endDate: resolvedEnd } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        isTeamSport: Boolean(input.isTeamSport),
+      };
       return sportsRequest<SportsEvent>('/events', {
         method: 'POST',
-        body: JSON.stringify(input),
+        body: JSON.stringify(body),
       });
     },
 
@@ -2385,10 +2425,18 @@ export const api = {
       registrationNumber?: string;
       athleteDetails: Record<string, unknown>;
     }): Promise<SportsRegistration[]> {
-      return sportsRequest<SportsRegistration[]>('/registrations/championship', {
-        method: 'POST',
-        body: JSON.stringify(input),
-      });
+      const results: SportsRegistration[] = [];
+      for (const eventId of input.eventIds) {
+        const reg = await sportsRequest<SportsRegistration>('/registrations', {
+          method: 'POST',
+          body: JSON.stringify({
+            eventId,
+            athleteDetails: input.athleteDetails,
+          }),
+        });
+        results.push(reg);
+      }
+      return results;
     },
 
     async getRegistrations(): Promise<SportsRegistration[]> {
@@ -2396,12 +2444,20 @@ export const api = {
     },
 
     async updateRegistrationStatus(
-      registrationNumber: string,
-      status: 'Confirmed' | 'Pending' | 'Approved' | 'Rejected',
+      registrationId: string,
+      status: 'Confirmed' | 'Pending' | 'Approved' | 'Rejected' | 'CONFIRMED' | 'PENDING' | 'CANCELLED' | 'WAITLISTED',
     ): Promise<void> {
-      await sportsRequest<{ registrationNumber: string; status: string }>(
-        `/registrations/${encodeURIComponent(registrationNumber)}/status`,
-        { method: 'PATCH', body: JSON.stringify({ status }) },
+      const normalizedStatus =
+        status === 'Confirmed' || status === 'Approved' || status === 'CONFIRMED'
+          ? 'CONFIRMED'
+          : status === 'Pending' || status === 'PENDING'
+            ? 'PENDING'
+            : status === 'WAITLISTED'
+              ? 'WAITLISTED'
+              : 'CANCELLED';
+      await sportsRequest<{ id: string; status: string }>(
+        `/registrations/${encodeURIComponent(registrationId)}/status`,
+        { method: 'PATCH', body: JSON.stringify({ status: normalizedStatus }) },
       );
     },
 
@@ -2409,10 +2465,10 @@ export const api = {
       return sportsRequest<SportsTeamRecord[]>('/teams');
     },
 
-    async inviteTeamMember(teamId: string, recipientEmail: string): Promise<{ id: string; code: string }> {
-      return sportsRequest<{ id: string; code: string }>(`/teams/${encodeURIComponent(teamId)}/invite`, {
+    async inviteTeamMember(teamId: string, userId: string): Promise<{ id: string; code: string }> {
+      return sportsRequest<{ id: string; code: string }>(`/teams/${encodeURIComponent(teamId)}/invitations`, {
         method: 'POST',
-        body: JSON.stringify({ recipientEmail }),
+        body: JSON.stringify({ userId }),
       });
     },
 
@@ -2424,10 +2480,10 @@ export const api = {
       return sportsRequest<SportsTeamMembership[]>('/my-teams');
     },
 
-    async respondTeamInvitation(invitationCode: string, decision: 'accept' | 'reject'): Promise<void> {
-      await sportsRequest<unknown>(`/teams/invitations/${decision}`, {
+    async respondTeamInvitation(invitationId: string, decision: 'accept' | 'reject'): Promise<void> {
+      await sportsRequest<unknown>(`/invitations/${encodeURIComponent(invitationId)}/respond`, {
         method: 'POST',
-        body: JSON.stringify({ invitationCode }),
+        body: JSON.stringify({ decision: decision === 'accept' ? 'ACCEPTED' : 'REJECTED' }),
       }, true);
     },
 
@@ -2484,16 +2540,8 @@ export const api = {
     },
 
     async getFixtures(): Promise<SportsFixtureRecord[]> {
-      const fixtures: SportsFixtureRecord[] = [];
-      const limit = 100;
-      let page = 1;
-      let batch: SportsFixtureRecord[];
-      do {
-        batch = await sportsRequest<SportsFixtureRecord[]>(`/fixtures?limit=${limit}&page=${page}`);
-        fixtures.push(...batch);
-        page += 1;
-      } while (batch.length === limit);
-      return fixtures;
+      const data = await sportsRequest<SportsFixtureRecord[]>('/fixtures');
+      return Array.isArray(data) ? data : [];
     },
 
     async createFixture(
@@ -2818,7 +2866,7 @@ export const api = {
     },
 
     async joinLiveClass(sessionId: string) {
-      return apiRequest(`/classes/${encodeURIComponent(sessionId)}/join`, { method: 'POST' });
+      return apiRequest(`/classes/${encodeURIComponent(sessionId)}/attendance/join`, { method: 'POST' });
     },
 
     async getMyTimetable(signal?: AbortSignal) {
@@ -3144,6 +3192,10 @@ export const api = {
     },
 
     async update(data: {
+      title?: string | null;
+      avatarFileAssetId?: string | null;
+      firstName?: string;
+      lastName?: string;
       fullName?: string | null;
       preferredName?: string | null;
       phone?: string | null;
@@ -3159,40 +3211,84 @@ export const api = {
       languages?: string | null;
       rootAuthorityId?: string | null;
     }) {
-      return apiRequest('/super-admin/profile', { method: 'PATCH', body: data });
+      const body: Record<string, unknown> = {};
+      if (data.title !== undefined) {
+        body.title = data.title;
+      } else if (data.preferredName !== undefined) {
+        body.title = data.preferredName;
+      }
+      if (data.avatarFileAssetId !== undefined) {
+        body.avatarFileAssetId = data.avatarFileAssetId;
+      }
+      if (data.firstName !== undefined) {
+        body.firstName = data.firstName.trim();
+      }
+      if (data.lastName !== undefined) {
+        body.lastName = data.lastName.trim();
+      }
+      if (!body.firstName && !body.lastName && typeof data.fullName === 'string' && data.fullName.trim()) {
+        const parts = data.fullName.trim().split(/\s+/).filter(Boolean);
+        if (parts.length >= 2) {
+          body.firstName = parts[0];
+          body.lastName = parts.slice(1).join(' ');
+        } else if (parts.length === 1) {
+          body.firstName = parts[0];
+          body.lastName = parts[0];
+        }
+      }
+      return apiRequest('/super-admin/profile', { method: 'PATCH', body });
     },
 
     async uploadAvatar(file: File): Promise<{
       success: boolean;
       message: string;
-      data: { avatarUrl: string };
+      data: { avatarUrl: string; avatarFileAssetId: string };
     }> {
-      if (!tokenStore.getAccess()) {
+      const accessToken = tokenStore.getAccess();
+      if (!accessToken) {
         throw new Error('Authentication required');
       }
-      const formData = new FormData();
-      formData.append('avatar', file);
-      return apiRequest('/super-admin/profile/avatar', { method: 'POST', body: formData });
+      // Decode authenticated userId from JWT sub claim to bind PROFILE_AVATAR ownership
+      const parts = accessToken.split('.');
+      let userId = '';
+      if (parts.length >= 2) {
+        try {
+          const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))) as { sub?: string };
+          userId = typeof payload.sub === 'string' ? payload.sub : '';
+        } catch {
+          userId = '';
+        }
+      }
+      if (!userId) {
+        throw new Error('Authenticated user identity required for avatar upload');
+      }
+      const uploaded = await uploadFileAsset({
+        file,
+        category: 'PROFILE_AVATAR',
+        entityId: userId,
+      });
+      await apiRequest('/super-admin/profile', {
+        method: 'PATCH',
+        body: { avatarFileAssetId: uploaded.id },
+      });
+      const presigned = await getPresignedDownloadUrl(uploaded.id);
+      return {
+        success: true,
+        message: 'Super Admin avatar updated',
+        data: { avatarUrl: presigned.downloadUrl, avatarFileAssetId: uploaded.id },
+      };
     },
-    async getAvatarBlob(avatarUrl: string): Promise<Blob> {
+    async getAvatarBlob(avatarUrlOrFileId: string): Promise<Blob> {
       const token = api.token.get();
       if (!token) {
         throw new Error('Authentication required');
       }
-      const prefix = '/api/super-admin/avatars/';
-      if (!avatarUrl.startsWith(prefix)) {
-        throw new Error('Invalid avatar URL');
+      const uuidMatch = avatarUrlOrFileId.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+      if (!uuidMatch) {
+        throw new Error('Invalid avatar file identifier');
       }
-      const fileId = avatarUrl.slice(prefix.length);
-      if (!/^[0-9a-f-]{36}$/i.test(fileId)) {
-        throw new Error('Invalid avatar filename');
-      }
-      // Binary blob fetch (legitimate non-JSON exception)
-      const res = await fetch(`${API_BASE_URL}/super-admin/avatars/${fileId}`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
+      const presigned = await getPresignedDownloadUrl(uuidMatch[0]);
+      const res = await fetch(presigned.downloadUrl, { method: 'GET', cache: 'no-store' });
       if (!res.ok) {
         throw new Error('Failed to load profile picture');
       }
@@ -3207,7 +3303,15 @@ export const api = {
       if (!tokenStore.getAccess()) {
         throw new Error('Authentication required');
       }
-      return apiRequest('/super-admin/profile/avatar', { method: 'DELETE' });
+      await apiRequest('/super-admin/profile', {
+        method: 'PATCH',
+        body: { avatarFileAssetId: null },
+      });
+      return {
+        success: true,
+        message: 'Super Admin avatar removed',
+        data: { avatarUrl: null },
+      };
     },
   },
   // School Admin Workspace APIs

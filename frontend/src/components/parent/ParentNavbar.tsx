@@ -50,10 +50,10 @@ export function ParentNavbar() {
 
   // Parent Profile Data
   const parentName: string =
-    typeof authUser?.name === "string" && authUser.name.trim()
-      ? authUser.name.trim()
-      : typeof currentUser?.name === "string" && currentUser.name.trim()
+    typeof currentUser?.name === "string" && currentUser.name.trim() && currentUser.name !== "Guest"
       ? currentUser.name.trim()
+      : typeof authUser?.name === "string" && authUser.name.trim()
+      ? authUser.name.trim()
       : "Parent / Guardian";
 
   const parentEmail: string =

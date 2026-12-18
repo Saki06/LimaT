@@ -266,6 +266,8 @@ export function AnnouncementsView() {
         const trimmedAudience = audienceLower.trim();
         const isBroadcastToAll =
           !trimmedAudience ||
+          trimmedAudience === "all" ||
+          trimmedAudience === "students" ||
           trimmedAudience === "all enrolled students" ||
           trimmedAudience === "all students" ||
           trimmedAudience === "students & subscribers" ||
@@ -282,10 +284,16 @@ export function AnnouncementsView() {
           );
         });
 
-        // Broadcast notices go to all students of this teacher;
-        // batch-targeted notices go ONLY to students enrolled in that specific batch/course/package.
+        // Broadcast notices from RLS-authorized tutors (active enrollment/subscription already enforced by backend RLS)
+        // go to all subscribed students; batch-targeted notices go only to students enrolled in that specific batch.
         if (isBroadcastToAll) {
-          if (!isStudentOfTeacher) return false;
+          if (enrolledCourses.length > 0 && !isStudentOfTeacher && author) {
+            // Only drop if enrolledCourses explicitly includes teacher names and none match
+            const hasTeacherMetadata = enrolledCourses.some(
+              (c) => Boolean(c.teacher?.user?.firstName || c.teacher?.user?.lastName)
+            );
+            if (hasTeacherMetadata) return false;
+          }
         } else {
           if (!isEnrolledInBatch) return false;
         }

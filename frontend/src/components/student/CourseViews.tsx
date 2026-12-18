@@ -699,12 +699,6 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   const activeUnitTitle = currentItem?.unitTitle;
   const activeTopicTitle = currentItem?.topicTitle;
 
-  const prevItem = activeIndex > 0 ? allCourseLessons[activeIndex - 1] : null;
-  const nextItem =
-    activeIndex >= 0 && activeIndex < allCourseLessons.length - 1
-      ? allCourseLessons[activeIndex + 1]
-      : null;
-
   const isCompleted = isLessonCompleted(activeLesson);
 
   const handleToggleComplete = (lessonId: string) => {
@@ -868,12 +862,20 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
   const videoSourceUrl = directVideoUrl || activeLesson?.videoUrl?.trim() || "";
 
   const slidesAttachment = activeLesson?.attachments?.find(
-    (a) => a.type?.toLowerCase().match(/(ppt|presentation|slide)/i) || a.name?.toLowerCase().match(/\.(pptx|ppt|pdf)$/i)
+    (a) => a.type?.toLowerCase().match(/(ppt|presentation|slide)/i) || a.name?.toLowerCase().match(/\.(pptx|ppt)$/i)
   ) || (activeLesson?.contentType === "slides" ? activeLesson?.attachments?.[0] : null);
 
+  const hasSlides = Boolean(
+    activeLesson?.contentType === "slides" ||
+    Boolean(slidesAttachment) ||
+    (activeLesson?.attachments && activeLesson.attachments.some((a) => a.name?.toLowerCase().endsWith(".pptx") || a.name?.toLowerCase().endsWith(".ppt")))
+  );
+
   const hasPdf = Boolean(
-    activeLesson?.contentType === "pdf" ||
-    (activeLesson?.attachments && activeLesson.attachments.some((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf")))
+    !hasSlides && (
+      activeLesson?.contentType === "pdf" ||
+      (activeLesson?.attachments && activeLesson.attachments.some((a) => a.type === "PDF" || a.name?.toLowerCase().endsWith(".pdf")))
+    )
   );
 
   const hasVideo = Boolean(
@@ -882,16 +884,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     Boolean(videoAttachment)
   );
 
-  const hasSlides = Boolean(
-    activeLesson?.contentType === "slides" ||
-    Boolean(slidesAttachment) ||
-    (activeLesson?.attachments && activeLesson.attachments.some((a) => a.name?.toLowerCase().endsWith(".pptx") || a.name?.toLowerCase().endsWith(".ppt")))
-  );
-
-  const hasText = Boolean(
-    activeLesson?.contentType === "rich_text" ||
-    (!hasPdf && !hasVideo && !hasSlides)
-  );
+  const hasText = Boolean(!hasPdf && !hasVideo && !hasSlides);
 
   const availableTabsCount = [hasPdf, hasVideo, hasSlides, hasText].filter(Boolean).length;
 
@@ -900,16 +893,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
     if (activeLesson) {
       Promise.resolve().then(() => {
         if (cancelled) return;
-        if (hasPdf && (activeLesson.contentType === "pdf" || (!hasText && !hasVideo && !hasSlides))) {
-          setActiveTab("pdf");
-        } else if (hasVideo && activeLesson.contentType === "video") {
+        if (hasVideo) {
           setActiveTab("video");
-        } else if (hasSlides && activeLesson.contentType === "slides") {
-          setActiveTab("slides");
-        } else if (hasText) {
-          setActiveTab("text");
         } else if (hasPdf) {
           setActiveTab("pdf");
+        } else if (hasSlides) {
+          setActiveTab("slides");
         } else {
           setActiveTab("text");
         }
@@ -2313,47 +2302,6 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                         </div>
                       </div>
                     )}
-
-                    {/* Bottom Syllabus Progression Bar */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-4 sm:pt-6 border-t border-border">
-                      {prevItem ? (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLessonId(prevItem.lesson.id)}
-                          className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border bg-background hover:bg-primary-soft text-left text-xs font-bold text-slate-700 hover:text-primary transition-colors cursor-pointer min-w-0"
-                        >
-                          <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                          <div className="min-w-0 flex-1">
-                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
-                              Previous
-                            </span>
-                            <span className="block truncate mt-0.5 leading-snug">
-                              {prevItem.lesson.title}
-                            </span>
-                          </div>
-                        </button>
-                      ) : (
-                        <div className="hidden sm:block" />
-                      )}
-
-                      {nextItem && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLessonId(nextItem.lesson.id)}
-                          className="w-full flex items-center justify-end gap-2 px-3 py-2.5 rounded-xl border border-primary-soft-border bg-primary-soft/70 hover:bg-primary-soft text-right text-xs font-bold text-primary hover:text-primary-hover transition-colors cursor-pointer min-w-0"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-primary/70 leading-none">
-                              Next Lesson
-                            </span>
-                            <span className="block truncate mt-0.5 leading-snug">
-                              {nextItem.lesson.title}
-                            </span>
-                          </div>
-                          <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-                        </button>
-                      )}
-                    </div>
                   </CardContent>
                 </Card>
               ) : (

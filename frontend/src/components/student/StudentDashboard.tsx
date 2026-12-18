@@ -536,7 +536,11 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
   const studentFullName =
     currentUser?.name ||
     (authUser?.firstName
-      ? `${authUser.firstName} ${authUser.lastName || ""}`.trim()
+      ? (() => {
+          const f = (authUser.firstName || "").trim();
+          const l = (authUser.lastName || "").trim();
+          return f && l && f.toLowerCase() === l.toLowerCase() ? f : `${f} ${l}`.trim();
+        })()
       : "") ||
     "Student";
   const studentFirstName =

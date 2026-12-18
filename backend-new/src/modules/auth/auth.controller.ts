@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { Request, Response, NextFunction } from "express";
-import { AuditAction } from "../../../generated/prisma-client";
+import { AuditAction, PrismaClient } from "../../../generated/prisma-client";
 import { AppError } from "../../common/errors/app-error";
 import { sendSuccess } from "../../common/responses/envelope";
 import {
@@ -15,12 +15,43 @@ import { AuthService } from "./auth.service";
 export class AuthController {
   constructor(
     private readonly service: AuthService,
-    private readonly auditLog: AuditLogWriter = new NoopAuditLogWriter()
+    private readonly auditLog: AuditLogWriter = new NoopAuditLogWriter(),
+    private readonly adminPrisma?: PrismaClient
   ) {}
+
+  private async verifyStudentIdExists(studentIdNo: string): Promise<void> {
+    if (!this.adminPrisma) return;
+    const clean = studentIdNo.trim();
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
+    const student = await this.adminPrisma.studentProfile.findFirst({
+      where: {
+        deletedAt: null,
+        OR: [
+          { studentIdNo: { equals: clean, mode: "insensitive" } },
+          ...(isUuid ? [{ id: clean }] : []),
+        ],
+      },
+      select: { id: true },
+    });
+    if (!student) {
+      throw AppError.badRequest(
+        "No registered student found with this Student ID. Please check the exact Student ID from your child's Student Portal profile.",
+        "INVALID_STUDENT_ID"
+      );
+    }
+  }
 
   requestRegisterChallenge = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await this.service.requestRegistrationChallenge(req.body);
+      const { studentIdNo, ...challengePayload } = req.body as {
+        email: string;
+        role: "STUDENT" | "PARENT";
+        studentIdNo?: string;
+      };
+      if (challengePayload.role === "PARENT" && studentIdNo) {
+        await this.verifyStudentIdExists(studentIdNo);
+      }
+      const result = await this.service.requestRegistrationChallenge(challengePayload);
       sendSuccess(
         res,
         result,
@@ -34,7 +65,44 @@ export class AuthController {
 
   register = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await this.service.register(req.body);
+      const { studentIdNo, referralCode, ...registerPayload } = req.body as {
+        studentIdNo?: string;
+        referralCode?: string;
+        role?: "STUDENT" | "PARENT";
+      } & Parameters<AuthService["register"]>[0];
+      if (registerPayload.role === "PARENT" && studentIdNo) {
+        await this.verifyStudentIdExists(studentIdNo);
+      }
+      const result = await this.service.register(registerPayload);
+
+      // Persist StudentReferral record when a new student registers via a valid referral link/code
+      if (referralCode && result.studentProfileId && this.adminPrisma) {
+        try {
+          const cleanCode = referralCode.trim();
+          const referrer = await this.adminPrisma.studentProfile.findFirst({
+            where: {
+              referralCode: { equals: cleanCode, mode: "insensitive" },
+              deletedAt: null,
+            },
+            select: { id: true, tenantId: true },
+          });
+          if (referrer && referrer.id !== result.studentProfileId) {
+            await this.adminPrisma.studentReferral.upsert({
+              where: { referredStudentId: result.studentProfileId },
+              create: {
+                tenantId: result.user.tenantId ?? referrer.tenantId,
+                referrerStudentId: referrer.id,
+                referredStudentId: result.studentProfileId,
+                status: result.verificationRequired ? "PENDING" : "VERIFIED",
+                verifiedAt: result.verificationRequired ? null : new Date(),
+              },
+              update: {},
+            });
+          }
+        } catch {
+          // Non-fatal: never fail student registration because of referral tracking
+        }
+      }
       const requestId = getTrustedRequestId(res);
       await recordPostCommitAuditSafely(this.auditLog, {
         idempotencyKey: `auth_register:${result.user.id}`,

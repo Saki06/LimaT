@@ -212,35 +212,35 @@ export function createSportsRouter(
     controller.postLiveMatchUpdate
   );
 
-  // Authenticated Student / Athlete verified-tx flows
+  // Authenticated Student / Athlete verified-tx flows (requireRoles BEFORE verifiedActorMiddleware)
   router.post(
     "/registrations",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     validateRequest({ body: createSportsRegistrationSchema }),
     controller.registerForEvent
   );
   router.get(
     "/registrations/me",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     controller.listMyRegistrations
   );
   router.post(
     "/payments",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     validateRequest({ body: submitSportsPaymentSchema }),
     controller.submitPayment
   );
   router.post(
     "/invitations/:id/respond",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     validateRequest({ params: sportsIdParamSchema, body: respondInvitationSchema }),
     controller.respondToInvitation
   );
@@ -248,29 +248,29 @@ export function createSportsRouter(
   router.get(
     "/my-teams",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     controller.getMyTeams
   );
   router.get(
     "/my-team-invitations",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     controller.getMyTeamInvitations
   );
   router.get(
     "/athlete-profile/me",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     controller.getMyAthleteProfile
   );
   router.put(
     "/athlete-profile/me",
     authMiddleware,
-    verifiedActorMiddleware,
     requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
     validateRequest({ body: upsertAthleteProfileSchema }),
     controller.upsertMyAthleteProfile
   );

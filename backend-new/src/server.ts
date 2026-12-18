@@ -324,7 +324,11 @@ export function createApp(deps: AppDependencies) {
     jwtAudience: deps.config.JWT_AUDIENCE,
     emailAdapter,
   });
-  const authController = new AuthController(authService, auditLogWriter);
+  const authController = new AuthController(
+    authService,
+    auditLogWriter,
+    deps.adminPrisma
+  );
 
   const tenantRepo = new TenantRepository();
   const tenantService = new TenantService(tenantRepo);
@@ -333,8 +337,8 @@ export function createApp(deps: AppDependencies) {
   const storageAdapter =
     deps.storageAdapter ?? new StubPrivateStorageAdapter(deps.config.S3_BUCKET, deps.config.S3_REGION);
   const filesRepo = new FilesRepository();
-  const filesService = new FilesService(filesRepo, storageAdapter, deps.adminPrisma ?? deps.superAdminPrisma);
-  const filesController = new FilesController(filesService, auditLogWriter);
+  const filesService = new FilesService(filesRepo, storageAdapter, deps.adminPrisma);
+  const filesController = new FilesController(filesService, auditLogWriter, deps.adminPrisma, deps.superAdminPrisma);
 
   // Wave 2 module wiring (7 core LMS modules)
   const usersController = new UsersController(new UsersService(new UsersRepository()), auditLogWriter);
@@ -355,7 +359,8 @@ export function createApp(deps: AppDependencies) {
     auditLogWriter
   );
   const commerceController = new CommerceController(
-    new CommerceService(new CommerceRepository(deps.userPrisma), auditLogWriter)
+    new CommerceService(new CommerceRepository(deps.userPrisma), auditLogWriter),
+    deps.adminPrisma
   );
   const assignmentsController = new AssignmentsController(new AssignmentsService(new AssignmentsRepository()));
   const quizGradingDispatcher: QuizGradingDispatcher =
@@ -387,23 +392,23 @@ export function createApp(deps: AppDependencies) {
   );
   const resourcesController = new ResourcesController(
     new ResourcesService(new ResourcesRepository()),
-    deps.adminPrisma ?? deps.superAdminPrisma
+    deps.adminPrisma
   );
   const communicationsController = new CommunicationsController(
     new CommunicationsService(new CommunicationsRepository()),
-    deps.adminPrisma ?? deps.superAdminPrisma
+    deps.adminPrisma
   );
   app.locals.setRealtimeHub = (hub: RealtimeSocketHub) => {
     communicationsController.setRealtimeHub(hub);
   };
   const referralsController = new ReferralsController(
     new ReferralsService(new ReferralsRepository()),
-    deps.adminPrisma ?? deps.superAdminPrisma
+    deps.adminPrisma
   );
   const sportsController = new SportsController(
     new SportsService(new SportsRepository()),
     deps.userPrisma,
-    deps.adminPrisma ?? deps.superAdminPrisma
+    deps.adminPrisma
   );
 
   app.use(

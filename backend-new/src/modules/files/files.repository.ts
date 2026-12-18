@@ -72,10 +72,29 @@ export class FilesRepository {
     // PAR-FILE-01: Rely on PostgreSQL FORCE RLS (`rls_file_asset_select`) for STUDENT/PARENT
     // downloads so entitled Lesson PDFs, Assignment attachments, and LibraryResources are accessible
     // without relaxing tenant isolation.
+    // Phase 1 least-privilege scope for ADMIN / SUPER_ADMIN: strictly allow ONLY their own uploads
+    // (e.g. own AVATAR) or explicitly authorized payment verification slips — never arbitrary private files.
     const scopeWhere =
       actor.role === Role.TEACHER
         ? { id: fileId, tenantId: actor.verifiedTenantId, deletedAt: null }
-        : { id: fileId, deletedAt: null };
+        : actor.role === Role.ADMIN || actor.role === Role.SUPER_ADMIN
+          ? {
+              id: fileId,
+              deletedAt: null,
+              OR: [
+                { uploaderId: actor.userId },
+                {
+                  category: {
+                    in: [
+                      FileAssetCategory.SAAS_PAYMENT_EVIDENCE,
+                      FileAssetCategory.SPORTS_PAYMENT_EVIDENCE,
+                      FileAssetCategory.PACKAGE_PAYMENT_EVIDENCE,
+                    ],
+                  },
+                },
+              ],
+            }
+          : { id: fileId, deletedAt: null };
 
     return tx.fileAsset.findFirst({
       where: scopeWhere,

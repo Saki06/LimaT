@@ -748,11 +748,7 @@ export function LiveScheduleView() {
   const handleStudentJoin = async (slot: LiveSlot) => {
     try {
       if (!slot.id.startsWith("slot-")) {
-        if (api.students?.joinLiveClass) {
-          await api.students.joinLiveClass(slot.id);
-        } else {
-          await api.liveClasses.join(slot.id);
-        }
+        await api.liveClasses.join(slot.id);
       }
     } catch (e) {
       console.warn("Attendance log failed:", e);
@@ -894,10 +890,6 @@ export function LiveScheduleView() {
             <div className="space-y-2 flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                  <span className="px-3 py-1 rounded-full bg-primary text-white text-[11px] sm:text-xs font-bold tracking-wide uppercase inline-flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0">
-                    <span className="h-2 w-2 rounded-full bg-emerald-300 animate-pulse shrink-0" />
-                    {isTeacher ? "Teacher Teaching Studio" : "Student Live Learning Hub"}
-                  </span>
                   <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
                     Interactive Video Classes
                   </span>

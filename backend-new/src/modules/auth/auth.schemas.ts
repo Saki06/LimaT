@@ -5,6 +5,8 @@ export const registerChallengeSchema = z
   .object({
     email: emailSchema,
     role: z.enum(["STUDENT", "PARENT"]).default("STUDENT"),
+    studentIdNo: z.string().trim().min(1).max(64).optional(),
+    referralCode: z.string().trim().min(1).max(64).optional(),
   })
   .strict();
 
@@ -22,6 +24,8 @@ export const registerSchema = z
     firstName: z.string().trim().min(1).max(80),
     lastName: z.string().trim().min(1).max(80),
     role: z.enum(["STUDENT", "PARENT"]).default("STUDENT"),
+    studentIdNo: z.string().trim().min(1).max(64).optional(),
+    referralCode: z.string().trim().min(1).max(64).optional(),
   })
   .strict()
   .refine((data) => Boolean(data.challengeToken || data.email), {

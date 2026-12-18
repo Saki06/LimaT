@@ -110,8 +110,16 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
   }, [step, secondsLeft]);
   const [referralCode] = useState<string | undefined>(() => {
     if (typeof window === "undefined") return undefined;
-    const code = new URLSearchParams(window.location.search).get("ref");
-    return code ? code.trim() : undefined;
+    const urlCode = new URLSearchParams(window.location.search).get("ref")?.trim();
+    if (urlCode) {
+      try { sessionStorage.setItem("lms_referral_code", urlCode); } catch { /* ignore */ }
+      return urlCode;
+    }
+    try {
+      return sessionStorage.getItem("lms_referral_code")?.trim() || undefined;
+    } catch {
+      return undefined;
+    }
   });
 
   const isValidSriLankanPhone = (phone: string) => {
@@ -391,7 +399,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
         <div>
           <label className="text-xs font-bold text-slate-700 block mb-1">Enrolled Grade *</label>
           <div className="relative">
-            <GraduationCap className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <GraduationCap className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <CustomSelect
               required
               value={selectedGrade}
@@ -404,7 +412,7 @@ export function StudentSignupForm({ onSuccess, onRequiresLogin }: StudentSignupF
                   setSelectedStream("Physical Science (Maths)");
                 }
               }}
-              className="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
+              className="w-full h-10 pl-9 pr-3 rounded-xl bg-white border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-primary transition-all font-medium appearance-none cursor-pointer"
             >
               <option value="" disabled>Select Grade</option>
               {GRADE_OPTIONS.map((g) => (

@@ -67,16 +67,18 @@ function ActivateAccountForm() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100 flex items-center justify-center">
-      <section className="w-full max-w-md rounded-3xl border border-white/10 bg-white p-7 text-slate-900 shadow-2xl sm:p-9">
-        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-800">
-          {complete ? <CheckCircle2 aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
+    <main className="min-h-screen bg-background px-4 py-10 text-foreground flex items-center justify-center">
+      <section className="w-full max-w-md rounded-3xl border border-border bg-surface p-7 text-foreground shadow-2xl sm:p-9">
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+            {complete ? <CheckCircle2 aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
+          </div>
         </div>
         <h1 className="text-2xl font-bold">{complete ? copy.activationSuccess : copy.activationTitle}</h1>
         {!complete && <p className="mt-2 text-sm text-slate-600">{copy.activationDescription}</p>}
 
         {notice && (
-          <p role="alert" aria-live="polite" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <p role="alert" aria-live="polite" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-danger">
             {notice}
           </p>
         )}
@@ -85,7 +87,7 @@ function ActivateAccountForm() {
           <button
             type="button"
             onClick={() => router.push("/")}
-            className="mt-6 w-full rounded-xl bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2"
+            className="mt-6 w-full rounded-xl bg-primary px-4 py-3 font-semibold text-white hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
           >
             {copy.goToSignIn}
           </button>
@@ -105,7 +107,7 @@ function ActivateAccountForm() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   aria-describedby="activation-password-help"
-                  className="w-full rounded-xl border border-slate-300 py-3 pl-10 pr-3 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20"
+                  className="w-full rounded-xl border border-border-strong bg-surface text-foreground py-3 pl-10 pr-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
               </span>
             </label>
@@ -121,13 +123,13 @@ function ActivateAccountForm() {
                 required
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-3 outline-none focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20"
+                className="mt-1 w-full rounded-xl border border-border-strong bg-surface text-foreground px-3 py-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </label>
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3 font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
             >
               {busy && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}
               {busy ? copy.activating : copy.activateAccount}
@@ -156,7 +158,7 @@ function ActivateAccountForm() {
             <button
               type="submit"
               disabled={busy}
-              className="mt-3 w-full rounded-xl border border-emerald-800 px-4 py-3 font-semibold text-emerald-900 hover:bg-emerald-50 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-2"
+              className="mt-3 w-full rounded-xl border border-primary px-4 py-3 font-semibold text-primary hover:bg-primary-soft disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
             >
               {copy.resendActivation}
             </button>
@@ -169,7 +171,7 @@ function ActivateAccountForm() {
 
 export default function ActivateAccountPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-slate-950" />}>
+    <Suspense fallback={<main className="min-h-screen bg-background" />}>
       <ActivateAccountForm />
     </Suspense>
   );

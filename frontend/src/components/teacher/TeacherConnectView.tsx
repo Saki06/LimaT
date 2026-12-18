@@ -350,7 +350,7 @@ export function TeacherConnectView() {
       const res = await api.packages.getTeacherSubscribers();
       if (res && res.success && Array.isArray(res.data)) {
         const normalized = (res.data as Array<Record<string, unknown>>).map((row) => {
-          const studentObj = row.student as { user?: { firstName?: string; lastName?: string; email?: string; id?: string }; id?: string; school?: string; grade?: string } | undefined;
+          const studentObj = row.student as { user?: { firstName?: string; lastName?: string; email?: string; id?: string; avatarUrl?: string | null }; id?: string; school?: string; grade?: string; section?: string } | undefined;
           const pkgObj = row.package as { title?: string; id?: string; priceLkr?: number | string } | undefined;
           const rawStatus = String(row.status || 'active').toUpperCase();
           const mappedStatus =
@@ -362,9 +362,16 @@ export function TeacherConnectView() {
                   ? 'expired'
                   : 'expired';
           const fallbackName = studentObj?.user
-            ? `${studentObj.user.firstName || ''} ${studentObj.user.lastName || ''}`.trim()
+            ? (() => {
+                const f = (studentObj.user.firstName || '').trim();
+                const l = (studentObj.user.lastName || '').trim();
+                return f && l && f.toLowerCase() === l.toLowerCase() ? f : `${f} ${l}`.trim();
+              })()
             : '';
           const studentName = String(row.studentName || fallbackName || 'Student');
+          const resolvedAvatarUrl =
+            (typeof row.studentAvatarUrl === 'string' && row.studentAvatarUrl.trim() ? row.studentAvatarUrl.trim() : undefined) ||
+            (typeof studentObj?.user?.avatarUrl === 'string' && studentObj.user.avatarUrl.trim() ? studentObj.user.avatarUrl.trim() : undefined);
           const initials = studentName
             .split(/\s+/)
             .filter(Boolean)
@@ -383,12 +390,14 @@ export function TeacherConnectView() {
             studentId: String(row.studentId || studentObj?.id || ''),
             studentUserId: String(row.studentUserId || studentObj?.user?.id || ''),
             studentName,
+            studentAvatarUrl: resolvedAvatarUrl,
             studentInitials: String(row.studentInitials || initials),
             avatarColor: String(row.avatarColor || 'bg-[#0d5c4d]'),
             studentEmail: String(row.studentEmail || studentObj?.user?.email || ''),
             school: String(row.school || studentObj?.school || ''),
             grade: String(row.grade || row.studentGrade || studentObj?.grade || 'Active Batch'),
             studentGrade: String(row.studentGrade || row.grade || studentObj?.grade || 'Active Batch'),
+            stream: String(row.stream || studentObj?.section || ''),
             studentPhone: String(row.studentPhone || ''),
             packageId: String(row.packageId || pkgObj?.id || ''),
             packageTitle: resolvedPlanName,

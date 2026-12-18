@@ -261,6 +261,15 @@ export class AdminService {
   }
 
   async updateSuperAdminProfile(db: PrismaClient, userId: string, input: UpdateSuperAdminProfileInput) {
+    if (input.avatarFileAssetId) {
+      const ownedAvatar = await this.repo.findOwnedAvatarFileAsset(db, input.avatarFileAssetId, userId);
+      if (!ownedAvatar) {
+        throw AppError.forbidden(
+          "Avatar file asset not found, not available, or not owned by this Super Admin",
+          "AVATAR_FILE_UNAUTHORIZED"
+        );
+      }
+    }
     return this.repo.upsertSuperAdminProfile(db, userId, input);
   }
 

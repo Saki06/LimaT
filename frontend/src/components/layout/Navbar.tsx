@@ -40,9 +40,32 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
+  const bellAnnouncements = React.useMemo(() => {
+    const myId = currentUser?.id || "";
+    return announcements.filter((a) => {
+      const authorId =
+        (a as Announcement & { authorUserId?: string; authorId?: string }).authorUserId ||
+        (a as Announcement & { authorId?: string }).authorId;
+      if (myId && authorId && authorId === myId) {
+        return false;
+      }
+      if (currentRole === "admin" || currentRole === "super_admin") {
+        const audience = String(a.targetAudience || "ALL").toUpperCase();
+        if (audience === "STUDENTS" || audience === "PARENTS" || audience === "TEACHERS") {
+          return false;
+        }
+        const authorRole = String(a.authorRole || "").toUpperCase();
+        if (authorRole === "TUTOR" || authorRole === "TEACHER") {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [announcements, currentRole, currentUser?.id]);
+
   const unreadCount = React.useMemo(
-    () => announcements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)).length,
-    [announcements, readAnnouncementIds]
+    () => bellAnnouncements.filter((a) => !a.isRead && !readAnnouncementIds.includes(a.id)).length,
+    [bellAnnouncements, readAnnouncementIds]
   );
   const hasUnread = unreadCount > 0;
 
@@ -393,7 +416,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                     {hasUnread && (
                       <button
                         type="button"
-                        onClick={() => markAnnouncementsRead(announcements.map((a) => a.id))}
+                        onClick={() => markAnnouncementsRead(bellAnnouncements.map((a) => a.id))}
                         className="text-[10px] text-primary font-bold hover:underline cursor-pointer flex items-center gap-1"
                       >
                         <CheckCheck className="h-3 w-3" />
@@ -412,8 +435,8 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
                 </div>
 
                 <div className="mt-3 space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                  {announcements.length > 0 ? (
-                    announcements.map((a) => {
+                  {bellAnnouncements.length > 0 ? (
+                    bellAnnouncements.map((a) => {
                       const isUnreadItem = !readAnnouncementIds.includes(a.id);
                       return (
                         <div
@@ -459,7 +482,7 @@ export function Navbar({ onToggleMobileSidebar }: { onToggleMobileSidebar: () =>
 
                 <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between">
                   <span className="text-[10px] text-slate-400 font-medium">
-                    {announcements.length > 0 ? "Click any to view full details" : "Official Notice Board"}
+                    {bellAnnouncements.length > 0 ? "Click any to view full details" : "Official Notice Board"}
                   </span>
                   <button
                     type="button"

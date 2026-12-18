@@ -46,8 +46,8 @@ export class ReferralsService {
     return this.repo.upsertSettings(db, input);
   }
 
-  async getAnalytics(db: PrismaClient) {
-    return this.repo.getAnalytics(db);
+  async getAnalytics(db: PrismaClient, filters?: { search?: string; status?: string }) {
+    return this.repo.getAnalytics(db, filters);
   }
 
   async listOffers(db: PrismaClient) {

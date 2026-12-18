@@ -247,11 +247,47 @@ export class AdminRepository {
   async getSuperAdminProfile(db: DbClient, userId: string) {
     return db.superAdminProfile.findFirst({
       where: { userId, deletedAt: null },
-      select: { id: true, userId: true, title: true, avatarFileAssetId: true, createdAt: true, updatedAt: true },
+      select: {
+        id: true,
+        userId: true,
+        title: true,
+        avatarFileAssetId: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+      },
+    });
+  }
+
+  async findOwnedAvatarFileAsset(db: DbClient, fileAssetId: string, userId: string) {
+    return db.fileAsset.findFirst({
+      where: {
+        id: fileAssetId,
+        uploaderId: userId,
+        category: "PROFILE_AVATAR",
+        status: "AVAILABLE",
+        deletedAt: null,
+      },
+      select: { id: true },
     });
   }
 
   async upsertSuperAdminProfile(db: DbClient, userId: string, input: UpdateSuperAdminProfileInput) {
+    if (input.firstName !== undefined || input.lastName !== undefined) {
+      await db.user.update({
+        where: { id: userId },
+        data: {
+          ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
+          ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
+        },
+      });
+    }
     return db.superAdminProfile.upsert({
       where: { userId },
       create: {
@@ -263,7 +299,21 @@ export class AdminRepository {
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.avatarFileAssetId !== undefined ? { avatarFileAssetId: input.avatarFileAssetId } : {}),
       },
-      select: { id: true, userId: true, title: true, avatarFileAssetId: true, createdAt: true, updatedAt: true },
+      select: {
+        id: true,
+        userId: true,
+        title: true,
+        avatarFileAssetId: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+          },
+        },
+      },
     });
   }
 

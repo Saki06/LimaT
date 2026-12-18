@@ -160,38 +160,45 @@ Each user is directed to the appropriate portal based on their authenticated rol
 
 ## 📁 Project Architecture
 
-Newtoz follows a frontend-backend architecture.
+Newtoz uses a Next.js frontend paired with a Modular Monolith Express backend (`backend-new/`).
 
 ```text
 Newtoz
 │
-├── frontend/
+├── frontend/                  # Active Next.js App Router frontend
 │   ├── src/
-│   │   ├── app/
-│   │   ├── components/
-│   │   ├── features/
-│   │   ├── hooks/
-│   │   ├── lib/
-│   │   └── ...
+│   │   ├── app/               # Next.js routes & layouts
+│   │   ├── components/        # Role-specific & shared UI components
+│   │   ├── context/           # AppContext & AdminContext providers
+│   │   ├── hooks/             # React Query & custom hooks
+│   │   ├── lib/               # API client, HTTP client, Socket.IO, i18n
+│   │   └── types/             # TypeScript domain models
 │   ├── public/
 │   └── package.json
 │
-├── backend/
+├── backend-new/               # Active Modular Monolith backend (PostgreSQL 17 + Prisma)
 │   ├── src/
-│   │   ├── controllers/
-│   │   ├── routes/
-│   │   ├── middleware/
-│   │   ├── services/
-│   │   └── ...
-│   ├── prisma/
+│   │   ├── modules/           # 18 domain modules (auth, students, teachers, parents, sports, ...)
+│   │   ├── services/          # Isolated internal services (nonce-broker)
+│   │   ├── middleware/        # Auth, RBAC, tenant context, verified-actor, validation
+│   │   ├── database/          # Prisma clients & verified actor transactions
+│   │   ├── server.ts          # API User HTTP + Socket.IO runtime
+│   │   ├── auth-service.ts    # Isolated Auth Service runtime
+│   │   └── worker.ts          # Isolated BullMQ / email / outbox Worker runtime
+│   ├── prisma/                # Schema & SQL migrations (FORCE RLS)
+│   ├── docker-compose.local.yml
+│   ├── docker-compose.prod.yml
+│   ├── LOCAL_INFRASTRUCTURE_SETUP.md
 │   └── package.json
 │
+├── backend/                   # Legacy backend (read-only reference)
 └── README.md
 ```
 
-The frontend provides the user interface, while the backend handles business logic, authentication, database operations, and API requests.
+### Frontend Conventions
 
-Both applications communicate through REST API endpoints.
+- **Design Tokens:** Shared Tailwind color tokens are defined in `frontend/src/app/globals.css` (`primary`, `secondary`, `surface`, `accent`, `primary-hover`, `accent-hover`).
+- **URL Navigation:** The gateway and workspace use URL query parameters (`landing`, `auth`, `authTab`, `authRole`, `portal`, `view`). A workspace is shown only when the stored session's role matches `portal`; backend authorization enforces all data access.
 
 ---
 
@@ -203,57 +210,42 @@ Follow these instructions to set up Newtoz in your local development environment
 
 Ensure the following tools are installed:
 
-- Node.js (compatible with project dependencies)
-- npm
-- PostgreSQL
-- Git
-- Visual Studio Code or another code editor
+- **Node.js 20+** and **npm**
+- **PostgreSQL 17** (for running `backend-new/` locally)
+- **Docker Desktop** (for local Redis, MinIO, and Mailpit)
+- **Git**
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Saki06/LimaT.git
-```
-
-Navigate into the project directory:
-
-```bash
 cd LimaT
 ```
 
-### 2. Install Frontend Dependencies
+### 2. Install Dependencies
 
 ```bash
+# Frontend
 cd frontend
 npm install
-```
 
-### 3. Install Backend Dependencies
-
-Open another terminal:
-
-## Frontend colors
-
-Shared Tailwind color tokens are defined in `frontend/src/app/globals.css`.
-Use `primary` (navy) for prominent actions and text, `secondary` (sky blue)
-for interactive accents, `surface` for white surfaces, and `accent` (gold)
-sparingly. Use the darker `primary-hover` and `accent-hover` tokens when
-contrast requires them; keep success, warning, and error states distinguishable.
-
-## Navigation
-
-The gateway and workspace use URL query parameters for navigation. `landing`
-selects a gateway portal, `auth`, `authTab`, and `authRole` identify the open
-authentication screen, and `portal` and `view` identify a workspace section.
-Other query parameters and URL fragments are retained. A workspace is shown
-only when the stored session's role matches `portal`; backend authorization
-continues to enforce access to application data.
-
-## Sports standings and team invitations
-```bash
-cd backend
+# Active Backend (backend-new)
+cd ../backend-new
 npm install
 ```
+
+### 3. Start Local Docker Infrastructure (Redis, MinIO, Mailpit)
+
+For full-stack local development, start the local infrastructure containers documented in `backend-new/LOCAL_INFRASTRUCTURE_SETUP.md`:
+
+```bash
+cd backend-new
+cp .env.docker.example .env.docker
+# Edit .env.docker with local credentials (never commit .env.docker)
+docker compose --env-file .env.docker -f docker-compose.local.yml up -d
+```
+
+> **Frontend-Only Tip:** If you only work on frontend UI and have access to a deployed staging backend, you can skip Docker and PostgreSQL and point `frontend/.env.local` directly to the staging API URL.
 
 ---
 
@@ -261,133 +253,105 @@ npm install
 
 Newtoz requires environment variables for database connectivity, authentication, API communication, and external services.
 
-Create the appropriate environment files based on the configuration expected by the project.
-
 ### Frontend Environment
 
-Create:
-
-`frontend/.env.local`
+Create `frontend/.env.local`:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:5000/api
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_SOCKET_URL=http://localhost:5000
 ```
 
 ### Backend Environment
 
-Create:
+Create `backend-new/.env` based on `backend-new/.env.example` and `backend-new/.env.docker.example`.
 
-`backend/.env`
+Key configuration areas:
 
-Example configuration:
+- **PostgreSQL 17 least-privilege role URLs:** `DATABASE_URL`, `ADMIN_DATABASE_URL`, `SUPERADMIN_DATABASE_URL`, `AUTH_DATABASE_URL`, `BROKER_DATABASE_URL`, `WORKER_DATABASE_URL`.
+- **Auth & IPC security:** `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`, `CONTEXT_HMAC_KEY_ID`, `CONTEXT_HMAC_SECRET`, `AUTH_SERVICE_SHARED_AUTH_TOKEN`, `NONCE_BROKER_SHARED_AUTH_TOKEN`.
+- **Infrastructure:** Redis (`REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`), S3 / MinIO (`S3_ENABLED`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`), and SMTP (`SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `APP_BASE_URL`).
+- **CORS & OAuth:** `CORS_ALLOWED_ORIGINS`, `GOOGLE_CLIENT_ID`.
 
-```env
-DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/newtoz"
-
-JWT_SECRET="your-secure-jwt-secret"
-
-FRONTEND_URL="http://localhost:3000"
-
-PORT=5000
-
-NODE_ENV=development
-```
-
-Additional configuration may be required for:
-
-- Google OAuth credentials.
-- SMTP email settings.
-- File storage credentials.
-- Encryption keys.
-- Redis configuration, if enabled.
-
-**Important:** Use the actual variable names expected by the backend source code. Never commit real credentials, API keys, passwords, or secret values to GitHub.
+**Important:** Never commit real credentials, API keys, passwords, or `.env` files to GitHub.
 
 ---
 
 ## 🗄️ Database Setup
 
-Newtoz uses Prisma ORM to manage database models and migrations.
+Newtoz uses Prisma ORM with PostgreSQL 17 and `FORCE ROW LEVEL SECURITY`.
 
-Ensure PostgreSQL is configured and accessible before running the application.
-
-Run the database migrations from the backend directory:
+Run migrations and generate the Prisma client from `backend-new/`:
 
 ```bash
+cd backend-new
 npx prisma migrate deploy
-```
-
-Generate the Prisma Client:
-
-```bash
 npx prisma generate
 ```
 
-For local development, review the migration workflow before applying schema changes.
-
-**Important:** Always create and verify a database backup before applying production migrations. Never use development reset commands against a production database.
+**Important:** Always create and verify a database backup before applying production migrations. Never run destructive reset commands against a production database.
 
 ---
 
 ## ▶️ Running the Application
 
-Newtoz consists of two applications that run independently during local development.
-
-### Start the Backend
+During local full-stack development, run the four isolated `backend-new` runtimes alongside the Next.js frontend:
 
 ```bash
-cd backend
-npm run dev
+# Terminal 1 — Nonce Broker
+cd backend-new && npm run dev:broker
+
+# Terminal 2 — Auth Service
+cd backend-new && npm run dev:auth-service
+
+# Terminal 3 — Background Worker (email delivery, queues, outbox)
+cd backend-new && npm run dev:worker
+
+# Terminal 4 — Main API Server (http://localhost:5000)
+cd backend-new && npm run dev
+
+# Terminal 5 — Next.js Frontend (http://localhost:3000)
+cd frontend && npm run dev
 ```
 
-The backend API should be available at:
+### Local Service URLs
 
-`http://localhost:5000`
-
-### Start the Frontend
-
-Open another terminal:
-
-```bash
-cd frontend
-npm run dev
-```
-
-The frontend should be available at:
-
-`http://localhost:3000`
-
-Open the application in your browser:
-
-**http://localhost:3000**
+| Service | URL |
+|---|---|
+| **Web Application** | `http://localhost:3000` |
+| **Backend API Health** | `http://localhost:5000/health` |
+| **Local Email Inbox (Mailpit)** | `http://localhost:8025` |
+| **Local Object Storage (MinIO Console)** | `http://localhost:9001` |
 
 ---
 
 ## 🏗️ Production Build
 
-Before deploying Newtoz, verify that the frontend and backend are configured correctly.
-
-### Frontend Build
+Verify both applications build cleanly before deploying:
 
 ```bash
+# Frontend
 cd frontend
+npx tsc --noEmit
+npm run lint
+npm run build
+
+# Backend (backend-new)
+cd ../backend-new
+npm run lint
 npm run build
 ```
 
-### Backend Build
-
-Run the build command defined in the backend `package.json`.
+For production backend container orchestration, see `backend-new/docker-compose.prod.yml`.
 
 Before production deployment, ensure:
 
-- All required environment variables are configured.
-- Database migrations are reviewed and applied.
-- Authentication and authorization are tested.
-- API endpoints are accessible.
-- File storage permissions are correctly configured.
-- Email delivery is configured.
-- Production CORS origins are restricted to approved domains.
-- No development credentials or debug configurations remain enabled.
+- All required environment variables are configured on the hosting platform.
+- Database migrations (`npx prisma migrate deploy`) are reviewed and applied.
+- Authentication, RBAC, and tenant isolation are verified.
+- Production `SMTP_*` credentials and `APP_BASE_URL` (live frontend URL) are set on the backend/worker host.
+- `CORS_ALLOWED_ORIGINS` is restricted to approved production domains.
+- No development credentials or debug flags remain enabled.
 
 ---
 

@@ -17,6 +17,11 @@ import { queryKeys } from "@/lib/queryKeys";
 import { useAppAuth } from "@/context/AppContext";
 
 export default function ReferralManagementView() {
+  const formatName = (user?: { firstName?: string; lastName?: string }) => {
+    const f = (user?.firstName || "").trim();
+    const l = (user?.lastName || "").trim();
+    return f && l && f.toLowerCase() === l.toLowerCase() ? f : `${f} ${l}`.trim();
+  };
   const { authUser } = useAppAuth();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -196,8 +201,7 @@ export default function ReferralManagementView() {
 
                   <div>
                     <p className="font-medium">
-                      {item.student?.user?.firstName}{" "}
-                      {item.student?.user?.lastName}
+                      {formatName(item.student?.user)}
                     </p>
                     <p className="text-xs text-slate-500">
                       {item.student?.referralCode}
@@ -246,15 +250,13 @@ export default function ReferralManagementView() {
                   >
                     <td className="px-5 py-4">
                       <p className="font-medium text-foreground">
-                        {item.referrer?.user?.firstName}{" "}
-                        {item.referrer?.user?.lastName}
+                        {formatName(item.referrer?.user)}
                       </p>
                     </td>
 
                     <td className="px-5 py-4">
                       <p className="font-medium text-foreground">
-                        {item.referred?.user?.firstName}{" "}
-                        {item.referred?.user?.lastName}
+                        {formatName(item.referred?.user)}
                       </p>
                       <p className="text-xs text-slate-500">
                         {item.referred?.user?.email}

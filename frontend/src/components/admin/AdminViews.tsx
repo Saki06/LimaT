@@ -740,6 +740,7 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
 
   // User 3-dot menu and action states
   const [openUserMenuId, setOpenUserMenuId] = useState<string | null>(null);
+  const [openUserMenuPos, setOpenUserMenuPos] = useState<{ top: number; left: number } | null>(null);
   const [viewingUser, setViewingUser] = useState<PlatformUser | null>(null);
   const [editingUser, setEditingUser] = useState<PlatformUser | null>(null);
   const [editUserName, setEditUserName] = useState("");
@@ -2320,7 +2321,21 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setOpenUserMenuId(openUserMenuId === user.id ? null : user.id);
+                                  if (openUserMenuId === user.id) {
+                                    setOpenUserMenuId(null);
+                                    setOpenUserMenuPos(null);
+                                  } else {
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    const menuWidth = 144; // w-36
+                                    const menuHeight = 136;
+                                    const spaceBelow = window.innerHeight - rect.bottom;
+                                    const top = spaceBelow < menuHeight + 12
+                                      ? Math.max(8, rect.top - menuHeight - 6)
+                                      : rect.bottom + 6;
+                                    const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
+                                    setOpenUserMenuPos({ top, left });
+                                    setOpenUserMenuId(user.id);
+                                  }
                                 }}
                                 className="h-7 w-7 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
                                 title="User actions"
@@ -2328,14 +2343,20 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
                                 <MoreVertical className="h-4 w-4" />
                               </button>
 
-                              {openUserMenuId === user.id && (
+                              {openUserMenuId === user.id && openUserMenuPos && (
                                 <>
                                   <div
-                                    className="fixed inset-0 z-20"
-                                    onClick={() => setOpenUserMenuId(null)}
+                                    className="fixed inset-0 z-40"
+                                    onClick={() => {
+                                      setOpenUserMenuId(null);
+                                      setOpenUserMenuPos(null);
+                                    }}
                                   />
 
-                                  <div className="absolute right-0 top-8 z-30 w-36 rounded-xl bg-white border border-border shadow-lg py-1.5 animate-in fade-in zoom-in-95 duration-150 text-left">
+                                  <div
+                                    style={{ top: openUserMenuPos.top, left: openUserMenuPos.left }}
+                                    className="fixed z-50 w-36 rounded-xl bg-white border border-border shadow-xl py-1.5 animate-in fade-in zoom-in-95 duration-150 text-left"
+                                  >
                                     <button
                                       type="button"
                                       onClick={() => {

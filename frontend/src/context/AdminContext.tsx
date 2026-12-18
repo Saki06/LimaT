@@ -233,6 +233,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           return {
             ...raw,
             id: raw.id,
+            userId: raw.userId || raw.id,
             schoolId: raw.schoolId || raw.tenantId || schoolId,
             staffId: raw.staffId || raw.userId || raw.id,
             name: fullName,
@@ -375,12 +376,26 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     auditLog: auditLog.filter((entry) => !schoolId || !entry.schoolId || entry.schoolId === schoolId || schoolId === 'sch_apex_01'),
 
     updateStaffStatus: (id, status) => {
+      const targetRecord = staff.find((record) => record.id === id);
+      const previousStatus = targetRecord?.status;
+      // Backend PATCH /admin/users/:id/status expects canonical User.id, NOT TeacherProfile.id
+      const canonicalUserId =
+        (targetRecord as (AdminStaffRecord & { userId?: string }) | undefined)?.userId || id;
       // Optimistic state update
       setStaff((records) => records.map((record) => record.id === id ? { ...record, status } : record));
       setTeacherHubs((hubs) => hubs.map((hub) => hub.teacherId === id ? { ...hub, status: status === 'active' ? 'active' : 'suspended' } : hub));
-      // Persist to backend database
-      api.admin.updateStaffStatus(id, status).catch((err) => {
+      // Persist to backend database using canonical User.id
+      api.admin.updateStaffStatus(canonicalUserId, status).catch((err) => {
         console.error('Error persisting staff status:', err);
+        if (previousStatus) {
+          setStaff((records) => records.map((record) => record.id === id ? { ...record, status: previousStatus } : record));
+          setTeacherHubs((hubs) => hubs.map((hub) => hub.teacherId === id ? { ...hub, status: previousStatus === 'active' ? 'active' : 'suspended' } : hub));
+        }
+        addToast({
+          type: 'error',
+          title: 'Status Update Failed',
+          message: err instanceof Error ? err.message : 'Could not update staff account status.',
+        });
       });
     },
 

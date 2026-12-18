@@ -51,9 +51,11 @@ export class ReferralsController {
     }
   };
 
-  getAnalytics = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+  getAnalytics = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const analytics = await this.service.getAnalytics(this.requireAdminDb());
+      const search = typeof req.query.search === "string" ? req.query.search : undefined;
+      const status = typeof req.query.status === "string" ? req.query.status : undefined;
+      const analytics = await this.service.getAnalytics(this.requireAdminDb(), { search, status });
       sendSuccess(res, analytics, "Referral analytics retrieved");
     } catch (err) {
       next(err);

@@ -21,7 +21,7 @@ export const listLocationsQuerySchema = z.object({
 
 export const createDisciplineSchema = z
   .object({
-    tenantId: uuidSchema,
+    tenantId: uuidSchema.optional(),
     name: z.string().trim().min(2).max(120),
     category: z.string().trim().min(2).max(80),
     description: z.string().trim().max(2000).default(""),
@@ -37,7 +37,7 @@ export const listEventsQuerySchema = paginationQuerySchema.extend({
 
 export const createSportsEventSchema = z
   .object({
-    tenantId: uuidSchema,
+    tenantId: uuidSchema.optional(),
     disciplineId: uuidSchema.nullable().optional(),
     title: z.string().trim().min(2).max(200),
     sportType: z.string().trim().min(2).max(80),
@@ -96,7 +96,7 @@ export const reviewSportsPaymentSchema = z
 
 export const createSportsTeamSchema = z
   .object({
-    tenantId: uuidSchema,
+    tenantId: uuidSchema.optional(),
     sportName: z.string().trim().min(2).max(80),
     name: z.string().trim().min(2).max(160),
     coachName: z.string().trim().max(120).default(""),
@@ -145,7 +145,7 @@ export const upsertAthleteProfileSchema = z
 
 export const createTournamentSchema = z
   .object({
-    tenantId: uuidSchema,
+    tenantId: uuidSchema.optional(),
     name: z.string().trim().min(2).max(200),
     sportName: z.string().trim().min(2).max(80),
     category: z.string().trim().min(2).max(80),
@@ -184,7 +184,7 @@ export const createBracketMatchSchema = z
 
 export const createFixtureSchema = z
   .object({
-    tenantId: uuidSchema,
+    tenantId: uuidSchema.optional(),
     tournamentId: uuidSchema.nullable().optional(),
     sportName: z.string().trim().min(2).max(80),
     homeTeam: z.string().trim().min(2).max(160),
@@ -300,22 +300,22 @@ export const listAdminPaymentsQuerySchema = paginationQuerySchema.extend({
 }).strict();
 
 export type ListAdminPaymentsQuery = z.infer<typeof listAdminPaymentsQuerySchema>;
-export type CreateDisciplineInput = z.infer<typeof createDisciplineSchema>;
+export type CreateDisciplineInput = Omit<z.infer<typeof createDisciplineSchema>, "tenantId"> & { tenantId: string };
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
-export type CreateSportsEventInput = z.infer<typeof createSportsEventSchema>;
+export type CreateSportsEventInput = Omit<z.infer<typeof createSportsEventSchema>, "tenantId"> & { tenantId: string };
 export type UpdateSportsEventInput = z.infer<typeof updateSportsEventSchema>;
 export type CreateSportsRegistrationInput = z.infer<typeof createSportsRegistrationSchema>;
 export type UpdateRegistrationStatusInput = z.infer<typeof updateRegistrationStatusSchema>;
 export type SubmitSportsPaymentInput = z.infer<typeof submitSportsPaymentSchema>;
 export type ReviewSportsPaymentInput = z.infer<typeof reviewSportsPaymentSchema>;
-export type CreateSportsTeamInput = z.infer<typeof createSportsTeamSchema>;
+export type CreateSportsTeamInput = Omit<z.infer<typeof createSportsTeamSchema>, "tenantId"> & { tenantId: string };
 export type AddTeamMemberInput = z.infer<typeof addTeamMemberSchema>;
 export type InviteTeamMemberInput = z.infer<typeof inviteTeamMemberSchema>;
 export type UpsertAthleteProfileInput = z.infer<typeof upsertAthleteProfileSchema>;
-export type CreateTournamentInput = z.infer<typeof createTournamentSchema>;
+export type CreateTournamentInput = Omit<z.infer<typeof createTournamentSchema>, "tenantId"> & { tenantId: string };
 export type CreateBracketInput = z.infer<typeof createBracketSchema>;
 export type CreateBracketMatchInput = z.infer<typeof createBracketMatchSchema>;
-export type CreateFixtureInput = z.infer<typeof createFixtureSchema>;
+export type CreateFixtureInput = Omit<z.infer<typeof createFixtureSchema>, "tenantId"> & { tenantId: string };
 export type UpdateFixtureInput = z.infer<typeof updateFixtureSchema>;
 export type UpdateFixtureResultInput = z.infer<typeof updateFixtureResultSchema>;
 export type CreateLiveMatchUpdateInput = z.infer<typeof createLiveMatchUpdateSchema>;

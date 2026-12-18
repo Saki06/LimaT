@@ -60,7 +60,11 @@ export function ParentSignupForm({ onSuccess, onRequiresLogin }: ParentSignupFor
     }
     setIsSendingChallenge(true);
     try {
-      const res = await api.auth.requestRegisterChallenge({ email: parentEmail.trim(), role: "PARENT" });
+      const res = await api.auth.requestRegisterChallenge({
+        email: parentEmail.trim(),
+        role: "PARENT",
+        studentIdNo: childPhoneOrId.trim().toUpperCase(),
+      });
       if (res.success) {
         setSecondsLeft(50);
         setChallengeToken("");

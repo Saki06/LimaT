@@ -55,6 +55,8 @@ export const updateSuperAdminProfileSchema = z
   .object({
     title: z.string().trim().max(120).nullable().optional(),
     avatarFileAssetId: uuidSchema.nullable().optional(),
+    firstName: z.string().trim().min(1).max(80).optional(),
+    lastName: z.string().trim().min(1).max(80).optional(),
   })
   .strict();
 

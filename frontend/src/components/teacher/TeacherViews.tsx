@@ -667,6 +667,107 @@ interface ScheduleItem {
   passcode?: string;
 }
 
+interface RawScheduleCourse {
+  id?: string | null;
+  title?: string | null;
+}
+
+interface RawTeacherScheduleItem {
+  id?: string;
+  period?: string | null;
+  time?: string | null;
+  course?: string | RawScheduleCourse | null;
+  courseId?: string | null;
+  title?: string | null;
+  topic?: string | null;
+  subject?: string | null;
+  classRoom?: string | null;
+  platform?: string | null;
+  deliveryMode?: "physical" | "live_online" | null;
+  type?: string | null;
+  status?: string | null;
+  studentsCount?: number | null;
+  meetingUrl?: string | null;
+  meetingLink?: string | null;
+  meetingId?: string | null;
+  passcode?: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+}
+
+function resolveScheduleCourseTitle(course: string | RawScheduleCourse | null | undefined, fallbackTitle?: string | null): string {
+  if (typeof course === "string") {
+    const trimmed = course.trim();
+    if (trimmed) return trimmed;
+  } else if (course && typeof course === "object" && typeof course.title === "string") {
+    const trimmed = course.title.trim();
+    if (trimmed) return trimmed;
+  }
+  if (typeof fallbackTitle === "string" && fallbackTitle.trim()) {
+    return fallbackTitle.trim();
+  }
+  return "Live Class Session";
+}
+
+function formatScheduleTimeRange(startTime?: string | null, endTime?: string | null, fallbackTime?: string | null): string {
+  if (typeof fallbackTime === "string" && fallbackTime.trim()) return fallbackTime.trim();
+  const fmt = (iso?: string | null) => {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+  const s = fmt(startTime);
+  const e = fmt(endTime);
+  if (s && e) return `${s} – ${e}`;
+  return s || e || "Scheduled";
+}
+
+function normalizeScheduleStatus(rawStatus?: string | null): ScheduleItem["status"] {
+  const s = String(rawStatus || "").trim().toUpperCase();
+  if (s === "LIVE" || s === "IN_PROGRESS" || s === "ACTIVE") return "in_progress";
+  if (s === "COMPLETED" || s === "ENDED" || s === "FINISHED" || s === "CANCELLED") return "completed";
+  return "upcoming";
+}
+
+function normalizeTeacherScheduleItem(raw: RawTeacherScheduleItem, index: number): ScheduleItem {
+  const courseObj = raw.course && typeof raw.course === "object" ? raw.course : null;
+  const resolvedCourseId = String(raw.courseId || courseObj?.id || "");
+  const resolvedMeetingUrl =
+    (typeof raw.meetingUrl === "string" && raw.meetingUrl.trim() ? raw.meetingUrl.trim() : undefined) ||
+    (typeof raw.meetingLink === "string" && raw.meetingLink.trim() ? raw.meetingLink.trim() : undefined);
+  const resolvedCourseTitle = resolveScheduleCourseTitle(raw.course, raw.subject || raw.title);
+  const resolvedTopic =
+    (typeof raw.topic === "string" && raw.topic.trim() ? raw.topic.trim() : "") ||
+    (typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : "") ||
+    resolvedCourseTitle;
+  const resolvedPlatform = typeof raw.platform === "string" && raw.platform.trim() ? raw.platform.trim() : "";
+  const resolvedDeliveryMode: ScheduleItem["deliveryMode"] =
+    raw.deliveryMode === "physical" || raw.deliveryMode === "live_online"
+      ? raw.deliveryMode
+      : resolvedMeetingUrl || resolvedPlatform
+        ? "live_online"
+        : "physical";
+
+  return {
+    period: (typeof raw.period === "string" && raw.period.trim()) || `Session ${index + 1}`,
+    time: formatScheduleTimeRange(raw.startTime, raw.endTime, raw.time),
+    course: resolvedCourseTitle,
+    courseId: resolvedCourseId,
+    topic: resolvedTopic,
+    classRoom:
+      (typeof raw.classRoom === "string" && raw.classRoom.trim()) ||
+      (resolvedPlatform ? resolvedPlatform.replace(/_/g, " ") : "Online Studio"),
+    deliveryMode: resolvedDeliveryMode,
+    type: (typeof raw.type === "string" && raw.type.trim()) || "Live Class",
+    status: normalizeScheduleStatus(raw.status),
+    studentsCount: typeof raw.studentsCount === "number" && Number.isFinite(raw.studentsCount) ? raw.studentsCount : 0,
+    meetingUrl: resolvedMeetingUrl,
+    meetingId: typeof raw.meetingId === "string" && raw.meetingId.trim() ? raw.meetingId.trim() : undefined,
+    passcode: typeof raw.passcode === "string" && raw.passcode.trim() ? raw.passcode.trim() : undefined,
+  };
+}
+
 interface TeacherDashboardData {
   kpis?: {
     totalEnrolledStudents?: number;
@@ -1020,7 +1121,14 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
       setIsDashboardLoading(true);
       const res = await api.teachers.getDashboard();
       if (res && res.success && res.data) {
-        setDashboardData(res.data);
+        const rawData = res.data as TeacherDashboardData & { todaySchedule?: RawTeacherScheduleItem[] };
+        const normalizedSchedule: ScheduleItem[] = Array.isArray(rawData.todaySchedule)
+          ? rawData.todaySchedule.map((item, idx) => normalizeTeacherScheduleItem(item, idx))
+          : [];
+        setDashboardData({
+          ...rawData,
+          todaySchedule: normalizedSchedule,
+        });
       }
     } catch (err) {
       console.warn("Could not load teacher dashboard from backend:", err);
@@ -2006,7 +2114,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
                         </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-black text-foreground">{item.course}</span>
+                            <span className="text-xs font-black text-foreground">
+                              {resolveScheduleCourseTitle(item.course, item.topic)}
+                            </span>
 
                             {/* Delivery Mode Badge */}
                             {item.deliveryMode === "live_online" ? (
@@ -5212,7 +5322,9 @@ export function TeacherViews({ initialTab = "home", initialSubTab = "assignments
               </div>
 
               <div>
-                <h3 className="text-base font-black text-white">{liveClassSession.course}</h3>
+                <h3 className="text-base font-black text-white">
+                  {resolveScheduleCourseTitle(liveClassSession.course, liveClassSession.topic)}
+                </h3>
                 <p className="text-xs text-slate-300 mt-0.5">{liveClassSession.topic}</p>
               </div>
 

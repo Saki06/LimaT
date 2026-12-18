@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { MatchStatus, Prisma, PrismaClient } from "../../../generated/prisma-client";
+import { MatchStatus, Prisma, PrismaClient, Role } from "../../../generated/prisma-client";
 import { AppError } from "../../common/errors/app-error";
 import { sendSuccess } from "../../common/responses/envelope";
 import { SportsService } from "./sports.service";
@@ -22,6 +22,69 @@ export class SportsController {
     return this.adminPrisma;
   }
 
+  private async resolveSportsTenantId(db: PrismaClient, req: Request): Promise<string> {
+    const role = req.auth?.role;
+    const jwtTenantId = req.auth?.tenantId ?? null;
+    const bodyTenantId =
+      typeof (req.body as { tenantId?: unknown })?.tenantId === "string"
+        ? (req.body as { tenantId: string }).tenantId.trim()
+        : "";
+
+    if (role === Role.ADMIN) {
+      if (!jwtTenantId) {
+        throw AppError.forbidden(
+          "Authenticated admin tenant context is required",
+          "TENANT_CONTEXT_MISSING"
+        );
+      }
+      if (bodyTenantId && bodyTenantId !== jwtTenantId) {
+        throw AppError.forbidden(
+          "Admin cannot create sports records outside their authenticated tenant scope",
+          "FORBIDDEN_TENANT_SCOPE"
+        );
+      }
+      return jwtTenantId;
+    }
+
+    if (role === Role.SUPER_ADMIN) {
+      if (bodyTenantId) {
+        const targetTenant = await db.tenant.findFirst({
+          where: { id: bodyTenantId, deletedAt: null },
+          select: { id: true, status: true },
+        });
+        if (!targetTenant) {
+          throw AppError.notFound(
+            "Target tenant was not found or has been deleted",
+            "TENANT_NOT_FOUND"
+          );
+        }
+        if (targetTenant.status !== "ACTIVE") {
+          throw AppError.badRequest(
+            "Target tenant is not active",
+            "TENANT_INACTIVE"
+          );
+        }
+        return targetTenant.id;
+      }
+      if (jwtTenantId) {
+        return jwtTenantId;
+      }
+      const commonTenant = await db.tenant.findFirst({
+        where: { type: "PLATFORM_COMMON", status: "ACTIVE", deletedAt: null },
+        select: { id: true },
+      });
+      if (!commonTenant?.id) {
+        throw AppError.badRequest(
+          "Active PLATFORM_COMMON tenant context could not be resolved",
+          "TENANT_CONTEXT_MISSING"
+        );
+      }
+      return commonTenant.id;
+    }
+
+    throw AppError.forbidden("Insufficient role permissions", "FORBIDDEN_ROLE");
+  }
+
   listLocations = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const items = await this.service.listLocations(this.readPrisma, req.query as never);
@@ -42,7 +105,9 @@ export class SportsController {
 
   createDiscipline = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const created = await this.service.createDiscipline(this.requireAdminDb(), req.body);
+      const db = this.requireAdminDb();
+      const tenantId = await this.resolveSportsTenantId(db, req);
+      const created = await this.service.createDiscipline(db, { ...req.body, tenantId });
       sendSuccess(res, created, "Sports discipline created", 201);
     } catch (err) {
       next(err);
@@ -69,7 +134,9 @@ export class SportsController {
 
   createEvent = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const created = await this.service.createEvent(this.requireAdminDb(), req.body);
+      const db = this.requireAdminDb();
+      const tenantId = await this.resolveSportsTenantId(db, req);
+      const created = await this.service.createEvent(db, { ...req.body, tenantId });
       sendSuccess(res, created, "Sports event created", 201);
     } catch (err) {
       next(err);
@@ -186,7 +253,9 @@ export class SportsController {
 
   createTeam = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const team = await this.service.createTeam(this.requireAdminDb(), req.body);
+      const db = this.requireAdminDb();
+      const tenantId = await this.resolveSportsTenantId(db, req);
+      const team = await this.service.createTeam(db, { ...req.body, tenantId });
       sendSuccess(res, team, "Sports team created", 201);
     } catch (err) {
       next(err);
@@ -261,7 +330,9 @@ export class SportsController {
 
   createTournament = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const created = await this.service.createTournament(this.requireAdminDb(), req.body);
+      const db = this.requireAdminDb();
+      const tenantId = await this.resolveSportsTenantId(db, req);
+      const created = await this.service.createTournament(db, { ...req.body, tenantId });
       sendSuccess(res, created, "Sports tournament created", 201);
     } catch (err) {
       next(err);
@@ -297,7 +368,9 @@ export class SportsController {
 
   createFixture = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const created = await this.service.createFixture(this.requireAdminDb(), req.body);
+      const db = this.requireAdminDb();
+      const tenantId = await this.resolveSportsTenantId(db, req);
+      const created = await this.service.createFixture(db, { ...req.body, tenantId });
       sendSuccess(res, created, "Sports fixture scheduled", 201);
     } catch (err) {
       next(err);

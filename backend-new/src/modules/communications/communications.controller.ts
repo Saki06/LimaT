@@ -39,7 +39,9 @@ export class CommunicationsController {
         select: { id: true, firstName: true, lastName: true, role: true },
       });
       for (const u of users) {
-        const name = [u.firstName, u.lastName].filter(Boolean).join(" ").trim() || "Platform Member";
+        const f = (u.firstName || "").trim();
+        const l = (u.lastName || "").trim();
+        const name = (f && l && f.toLowerCase() === l.toLowerCase() ? f : `${f} ${l}`.trim()) || "Platform Member";
         const roleLabel =
           u.role === Role.ADMIN
             ? "Admin"

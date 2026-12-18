@@ -632,8 +632,6 @@ export function TimetableView() {
             /* Cards / Detailed Schedule View */
             <div className="grid gap-3.5 md:grid-cols-2 lg:grid-cols-1">
               {filteredEntries.map((entry) => {
-                const badge = getPeriodBadge(entry.periodType);
-                const BadgeIcon = badge.icon;
                 const isEntryLive = entry.isLiveNow;
 
                 return (
@@ -661,10 +659,6 @@ export function TimetableView() {
                       {/* Period Details */}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold border ${badge.bg}`}>
-                            <BadgeIcon className="h-3 w-3" />
-                            {badge.label}
-                          </span>
                           {entry.subjectCode && (
                             <span className="rounded-md bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-mono font-bold">
                               {entry.subjectCode}
@@ -682,18 +676,12 @@ export function TimetableView() {
                         </h3>
 
                         <div className="mt-2 flex flex-wrap items-center gap-y-1 gap-x-4 text-xs text-slate-600">
-                          <div className="flex items-center gap-1.5 font-medium text-slate-700">
-                            <GraduationCap className="h-3.5 w-3.5 text-emerald-600" />
-                            <span>{entry.teacherName}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 font-medium text-slate-500">
-                            <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                            <span>{entry.room}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5 font-medium text-slate-500">
-                            <School className="h-3.5 w-3.5 text-slate-400" />
-                            <span>{entry.className}</span>
-                          </div>
+                          {entry.className && (
+                            <div className="flex items-center gap-1.5 font-medium text-slate-500">
+                              <School className="h-3.5 w-3.5 text-slate-400" />
+                              <span>{entry.className}</span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>

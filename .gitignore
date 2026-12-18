@@ -20,6 +20,7 @@ playwright-report/
 test-results/
 frontend/tests/
 frontend/playwright.config.ts
+backend-new/tests/phase1-1-live-integration.mjs
 backend/scripts/
 !backend/scripts/
 backend/scripts/*
@@ -32,6 +33,8 @@ __tests__/
 # Documentation & QA Reports
 docs/
 NEWTOZ_*.md
+PHASE_*.md
+/package-lock.json
 
 # AI Agent files
 AGENTS.md

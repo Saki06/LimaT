@@ -13,14 +13,14 @@ export class AdminController {
   ) {}
 
   private requireAdminDb(): PrismaClient {
-    if (!this.adminPrisma && !this.superAdminPrisma) {
+    if (!this.adminPrisma) {
       throw new AppError(
         503,
         "Dedicated admin database role is not configured on this API instance",
         "ADMIN_ROLE_NOT_CONFIGURED"
       );
     }
-    return this.adminPrisma ?? this.superAdminPrisma!;
+    return this.adminPrisma;
   }
 
   private requireSuperAdminDb(): PrismaClient {

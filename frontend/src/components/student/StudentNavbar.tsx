@@ -69,10 +69,10 @@ export function StudentNavbar() {
 
   // Student Profile Data
   const studentName: string =
-    typeof authUser?.name === "string" && authUser.name.trim()
-      ? authUser.name.trim()
-      : typeof currentUser?.name === "string" && currentUser.name.trim()
-        ? currentUser.name.trim()
+    typeof currentUser?.name === "string" && currentUser.name.trim() && currentUser.name !== "Guest"
+      ? currentUser.name.trim()
+      : typeof authUser?.name === "string" && authUser.name.trim()
+        ? authUser.name.trim()
         : "Student";
 
   const studentGrade: string =

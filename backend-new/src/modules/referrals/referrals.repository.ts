@@ -65,15 +65,116 @@ export class ReferralsRepository {
     });
   }
 
-  async getAnalytics(db: DbClient) {
-    const [total, pending, verified, activeOffers, redeemedAssignments] = await Promise.all([
-      db.studentReferral.count(),
-      db.studentReferral.count({ where: { status: ReferralStatus.PENDING } }),
-      db.studentReferral.count({ where: { status: ReferralStatus.VERIFIED } }),
-      db.referralOffer.count({ where: { status: "ACTIVE" } }),
-      db.referralOfferAssignment.count({ where: { status: ReferralAssignmentStatus.REDEEMED } }),
-    ]);
-    return { total, pending, verified, activeOffers, redeemedAssignments };
+  async getAnalytics(db: DbClient, filters?: { search?: string; status?: string }) {
+    const [total, pending, verified, rejected, activeOffers, redeemedAssignments, allReferrals] =
+      await Promise.all([
+        db.studentReferral.count(),
+        db.studentReferral.count({ where: { status: ReferralStatus.PENDING } }),
+        db.studentReferral.count({ where: { status: ReferralStatus.VERIFIED } }),
+        db.studentReferral.count({ where: { status: ReferralStatus.REJECTED } }),
+        db.referralOffer.count({ where: { status: "ACTIVE" } }),
+        db.referralOfferAssignment.count({ where: { status: ReferralAssignmentStatus.REDEEMED } }),
+        db.studentReferral.findMany({
+          include: {
+            referrer: {
+              select: {
+                id: true,
+                referralCode: true,
+                user: { select: { firstName: true, lastName: true, email: true } },
+              },
+            },
+            referred: {
+              select: {
+                id: true,
+                referralCode: true,
+                user: { select: { firstName: true, lastName: true, email: true } },
+              },
+            },
+          },
+          orderBy: { createdAt: "desc" },
+        }),
+      ]);
+
+    const statusFilter = filters?.status?.trim().toUpperCase();
+    const searchFilter = filters?.search?.trim().toLowerCase();
+
+    const filteredReferrals = allReferrals
+      .filter((r) => {
+        if (statusFilter && r.status !== statusFilter) return false;
+        if (searchFilter) {
+          const haystack = [
+            r.referrer?.referralCode,
+            r.referrer?.user?.firstName,
+            r.referrer?.user?.lastName,
+            r.referrer?.user?.email,
+            r.referred?.user?.firstName,
+            r.referred?.user?.lastName,
+            r.referred?.user?.email,
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(searchFilter)) return false;
+        }
+        return true;
+      })
+      .map((r) => ({
+        id: r.id,
+        referrer: r.referrer,
+        referred: r.referred,
+        referralCode: r.referrer?.referralCode ?? "",
+        status: r.status,
+        verifiedAt: r.verifiedAt,
+        createdAt: r.createdAt,
+      }));
+
+    // Build Top Referrers leaderboard from verified referrals
+    const leaderboardMap = new Map<
+      string,
+      {
+        student: { id: string; referralCode: string; user: { firstName: string; lastName: string } };
+        verifiedReferrals: number;
+      }
+    >();
+    for (const r of allReferrals) {
+      if (r.status !== ReferralStatus.VERIFIED || !r.referrer) continue;
+      const existing = leaderboardMap.get(r.referrer.id);
+      if (existing) {
+        existing.verifiedReferrals += 1;
+      } else {
+        leaderboardMap.set(r.referrer.id, {
+          student: {
+            id: r.referrer.id,
+            referralCode: r.referrer.referralCode,
+            user: {
+              firstName: r.referrer.user.firstName,
+              lastName: r.referrer.user.lastName,
+            },
+          },
+          verifiedReferrals: 1,
+        });
+      }
+    }
+    const leaderboard = Array.from(leaderboardMap.values())
+      .sort((a, b) => b.verifiedReferrals - a.verifiedReferrals)
+      .slice(0, 10);
+
+    return {
+      total,
+      pending,
+      verified,
+      rejected,
+      activeOffers,
+      redeemedAssignments,
+      analytics: {
+        totalReferrals: total,
+        pendingCount: pending,
+        verifiedCount: verified,
+        rejectedCount: rejected,
+      },
+      referrals: filteredReferrals,
+      leaderboard,
+    };
   }
 
   async listOffers(db: DbClient) {
