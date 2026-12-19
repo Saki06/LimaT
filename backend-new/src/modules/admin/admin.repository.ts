@@ -278,6 +278,102 @@ export class AdminRepository {
     });
   }
 
+  async attachSubscriptionSlip(
+    db: DbClient,
+    subscriptionId: string,
+    tenantId: string,
+    slipFileAssetId: string
+  ) {
+    const sub = await db.tenantSubscription.findFirst({
+      where: { id: subscriptionId, tenantId, status: "PENDING" },
+      select: { id: true },
+    });
+    if (!sub) return null;
+    const asset = await db.fileAsset.findFirst({
+      where: {
+        id: slipFileAssetId,
+        tenantId,
+        category: "SAAS_PAYMENT_EVIDENCE",
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    if (!asset) return null;
+    return db.tenantSubscription.update({
+      where: { id: subscriptionId },
+      data: { slipFileAssetId },
+      select: {
+        id: true,
+        tenantId: true,
+        planCode: true,
+        billingCycle: true,
+        status: true,
+        amountLkr: true,
+        slipFileAssetId: true,
+        bankRefNo: true,
+        startDate: true,
+        endDate: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  async getPlatformBankDetails(db: DbClient) {
+    const rootTenant = await db.tenant.findFirst({
+      where: { deletedAt: null },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, brandingJson: true },
+    });
+    const branding = (rootTenant?.brandingJson as Record<string, unknown> | null) ?? null;
+    const bank = (branding?.platformBankDetails as Record<string, unknown> | undefined) ?? null;
+    return {
+      bankName: typeof bank?.bankName === "string" ? bank.bankName : "",
+      accountName: typeof bank?.accountName === "string" ? bank.accountName : "",
+      accountNumber: typeof bank?.accountNumber === "string" ? bank.accountNumber : "",
+      branch: typeof bank?.branch === "string" ? bank.branch : "",
+      branchCode: typeof bank?.branchCode === "string" ? bank.branchCode : "",
+    };
+  }
+
+  async updatePlatformBankDetails(
+    db: DbClient,
+    input: {
+      bankName: string;
+      accountName: string;
+      accountNumber: string;
+      branch: string;
+      branchCode?: string;
+    }
+  ) {
+    const rootTenant = await db.tenant.findFirst({
+      where: { deletedAt: null },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, brandingJson: true },
+    });
+    if (!rootTenant) return null;
+    const currentBranding =
+      rootTenant.brandingJson && typeof rootTenant.brandingJson === "object" && !Array.isArray(rootTenant.brandingJson)
+        ? (rootTenant.brandingJson as Record<string, unknown>)
+        : {};
+    const nextBank = {
+      bankName: input.bankName,
+      accountName: input.accountName,
+      accountNumber: input.accountNumber,
+      branch: input.branch,
+      branchCode: input.branchCode ?? "",
+    };
+    await db.tenant.update({
+      where: { id: rootTenant.id },
+      data: {
+        brandingJson: {
+          ...currentBranding,
+          platformBankDetails: nextBank,
+        },
+      },
+    });
+    return nextBank;
+  }
+
   async upsertSuperAdminProfile(db: DbClient, userId: string, input: UpdateSuperAdminProfileInput) {
     if (input.firstName !== undefined || input.lastName !== undefined) {
       await db.user.update({

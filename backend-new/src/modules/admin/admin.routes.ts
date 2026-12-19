@@ -5,6 +5,7 @@ import { tenantContextMiddleware } from "../../middleware/tenant-context";
 import { validateRequest } from "../../middleware/validate";
 import { AdminController } from "./admin.controller";
 import {
+  attachSubscriptionSlipSchema,
   createTenantSubscriptionSchema,
   idParamSchema,
   listAdminUsersQuerySchema,
@@ -12,6 +13,7 @@ import {
   listTenantsQuerySchema,
   listTenantSubscriptionsQuerySchema,
   reviewTenantSubscriptionSchema,
+  updatePlatformBankDetailsSchema,
   updateSuperAdminProfileSchema,
   updateTenantFeatureConfigSchema,
   updateTenantStatusSchema,
@@ -51,6 +53,12 @@ export function createSuperAdminRouter(
   router.patch("/tenants/:id/features", validateRequest({ params: idParamSchema, body: updateTenantFeatureConfigSchema }), controller.updateTenantFeatureConfig);
   router.get("/profile", controller.getSuperAdminProfile);
   router.patch("/profile", validateRequest({ body: updateSuperAdminProfileSchema }), controller.updateSuperAdminProfile);
+  router.get("/billing/bank-details", controller.getPlatformBankDetails);
+  router.patch(
+    "/billing/bank-details",
+    validateRequest({ body: updatePlatformBankDetailsSchema }),
+    controller.updatePlatformBankDetails
+  );
 
   // Step A: Super Admin Platform Statistics
   router.get("/statistics/tenants", controller.getTenantStatistics);
@@ -68,6 +76,12 @@ export function createSaasSubscriptionsRouter(
   const router = Router();
 
   router.get("/plans", controller.getSaasPlans);
+  router.get(
+    "/bank-details",
+    authMiddleware,
+    requireRoles(Role.TEACHER, Role.ADMIN, Role.SUPER_ADMIN),
+    controller.getPlatformBankDetails
+  );
   router.post(
     "/",
     authMiddleware,
@@ -76,6 +90,15 @@ export function createSaasSubscriptionsRouter(
     tenantContextMiddleware,
     validateRequest({ body: createTenantSubscriptionSchema }),
     controller.submitTenantSubscription
+  );
+  router.patch(
+    "/:id/slip",
+    authMiddleware,
+    verifiedActorMiddleware,
+    requireRoles(Role.TEACHER),
+    tenantContextMiddleware,
+    validateRequest({ params: idParamSchema, body: attachSubscriptionSlipSchema }),
+    controller.attachSubscriptionSlip
   );
   router.get(
     "/me",

@@ -186,10 +186,54 @@ export class SportsRepository {
         registrationId: input.registrationId,
         amount: input.amount,
         paymentMethod: input.paymentMethod,
-        status: PaymentStatus.SUBMITTED,
+        status: input.slipFileAssetId ? PaymentStatus.SUBMITTED : PaymentStatus.PENDING,
         slipFileAssetId: input.slipFileAssetId ?? null,
         bankRefNo: input.bankRefNo ?? null,
         notes: input.notes ?? null,
+        submittedAt: input.slipFileAssetId ? new Date() : null,
+      },
+    });
+  }
+
+  async listPaymentsForRegistration(db: DbClient, registrationId: string) {
+    return db.sportsRegistrationPayment.findMany({
+      where: { registrationId },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
+  async attachPaymentSlip(
+    tx: PrismaTransactionClient,
+    paymentId: string,
+    userId: string,
+    slipFileAssetId: string,
+    bankRefNo?: string | null
+  ) {
+    const payment = await tx.sportsRegistrationPayment.findUnique({
+      where: { id: paymentId },
+      include: { registration: { select: { userId: true, tenantId: true } } },
+    });
+    if (!payment || payment.registration.userId !== userId) {
+      return null;
+    }
+    const asset = await tx.fileAsset.findFirst({
+      where: {
+        id: slipFileAssetId,
+        tenantId: payment.tenantId,
+        category: "SPORTS_PAYMENT_EVIDENCE",
+        deletedAt: null,
+      },
+      select: { id: true },
+    });
+    if (!asset) {
+      return null;
+    }
+    return tx.sportsRegistrationPayment.update({
+      where: { id: paymentId },
+      data: {
+        slipFileAssetId,
+        ...(bankRefNo !== undefined ? { bankRefNo } : {}),
+        status: PaymentStatus.SUBMITTED,
         submittedAt: new Date(),
       },
     });

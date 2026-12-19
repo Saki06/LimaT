@@ -5,12 +5,14 @@ import { PrismaTransactionClient } from "../../database/prisma";
 import { AuditLogWriter, NoopAuditLogWriter, recordPostCommitAuditSafely } from "../../infrastructure/audit/audit-log.service";
 import { AdminRepository } from "./admin.repository";
 import {
+  AttachSubscriptionSlipInput,
   CreateTenantSubscriptionInput,
   ListAdminUsersQuery,
   ListAuditLogsQuery,
   ListTenantsQuery,
   ListTenantSubscriptionsQuery,
   ReviewTenantSubscriptionInput,
+  UpdatePlatformBankDetailsInput,
   UpdateSuperAdminProfileInput,
   UpdateTenantFeatureConfigInput,
   UpdateTenantStatusInput,
@@ -315,6 +317,59 @@ export class AdminService {
       tenantId,
     });
     return { items, meta: buildPaginationMeta(pg.page, pg.limit, total) };
+  }
+
+  async attachSubscriptionSlip(
+    tx: PrismaTransactionClient,
+    subscriptionId: string,
+    tenantId: string,
+    input: AttachSubscriptionSlipInput
+  ) {
+    const updated = await this.repo.attachSubscriptionSlip(
+      tx,
+      subscriptionId,
+      tenantId,
+      input.slipFileAssetId
+    );
+    if (!updated) {
+      throw AppError.notFound(
+        "Pending tenant subscription or uploaded payment slip was not found in your workspace",
+        "SAAS_SLIP_ATTACH_FAILED"
+      );
+    }
+    return updated;
+  }
+
+  async getPlatformBankDetails(db: PrismaClient) {
+    return this.repo.getPlatformBankDetails(db);
+  }
+
+  async updatePlatformBankDetails(
+    db: PrismaClient,
+    actor: { userId: string; role: Role },
+    input: UpdatePlatformBankDetailsInput,
+    requestId: string | null,
+    ipAddress: string | null
+  ) {
+    const updated = await this.repo.updatePlatformBankDetails(db, input);
+    if (!updated) {
+      throw AppError.notFound("Platform root tenant not found", "TENANT_NOT_FOUND");
+    }
+    await recordPostCommitAuditSafely(this.auditLog, {
+      actorUserId: actor.userId,
+      actorRole: actor.role,
+      action: AuditAction.CONFIG_UPDATE,
+      entityType: "PLATFORM_BILLING_CONFIG",
+      entityId: "platform-bank-details",
+      afterJson: {
+        bankName: updated.bankName,
+        accountName: updated.accountName,
+        branch: updated.branch,
+      },
+      requestId,
+      ipAddress,
+    });
+    return updated;
   }
 
   async listAllTenantSubscriptions(db: PrismaClient, query: ListTenantSubscriptionsQuery) {

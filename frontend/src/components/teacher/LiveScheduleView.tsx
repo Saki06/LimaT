@@ -2275,25 +2275,39 @@ export function LiveScheduleView() {
       >
         {attendanceSlot && (
           <div className="space-y-4 pt-1">
-            {/* KPI Cards Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 rounded-xl bg-primary-soft border border-primary-soft-border">
-                <p className="text-[10px] font-bold uppercase text-primary">Enrolled</p>
-                <p className="text-lg font-black text-foreground mt-0.5">{attendanceSlot.enrolledCount}</p>
-              </div>
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                <p className="text-[10px] font-bold uppercase text-emerald-700">Attended</p>
-                <p className="text-lg font-black text-emerald-900 mt-0.5">128 (90.1%)</p>
-              </div>
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                <p className="text-[10px] font-bold uppercase text-slate-600">On Time</p>
-                <p className="text-lg font-black text-slate-800 mt-0.5">119</p>
-              </div>
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-                <p className="text-[10px] font-bold uppercase text-amber-700">Late Check-in</p>
-                <p className="text-lg font-black text-amber-900 mt-0.5">9</p>
-              </div>
-            </div>
+            {/* KPI Cards Row (CRIT-18: computed from real sessionAttendance) */}
+            {(() => {
+              const attendedCount = sessionAttendance.length;
+              const enrolledCount = attendanceSlot.enrolledCount || 0;
+              const attendancePct =
+                enrolledCount > 0 ? Math.min(100, Math.round((attendedCount / enrolledCount) * 1000) / 10) : 0;
+              const lateCount = sessionAttendance.filter((st) =>
+                String(st.status || "").toLowerCase().includes("late")
+              ).length;
+              const onTimeCount = Math.max(0, attendedCount - lateCount);
+              return (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="p-3 rounded-xl bg-primary-soft border border-primary-soft-border">
+                    <p className="text-[10px] font-bold uppercase text-primary">Enrolled</p>
+                    <p className="text-lg font-black text-foreground mt-0.5">{enrolledCount}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <p className="text-[10px] font-bold uppercase text-emerald-700">Attended</p>
+                    <p className="text-lg font-black text-emerald-900 mt-0.5">
+                      {attendedCount} ({attendancePct}%)
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <p className="text-[10px] font-bold uppercase text-slate-600">On Time</p>
+                    <p className="text-lg font-black text-slate-800 mt-0.5">{onTimeCount}</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                    <p className="text-[10px] font-bold uppercase text-amber-700">Late Check-in</p>
+                    <p className="text-lg font-black text-amber-900 mt-0.5">{lateCount}</p>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Filter & Export Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
@@ -2344,7 +2358,7 @@ export function LiveScheduleView() {
                         <td className="py-2 px-3">
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              st.status === "Present"
+                              st.status === "Present" || st.status === "Attended" || st.status === "Active"
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : "bg-amber-50 text-amber-700 border border-amber-200"
                             }`}

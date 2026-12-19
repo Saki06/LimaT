@@ -216,6 +216,28 @@ export class SportsController {
     }
   };
 
+  listRegistrationPayments = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const items = await req.runVerifiedTx!((tx) =>
+        this.service.listPaymentsForStudentRegistration(tx, req.auth!.userId, String(req.params.id))
+      );
+      sendSuccess(res, items, "Sports registration payments retrieved");
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  attachPaymentSlip = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const updated = await req.runVerifiedTx!((tx) =>
+        this.service.attachPaymentSlip(tx, req.auth!.userId, String(req.params.id), req.body)
+      );
+      sendSuccess(res, updated, "Sports payment slip attached");
+    } catch (err) {
+      next(err);
+    }
+  };
+
   listAdminPayments = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { items, meta } = await this.service.listAdminPayments(

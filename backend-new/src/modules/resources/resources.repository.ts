@@ -1,6 +1,7 @@
-import { ResourceType, ResourceVisibility } from "../../../generated/prisma-client";
+import { Prisma, ResourceType, ResourceVisibility, Role } from "../../../generated/prisma-client";
 import { PrismaTransactionClient } from "../../database/prisma";
 import { CreateResourceInput, UpdateResourceInput } from "./resources.schemas";
+import { isDraftOrUnpublishedResource, shouldExcludeDraftResources } from "./resources.visibility";
 
 const RESOURCE_SELECT = {
   id: true,
@@ -12,6 +13,7 @@ const RESOURCE_SELECT = {
   resourceType: true,
   visibility: true,
   fileAssetId: true,
+  metadataJson: true,
   viewCount: true,
   downloadCount: true,
   createdAt: true,
@@ -36,8 +38,10 @@ export class ResourcesRepository {
       visibility?: ResourceVisibility;
       packageId?: string;
       search?: string;
+      actorRole?: Role;
     }
   ) {
+    const excludeDrafts = shouldExcludeDraftResources(params.actorRole);
     const where = {
       deletedAt: null,
       ...(params.resourceType ? { resourceType: params.resourceType } : {}),
@@ -52,6 +56,18 @@ export class ResourcesRepository {
           }
         : {}),
     };
+
+    if (excludeDrafts) {
+      const allMatching = await tx.libraryResource.findMany({
+        where,
+        select: RESOURCE_SELECT,
+        orderBy: { createdAt: "desc" },
+      });
+      const publishedOnly = allMatching.filter((item) => !isDraftOrUnpublishedResource(item.metadataJson));
+      const paged = publishedOnly.slice(params.skip, params.skip + params.take);
+      return { items: paged, total: publishedOnly.length };
+    }
+
     const [items, total] = await Promise.all([
       tx.libraryResource.findMany({
         where,
@@ -65,17 +81,22 @@ export class ResourcesRepository {
     return { items, total };
   }
 
-  async findById(tx: PrismaTransactionClient, id: string) {
-    return tx.libraryResource.findFirst({
+  async findById(tx: PrismaTransactionClient, id: string, actorRole?: Role) {
+    const resource = await tx.libraryResource.findFirst({
       where: { id, deletedAt: null },
       select: RESOURCE_SELECT,
     });
+    if (!resource) return null;
+    if (shouldExcludeDraftResources(actorRole) && isDraftOrUnpublishedResource(resource.metadataJson)) {
+      return null;
+    }
+    return resource;
   }
 
   async findOwnedByTeacher(tx: PrismaTransactionClient, id: string, tenantId: string, teacherId: string) {
     return tx.libraryResource.findFirst({
       where: { id, tenantId, teacherId, deletedAt: null },
-      select: { id: true, tenantId: true, teacherId: true },
+      select: { id: true, tenantId: true, teacherId: true, metadataJson: true },
     });
   }
 
@@ -90,12 +111,36 @@ export class ResourcesRepository {
         resourceType: input.resourceType,
         visibility: input.visibility,
         fileAssetId: input.fileAssetId ?? null,
+        ...(input.metadataJson !== undefined
+          ? {
+              metadataJson:
+                input.metadataJson === null
+                  ? Prisma.JsonNull
+                  : (input.metadataJson as Prisma.InputJsonValue),
+            }
+          : {}),
       },
       select: RESOURCE_SELECT,
     });
   }
 
-  async updateResource(tx: PrismaTransactionClient, id: string, input: UpdateResourceInput) {
+  async updateResource(
+    tx: PrismaTransactionClient,
+    id: string,
+    input: UpdateResourceInput,
+    existingMetadataJson?: Prisma.JsonValue | null
+  ) {
+    let nextMetadata: Prisma.InputJsonValue | typeof Prisma.JsonNull | undefined;
+    if (input.metadataJson === null) {
+      nextMetadata = Prisma.JsonNull;
+    } else if (input.metadataJson !== undefined) {
+      const base =
+        existingMetadataJson && typeof existingMetadataJson === "object" && !Array.isArray(existingMetadataJson)
+          ? (existingMetadataJson as Record<string, unknown>)
+          : {};
+      nextMetadata = { ...base, ...input.metadataJson } as Prisma.InputJsonValue;
+    }
+
     return tx.libraryResource.update({
       where: { id },
       data: {
@@ -105,6 +150,7 @@ export class ResourcesRepository {
         ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
         ...(input.packageId !== undefined ? { packageId: input.packageId } : {}),
         ...(input.fileAssetId !== undefined ? { fileAssetId: input.fileAssetId } : {}),
+        ...(nextMetadata !== undefined ? { metadataJson: nextMetadata } : {}),
       },
       select: RESOURCE_SELECT,
     });
@@ -133,8 +179,33 @@ export class ResourcesRepository {
     });
   }
 
-  async listSavedResources(tx: PrismaTransactionClient, userId: string, skip: number, take: number) {
+  async listSavedResources(
+    tx: PrismaTransactionClient,
+    userId: string,
+    skip: number,
+    take: number,
+    actorRole?: Role
+  ) {
     const where = { userId, resource: { deletedAt: null } };
+    if (shouldExcludeDraftResources(actorRole)) {
+      const allSaved = await tx.savedLibraryResource.findMany({
+        where,
+        select: {
+          id: true,
+          createdAt: true,
+          resource: { select: RESOURCE_SELECT },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      const publishedSaved = allSaved.filter(
+        (entry) => !isDraftOrUnpublishedResource(entry.resource?.metadataJson)
+      );
+      return {
+        items: publishedSaved.slice(skip, skip + take),
+        total: publishedSaved.length,
+      };
+    }
+
     const [items, total] = await Promise.all([
       tx.savedLibraryResource.findMany({
         where,

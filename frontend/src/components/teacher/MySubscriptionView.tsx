@@ -108,6 +108,12 @@ interface SubscriptionData {
     startDate: string;
     endDate: string | null;
   }[];
+  plans?: {
+    planCode: string;
+    name: string;
+    monthlyLkr: number;
+    annualLkr: number;
+  }[];
 }
 
 const formatLkr = (n: number) => `LKR ${n.toLocaleString("en-US")}`;
@@ -237,29 +243,43 @@ export function MySubscriptionView() {
     });
   };
 
+  const resolvedPlanCards: PlanCard[] = React.useMemo(() => {
+    const backendPlans = data?.plans || [];
+    const codeForKey: Record<PlanKey, string> = {
+      starter: "SOLO_STARTER",
+      pro: "SOLO_PRO",
+      enterprise: "SOLO_STUDIO",
+    };
+    return PLAN_CARDS.map((card) => {
+      const matched = backendPlans.find((p) => p.planCode === codeForKey[card.key]);
+      return matched
+        ? { ...card, name: matched.name || card.name, price: Number(matched.monthlyLkr) }
+        : card;
+    });
+  }, [data?.plans]);
+
   const submitPayment = async () => {
     if (!selectedPlan || submitting) return;
+    if (paymentMethod === "CARD") {
+      addToast({
+        type: "warning",
+        title: "Card Gateway Unavailable",
+        message: "Online card checkout requires a hosted payment gateway. Please pay via Bank Slip Transfer.",
+      });
+      return;
+    }
+    const chosenCard = resolvedPlanCards.find((p) => p.key === selectedPlan);
     setSubmitting(true);
     try {
-      const result = await api.subscription.submitPayment(
-        paymentMethod === "CARD"
-          ? {
-              plan: selectedPlan,
-              paymentMethod: "CARD",
-              cardHolderName: cardHolderName.trim(),
-              cardNumber: cardNumber.replace(/\s+/g, ""),
-              cardExpiry: cardExpiry.trim(),
-              cardCvc: cardCvc.trim(),
-            }
-          : {
-              plan: selectedPlan,
-              paymentMethod: "BANK_SLIP",
-              reference: reference.trim(),
-              transferDate,
-              note: note.trim(),
-              file: slipFile || undefined,
-            }
-      );
+      const result = await api.subscription.submitPayment({
+        plan: selectedPlan,
+        paymentMethod: "BANK_SLIP",
+        amountLkr: chosenCard?.price,
+        reference: reference.trim(),
+        transferDate,
+        note: note.trim(),
+        file: slipFile || undefined,
+      });
       setData(result.data);
       resetForm();
       if (result.activatedImmediately) {
@@ -311,7 +331,7 @@ export function MySubscriptionView() {
     return <Card className="p-6 text-sm text-rose-600">{error || "Subscription not available"}</Card>;
   }
 
-  const selectedCard = PLAN_CARDS.find((p) => p.key === selectedPlan);
+  const selectedCard = resolvedPlanCards.find((p) => p.key === selectedPlan);
 
   return (
     <div className="space-y-6">
@@ -322,7 +342,7 @@ export function MySubscriptionView() {
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-700">
           <span>
-            Current plan: <b>{PLAN_CARDS.find((p) => p.key === currentPlan)?.name ?? currentPlan}</b>
+            Current plan: <b>{resolvedPlanCards.find((p) => p.key === currentPlan)?.name ?? currentPlan}</b>
           </span>
           <span>
             Monthly fee: <b>{formatLkr(Number(data?.tenant?.settings?.monthlyFeeLkr ?? 0))}</b>
@@ -366,7 +386,7 @@ export function MySubscriptionView() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {PLAN_CARDS.map((plan) => {
+        {resolvedPlanCards.map((plan) => {
           const isCurrent = plan.key === currentPlan;
           const isUpgrade = RANK[plan.key] > RANK[currentPlan];
           return (
@@ -462,86 +482,36 @@ export function MySubscriptionView() {
 
           {paymentMethod === "CARD" ? (
             <div className="space-y-4 pt-1">
-              <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 text-xs text-emerald-900 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0" />
-                <span>
-                  <b>Instant Plan Activation:</b> Paying by Visa / Mastercard immediately unlocks all{" "}
-                  <b>{selectedCard.name}</b> features in your workspace.
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Cardholder Name</label>
-                  <input
-                    value={cardHolderName}
-                    onChange={(e) => setCardHolderName(e.target.value)}
-                    placeholder="Name on Card"
-                    className="w-full p-2.5 rounded-xl border border-slate-300 text-xs text-slate-900"
-                  />
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-950 space-y-2">
+                <div className="flex items-center gap-2 font-bold">
+                  <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0" />
+                  <span>Hosted Card Gateway Not Yet Enabled</span>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Card Number <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    value={cardNumber}
-                    onChange={(e) => handleCardNumberChange(e.target.value)}
-                    placeholder="0000 0000 0000 0000"
-                    maxLength={19}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-900"
-                  />
+                <p className="text-amber-900 leading-relaxed">
+                  For PCI-DSS compliance, raw card numbers and CVC codes are not collected directly in the browser. Please use Bank Slip Transfer to submit your{" "}
+                  <b>{selectedCard.name}</b> upgrade request.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {isBankMethodAllowed && (
+                    <Button
+                      size="sm"
+                      type="button"
+                      onClick={() => setPaymentMethod("BANK_SLIP")}
+                      className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
+                    >
+                      <Landmark className="h-3.5 w-3.5 mr-1" /> Switch to Bank Slip Transfer
+                    </Button>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={submitting}
+                    onClick={resetForm}
+                    className="text-xs font-bold"
+                  >
+                    Cancel
+                  </Button>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 max-w-md">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Expiry Date (MM/YY) <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    value={cardExpiry}
-                    onChange={(e) => handleExpiryChange(e.target.value)}
-                    placeholder="MM/YY"
-                    maxLength={5}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    CVC / CVV <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="password"
-                    value={cardCvc}
-                    onChange={(e) => setCardCvc(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                    placeholder="123"
-                    maxLength={4}
-                    className="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-mono text-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="flex gap-2 pt-1">
-                <Button
-                  size="sm"
-                  disabled={submitting || !isCardFormValid}
-                  onClick={submitPayment}
-                  className="bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
-                >
-                  {submitting
-                    ? "Processing Card..."
-                    : `Pay ${formatLkr(selectedCard.price)} & Activate Now`}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={submitting}
-                  onClick={resetForm}
-                  className="text-xs font-bold"
-                >
-                  Cancel
-                </Button>
               </div>
             </div>
           ) : (

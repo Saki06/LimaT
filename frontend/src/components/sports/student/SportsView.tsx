@@ -272,9 +272,13 @@ export function SportsView({
           )
       );
 
+      const matchingBackendIds = records
+        .filter((item) => item.registrationNumber === registration.registrationNumber && item.id)
+        .map((item) => item.id);
+
       mapped.set(registration.registrationNumber, {
         ...(details as unknown as StoredAthleteRegistration),
-        id: registration.registrationNumber,
+        id: registration.id || registration.registrationNumber,
         registrationNumber: registration.registrationNumber,
         selectedEvents,
         status,
@@ -284,7 +288,8 @@ export function SportsView({
           : records.some((item) => item.registrationNumber === registration.registrationNumber && item.paymentStatus === "FAILED") ? "FAILED"
           : "PENDING",
         totalAmount: registration.totalAmount,
-      });
+        ...(matchingBackendIds.length > 0 ? { backendRegistrationIds: matchingBackendIds } : {}),
+      } as StoredAthleteRegistration);
     });
 
     return Array.from(mapped.values());
@@ -304,11 +309,21 @@ export function SportsView({
     id: string,
     newStatus: "Confirmed" | "Pending" | "Approved" | "Rejected"
   ) => {
-    await updateChampionshipRegistrationStatus(id, newStatus);
+    const targetReg = adminAthleteRegistrations.find(
+      (r) => r.id === id || r.registrationNumber === id
+    ) as (StoredAthleteRegistration & { backendRegistrationIds?: string[] }) | undefined;
+    const uuidIds =
+      targetReg?.backendRegistrationIds && targetReg.backendRegistrationIds.length > 0
+        ? targetReg.backendRegistrationIds
+        : [targetReg?.id || id];
+
+    await Promise.all(
+      uuidIds.map((regUuid) => updateChampionshipRegistrationStatus(regUuid, newStatus))
+    );
 
     setAdminAthleteRegistrations((prev) =>
       prev.map((registration) =>
-        registration.registrationNumber === id
+        registration.id === id || registration.registrationNumber === id
           ? { ...registration, status: newStatus }
           : registration
       )

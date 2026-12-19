@@ -6,6 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { useStaff } from "@/context/AdminContext";
 import { useStudentTimetableQuery } from "@/hooks/useStudentQueries";
 import { queryKeys } from "@/lib/queryKeys";
+import { getSafeHttpUrl } from "@/lib/utils";
 import { TimetableDay, TimetableEntry } from "@/types/lms";
 import {
   Calendar,
@@ -484,11 +485,11 @@ export function TimetableView() {
               </div>
             </div>
 
-            {nextClassAlert.entry.meetingUrl && (
+            {getSafeHttpUrl(nextClassAlert.entry.meetingUrl) && (
               <a
-                href={nextClassAlert.entry.meetingUrl}
+                href={getSafeHttpUrl(nextClassAlert.entry.meetingUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-4 py-2 text-xs font-bold text-slate-950 hover:brightness-110 shadow-md transition-all shrink-0"
               >
                 <Video className="h-3.5 w-3.5" />
@@ -688,11 +689,11 @@ export function TimetableView() {
 
                     {/* Actions */}
                     <div className="flex items-center gap-2 self-end sm:self-auto shrink-0 print:hidden">
-                      {entry.meetingUrl && (
+                      {getSafeHttpUrl(entry.meetingUrl) && (
                         <a
-                          href={entry.meetingUrl}
+                          href={getSafeHttpUrl(entry.meetingUrl)!}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white px-3.5 py-2 text-xs font-bold transition-all shadow-sm"
                         >
                           <Video className="h-3.5 w-3.5 text-emerald-200" />

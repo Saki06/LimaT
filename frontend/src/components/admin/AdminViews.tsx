@@ -579,17 +579,36 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     }
   };
 
-  const handleToggleTutorSuspension = (tutorId: string) => {
-    setSoloTutors((prev) =>
-      prev.map((t) => (t.id === tutorId ? { ...t, status: t.status === "suspended" ? "active" : "suspended" } : t))
-    );
+  const handleToggleTutorSuspension = async (tutorId: string) => {
     const t = soloTutors.find((item) => item.id === tutorId);
-    const isNowSuspended = t?.status !== "suspended";
-    addToast({
-      type: isNowSuspended ? "warning" : "success",
-      title: "Account Status Changed",
-      message: `${t?.name || "Tutor"} has been ${isNowSuspended ? "Suspended" : "Activated"}.`
-    });
+    if (!t) return;
+    const isNowSuspended = t.status !== "suspended";
+    const matchedUser = platformUsers.find(
+      (u) => u.id === tutorId || u.name.toLowerCase() === t.name.toLowerCase()
+    );
+    const targetUserId = matchedUser?.id || tutorId;
+    const prevStatus = t.status;
+
+    setSoloTutors((prev) =>
+      prev.map((item) => (item.id === tutorId ? { ...item, status: isNowSuspended ? "suspended" : "active" } : item))
+    );
+    try {
+      await api.admin.updateUserStatus(targetUserId, isNowSuspended ? "SUSPENDED" : "ACTIVE");
+      addToast({
+        type: isNowSuspended ? "warning" : "success",
+        title: "Account Status Updated",
+        message: `${t.name} has been ${isNowSuspended ? "Suspended" : "Activated"}.`
+      });
+    } catch (err) {
+      setSoloTutors((prev) =>
+        prev.map((item) => (item.id === tutorId ? { ...item, status: prevStatus } : item))
+      );
+      addToast({
+        type: "error",
+        title: "Status Update Failed",
+        message: err instanceof Error ? err.message : "Could not persist tutor account status."
+      });
+    }
   };
 
   const handleSaveAddTutor = async (e: React.FormEvent) => {
@@ -653,89 +672,47 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     });
   };
 
-  const handleConfirmDeleteTutor = () => {
+  const handleConfirmDeleteTutor = async () => {
     if (!deletingTutor) return;
-    setSoloTutors((prev) => prev.filter((t) => t.id !== deletingTutor.id));
-    setDeletingTutor(null);
-    addToast({ type: "info", title: "Tutor Removed", message: "Tutor profile deleted from platform." });
+    const target = deletingTutor;
+    const matchedUser = platformUsers.find(
+      (u) => u.id === target.id || u.name.toLowerCase() === target.name.toLowerCase()
+    );
+    const targetUserId = matchedUser?.id || target.id;
+    try {
+      await api.admin.deleteUser(targetUserId);
+      setSoloTutors((prev) => prev.filter((t) => t.id !== target.id));
+      setPlatformUsers((prev) => prev.filter((u) => u.id !== targetUserId));
+      setDeletingTutor(null);
+      addToast({ type: "info", title: "Tutor Removed", message: `${target.name} has been deleted from the platform.` });
+    } catch (err) {
+      addToast({
+        type: "error",
+        title: "Delete Failed",
+        message: err instanceof Error ? err.message : "Could not delete tutor from the backend."
+      });
+    }
   };
 
   const handleManualEnrollSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudentForEnroll) return;
-    setPlatformUsers((prev) =>
-      prev.map((u) => {
-        if (u.id === selectedStudentForEnroll.id) {
-          const currentTutors = u.enrolledTutors || [];
-          const updated = currentTutors.includes(manualEnrollTutorName)
-            ? currentTutors
-            : [...currentTutors, manualEnrollTutorName];
-          return {
-            ...u,
-            enrolledTutors: updated,
-            subscriptionStatus: `Active Paid (${updated.length} Tutors)`
-          };
-        }
-        return u;
-      })
-    );
     setSelectedStudentForEnroll(null);
     addToast({
-      type: "success",
-      title: "Enrollment Confirmed",
-      message: `Enrolled ${selectedStudentForEnroll.name} into ${manualEnrollTutorName}!`
+      type: "warning",
+      title: "Manual Admin Enrollment Unavailable",
+      message: "Direct admin enrollment is not exposed by the backend yet. Students must enroll via their package checkout flow."
     });
   };
 
   const handleSaveAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newStudentForm.name.trim() || !newStudentForm.email.trim()) return;
-    const newStud = {
-      id: `usr_student_${crypto.randomUUID()}`,
-      name: newStudentForm.name.trim(),
-      email: newStudentForm.email.trim(),
-      role: "student" as const,
-      school: newStudentForm.school,
-      district: "Jaffna",
-      grade: newStudentForm.grade,
-      status: "Active",
-      lastLogin: formatUserDateTime(new Date()),
-      createdAt: new Date().toISOString(),
-      enrolledTutors: newStudentForm.enrolledTutor ? [newStudentForm.enrolledTutor] : [],
-      subscriptionStatus: newStudentForm.enrolledTutor ? "Active Paid (1 Tutor)" : "Free Student"
-    };
-    try {
-      const created = await api.admin.createStudent({
-        name: newStud.name,
-        email: newStud.email,
-        grade: newStud.grade,
-      });
-      if (!created?.id) throw new Error("Student account creation could not be confirmed.");
-      setPlatformUsers((prev) => [{ ...newStud, id: created.id }, ...prev]);
-      setIsAddStudentModalOpen(false);
-      setNewStudentForm({
-        name: "",
-        email: "",
-        school: "Colombo Hindu College",
-        grade: "Grade 12 - Physical Science",
-        enrolledTutor: "Ms. Kavitha Rajan (Combined Maths)"
-      });
-      addToast({
-        type: created.activationStatus === "pending" ? "warning" : "success",
-        title: "Student Registered",
-        message: created.activationStatus === "pending"
-          ? authCopy.activationEmailPending
-          : created.activationStatus === "simulated"
-            ? authCopy.activationEmailSimulated
-            : authCopy.activationEmailSent,
-      });
-    } catch (error) {
-      addToast({
-        type: "error",
-        title: "Unable to create student",
-        message: error instanceof Error ? error.message : "Unable to create the account. Please try again.",
-      });
-    }
+    setIsAddStudentModalOpen(false);
+    addToast({
+      type: "warning",
+      title: "Admin Student Creation Unavailable",
+      message: "Students must self-register via the Student Portal so email verification and password policies are enforced."
+    });
   };
 
   // User 3-dot menu and action states
@@ -759,25 +736,47 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
     setEditUserStatus(user.status);
   };
 
-  const handleSaveEditUser = (e: React.FormEvent) => {
+  const handleSaveEditUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingUser) return;
-    setPlatformUsers((prev) =>
-      prev.map((u) =>
-        u.id === editingUser.id
-          ? {
-            ...u,
-            name: editUserName,
-            email: editUserEmail,
-            role: editUserRole,
-            school: editUserSchool,
-            status: editUserStatus
-          }
-          : u
-      )
-    );
+    const statusChanged = editUserStatus !== editingUser.status;
+    const profileFieldsChanged =
+      editUserName !== editingUser.name ||
+      editUserEmail !== editingUser.email ||
+      editUserRole !== editingUser.role ||
+      editUserSchool !== editingUser.school;
+
+    if (statusChanged) {
+      try {
+        const nextApiStatus = editUserStatus.toLowerCase().includes("suspend") ? "SUSPENDED" : "ACTIVE";
+        await api.admin.updateUserStatus(editingUser.id, nextApiStatus);
+        setPlatformUsers((prev) =>
+          prev.map((u) => (u.id === editingUser.id ? { ...u, status: editUserStatus } : u))
+        );
+        setEditingUser(null);
+        addToast({
+          type: profileFieldsChanged ? "warning" : "success",
+          title: profileFieldsChanged ? "Status Saved (Profile Edits Unsupported)" : "User Status Updated",
+          message: profileFieldsChanged
+            ? "Account status was saved, but editing name/email/role/school is not supported by the backend API."
+            : "Account status persisted successfully."
+        });
+      } catch (err) {
+        addToast({
+          type: "error",
+          title: "Update Failed",
+          message: err instanceof Error ? err.message : "Could not update user status."
+        });
+      }
+      return;
+    }
+
     setEditingUser(null);
-    addToast({ type: "success", title: "User Details Updated Successfully!" });
+    addToast({
+      type: "warning",
+      title: "Profile Editing Unavailable",
+      message: "Editing another user's name, email, role, or school is not supported by the backend API."
+    });
   };
 
   const handleConfirmDeleteUser = () => {
@@ -2431,16 +2430,11 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             </div>
 
             <Button
-              onClick={() => {
-                addToast({
-                  type: "success",
-                  title: "Platform Settings Saved",
-                  message: "Monetization rates and marketplace configuration updated successfully."
-                });
-              }}
-              className="bg-primary hover:bg-primary-hover text-white font-bold h-9 px-4 rounded-xl text-xs gap-2 shadow-xs cursor-pointer"
+              disabled
+              title="Backend persistence for global platform monetization settings is not yet available."
+              className="bg-slate-200 text-slate-500 font-bold h-9 px-4 rounded-xl text-xs gap-2 shadow-xs cursor-not-allowed"
             >
-              <Check className="h-4 w-4" /> Save Configuration
+              <Check className="h-4 w-4" /> Save Configuration (Unavailable)
             </Button>
           </div>
 
@@ -4052,8 +4046,13 @@ export function AdminViews({ initialTab = "overview" }: AdminViewsProps) {
             <Button type="button" variant="outline" onClick={() => setIsAddStudentModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-primary hover:bg-primary-hover text-white font-bold">
-              Register Student
+            <Button
+              type="button"
+              disabled
+              title="Direct admin student creation is disabled; students self-register with email verification."
+              className="bg-slate-200 text-slate-500 font-bold cursor-not-allowed"
+            >
+              Register Student (Self-Registration Required)
             </Button>
           </div>
         </form>

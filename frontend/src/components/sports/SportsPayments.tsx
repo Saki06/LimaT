@@ -39,6 +39,14 @@ export function SportsEventPayment({ registration, onChanged }: {
     return () => { active = false; };
   }, [registration.id]);
 
+  const resolvedEventFee = Number(
+    (registration as { eventFee?: number; eventFeeLkr?: number; totalAmountLkr?: number; totalAmount?: number }).eventFee ??
+    (registration as { eventFeeLkr?: number }).eventFeeLkr ??
+    (registration as { totalAmountLkr?: number }).totalAmountLkr ??
+    (registration as { totalAmount?: number }).totalAmount ??
+    0
+  );
+
   const current = payments.find((payment) => payment.status === "PENDING" || payment.status === "SUBMITTED" || payment.status === "APPROVED");
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -52,7 +60,7 @@ export function SportsEventPayment({ registration, onChanged }: {
     try {
       const payment = current?.status === "PENDING"
         ? current
-        : await api.sports.createPayment(registration.id, registration.eventFee);
+        : await api.sports.createPayment(registration.id, resolvedEventFee);
       setPayments((previous) => [payment, ...previous.filter((item) => item.id !== payment.id)]);
       await api.sports.submitPayment(payment.id, file, reference);
       submitted = true;
@@ -71,14 +79,14 @@ export function SportsEventPayment({ registration, onChanged }: {
 
   return (
     <div className="mt-2 space-y-2 border-t border-slate-100 pt-2 text-xs">
-      <p>Event fee: LKR {registration.eventFee.toLocaleString()} · Payment: {registration.paymentStatus}</p>
+      <p>Event fee: LKR {resolvedEventFee.toLocaleString()} · Payment: {registration.paymentStatus}</p>
       {current?.status === "APPROVED" && registration.paymentStatus !== "PAID" && (
         <p>Contact the sports office to reconcile an earlier partial payment.</p>
       )}
       {payments.find((payment) => payment.status === "REJECTED")?.rejectedReason && (
         <p>Rejection reason: {payments.find((payment) => payment.status === "REJECTED")?.rejectedReason}</p>
       )}
-      {loaded && registration.eventFee > 0 && !current?.status.match(/^(SUBMITTED|APPROVED)$/) && (
+      {loaded && resolvedEventFee > 0 && !current?.status.match(/^(SUBMITTED|APPROVED)$/) && (
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
           <label>Bank reference
             <input value={reference} onChange={(event) => setReference(event.target.value)} className="ml-2 rounded border p-1" />
@@ -155,12 +163,17 @@ export function SportsPaymentReview({ onChanged }: { onChanged: () => Promise<vo
       {!loaded && !message && <p className="text-sm text-slate-500">Loading payments...</p>}
       {!loaded && message && <Button size="sm" onClick={() => { void load().catch(() => undefined); }}>Retry</Button>}
       {loaded && payments.length === 0 && <p className="text-sm text-slate-500">No submitted payments.</p>}
-      {payments.map((payment) => (
+      {payments.map((payment) => {
+        const slipTarget =
+          payment.paymentSlipUrl ||
+          (payment as { slipFileAssetId?: string | null }).slipFileAssetId ||
+          null;
+        return (
         <div key={payment.id} className="space-y-2 border-t border-slate-100 pt-3 text-sm">
-          <p>{payment.registration?.user.firstName} {payment.registration?.user.lastName} · {payment.registration?.event.title} · LKR {payment.amount}</p>
+          <p>{payment.registration?.user.firstName} {payment.registration?.user.lastName} · {payment.registration?.event.title} · LKR {Number(payment.amount ?? 0).toLocaleString()}</p>
           <div className="flex flex-wrap items-center gap-2">
-            {payment.paymentSlipUrl && <Button size="sm" variant="outline" onClick={() => {
-              void api.privateFiles.open(payment.paymentSlipUrl!).catch((error: unknown) =>
+            {slipTarget && <Button size="sm" variant="outline" onClick={() => {
+              void api.privateFiles.open(slipTarget).catch((error: unknown) =>
                 setMessage(error instanceof Error ? error.message : "Unable to open payment evidence."));
             }}>View slip</Button>}
             <input aria-label="Rejection reason" placeholder="Rejection reason" value={reason[payment.id] || ""}
@@ -170,7 +183,8 @@ export function SportsPaymentReview({ onChanged }: { onChanged: () => Promise<vo
             <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void decide(payment, "reject")}>Reject</Button>
           </div>
         </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

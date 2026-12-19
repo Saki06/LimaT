@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
@@ -42,15 +43,31 @@ import {
 import { TozyAnimatedMascot } from "@/components/tozy";
 import { GatewayScene } from "./gateway/GatewayScene";
 import { PortalPanel } from "./gateway/PortalPanel";
-import { ForgotPasswordModal } from "./ForgotPasswordModal";
-import { CheckEmailVerificationCard } from "./CheckEmailVerificationCard";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
-import { StudentSignupForm } from "./StudentSignupForm";
-import { ParentSignupForm } from "./ParentSignupForm";
-import { TutorSignupForm } from "./TutorSignupForm";
 import { getTranslation } from "@/lib/i18n";
 import { isValidPasswordPolicy } from "@/lib/utils";
 import { CustomSelect } from "@/components/ui/custom-select";
+
+const ForgotPasswordModal = dynamic(
+  () => import("./ForgotPasswordModal").then((m) => m.ForgotPasswordModal),
+  { ssr: false }
+);
+const CheckEmailVerificationCard = dynamic(
+  () => import("./CheckEmailVerificationCard").then((m) => m.CheckEmailVerificationCard),
+  { ssr: false }
+);
+const StudentSignupForm = dynamic(
+  () => import("./StudentSignupForm").then((m) => m.StudentSignupForm),
+  { ssr: false }
+);
+const ParentSignupForm = dynamic(
+  () => import("./ParentSignupForm").then((m) => m.ParentSignupForm),
+  { ssr: false }
+);
+const TutorSignupForm = dynamic(
+  () => import("./TutorSignupForm").then((m) => m.TutorSignupForm),
+  { ssr: false }
+);
 
 type SupportedRole = "student" | "parent" | "teacher" | "admin" | "super_admin";
 type AuthDisplayMode = "closed" | "drawer" | "fullpage";
@@ -86,29 +103,6 @@ type GoogleWindow = Window & {
   };
 };
 
-const BANNER_SLIDES = [
-  {
-    image: "/images/school_banner_1.jpg",
-    alt: "Interactive Tuition Classroom - Evolve Beyond",
-    caption: "Smart Interactive Tuition Classes & Dedicated Tutors"
-  },
-  {
-    image: "/images/school_banner_2.jpg",
-    alt: "Science Practical & Guided Discussions - Evolve Beyond",
-    caption: "Interactive Science Practical & Guided Model Paper Discussions"
-  },
-  {
-    image: "/images/school_banner_3.jpg",
-    alt: "Revision Batches & Study Library - Evolve Beyond",
-    caption: "Trilingual Revision Batches & Past Exam Library"
-  },
-  {
-    image: "/images/student_banner_evolve.jpg",
-    alt: "Sri Lankan Students Campus Learning - Evolve Beyond",
-    caption: "Holistic Academics, Sports Championships & Leadership"
-  }
-];
-
 export function LandingView({
   onEnterApp
 }: {
@@ -122,15 +116,6 @@ export function LandingView({
   const GOOGLE_CLIENT_ID =
     process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||
     "786252089709-nac7u469ercpt25hqjg1jkavga6d70hp.apps.googleusercontent.com";
-
-  // Auto-rotate the student banner image every 3.5 seconds
-  const [, setCurrentSlideIndex] = useState(0);
-  React.useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentSlideIndex((prev) => (prev + 1) % BANNER_SLIDES.length);
-    }, 3500);
-    return () => clearInterval(timer);
-  }, []);
 
   const portalType = landingPortal;
 
@@ -297,38 +282,6 @@ export function LandingView({
     }
   });
 
-  const superAdminTapRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
-  const handleGatewayLogoTap = () => {
-    const now = Date.now();
-    const state = superAdminTapRef.current;
-    const nextCount = now - state.lastAt <= 2000 ? state.count + 1 : 1;
-    superAdminTapRef.current = { count: nextCount, lastAt: now };
-    if (nextCount >= 5) {
-      superAdminTapRef.current = { count: 0, lastAt: 0 };
-      handlePortalSwitch("super_admin");
-    }
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const hasShortcutModifier =
-        (e.altKey && e.shiftKey) || ((e.ctrlKey || e.metaKey) && e.shiftKey);
-      if (!hasShortcutModifier) return;
-      const key = e.key.toLowerCase();
-      if (e.code === "KeyS" || key === "s") {
-        e.preventDefault();
-        e.stopPropagation();
-        handlePortalSwitch("super_admin");
-      } else if (e.code === "KeyA" || key === "a") {
-        e.preventDefault();
-        e.stopPropagation();
-        handlePortalSwitch("admin");
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, []);
-
   const isStudentAL = studentGrade === "Grade 12 (A/L)" || studentGrade === "Grade 13 (A/L)";
 
   const isValidSriLankanPhone = (phone: string) => {
@@ -433,6 +386,38 @@ export function LandingView({
       handleRoleSelect("super_admin");
     }
   };
+
+  const superAdminTapRef = useRef<{ count: number; lastAt: number }>({ count: 0, lastAt: 0 });
+  const handleGatewayLogoTap = () => {
+    const now = Date.now();
+    const state = superAdminTapRef.current;
+    const nextCount = now - state.lastAt <= 2000 ? state.count + 1 : 1;
+    superAdminTapRef.current = { count: nextCount, lastAt: now };
+    if (nextCount >= 5) {
+      superAdminTapRef.current = { count: 0, lastAt: 0 };
+      handlePortalSwitch("super_admin");
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const hasShortcutModifier =
+        (e.altKey && e.shiftKey) || ((e.ctrlKey || e.metaKey) && e.shiftKey);
+      if (!hasShortcutModifier) return;
+      const key = e.key.toLowerCase();
+      if (e.code === "KeyS" || key === "s") {
+        e.preventDefault();
+        e.stopPropagation();
+        handlePortalSwitch("super_admin");
+      } else if (e.code === "KeyA" || key === "a") {
+        e.preventDefault();
+        e.stopPropagation();
+        handlePortalSwitch("admin");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
 
   const backendRoleMap: Record<SupportedRole, string> = {
     student: "STUDENT",
@@ -1130,16 +1115,16 @@ export function LandingView({
                   alt="Tozy - Newtoz Mascot"
                   width={36}
                   height={36}
-                  unoptimized
+                  sizes="36px"
                   className="w-full h-full object-cover rounded-[10px] bg-white"
                 />
               </div>
               <div>
-                <h3
+                <p
                   className={`text-sm font-black tracking-tight leading-none ${dark ? "text-white" : "text-foreground"}`}
                 >
                   Newtoz
-                </h3>
+                </p>
                 <p
                   className={`text-[9px] font-extrabold uppercase tracking-widest mt-0.5 ${dark ? "text-emerald-300" : "text-primary"}`}
                 >
@@ -1188,11 +1173,11 @@ export function LandingView({
               >
                 Do you need any
               </p>
-              <h4
+              <h2
                 className={`text-lg sm:text-xl font-black uppercase tracking-tight leading-none ${dark ? "text-white" : "text-foreground"}`}
               >
                 Support ?
-              </h4>
+              </h2>
               <ul className={`space-y-1 pt-1 text-xs font-semibold ${dark ? "text-slate-300" : "text-slate-700"}`}>
                 <li>
                   <a
@@ -1533,18 +1518,33 @@ export function LandingView({
               : "bg-gradient-to-b from-primary-soft via-[#ffffff] to-accent-soft text-foreground"
               }`}
           >
-            {/* Luminous Ambient Lighting Orbs (flow seamlessly behind transparent header) */}
+            {/* Luminous Ambient Lighting Orbs (zero-cost radial gradients instead of expensive blur-3xl filters) */}
             <div
-              className={`absolute -top-20 -left-20 w-[460px] h-[460px] rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${isDarkGateway ? "bg-emerald-500/20" : "bg-emerald-400/45"
-                }`}
+              aria-hidden="true"
+              className="absolute -top-24 -left-24 w-[460px] h-[460px] rounded-full pointer-events-none"
+              style={{
+                background: isDarkGateway
+                  ? "radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0) 70%)"
+                  : "radial-gradient(circle, rgba(52,211,153,0.38) 0%, rgba(52,211,153,0) 70%)",
+              }}
             />
             <div
-              className={`absolute -top-16 -right-16 w-[460px] h-[460px] rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${isDarkGateway ? "bg-cyan-500/15" : "bg-sky-400/40"
-                }`}
+              aria-hidden="true"
+              className="absolute -top-20 -right-20 w-[460px] h-[460px] rounded-full pointer-events-none"
+              style={{
+                background: isDarkGateway
+                  ? "radial-gradient(circle, rgba(6,182,212,0.18) 0%, rgba(6,182,212,0) 70%)"
+                  : "radial-gradient(circle, rgba(56,189,248,0.34) 0%, rgba(56,189,248,0) 70%)",
+              }}
             />
             <div
-              className={`absolute bottom-10 right-10 w-[420px] h-[420px] rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${isDarkGateway ? "bg-amber-400/10" : "bg-amber-300/45"
-                }`}
+              aria-hidden="true"
+              className="absolute bottom-6 right-6 w-[420px] h-[420px] rounded-full pointer-events-none"
+              style={{
+                background: isDarkGateway
+                  ? "radial-gradient(circle, rgba(251,191,36,0.12) 0%, rgba(251,191,36,0) 70%)"
+                  : "radial-gradient(circle, rgba(252,211,77,0.38) 0%, rgba(252,211,77,0) 70%)",
+              }}
             />
 
             {/* Seamless Borderless Gateway Brand Header + Dark/Light Theme Switch */}
@@ -1559,8 +1559,8 @@ export function LandingView({
                     alt="Tozy - Newtoz Mascot"
                     width={44}
                     height={44}
-                    unoptimized
-                    loading="eager"
+                    sizes="44px"
+                    priority
                     className="w-full h-full object-cover rounded-[14px] bg-white"
                   />
                   <span className="absolute -top-1 -right-1 text-xs">🪽</span>
@@ -1684,7 +1684,8 @@ export function LandingView({
                       alt=""
                       width={84}
                       height={60}
-                      unoptimized
+                      sizes="56px"
+                      loading="lazy"
                       className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(23,55,101,0.28)]"
                     />
                   </span>
@@ -1695,7 +1696,7 @@ export function LandingView({
                       alt="Student learning with Newtoz"
                       width={160}
                       height={160}
-                      unoptimized
+                      sizes="(max-width: 640px) 56px, (max-width: 1280px) 128px, 160px"
                       className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
@@ -1738,7 +1739,8 @@ export function LandingView({
                       alt=""
                       width={84}
                       height={60}
-                      unoptimized
+                      sizes="56px"
+                      loading="lazy"
                       className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(180,122,22,0.3)]"
                     />
                   </span>
@@ -1749,7 +1751,7 @@ export function LandingView({
                       alt="Teacher and Tutor educator with Newtoz"
                       width={160}
                       height={160}
-                      unoptimized
+                      sizes="(max-width: 640px) 56px, (max-width: 1280px) 128px, 160px"
                       className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-2xl"
                     />
                   </div>
@@ -1789,7 +1791,8 @@ export function LandingView({
                       alt=""
                       width={84}
                       height={60}
-                      unoptimized
+                      sizes="56px"
+                      loading="lazy"
                       className="w-10 h-auto sm:w-14 object-contain drop-shadow-[0_6px_12px_rgba(30,58,95,0.28)]"
                     />
                   </span>
@@ -1800,7 +1803,7 @@ export function LandingView({
                       alt="Parent reviewing student progress with Newtoz"
                       width={160}
                       height={160}
-                      unoptimized
+                      sizes="(max-width: 640px) 56px, (max-width: 1280px) 128px, 160px"
                       className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>

@@ -2609,7 +2609,7 @@ interface TeacherUploadModalProps {
   resource: LibraryResource | null;
   availableSubjects: string[];
   onClose: () => void;
-  onSave: (data: Partial<LibraryResource>, publish: boolean) => void;
+  onSave: (data: Partial<LibraryResource> & { file?: File }, publish: boolean) => void;
 }
 
 function TeacherUploadModal({
@@ -2634,17 +2634,18 @@ function TeacherUploadModal({
   const [pageCount, setPageCount] = useState<number | undefined>(resource?.pageCount);
   const [fileUrl, setFileUrl] = useState<string | null>(resource?.fileUrl || null);
   const [fileName, setFileName] = useState<string>(resource?.fileName || "");
+  const [rawFile, setRawFile] = useState<File | null>(null);
   const [isUploadingFile, setIsUploadingFile] = useState(false);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setRawFile(file);
       setFileName(file.name);
       const ext = file.name.split(".").pop()?.toUpperCase() || "PDF";
       setFileType(ext);
       const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
       setFileSize(`${sizeMb} MB`);
-      setIsUploadingFile(true);
       setError(null);
 
       if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
@@ -2655,8 +2656,14 @@ function TeacherUploadModal({
         });
       }
 
+      // New resources do not have an entityId yet — defer MinIO upload to api.resources.create on Save (CRIT-04)
+      if (!resource?.id) {
+        return;
+      }
+
+      setIsUploadingFile(true);
       try {
-        const uploadRes = await api.resources.uploadFile(file);
+        const uploadRes = await api.resources.uploadFile(file, "RESOURCE_DOCUMENT", resource.id);
         if (uploadRes?.success && uploadRes.data?.fileUrl) {
           setFileUrl(uploadRes.data.fileUrl);
           if (uploadRes.data.fileName) setFileName(uploadRes.data.fileName);
@@ -2798,6 +2805,7 @@ function TeacherUploadModal({
         category: resourceType === "past_paper" ? "Past Papers & Model Exams" : category,
         coverImage,
         fileUrl: fileUrl || undefined,
+        file: rawFile || undefined,
         fileName: fileName || `${title.trim().replace(/\s+/g, "_")}.${fileType.toLowerCase()}`,
         fileType,
         fileSize,

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { getSafeHttpUrl, getSafeOfficeViewerUrl, getSafeResourceUrl } from "@/lib/utils";
 import { mergeUniqueById } from "@/lib/pagination";
 import { queryKeys } from "@/lib/queryKeys";
 import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
@@ -790,32 +791,35 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
 
   const [renderNowMs] = useState(() => Date.now());
 
-  // Helper to extract embeddable URLs for YouTube, Vimeo, etc.
+  // Helper to extract embeddable URLs for YouTube & Vimeo using strict protocol + hostname allowlist
   const getEmbedVideoUrl = (url?: string | null): string | null => {
-    if (!url || typeof url !== "string") return null;
-    const trimmed = url.trim();
+    const safeUrl = getSafeHttpUrl(url);
+    if (!safeUrl) return null;
     try {
-      if (trimmed.includes("youtube.com/watch")) {
-        const urlObj = new URL(trimmed);
-        const v = urlObj.searchParams.get("v");
-        if (v) return `https://www.youtube.com/embed/${v}`;
+      const parsed = new URL(safeUrl);
+      const host = parsed.hostname.toLowerCase();
+      if (host === "youtube.com" || host === "www.youtube.com" || host === "m.youtube.com") {
+        if (parsed.pathname === "/watch") {
+          const v = parsed.searchParams.get("v") || "";
+          if (/^[\w-]{6,20}$/.test(v)) return `https://www.youtube.com/embed/${v}`;
+        }
+        const embedMatch = parsed.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{6,20})$/);
+        if (embedMatch?.[1]) return `https://www.youtube.com/embed/${embedMatch[1]}`;
       }
-      if (trimmed.includes("youtu.be/")) {
-        const id = trimmed.split("youtu.be/")[1]?.split("?")[0]?.split("/")[0];
-        if (id) return `https://www.youtube.com/embed/${id}`;
+      if (host === "youtu.be") {
+        const id = parsed.pathname.replace(/^\/+/, "").split("/")[0] || "";
+        if (/^[\w-]{6,20}$/.test(id)) return `https://www.youtube.com/embed/${id}`;
       }
-      if (trimmed.includes("youtube.com/embed/")) {
-        return trimmed;
+      if (host === "vimeo.com" || host === "www.vimeo.com") {
+        const id = parsed.pathname.replace(/^\/+/, "").split("/")[0] || "";
+        if (/^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
       }
-      if (trimmed.includes("vimeo.com/")) {
-        const id = trimmed.split("vimeo.com/")[1]?.split("?")[0]?.split("/")[0];
-        if (id) return `https://player.vimeo.com/video/${id}`;
+      if (host === "player.vimeo.com") {
+        const match = parsed.pathname.match(/^\/video\/(\d+)$/);
+        if (match?.[1]) return `https://player.vimeo.com/video/${match[1]}`;
       }
     } catch {
-      const ytMatch = trimmed.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
-      if (ytMatch && ytMatch[1]) {
-        return `https://www.youtube.com/embed/${ytMatch[1]}`;
-      }
+      return null;
     }
     return null;
   };
@@ -2001,9 +2005,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                       <Download className="h-3.5 w-3.5 shrink-0" />
                                       <span>Download PDF</span>
                                     </button>
-                                  ) : att.url ? (
+                                  ) : getSafeHttpUrl(att.url) ? (
                                     <a
-                                      href={att.url}
+                                      href={getSafeHttpUrl(att.url)!}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
@@ -2048,9 +2052,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                 <span className="font-bold text-slate-800 truncate" title={slidesAttachment.name}>{slidesAttachment.name}</span>
                                 <span className="text-[10px] text-slate-500 font-mono shrink-0">({slidesAttachment.size || "PDF Slides"})</span>
                               </div>
-                              {slidesAttachment.url && (
+                              {getSafeResourceUrl(slidesAttachment.url) && (
                                 <a
-                                  href={slidesAttachment.url}
+                                  href={getSafeResourceUrl(slidesAttachment.url)!}
                                   download={slidesAttachment.name}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -2061,11 +2065,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                 </a>
                               )}
                             </div>
-                            {slidesAttachment.url && (
+                            {getSafeResourceUrl(slidesAttachment.url) && (
                               <div className="w-full h-[620px] rounded-2xl overflow-hidden border border-primary-soft-border bg-slate-100 shadow-xs">
                                 <iframe
-                                  src={slidesAttachment.url}
+                                  src={getSafeResourceUrl(slidesAttachment.url)!}
                                   className="w-full h-full border-0"
+                                  sandbox="allow-downloads"
                                   title={slidesAttachment.name || "Presentation Deck"}
                                 />
                               </div>
@@ -2096,19 +2101,21 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               </div>
 
                               <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
-                                {slidesAttachment.url && (
+                                {getSafeResourceUrl(slidesAttachment.url) && (
                                   <a
-                                    href={slidesAttachment.url}
+                                    href={getSafeResourceUrl(slidesAttachment.url)!}
                                     download={slidesAttachment.name}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
                                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                                   >
                                     <Download className="h-4 w-4" />
                                     <span>Download Slide Deck</span>
                                   </a>
                                 )}
-                                {slidesAttachment.url && slidesAttachment.url.startsWith("http") && !slidesAttachment.url.includes("localhost") && (
+                                {getSafeOfficeViewerUrl(slidesAttachment.url, "view") && (
                                   <a
-                                    href={`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(slidesAttachment.url)}`}
+                                    href={getSafeOfficeViewerUrl(slidesAttachment.url, "view")!}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-purple-300 bg-white hover:bg-purple-50 text-purple-700 font-bold text-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
@@ -2121,11 +2128,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                             </div>
 
                             {/* Public Office Online iframe if applicable */}
-                            {slidesAttachment.url && slidesAttachment.url.startsWith("https://") && !slidesAttachment.url.includes("localhost") && (
+                            {getSafeOfficeViewerUrl(slidesAttachment.url, "embed") && (
                               <div className="w-full h-[580px] rounded-2xl overflow-hidden border border-purple-200 shadow-sm bg-white">
                                 <iframe
-                                  src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(slidesAttachment.url)}`}
+                                  src={getSafeOfficeViewerUrl(slidesAttachment.url, "embed")!}
                                   className="w-full h-full border-0"
+                                  sandbox="allow-scripts allow-same-origin allow-forms"
                                   title={slidesAttachment.name}
                                 />
                               </div>
@@ -2165,10 +2173,12 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                   {videoAttachment?.name || "Uploaded Lecture Recording"}
                                 </span>
                               </span>
-                              {videoAttachment?.url && (
+                              {getSafeResourceUrl(videoAttachment?.url) && (
                                 <a
-                                  href={videoAttachment.url}
-                                  download={videoAttachment.name || "lecture_video.mp4"}
+                                  href={getSafeResourceUrl(videoAttachment?.url)!}
+                                  download={videoAttachment?.name || "lecture_video.mp4"}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
                                 >
                                   <Download className="h-3.5 w-3.5" />
@@ -2205,13 +2215,14 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               <iframe
                                 src={embedVideoUrl}
                                 className="w-full h-full border-0"
+                                sandbox="allow-scripts allow-same-origin allow-presentation"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                                 allowFullScreen
                                 title={activeLesson.title}
                               />
                             </div>
                           </div>
-                        ) : videoSourceUrl ? (
+                        ) : getSafeHttpUrl(videoSourceUrl) ? (
                           /* Other External Video Link */
                           <div className="w-full aspect-video rounded-2xl overflow-hidden border border-primary-soft-border bg-slate-900 shadow-md flex flex-col items-center justify-center p-6 text-white text-center space-y-4">
                             <div className="h-16 w-16 rounded-full bg-accent flex items-center justify-center text-slate-950 shadow-lg">
@@ -2222,7 +2233,7 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                               <p className="text-xs text-slate-300">Click below to open the video lecture stream</p>
                             </div>
                             <a
-                              href={videoSourceUrl}
+                              href={getSafeHttpUrl(videoSourceUrl)!}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
@@ -2243,11 +2254,11 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                           <span className="font-medium">
                             Tutor: {currentCourse?.teacherName || "Tutor"}
                           </span>
-                          {videoSourceUrl && (
+                          {getSafeHttpUrl(videoSourceUrl) && (
                             <a
-                              href={videoSourceUrl}
+                              href={getSafeHttpUrl(videoSourceUrl)!}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-soft hover:bg-primary-soft-border text-primary font-bold border border-primary-soft-border transition-colors"
                             >
                               <ExternalLink className="h-3 w-3" />
@@ -2291,9 +2302,9 @@ function CourseViewsForUser({ userId }: { userId: string | undefined }) {
                                   <span className="text-[10px] text-slate-500 font-mono font-bold">
                                     {att.size}
                                   </span>
-                                  {att.url && (
+                                  {getSafeResourceUrl(att.url) && (
                                     <a
-                                      href={att.url}
+                                      href={getSafeResourceUrl(att.url)!}
                                       download={att.name}
                                       target="_blank"
                                       rel="noopener noreferrer"

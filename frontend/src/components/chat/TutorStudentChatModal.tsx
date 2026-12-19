@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { getSafeHttpUrl } from "@/lib/utils";
 import { getChatSocket } from "@/lib/socket";
 import { UserAvatar } from "@/components/shared/UserAvatar";
 
@@ -627,11 +628,11 @@ export function TutorStudentChatModal({
           </div>
 
           <div className="flex items-center gap-2">
-            {teacher.meetUrl && effectiveIsEnrolled && (
+            {getSafeHttpUrl(teacher.meetUrl) && effectiveIsEnrolled && (
               <a
-                href={teacher.meetUrl}
+                href={getSafeHttpUrl(teacher.meetUrl)!}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-primary text-xs font-bold transition-all shadow-2xs"
                 title="Join Live Class Room"
               >

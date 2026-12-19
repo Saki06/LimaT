@@ -31,12 +31,12 @@ export function TozyAnimatedMascot({
   const [showHeart, setShowHeart] = useState(false);
 
   const sizeDimensions = {
-    xs: { wrapper: "w-8 h-8", img: "w-8 h-8", wing: "w-3 h-3" },
-    sm: { wrapper: "w-11 h-11", img: "w-11 h-11", wing: "w-4 h-4" },
-    md: { wrapper: "w-20 h-20", img: "w-20 h-20", wing: "w-7 h-7" },
-    lg: { wrapper: "w-32 h-32", img: "w-32 h-32", wing: "w-10 h-10" },
-    xl: { wrapper: "w-48 h-48", img: "w-48 h-48", wing: "w-14 h-14" },
-    hero: { wrapper: "w-64 h-64 sm:w-72 sm:h-72", img: "w-64 h-64 sm:w-72 sm:h-72", wing: "w-20 h-20" }
+    xs: { wrapper: "w-8 h-8", img: "w-8 h-8", wing: "w-3 h-3", sizes: "32px" },
+    sm: { wrapper: "w-11 h-11", img: "w-11 h-11", wing: "w-4 h-4", sizes: "44px" },
+    md: { wrapper: "w-20 h-20", img: "w-20 h-20", wing: "w-7 h-7", sizes: "80px" },
+    lg: { wrapper: "w-32 h-32", img: "w-32 h-32", wing: "w-10 h-10", sizes: "128px" },
+    xl: { wrapper: "w-48 h-48", img: "w-48 h-48", wing: "w-14 h-14", sizes: "192px" },
+    hero: { wrapper: "w-64 h-64 sm:w-72 sm:h-72", img: "w-64 h-64 sm:w-72 sm:h-72", wing: "w-20 h-20", sizes: "(max-width: 640px) 256px, 288px" }
   }[size];
 
   const handleClick = () => {
@@ -84,8 +84,15 @@ export function TozyAnimatedMascot({
         }`}
         title={interactive ? "Click Tozy for a friendly high-five!" : undefined}
       >
-        {/* Luminous Glow Halo */}
-        <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-cyan-300/30 via-emerald-300/20 to-amber-300/30 blur-md animate-tozy-glow pointer-events-none" />
+        {/* Luminous Glow Halo (radial-gradient avoids expensive blur-md filter compositing) */}
+        <div
+          aria-hidden="true"
+          className="absolute -inset-2 rounded-full pointer-events-none"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(103,232,249,0.28) 0%, rgba(110,231,183,0.18) 45%, rgba(252,211,77,0) 72%)",
+          }}
+        />
 
         {/* Left Wing (Animated Fluttering) */}
         {showWings && (
@@ -160,8 +167,9 @@ export function TozyAnimatedMascot({
             alt="Tozy the winged baby elephant - Newtoz mascot"
             width={288}
             height={288}
-            unoptimized
-            loading={loading}
+            sizes={sizeDimensions.sizes}
+            priority={loading === "eager"}
+            fetchPriority={loading === "eager" ? "high" : undefined}
             className="w-full h-full object-contain rounded-full ring-2 ring-emerald-300/40 p-0.5 bg-white/80"
           />
         </div>

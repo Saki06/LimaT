@@ -409,7 +409,104 @@ export const api = {
   // Tutor self-service SaaS subscription (backend-new /api/v1/saas-subscriptions)
   subscription: {
     async getMine() {
-      return apiRequest('/saas-subscriptions/me', { method: 'GET' });
+      const [subsRes, plansRes, bankRes] = await Promise.all([
+        apiRequest<Array<Record<string, unknown>>>('/saas-subscriptions/me', { method: 'GET' }),
+        apiRequest<Array<{ planCode: string; name: string; monthlyLkr: number; annualLkr: number }>>(
+          '/saas-subscriptions/plans',
+          { method: 'GET', auth: false }
+        ).catch(() => ({ success: false, data: [] as Array<{ planCode: string; name: string; monthlyLkr: number; annualLkr: number }> })),
+        apiRequest<{
+          bankName?: string;
+          accountName?: string;
+          accountNumber?: string;
+          branch?: string;
+          branchCode?: string;
+        }>('/saas-subscriptions/bank-details', { method: 'GET' }).catch(() => ({
+          success: false,
+          data: { bankName: '', accountName: '', accountNumber: '', branch: '', branchCode: '' },
+        })),
+      ]);
+
+      const rawList = Array.isArray(subsRes.data) ? subsRes.data : [];
+      const plans = Array.isArray(plansRes.data) ? plansRes.data : [];
+      const planCodeToKey = (code: string): 'starter' | 'pro' | 'enterprise' => {
+        const up = String(code || '').toUpperCase();
+        if (up.includes('STUDIO') || up.includes('ENTERPRISE')) return 'enterprise';
+        if (up.includes('PRO')) return 'pro';
+        return 'starter';
+      };
+      const planNameForCode = (code: string): string => {
+        const match = plans.find((p) => p.planCode === code);
+        return match?.name || code;
+      };
+
+      const activeSub = rawList.find((s) => String(s.status || '').toUpperCase() === 'ACTIVE');
+      const pendingSub = rawList.find((s) => String(s.status || '').toUpperCase() === 'PENDING');
+      const decidedSub = rawList.find((s) => {
+        const st = String(s.status || '').toUpperCase();
+        return st === 'ACTIVE' || st === 'REJECTED' || st === 'APPROVED';
+      });
+
+      const activePlanCode = String(activeSub?.planCode || 'SOLO_STARTER');
+      const activePlanKey = planCodeToKey(activePlanCode);
+      const activePlanMeta = plans.find((p) => p.planCode === activePlanCode);
+      const monthlyFeeLkr = activeSub
+        ? Number(activeSub.amountLkr ?? activePlanMeta?.monthlyLkr ?? 0)
+        : Number(activePlanMeta?.monthlyLkr ?? 0);
+
+      const bank = bankRes.data || {};
+
+      return {
+        success: true,
+        data: {
+          tenant: {
+            id: String(activeSub?.tenantId || pendingSub?.tenantId || ''),
+            name: '',
+            slug: '',
+            createdAt: String(activeSub?.createdAt || pendingSub?.createdAt || new Date().toISOString()),
+            plan: activePlanKey,
+            settings: {
+              renewalDate: activeSub?.endDate ? String(activeSub.endDate) : undefined,
+              monthlyFeeLkr,
+            },
+          },
+          enrolledStudents: 0,
+          bankDetails: {
+            bankName: bank.bankName || '',
+            accountName: bank.accountName || '',
+            accountNumber: bank.accountNumber || '',
+            branch: bank.branch || '',
+          },
+          pendingRequest: pendingSub
+            ? {
+                plan: planCodeToKey(String(pendingSub.planCode || '')),
+                planName: planNameForCode(String(pendingSub.planCode || '')),
+                amount: Number(pendingSub.amountLkr ?? 0),
+                reference: String(pendingSub.bankRefNo || '—'),
+                transferDate: String(pendingSub.createdAt || '').slice(0, 10),
+                requestedAt: String(pendingSub.createdAt || new Date().toISOString()),
+                hasSlip: Boolean(pendingSub.slipFileAssetId),
+              }
+            : null,
+          lastDecision: decidedSub
+            ? {
+                status: (String(decidedSub.status).toUpperCase() === 'REJECTED' ? 'REJECTED' : 'APPROVED') as 'APPROVED' | 'REJECTED',
+                planName: planNameForCode(String(decidedSub.planCode || '')),
+                reason: typeof decidedSub.reviewNotes === 'string' ? decidedSub.reviewNotes : undefined,
+                decidedAt: String(decidedSub.reviewedAt || decidedSub.updatedAt || decidedSub.createdAt || new Date().toISOString()),
+              }
+            : null,
+          history: rawList.map((s) => ({
+            id: String(s.id || ''),
+            amount: Number(s.amountLkr ?? 0),
+            currency: 'LKR',
+            status: String(s.status || 'PENDING'),
+            startDate: String(s.startDate || s.createdAt || ''),
+            endDate: s.endDate ? String(s.endDate) : null,
+          })),
+          plans,
+        },
+      };
     },
 
     async getPlans(signal?: AbortSignal) {
@@ -436,16 +533,59 @@ export const api = {
         pro: 'SOLO_PRO',
         enterprise: 'SOLO_STUDIO',
       };
-      return apiRequest('/saas-subscriptions', {
+      const planCode = planCodeMap[data.plan] ?? 'SOLO_STARTER';
+      const billingCycle = data.billingCycle ?? 'MONTHLY';
+
+      let resolvedAmountLkr = typeof data.amountLkr === 'number' && data.amountLkr > 0 ? data.amountLkr : 0;
+      if (!resolvedAmountLkr) {
+        const plansRes = await apiRequest<Array<{ planCode: string; monthlyLkr: number; annualLkr: number }>>(
+          '/saas-subscriptions/plans',
+          { method: 'GET', auth: false }
+        );
+        const matched = Array.isArray(plansRes.data)
+          ? plansRes.data.find((p) => p.planCode === planCode)
+          : undefined;
+        if (!matched) {
+          throw new ApiError({
+            status: 400,
+            code: 'INVALID_SAAS_PLAN',
+            message: 'Unable to determine plan pricing from backend.',
+          });
+        }
+        resolvedAmountLkr = billingCycle === 'YEARLY' ? matched.annualLkr : matched.monthlyLkr;
+      }
+
+      const created = await apiRequest<{ id: string } & Record<string, unknown>>('/saas-subscriptions', {
         method: 'POST',
         body: {
-          planCode: planCodeMap[data.plan] ?? 'SOLO_STARTER',
-          billingCycle: data.billingCycle ?? 'MONTHLY',
-          amountLkr: data.amountLkr ?? (data.plan === 'enterprise' ? 25000 : data.plan === 'pro' ? 15000 : 5000),
+          planCode,
+          billingCycle,
+          amountLkr: resolvedAmountLkr,
           ...(data.slipFileAssetId ? { slipFileAssetId: data.slipFileAssetId } : {}),
           ...(data.reference ? { bankRefNo: data.reference } : {}),
         },
       });
+
+      const createdId = created.data?.id;
+      if (createdId && data.file && !data.slipFileAssetId) {
+        const uploaded = await uploadFileAsset({
+          file: data.file,
+          category: 'SAAS_PAYMENT_EVIDENCE',
+          entityId: createdId,
+        });
+        await apiRequest(`/saas-subscriptions/${encodeURIComponent(createdId)}/slip`, {
+          method: 'PATCH',
+          body: { slipFileAssetId: uploaded.id },
+        });
+      }
+
+      const refreshed = await this.getMine();
+      return {
+        success: true,
+        activatedImmediately: false,
+        message: 'Subscription payment slip submitted for Super Admin review.',
+        data: refreshed.data,
+      };
     },
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -468,22 +608,21 @@ export const api = {
     async getBankDetails() {
       const res = await apiRequestEnvelope<{
         bankName?: string | null;
-        bankAccountName?: string | null;
-        bankAccountNumber?: string | null;
-        bankBranch?: string | null;
-        bankBranchCode?: string | null;
-        bankAccounts?: unknown[];
-      }>('/teachers/me', { method: 'GET' });
+        accountName?: string | null;
+        accountNumber?: string | null;
+        branch?: string | null;
+        branchCode?: string | null;
+      }>('/saas-subscriptions/bank-details', { method: 'GET' });
       if (!res.success || !res.data) return { success: false, data: null };
       return {
         success: true,
         data: {
           bankName: res.data.bankName ?? null,
-          accountName: res.data.bankAccountName ?? null,
-          accountNumber: res.data.bankAccountNumber ?? null,
-          branch: res.data.bankBranch ?? null,
-          branchCode: res.data.bankBranchCode ?? null,
-          bankAccounts: res.data.bankAccounts ?? [],
+          accountName: res.data.accountName ?? null,
+          accountNumber: res.data.accountNumber ?? null,
+          branch: res.data.branch ?? null,
+          branchCode: res.data.branchCode ?? null,
+          bankAccounts: [],
         },
       };
     },
@@ -539,14 +678,14 @@ export const api = {
       branch: string;
       branchCode?: string;
     }) {
-      return apiRequest('/teachers/me', {
+      return apiRequest('/super-admin/billing/bank-details', {
         method: 'PATCH',
         body: {
           bankName: data.bankName,
-          bankAccountName: data.accountName,
-          bankAccountNumber: data.accountNumber,
-          bankBranch: data.branch,
-          ...(data.branchCode !== undefined ? { bankBranchCode: data.branchCode } : {}),
+          accountName: data.accountName,
+          accountNumber: data.accountNumber,
+          branch: data.branch,
+          ...(data.branchCode !== undefined ? { branchCode: data.branchCode } : {}),
         },
       });
     },
@@ -1729,11 +1868,32 @@ export const api = {
       if (params?.search) query.append('search', params.search);
       if (params?.mine) query.append('mine', 'true');
       const qs = query.toString();
-      return apiRequestEnvelope(`/resources${qs ? `?${qs}` : ''}`, { method: 'GET' });
+      const res = await apiRequestEnvelope(`/resources${qs ? `?${qs}` : ''}`, { method: 'GET' });
+      if (res.success && Array.isArray(res.data)) {
+        res.data = res.data.map((item: Record<string, unknown>) => {
+          const meta =
+            item.metadataJson && typeof item.metadataJson === 'object' && !Array.isArray(item.metadataJson)
+              ? (item.metadataJson as Record<string, unknown>)
+              : null;
+          return meta ? { ...meta, ...item } : item;
+        });
+      }
+      return res;
     },
 
     async getById(id: string) {
-      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}`, { method: 'GET' });
+      const res = await apiRequestEnvelope(`/resources/${encodeURIComponent(id)}`, { method: 'GET' });
+      if (res.success && res.data && typeof res.data === 'object') {
+        const raw = res.data as Record<string, unknown>;
+        const meta =
+          raw.metadataJson && typeof raw.metadataJson === 'object' && !Array.isArray(raw.metadataJson)
+            ? (raw.metadataJson as Record<string, unknown>)
+            : null;
+        if (meta) {
+          res.data = { ...meta, ...raw };
+        }
+      }
+      return res;
     },
 
     async uploadFile(
@@ -1778,15 +1938,20 @@ export const api = {
       return response.blob();
     },
 
-    async create(data: ResourcePayload & { file?: File; fileAssetId?: string | null; packageId?: string | null }) {
+    async create(data: ResourcePayload & { file?: File; fileAssetId?: string | null; packageId?: string | null; metadataJson?: Record<string, unknown> | null }) {
       const rawType = String(data.resourceType || 'OTHER').toUpperCase();
       const resourceType =
         rawType === 'PAST_PAPER' || rawType === 'TUTE' || rawType === 'NOTES' || rawType === 'BOOK' || rawType === 'VIDEO_LINK'
           ? rawType
           : 'OTHER';
+      const rawStatus = String((data as { status?: string }).status || '').toLowerCase();
       const rawVis = String(data.visibility || 'PUBLIC').toUpperCase();
       const visibility =
-        rawVis === 'SUBSCRIBERS_ONLY' || rawVis === 'PRIVATE' ? rawVis : 'PUBLIC';
+        rawStatus === 'draft' || rawStatus === 'unpublished'
+          ? 'SUBSCRIBERS_ONLY'
+          : rawVis === 'SUBSCRIBERS_ONLY'
+            ? 'SUBSCRIBERS_ONLY'
+            : 'PUBLIC';
       const body: Record<string, unknown> = {
         title: String(data.title || 'Untitled Resource').trim(),
         resourceType,
@@ -1795,6 +1960,33 @@ export const api = {
       if (data.description !== undefined) body.description = data.description ? String(data.description).trim() : null;
       if (data.packageId) body.packageId = data.packageId;
       if (data.fileAssetId) body.fileAssetId = data.fileAssetId;
+
+      const metaSrc = data as Record<string, unknown>;
+      const metadata: Record<string, unknown> = {};
+      if (rawStatus === 'draft' || rawStatus === 'published' || rawStatus === 'unpublished') {
+        metadata.status = rawStatus;
+      }
+      if (metaSrc.subject !== undefined) metadata.subject = metaSrc.subject ? String(metaSrc.subject).trim() : null;
+      if (metaSrc.topic !== undefined) metadata.topic = metaSrc.topic ? String(metaSrc.topic).trim() : null;
+      if (metaSrc.allowDownload !== undefined) metadata.allowDownload = Boolean(metaSrc.allowDownload);
+      if (metaSrc.coverImage !== undefined) metadata.coverImage = metaSrc.coverImage ? String(metaSrc.coverImage).trim() : null;
+      if (metaSrc.year !== undefined && metaSrc.year !== '') {
+        const y = Number(metaSrc.year);
+        if (Number.isInteger(y)) metadata.year = y;
+      }
+      if (metaSrc.medium !== undefined) metadata.medium = metaSrc.medium ? String(metaSrc.medium).trim() : null;
+      if (metaSrc.examType !== undefined) metadata.examType = metaSrc.examType ? String(metaSrc.examType).trim() : null;
+      if (metaSrc.paperPart !== undefined) metadata.paperPart = metaSrc.paperPart ? String(metaSrc.paperPart).trim() : null;
+      if (metaSrc.markingSchemeNotes !== undefined) metadata.markingSchemeNotes = metaSrc.markingSchemeNotes ? String(metaSrc.markingSchemeNotes).trim() : null;
+      if (metaSrc.timeAllowedMinutes !== undefined && metaSrc.timeAllowedMinutes !== '') {
+        const mins = Number(metaSrc.timeAllowedMinutes);
+        if (Number.isInteger(mins) && mins > 0) metadata.timeAllowedMinutes = mins;
+      }
+      if (data.metadataJson === null) {
+        body.metadataJson = null;
+      } else if (Object.keys(metadata).length > 0) {
+        body.metadataJson = metadata;
+      }
 
       const created = await apiRequestEnvelope<{ id: string } & Record<string, unknown>>('/resources', {
         method: 'POST',
@@ -1813,10 +2005,13 @@ export const api = {
         });
         created.data.fileAssetId = uploaded.id;
       }
+      if (created.success && created.data?.metadataJson && typeof created.data.metadataJson === 'object' && !Array.isArray(created.data.metadataJson)) {
+        created.data = { ...(created.data.metadataJson as Record<string, unknown>), ...created.data };
+      }
       return created;
     },
 
-    async update(id: string, data: Partial<ResourcePayload> & { fileAssetId?: string | null; packageId?: string | null }) {
+    async update(id: string, data: Partial<ResourcePayload> & { fileAssetId?: string | null; packageId?: string | null; metadataJson?: Record<string, unknown> | null }) {
       const body: Record<string, unknown> = {};
       if (data.title !== undefined) body.title = String(data.title).trim();
       if (data.description !== undefined) body.description = data.description ? String(data.description).trim() : null;
@@ -1827,13 +2022,48 @@ export const api = {
             ? rawType
             : 'OTHER';
       }
-      if (data.visibility !== undefined) {
+      const rawStatus = String((data as { status?: string }).status || '').toLowerCase();
+      if (rawStatus === 'draft' || rawStatus === 'unpublished') {
+        body.visibility = 'SUBSCRIBERS_ONLY';
+      } else if (data.visibility !== undefined) {
         const rawVis = String(data.visibility).toUpperCase();
-        body.visibility = rawVis === 'SUBSCRIBERS_ONLY' || rawVis === 'PRIVATE' ? rawVis : 'PUBLIC';
+        body.visibility = rawVis === 'SUBSCRIBERS_ONLY' ? 'SUBSCRIBERS_ONLY' : 'PUBLIC';
       }
       if (data.packageId !== undefined) body.packageId = data.packageId || null;
       if (data.fileAssetId !== undefined) body.fileAssetId = data.fileAssetId || null;
-      return apiRequestEnvelope(`/resources/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+
+      const metaSrc = data as Record<string, unknown>;
+      const metadata: Record<string, unknown> = {};
+      if (rawStatus === 'draft' || rawStatus === 'published' || rawStatus === 'unpublished') {
+        metadata.status = rawStatus;
+      }
+      if (metaSrc.subject !== undefined) metadata.subject = metaSrc.subject ? String(metaSrc.subject).trim() : null;
+      if (metaSrc.topic !== undefined) metadata.topic = metaSrc.topic ? String(metaSrc.topic).trim() : null;
+      if (metaSrc.allowDownload !== undefined) metadata.allowDownload = Boolean(metaSrc.allowDownload);
+      if (metaSrc.coverImage !== undefined) metadata.coverImage = metaSrc.coverImage ? String(metaSrc.coverImage).trim() : null;
+      if (metaSrc.year !== undefined) {
+        const y = metaSrc.year === '' || metaSrc.year === null ? null : Number(metaSrc.year);
+        if (y === null || Number.isInteger(y)) metadata.year = y;
+      }
+      if (metaSrc.medium !== undefined) metadata.medium = metaSrc.medium ? String(metaSrc.medium).trim() : null;
+      if (metaSrc.examType !== undefined) metadata.examType = metaSrc.examType ? String(metaSrc.examType).trim() : null;
+      if (metaSrc.paperPart !== undefined) metadata.paperPart = metaSrc.paperPart ? String(metaSrc.paperPart).trim() : null;
+      if (metaSrc.markingSchemeNotes !== undefined) metadata.markingSchemeNotes = metaSrc.markingSchemeNotes ? String(metaSrc.markingSchemeNotes).trim() : null;
+      if (metaSrc.timeAllowedMinutes !== undefined) {
+        const mins = metaSrc.timeAllowedMinutes === '' || metaSrc.timeAllowedMinutes === null ? null : Number(metaSrc.timeAllowedMinutes);
+        if (mins === null || (Number.isInteger(mins) && mins > 0)) metadata.timeAllowedMinutes = mins;
+      }
+      if (data.metadataJson === null) {
+        body.metadataJson = null;
+      } else if (Object.keys(metadata).length > 0) {
+        body.metadataJson = metadata;
+      }
+
+      const res = await apiRequestEnvelope<Record<string, unknown>>(`/resources/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+      if (res.success && res.data?.metadataJson && typeof res.data.metadataJson === 'object' && !Array.isArray(res.data.metadataJson)) {
+        res.data = { ...(res.data.metadataJson as Record<string, unknown>), ...res.data };
+      }
+      return res;
     },
 
     async delete(id: string) {
@@ -1906,7 +2136,11 @@ export const api = {
           const q = questionsList[i];
           const qTypeRaw = String(q.questionType || q.type || 'MCQ').toUpperCase();
           const questionType =
-            qTypeRaw === 'MULTI_SELECT' || qTypeRaw === 'TRUE_FALSE' || qTypeRaw === 'SHORT_ANSWER' ? qTypeRaw : 'MCQ';
+            qTypeRaw === 'MULTI_SELECT' || qTypeRaw === 'TRUE_FALSE' || qTypeRaw === 'SHORT_ANSWER'
+              ? qTypeRaw
+              : qTypeRaw === 'NUMERICAL'
+                ? 'SHORT_ANSWER'
+                : 'MCQ';
           const options = Array.isArray(q.optionsJson ?? q.options)
             ? ((q.optionsJson ?? q.options) as string[]).map((o) => String(o).trim()).filter(Boolean)
             : undefined;
@@ -1975,7 +2209,11 @@ export const api = {
       if (data.maxMarks !== undefined || data.totalMarks !== undefined) {
         body.maxMarks = Math.max(1, Math.floor(Number(data.maxMarks ?? data.totalMarks)));
       }
-      if (data.maxAttempts !== undefined) body.maxAttempts = data.maxAttempts;
+      if (data.maxAttempts !== undefined) {
+        body.maxAttempts = data.maxAttempts;
+      } else if (data.allowRetake !== undefined) {
+        body.maxAttempts = data.allowRetake ? 3 : 1;
+      }
       if (data.dueDate !== undefined) {
         if (!data.dueDate) {
           body.dueDate = null;
@@ -1988,7 +2226,66 @@ export const api = {
         const s = String(data.status).toUpperCase();
         if (s === 'DRAFT' || s === 'PUBLISHED' || s === 'CLOSED') body.status = s;
       }
-      return apiRequest(`/quizzes/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+      const updatedRes = await apiRequest(`/quizzes/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+
+      // CRIT-16: Synchronize quiz questions when provided during edit
+      if (Array.isArray(data.questions)) {
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        const incomingQuestions = data.questions as unknown as Array<Record<string, unknown>>;
+        const existingQuiz = await apiRequestEnvelope<{ questions?: Array<{ id: string }> }>(
+          `/quizzes/${encodeURIComponent(id)}`,
+          { method: 'GET' }
+        ).catch(() => ({ success: false, data: { questions: [] as Array<{ id: string }> } }));
+        const existingIds = new Set(
+          Array.isArray(existingQuiz.data?.questions)
+            ? existingQuiz.data.questions.map((q) => q.id).filter(Boolean)
+            : []
+        );
+        const keptIds = new Set<string>();
+
+        for (let i = 0; i < incomingQuestions.length; i++) {
+          const q = incomingQuestions[i];
+          const qTypeRaw = String(q.questionType || q.type || 'MCQ').toUpperCase();
+          const questionType: 'MCQ' | 'MULTI_SELECT' | 'TRUE_FALSE' | 'SHORT_ANSWER' =
+            qTypeRaw === 'MULTI_SELECT' || qTypeRaw === 'TRUE_FALSE' || qTypeRaw === 'SHORT_ANSWER'
+              ? qTypeRaw
+              : qTypeRaw === 'NUMERICAL'
+                ? 'SHORT_ANSWER'
+                : 'MCQ';
+          const options = Array.isArray(q.optionsJson ?? q.options)
+            ? ((q.optionsJson ?? q.options) as string[]).map((o) => String(o).trim()).filter(Boolean)
+            : undefined;
+          let correctAnswer: unknown = q.correctAnswerJson ?? q.correctAnswer ?? q.correctOptionIndex;
+          if (typeof correctAnswer === 'number' && options && options[correctAnswer] !== undefined) {
+            correctAnswer = options[correctAnswer];
+          }
+          const questionBody = {
+            orderIndex: i + 1,
+            questionType,
+            prompt: String(q.prompt || q.questionText || `Question ${i + 1}`).trim(),
+            ...(options && options.length >= 2 ? { optionsJson: options } : {}),
+            marks: Math.max(1, Math.floor(Number(q.marks) || 10)),
+            correctAnswerJson: correctAnswer ?? (options?.[0] || 'A'),
+            ...(q.explanation !== undefined ? { explanation: q.explanation ? String(q.explanation).trim() : null } : {}),
+          };
+
+          const rawQId = typeof q.id === 'string' ? q.id : '';
+          if (rawQId && uuidPattern.test(rawQId) && existingIds.has(rawQId)) {
+            keptIds.add(rawQId);
+            await this.updateQuestion(id, rawQId, questionBody);
+          } else {
+            await this.createQuestion(id, questionBody);
+          }
+        }
+
+        for (const existingId of existingIds) {
+          if (!keptIds.has(existingId)) {
+            await this.deleteQuestion(id, existingId);
+          }
+        }
+      }
+
+      return updatedRes;
     },
 
     async delete(id: string) {
@@ -2255,20 +2552,17 @@ export const api = {
       });
     },
 
-    async submitPayment(registrationId: string, file: File, bankRefNo: string, amount = 0): Promise<void> {
+    async submitPayment(paymentId: string, file: File, bankRefNo: string): Promise<void> {
       const uploaded = await uploadFileAsset({
         file,
         category: 'SPORTS_PAYMENT_EVIDENCE',
-        entityId: registrationId,
+        entityId: paymentId,
       });
-      await apiRequest('/sports/payments', {
-        method: 'POST',
+      await apiRequest(`/sports/payments/${encodeURIComponent(paymentId)}/slip`, {
+        method: 'PATCH',
         body: {
-          registrationId,
-          amount,
-          paymentMethod: 'BANK_SLIP',
           slipFileAssetId: uploaded.id,
-          bankRefNo,
+          ...(bankRefNo?.trim() && bankRefNo.trim().length >= 3 ? { bankRefNo: bankRefNo.trim() } : {}),
         },
       });
     },
@@ -3333,6 +3627,18 @@ export const api = {
       const res = await apiRequest(`/admin/teachers/${encodeURIComponent(id)}/verify`, {
         method: 'PATCH',
         body: { isVerified },
+      });
+      return res.data;
+    },
+
+    async updateUserStatus(id: string, status: 'ACTIVE' | 'SUSPENDED' | boolean, reason?: string) {
+      const isActive = typeof status === 'boolean' ? status : status === 'ACTIVE';
+      const res = await apiRequest(`/admin/users/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        body: {
+          isActive,
+          ...(reason && reason.trim().length >= 3 ? { reason: reason.trim() } : {}),
+        },
       });
       return res.data;
     },

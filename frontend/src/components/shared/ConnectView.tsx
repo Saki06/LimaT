@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { useHubSettings } from "@/context/AdminContext";
 import { api } from "@/lib/api";
+import { getSafeHttpUrl } from "@/lib/utils";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { mergeUniqueById } from "@/lib/pagination";
 import { preparePaymentSlipFile } from "@/lib/slipUpload";
@@ -891,25 +892,10 @@ export function ConnectView() {
   const handleConfirmSubscribe = async () => {
     setCheckoutError(null);
 
-    // Strict validation: Do not allow proceeding without proper payment details
+    // Strict validation: Do not allow raw card collection without a tokenized hosted gateway (CRIT-06)
     if (paymentMethod === "card") {
-      const rawCard = cardNumber.replace(/\s+/g, "");
-      if (!rawCard) {
-        setCheckoutError("Please enter your 16-digit card number.");
-        return;
-      }
-      if (rawCard.length < 15 || rawCard.length > 19) {
-        setCheckoutError("Card number must be 16 digits.");
-        return;
-      }
-      if (!cardExpiry || !/^(0[1-9]|1[0-2])\/\d{2}$/.test(cardExpiry.trim())) {
-        setCheckoutError("Please enter a valid card expiry date (MM/YY).");
-        return;
-      }
-      if (!cardCvc || cardCvc.trim().length < 3) {
-        setCheckoutError("Please enter a valid 3 or 4-digit CVC code.");
-        return;
-      }
+      setCheckoutError("Online card checkout is temporarily unavailable until a hosted payment gateway is enabled. Please use Bank Slip Upload.");
+      return;
     } else if (paymentMethod === "bank_slip") {
       if (!uploadedSlipName && !uploadedSlipDataUrl) {
         setCheckoutError("Please upload your bank deposit slip or transfer receipt screenshot.");
@@ -1000,14 +986,11 @@ export function ConnectView() {
         });
       } else {
         res = await api.students.checkoutPackage(targetPackageId, {
-          paymentMethod: paymentMethod === 'card' ? 'CARD' : 'BANK_SLIP',
+          paymentMethod: 'BANK_SLIP',
           paidAmountLkr: Number(item.amount) || 0,
           bankName: activeBankDetails?.bankName || undefined,
-          cardNumber: paymentMethod === 'card' ? cardNumber : undefined,
-          cardExpiry: paymentMethod === 'card' ? cardExpiry : undefined,
-          cardCvc: paymentMethod === 'card' ? cardCvc : undefined,
-          bankRefNo: paymentMethod === 'bank_slip' ? (bankRefNo.trim() || undefined) : `TXN-CARD-${Date.now().toString().slice(-6)}`,
-          file: paymentMethod === 'bank_slip' ? uploadedSlipFile || undefined : undefined,
+          bankRefNo: bankRefNo.trim() || undefined,
+          file: uploadedSlipFile || undefined,
         });
       }
 
@@ -1037,7 +1020,7 @@ export function ConnectView() {
           date: d.date || new Date().toISOString().split('T')[0],
           validUntil: d.validUntil || '2026-12-01',
           status: isPending ? 'pending_slip' : 'active',
-          paymentMethod: d.paymentMethod || (paymentMethod === "card" ? "Card (Visa/Mastercard)" : "Bank Deposit"),
+          paymentMethod: d.paymentMethod || "Bank Deposit",
           receiptNo: d.receiptNo || '',
           meetUrl: d.meetUrl || item.meetUrl,
         };
@@ -1139,9 +1122,11 @@ export function ConnectView() {
     );
   };
 
-  // Handle toggling feature on the active tenant
+  const canManageTenantFeatures = currentRole === "admin" || currentRole === "super_admin";
+
+  // Handle toggling feature on the active tenant (Admin / Super Admin only — CRIT-05)
   const handleToggleFeature = (featureKey: string, currentVal: boolean, label: string) => {
-    if (!activeTenant) return;
+    if (!canManageTenantFeatures || !activeTenant) return;
     const nextVal = !currentVal;
     updateTenantFeature(activeTenant.id, featureKey, nextVal);
     // If enabling sub-option but parent module is disabled, enable parent module too
@@ -1171,27 +1156,32 @@ export function ConnectView() {
           </div>
           <h2 className="text-2xl font-black text-foreground">Find Teachers Option is Currently Disabled</h2>
           <p className="mt-2 text-xs text-slate-500 max-w-lg mx-auto">
-            The Find Teachers &amp; Tuition Connect module is turned off for <strong>{activeTenant?.name || "this workspace"}</strong>. You can re-enable it from the Super Admin Sub-Feature Matrix or click the button below.
+            The Find Teachers &amp; Tuition Connect module is turned off for <strong>{activeTenant?.name || "this workspace"}</strong>.{" "}
+            {canManageTenantFeatures
+              ? "You can re-enable it from the Super Admin Sub-Feature Matrix or click the button below."
+              : "Please contact your academy administrator to enable this module."}
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <button
-              onClick={() => {
-                if (activeTenant) {
-                  updateTenantFeature(activeTenant.id, "find_teachers", true);
-                  updateTenantFeature(activeTenant.id, "tuition_subscriptions", true);
-                  addToast({
-                    type: "success",
-                    title: "Feature Re-Enabled",
-                    message: `Find Teachers option re-enabled for ${activeTenant.name}!`
-                  });
-                }
-              }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-            >
-              <Power className="w-4 h-4 text-emerald-300" />
-              <span>Enable Find Teachers Option Now</span>
-            </button>
+            {canManageTenantFeatures && (
+              <button
+                onClick={() => {
+                  if (activeTenant) {
+                    updateTenantFeature(activeTenant.id, "find_teachers", true);
+                    updateTenantFeature(activeTenant.id, "tuition_subscriptions", true);
+                    addToast({
+                      type: "success",
+                      title: "Feature Re-Enabled",
+                      message: `Find Teachers option re-enabled for ${activeTenant.name}!`
+                    });
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+              >
+                <Power className="w-4 h-4 text-emerald-300" />
+                <span>Enable Find Teachers Option Now</span>
+              </button>
+            )}
             <button
               onClick={() => setCurrentView("dashboard")}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all cursor-pointer"
@@ -1361,29 +1351,34 @@ export function ConnectView() {
             <div>
               <h3 className="text-base font-black text-amber-950">All 3 Find Teachers Sub-Options Are Currently Disabled</h3>
               <p className="text-xs text-amber-800 mt-1 max-w-md mx-auto">
-                Option 1 (Find Teachers), Option 2 (Subscriptions), and Option 3 (Study Groups) are currently disabled. You can re-enable any of them using the buttons below:
+                Option 1 (Find Teachers), Option 2 (Subscriptions), and Option 3 (Study Groups) are currently disabled.{" "}
+                {canManageTenantFeatures
+                  ? "You can re-enable any of them using the buttons below:"
+                  : "Please contact your academy administrator to enable these sections."}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <button
-                onClick={() => handleToggleFeature("sub_connect_find_teachers", false, "Option 1: Find Teachers Tab")}
-                className="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-primary-hover"
-              >
-                + Enable Option 1 (Find Teachers)
-              </button>
-              <button
-                onClick={() => handleToggleFeature("sub_connect_subscriptions", false, "Option 2: Subscriptions & Invoices Tab")}
-                className="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-blue-800"
-              >
-                + Enable Option 2 (Subscriptions & Invoices)
-              </button>
-              <button
-                onClick={() => handleToggleFeature("sub_connect_study_groups", false, "Option 3: Peer Study Groups Tab")}
-                className="px-3.5 py-2 rounded-xl bg-purple-700 text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-purple-800"
-              >
-                + Enable Option 3 (Study Groups)
-              </button>
-            </div>
+            {canManageTenantFeatures && (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <button
+                  onClick={() => handleToggleFeature("sub_connect_find_teachers", false, "Option 1: Find Teachers Tab")}
+                  className="px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-primary-hover"
+                >
+                  + Enable Option 1 (Find Teachers)
+                </button>
+                <button
+                  onClick={() => handleToggleFeature("sub_connect_subscriptions", false, "Option 2: Subscriptions & Invoices Tab")}
+                  className="px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-blue-800"
+                >
+                  + Enable Option 2 (Subscriptions & Invoices)
+                </button>
+                <button
+                  onClick={() => handleToggleFeature("sub_connect_study_groups", false, "Option 3: Peer Study Groups Tab")}
+                  className="px-3.5 py-2 rounded-xl bg-purple-700 text-white text-xs font-bold shadow-xs cursor-pointer hover:bg-purple-800"
+                >
+                  + Enable Option 3 (Study Groups)
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -1721,11 +1716,11 @@ export function ConnectView() {
                     )}
 
                     {/* Actions Row */}
-                    {(teacher.meetUrl || (teacherPlans.length === 0 && !isSubscribed)) && (
+                    {(getSafeHttpUrl(teacher.meetUrl) || (teacherPlans.length === 0 && !isSubscribed)) && (
                       <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 mt-4 flex-wrap">
-                        {teacher.meetUrl ? (
+                        {getSafeHttpUrl(teacher.meetUrl) ? (
                           <a
-                            href={teacher.meetUrl}
+                            href={getSafeHttpUrl(teacher.meetUrl)!}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all hover:scale-[1.02]"
@@ -2008,11 +2003,11 @@ export function ConnectView() {
                               {group.isJoined ? "Joined Circle ✓ (Leave)" : "Join Study Circle"}
                             </button>
 
-                            {group.isJoined && group.meetUrl && (
+                            {group.isJoined && getSafeHttpUrl(group.meetUrl) && (
                               <a
-                                href={group.meetUrl}
+                                href={getSafeHttpUrl(group.meetUrl)!}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                               >
                                 <Video className="h-3.5 w-3.5" />
@@ -2496,48 +2491,31 @@ export function ConnectView() {
                   )}
                 </div>
 
-                {/* Payment Details form depending on method */}
+                {/* Payment Details form depending on method (CRIT-06: no raw card PAN/CVC collection) */}
                 {isCardPaymentEnabled && paymentMethod === "card" ? (
-                  <div className="space-y-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                        <span>Card Number</span>
-                        <span className="text-[10px] font-semibold text-slate-400">16 digits</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={cardNumber}
-                        placeholder="4242 •••• •••• 4242"
-                        maxLength={19}
-                        onChange={(e) => handleCardNumberChange(e.target.value)}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono text-xs font-semibold focus:outline-none focus:border-primary"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-3 p-4 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs text-amber-950">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-slate-700">Expiry Date</label>
-                        <input
-                          type="text"
-                          value={cardExpiry}
-                          placeholder="MM/YY"
-                          maxLength={5}
-                          onChange={(e) => handleExpiryChange(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-center focus:outline-none focus:border-primary"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-slate-700">CVC / CVV</label>
-                        <input
-                          type="password"
-                          value={cardCvc}
-                          placeholder="CVC"
-                          maxLength={4}
-                          onChange={(e) => handleCvcChange(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-center focus:outline-none focus:border-primary"
-                        />
+                        <p className="font-bold">Online Card Gateway Unavailable</p>
+                        <p className="text-amber-900 leading-relaxed">
+                          For PCI-DSS security, raw card numbers are not collected directly in this form. Please complete your enrollment using Bank Slip Upload until a tokenized payment gateway is connected.
+                        </p>
                       </div>
                     </div>
+                    {isBankSlipEnabled && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentMethod("bank_slip");
+                          setCheckoutError(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Building className="h-3.5 w-3.5" />
+                        <span>Switch to Bank Slip Upload</span>
+                      </button>
+                    )}
                   </div>
                 ) : isBankSlipEnabled && paymentMethod === "bank_slip" ? (
                   <div className="space-y-3 p-3 sm:p-4 rounded-2xl bg-amber-50/50 border border-amber-200 text-xs">

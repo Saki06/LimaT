@@ -146,7 +146,7 @@ export function CheckRegistrationView({
                       {registration.status}
                     </Badge>
                     <span className="text-xs font-semibold text-slate-600">
-                      LKR {registration.eventFee.toLocaleString()}
+                      LKR {Number((registration as { eventFee?: number; eventFeeLkr?: number; totalAmountLkr?: number; totalAmount?: number }).eventFee ?? (registration as { eventFeeLkr?: number }).eventFeeLkr ?? (registration as { totalAmountLkr?: number }).totalAmountLkr ?? (registration as { totalAmount?: number }).totalAmount ?? 0).toLocaleString()}
                     </span>
                   </div>
                   {currentRole === "student" && (

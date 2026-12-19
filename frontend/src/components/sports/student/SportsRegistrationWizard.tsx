@@ -1168,7 +1168,7 @@ export function SportsRegistrationWizard({
                         const invitations = await api.sports.getMyTeamInvitations();
                         const invitation = invitations.find((item) => item.code === enteredTeamCode.trim().toUpperCase());
                         if (!invitation) throw new Error("No active invitation for this code was found.");
-                        await api.sports.respondTeamInvitation(invitation.code, "accept");
+                        await api.sports.respondTeamInvitation(invitation.id, "accept");
                         setJoinedTeam(invitation.team.name);
                       } catch (error) {
                         setJoinError(error instanceof Error ? error.message : "Unable to join team.");

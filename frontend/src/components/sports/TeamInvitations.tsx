@@ -40,10 +40,15 @@ export function TeamInvitations({ manager, teams }: {
       setMessage("Select a team.");
       return;
     }
+    const trimmedTarget = email.trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(trimmedTarget)) {
+      setMessage("Enter a valid Student User ID (UUID). Email-based invites require backend lookup support.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
-      await api.sports.inviteTeamMember(teamId, email);
+      await api.sports.inviteTeamMember(teamId, trimmedTarget);
       setEmail("");
       setMessage("Invitation sent to the student's sports team inbox.");
     } catch (error) {
@@ -84,8 +89,8 @@ export function TeamInvitations({ manager, teams }: {
             <option value="">Select team</option>
             {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
           </CustomSelect>
-          <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)}
-            placeholder="Student email" aria-label="Student email" className="rounded border p-2" />
+          <input type="text" required value={email} onChange={(event) => setEmail(event.target.value)}
+            placeholder="Student User ID (UUID)" aria-label="Student User ID (UUID)" className="rounded border p-2 font-mono text-xs" />
           <Button type="submit" disabled={busy}>Send invitation</Button>
         </form>
       ) : (

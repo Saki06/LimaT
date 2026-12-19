@@ -331,6 +331,8 @@ export function QuizBuilderModal({
       totalMarks: totalCalculatedMarks,
       questions: questions.map((q, idx) => ({
         ...q,
+        // Map numerical -> short_answer so backend/api.ts never corrupts it into an optionless MCQ (CRIT-16)
+        type: q.type === "numerical" ? "short_answer" : q.type,
         id: q.id || `q_${Date.now()}_${idx + 1}`,
         marks: Number(q.marks) || 10
       }))

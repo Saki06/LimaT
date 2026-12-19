@@ -672,20 +672,21 @@ model TeacherProfile {
 
 /// Model 12: Solo Tutor tuition package.
 model Package {
-  id           String       @id @default(uuid()) @db.Uuid
-  tenantId     String       @map("tenant_id") @db.Uuid
-  teacherId    String       @map("teacher_id") @db.Uuid
-  title        String
-  description  String?
-  subject      String?
-  gradeLevel   String?      @map("grade_level")
-  priceLkr     Decimal      @map("price_lkr") @db.Decimal(12, 2)
-  billingCycle BillingCycle @map("billing_cycle")
-  durationDays Int          @default(30) @map("duration_days")
-  isPublished  Boolean      @default(false) @map("is_published")
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt    DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  id                 String       @id @default(uuid()) @db.Uuid
+  tenantId           String       @map("tenant_id") @db.Uuid
+  teacherId          String       @map("teacher_id") @db.Uuid
+  title              String
+  description        String?
+  subject            String?
+  gradeLevel         String?      @map("grade_level")
+  priceLkr           Decimal      @map("price_lkr") @db.Decimal(12, 2)
+  billingCycle       BillingCycle @map("billing_cycle")
+  durationDays       Int          @default(30) @map("duration_days")
+  liveClassesPerWeek Int          @default(0) @map("live_classes_per_week")
+  isPublished        Boolean      @default(false) @map("is_published")
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt          DateTime?    @map("deleted_at") @db.Timestamptz(6)
 
   tenant            Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   teacher           TeacherProfile        @relation(fields: [teacherId], references: [id], onDelete: Restrict)
@@ -1298,6 +1299,7 @@ model LibraryResource {
   resourceType  ResourceType       @map("resource_type")
   visibility    ResourceVisibility @default(SUBSCRIBERS_ONLY)
   fileAssetId   String?            @map("file_asset_id") @db.Uuid
+  metadataJson  Json?              @map("metadata_json")
   viewCount     Int                @default(0) @map("view_count")
   downloadCount Int                @default(0) @map("download_count")
   createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)

@@ -17,15 +17,14 @@ export const metadata: Metadata = {
     "Newtoz (newtoz.com) — Shape Your Future. Smart interactive learning ecosystem guided by Tozy, the friendly winged baby elephant student companion.",
   icons: {
     icon: [
-      { url: "/favicon.ico" },
-      { url: "/images/tozy_icon.png", type: "image/png" },
-      { url: "/images/tozy_icon.jpg" }
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png" },
     ],
     shortcut: "/favicon.ico",
     apple: [
-      { url: "/images/tozy_icon.png" }
-    ]
-  }
+      { url: "/apple-icon.png" },
+    ],
+  },
 };
 
 export default function RootLayout({
@@ -39,9 +38,6 @@ export default function RootLayout({
         <Script id="newtoz-theme-bootstrap" strategy="beforeInteractive">
           {`try { var savedTheme = localStorage.getItem('lms_theme'); var activeTheme = savedTheme === 'dark' ? 'dark' : 'light'; document.documentElement.dataset.theme = activeTheme; document.documentElement.style.colorScheme = activeTheme; } catch (_) { document.documentElement.dataset.theme = 'light'; document.documentElement.style.colorScheme = 'light'; }`}
         </Script>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/images/tozy_icon.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/images/tozy_icon.png" />
       </head>
       <body suppressHydrationWarning className="min-h-full bg-background text-foreground font-sans selection:bg-primary selection:text-white flex flex-col">
         <Providers>{children}</Providers>

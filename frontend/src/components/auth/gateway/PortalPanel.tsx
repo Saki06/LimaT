@@ -1,22 +1,25 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
 import { useRef, type PointerEvent, type ReactNode } from "react";
 
 export function PortalPanel({
   children,
   className,
-  index,
 }: {
   children: ReactNode;
   className: string;
   index: number;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const reducedMotion = useReducedMotion();
 
   function tilt(event: PointerEvent<HTMLDivElement>) {
-    if (reducedMotion || event.pointerType !== "mouse" || !panel.current) return;
+    if (
+      event.pointerType !== "mouse" ||
+      !panel.current ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = (event.clientX - bounds.left) / bounds.width - 0.5;
     const y = (event.clientY - bounds.top) / bounds.height - 0.5;
@@ -32,13 +35,7 @@ export function PortalPanel({
   }
 
   return (
-    <motion.div
-      className="portal-panel-wrap"
-      initial={reducedMotion ? false : { opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.55, delay: reducedMotion ? 0 : index * 0.09 }}
-    >
+    <div className="portal-panel-wrap">
       <div
         ref={panel}
         className={`portal-panel ${className}`}
@@ -47,6 +44,6 @@ export function PortalPanel({
       >
         {children}
       </div>
-    </motion.div>
+    </div>
   );
 }

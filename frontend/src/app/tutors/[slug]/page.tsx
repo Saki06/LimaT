@@ -22,6 +22,13 @@ import {
   Play
 } from "lucide-react";
 import { api } from "@/lib/api";
+import {
+  getSafeHttpUrl,
+  getSafeTelegramUrl,
+  getSafeWhatsAppUrl,
+  getSafeYouTubeEmbedUrl,
+  getSafeYouTubeUrl,
+} from "@/lib/utils";
 
 interface PublicTutorData {
   id: string;
@@ -81,19 +88,13 @@ interface PublicTutorData {
   }>;
 }
 
-function getYouTubeEmbedUrl(url?: string): string | null {
-  if (!url) return null;
-  try {
-    const shortsMatch = url.match(/shorts\/([a-zA-Z0-9_-]+)/);
-    if (shortsMatch) return `https://www.youtube-nocookie.com/embed/${shortsMatch[1]}`;
-    const watchMatch = url.match(/v=([a-zA-Z0-9_-]+)/);
-    if (watchMatch) return `https://www.youtube-nocookie.com/embed/${watchMatch[1]}`;
-    const beMatch = url.match(/youtu\.be\/([a-zA-Z0-9_-]+)/);
-    if (beMatch) return `https://www.youtube-nocookie.com/embed/${beMatch[1]}`;
-    return null;
-  } catch {
-    return null;
-  }
+function getSafeWhatsAppHref(whatsappNumber?: string, message?: string): string | null {
+  if (!whatsappNumber) return null;
+  const digits = whatsappNumber.replace(/[^0-9]/g, "");
+  if (!digits) return null;
+  const base = `https://wa.me/${digits}`;
+  const full = message ? `${base}?text=${encodeURIComponent(message)}` : base;
+  return getSafeWhatsAppUrl(full);
 }
 
 export default function TutorPublicStudioPage() {
@@ -151,7 +152,10 @@ export default function TutorPublicStudioPage() {
     const text = encodeURIComponent(
       `Check out ${tutor?.name || "Tutor"}'s official teaching studio on Newtoz LMS: ${window.location.href}`
     );
-    window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
+    const shareUrl = getSafeWhatsAppUrl(`https://api.whatsapp.com/send?text=${text}`);
+    if (shareUrl) {
+      window.open(shareUrl, "_blank", "noopener,noreferrer");
+    }
   };
 
   const parsePackageFeatures = (features?: string[] | string): string[] => {
@@ -360,11 +364,11 @@ export default function TutorPublicStudioPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              {tutor.whatsappNumber ? (
+              {getSafeWhatsAppHref(tutor.whatsappNumber) ? (
                 <a
-                  href={`https://wa.me/${tutor.whatsappNumber.replace(/[^0-9]/g, "")}`}
+                  href={getSafeWhatsAppHref(tutor.whatsappNumber)!}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>Chat on WhatsApp</span>
@@ -372,11 +376,11 @@ export default function TutorPublicStudioPage() {
                 </a>
               ) : null}
 
-              {tutor.youtubeUrl ? (
+              {getSafeYouTubeUrl(tutor.youtubeUrl) ? (
                 <a
-                  href={tutor.youtubeUrl}
+                  href={getSafeYouTubeUrl(tutor.youtubeUrl)!}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="px-3.5 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 text-xs font-bold flex items-center gap-1.5 transition-colors"
                 >
                   <Play className="h-3.5 w-3.5 fill-red-600" />
@@ -384,11 +388,11 @@ export default function TutorPublicStudioPage() {
                 </a>
               ) : null}
 
-              {tutor.telegramUrl ? (
+              {getSafeTelegramUrl(tutor.telegramUrl) ? (
                 <a
-                  href={tutor.telegramUrl}
+                  href={getSafeTelegramUrl(tutor.telegramUrl)!}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="px-3.5 py-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 text-xs font-bold flex items-center gap-1.5 transition-colors"
                 >
                   <span>Telegram</span>
@@ -416,28 +420,31 @@ export default function TutorPublicStudioPage() {
             </div>
 
             {/* Video Lecture / Short Showcase */}
-            {tutor.youtubeUrl && getYouTubeEmbedUrl(tutor.youtubeUrl) ? (
+            {tutor.youtubeUrl && getSafeYouTubeEmbedUrl(tutor.youtubeUrl) ? (
               <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-extrabold text-base text-foreground flex items-center gap-2">
                     <Play className="h-4 w-4 fill-red-600 text-red-600" />
                     <span>Featured Video Lecture &amp; Demo</span>
                   </h3>
-                  <a
-                    href={tutor.youtubeUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-bold text-red-600 hover:underline flex items-center gap-1"
-                  >
-                    <span>Watch on YouTube</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
+                  {getSafeYouTubeUrl(tutor.youtubeUrl) && (
+                    <a
+                      href={getSafeYouTubeUrl(tutor.youtubeUrl)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold text-red-600 hover:underline flex items-center gap-1"
+                    >
+                      <span>Watch on YouTube</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </div>
                 <div className="rounded-2xl overflow-hidden border border-slate-200 aspect-video bg-black max-w-xl mx-auto">
                   <iframe
-                    src={getYouTubeEmbedUrl(tutor.youtubeUrl) || ""}
+                    src={getSafeYouTubeEmbedUrl(tutor.youtubeUrl)!}
                     title="Featured Demo Lecture"
                     className="w-full h-full"
+                    sandbox="allow-scripts allow-same-origin allow-presentation"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
@@ -512,13 +519,19 @@ export default function TutorPublicStudioPage() {
                             <ArrowRight className="h-3.5 w-3.5" />
                           </button>
 
-                          {tutor.whatsappNumber && (
+                          {getSafeWhatsAppHref(
+                            tutor.whatsappNumber,
+                            `Hello Teacher ${tutor.name}, I want to enroll in ${pkg.title}.`
+                          ) && (
                             <a
-                              href={`https://wa.me/${tutor.whatsappNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
-                                `Hello Teacher ${tutor.name}, I want to enroll in ${pkg.title}.`
-                              )}`}
+                              href={
+                                getSafeWhatsAppHref(
+                                  tutor.whatsappNumber,
+                                  `Hello Teacher ${tutor.name}, I want to enroll in ${pkg.title}.`
+                                )!
+                              }
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="w-full sm:w-auto py-2.5 px-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                             >
                               <span>Inquire on WhatsApp</span>
@@ -589,33 +602,37 @@ export default function TutorPublicStudioPage() {
 
               <div className="space-y-2.5">
                 {tutor.socialChannels && tutor.socialChannels.length > 0 ? (
-                  tutor.socialChannels.map((soc) => (
-                    <a
-                      key={soc.id}
-                      href={soc.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-3 rounded-2xl bg-background border border-border hover:border-primary flex items-center justify-between gap-2 transition-all group"
-                    >
-                      <div className="flex items-center gap-2.5 overflow-hidden">
-                        <div className="h-8 w-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
-                          <Play className="h-3.5 w-3.5 fill-red-600" />
+                  tutor.socialChannels.map((soc) => {
+                    const safeSocUrl = getSafeHttpUrl(soc.url);
+                    if (!safeSocUrl) return null;
+                    return (
+                      <a
+                        key={soc.id}
+                        href={safeSocUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-3 rounded-2xl bg-background border border-border hover:border-primary flex items-center justify-between gap-2 transition-all group"
+                      >
+                        <div className="flex items-center gap-2.5 overflow-hidden">
+                          <div className="h-8 w-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                            <Play className="h-3.5 w-3.5 fill-red-600" />
+                          </div>
+                          <div className="overflow-hidden">
+                            <p className="text-xs font-bold text-foreground truncate">{soc.title || soc.platform}</p>
+                            <p className="text-[10px] text-slate-400 truncate">{safeSocUrl}</p>
+                          </div>
                         </div>
-                        <div className="overflow-hidden">
-                          <p className="text-xs font-bold text-foreground truncate">{soc.title || soc.platform}</p>
-                          <p className="text-[10px] text-slate-400 truncate">{soc.url}</p>
-                        </div>
-                      </div>
-                      <ExternalLink className="h-3.5 w-3.5 text-slate-400 group-hover:text-primary shrink-0" />
-                    </a>
-                  ))
+                        <ExternalLink className="h-3.5 w-3.5 text-slate-400 group-hover:text-primary shrink-0" />
+                      </a>
+                    );
+                  })
                 ) : null}
 
-                {tutor.youtubeUrl && (
+                {getSafeYouTubeUrl(tutor.youtubeUrl) && (
                   <a
-                    href={tutor.youtubeUrl}
+                    href={getSafeYouTubeUrl(tutor.youtubeUrl)!}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="p-3 rounded-2xl bg-red-50/50 border border-red-200/80 hover:bg-red-50 flex items-center justify-between gap-2 transition-all"
                   >
                     <div className="flex items-center gap-2.5">
@@ -631,11 +648,11 @@ export default function TutorPublicStudioPage() {
                   </a>
                 )}
 
-                {tutor.whatsappNumber && (
+                {getSafeWhatsAppHref(tutor.whatsappNumber) && (
                   <a
-                    href={`https://wa.me/${tutor.whatsappNumber.replace(/[^0-9]/g, "")}`}
+                    href={getSafeWhatsAppHref(tutor.whatsappNumber)!}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="p-3 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 hover:bg-emerald-50 flex items-center justify-between gap-2 transition-all"
                   >
                     <div className="flex items-center gap-2.5">

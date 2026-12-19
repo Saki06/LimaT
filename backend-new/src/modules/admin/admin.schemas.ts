@@ -91,6 +91,22 @@ export const reviewTenantSubscriptionSchema = z
   })
   .strict();
 
+export const attachSubscriptionSlipSchema = z
+  .object({
+    slipFileAssetId: uuidSchema,
+  })
+  .strict();
+
+export const updatePlatformBankDetailsSchema = z
+  .object({
+    bankName: z.string().trim().min(1).max(120),
+    accountName: z.string().trim().min(1).max(160),
+    accountNumber: z.string().trim().min(1).max(60),
+    branch: z.string().trim().min(1).max(120),
+    branchCode: z.string().trim().max(32).optional(),
+  })
+  .strict();
+
 export type ListAdminUsersQuery = z.infer<typeof listAdminUsersQuerySchema>;
 export type UpdateUserStatusInput = z.infer<typeof updateUserStatusSchema>;
 export type VerifyTeacherInput = z.infer<typeof verifyTeacherSchema>;
@@ -102,3 +118,5 @@ export type ListAuditLogsQuery = z.infer<typeof listAuditLogsQuerySchema>;
 export type CreateTenantSubscriptionInput = z.infer<typeof createTenantSubscriptionSchema>;
 export type ListTenantSubscriptionsQuery = z.infer<typeof listTenantSubscriptionsQuerySchema>;
 export type ReviewTenantSubscriptionInput = z.infer<typeof reviewTenantSubscriptionSchema>;
+export type AttachSubscriptionSlipInput = z.infer<typeof attachSubscriptionSlipSchema>;
+export type UpdatePlatformBankDetailsInput = z.infer<typeof updatePlatformBankDetailsSchema>;

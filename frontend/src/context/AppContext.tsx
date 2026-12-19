@@ -759,18 +759,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const updateTenantFeature = (tenantId: string, feature: string, enabled: boolean) => {
-    let nextFeaturesToPersist: Record<string, boolean> | null = null;
+    const targetTenant = tenants.find((t) => t.id === tenantId);
+    const nextFeaturesToPersist: Record<string, boolean> | null = targetTenant
+      ? {
+          ...targetTenant.enabledFeatures,
+          [feature]: enabled,
+        }
+      : null;
+
     setTenants((prev) =>
       prev.map((t) => {
         if (t.id === tenantId) {
-          const updatedFeatures = {
-            ...t.enabledFeatures,
-            [feature]: enabled
-          };
-          nextFeaturesToPersist = updatedFeatures;
           return {
             ...t,
-            enabledFeatures: updatedFeatures
+            enabledFeatures: {
+              ...t.enabledFeatures,
+              [feature]: enabled,
+            },
           };
         }
         return t;
@@ -1305,7 +1310,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const sessionEpochRef = useRef<number>(0);
+  // Teacher Studio Profile & Payout State (declared before logoutUser to satisfy declaration-order rules)
+  const [teacherProfile, setTeacherProfile] = useState<TeacherProfileData | null>(null);
+  const sportsEventsInFlightRef = useRef<Promise<void> | null>(null);
+  const sportsEventsLastAtRef = useRef<number>(0);
+  const sportsOpsInFlightRef = useRef<Promise<void> | null>(null);
+  const sportsOpsLastAtRef = useRef<number>(0);
+
   const fetchAssignments = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     const token = api.token.get();
     if (!token) {
       setAssignments([]);
@@ -1316,6 +1330,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         currentRole === 'student'
           ? await api.students.getMyAssignments()
           : await api.assignments.getAll();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res.success && Array.isArray(res.data)) {
         const loaded: Assignment[] = res.data.map((a: BackendAssignmentRecord) => ({
           id: a.id,
@@ -1353,6 +1368,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [currentRole]);
 
   const fetchSubmissions = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     const token = api.token.get();
     const user = api.user.get();
     const userRoleUpper = String(user?.role || '').toUpperCase();
@@ -1368,6 +1384,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     try {
       const res = await api.assignments.getTeacherSubmissions();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res.success && Array.isArray(res.data)) {
         const loadedSubs: StudentSubmission[] = res.data.map((s: BackendSubmissionRecord) => ({
           id: s.id,
@@ -1463,11 +1480,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [activeTenantId]);
 
   const fetchAnnouncements = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     try {
       const res = await api.announcements.getAll({
         role: currentRole.toUpperCase(),
         tenantId: activeTenantIdRef.current || undefined,
       });
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res.success && Array.isArray(res.data)) {
         const list = (res.data as Array<Announcement & { content?: string; createdAt?: string; author?: { firstName?: string; lastName?: string; role?: string } }>).map((a) => {
           const rawPublished = a.publishedAt || a.createdAt || "";
@@ -1725,8 +1744,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const syllabusInFlightRef = useRef<Map<string, Promise<Course | null>>>(new Map());
 
   const fetchCourses = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     try {
       const res = await api.courses.getAll();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res.success && Array.isArray(res.data)) {
         const backendCourses = res.data.map(mapBackendCourseToFrontend);
         // Preserve already-hydrated syllabus data for courses previously loaded via GET /api/courses/:id
@@ -1758,9 +1779,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const inFlight = syllabusInFlightRef.current.get(courseId);
     if (inFlight) return inFlight;
 
+    const epoch = sessionEpochRef.current;
     const promise = (async () => {
       try {
         const res = await api.courses.getById(courseId);
+        if (sessionEpochRef.current !== epoch || !api.token.get()) return null;
         if (res?.success && res.data) {
           const hydrated = {
             ...mapBackendCourseToFrontend(res.data),
@@ -1787,11 +1810,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [mapBackendCourseToFrontend]);
 
   const fetchLibraryResources = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     try {
       const [res, savedRes] = await Promise.all([
         api.resources.getAll(),
         authToken ? api.resources.getSaved().catch(() => ({ success: false, data: [] })) : Promise.resolve({ success: false, data: [] }),
       ]);
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res.success && Array.isArray(res.data)) {
         setLibraryResources(res.data);
       }
@@ -1804,8 +1829,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [authToken]);
 
   const fetchQuizzes = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     try {
       const res = await api.quizzes.getAll();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res.success && Array.isArray(res.data)) {
         const baseList = (
           res.data as Array<
@@ -1861,10 +1888,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               },
             };
           });
+          if (sessionEpochRef.current !== epoch || !api.token.get()) return;
           setQuizzes(hydrated);
           return;
         }
 
+        if (sessionEpochRef.current !== epoch || !api.token.get()) return;
         setQuizzes(baseList);
       }
     } catch (err) {
@@ -1873,6 +1902,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [currentRole]);
 
   const fetchTimetable = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     try {
       const token = api.token.get();
       if (!token) return;
@@ -1891,11 +1921,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           },
           staleTime: 60 * 1000,
         });
+        if (sessionEpochRef.current !== epoch || !api.token.get()) return;
         setTimetable(Array.isArray(entries) ? entries : []);
         return;
       }
 
       const res = await api.liveClasses.getAll();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res?.success && Array.isArray(res.data)) {
         const mapped = res.data.map(mapLiveClassToTimetableEntry);
         setTimetable(mapped);
@@ -1909,12 +1941,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [currentRole, authUserId, queryClient]);
 
   const fetchClasses = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     if (!authToken) {
       setClasses([]);
       return;
     }
     try {
       const data = await api.admin.getClasses();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (Array.isArray(data)) {
         setClasses(data);
       }
@@ -1924,12 +1958,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [authToken]);
 
   const fetchSubjects = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     if (!authToken) {
       setSubjects([]);
       return;
     }
     try {
       const data = await api.admin.getSubjects();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (Array.isArray(data)) {
         setSubjects(data);
       }
@@ -2088,6 +2124,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const completeVerifiedSession = (token: string, user: NonNullable<AuthResponse['user']>): UserRole => {
+    sessionEpochRef.current += 1;
+    sportsEventsInFlightRef.current = null;
+    sportsOpsInFlightRef.current = null;
     api.token.set(token);
     api.user.set(user);
     setEvents((prev) => prev.filter((event) => event.organizer !== sportsEventOrganizer));
@@ -2133,6 +2172,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.auth.login({ email, password, expectedRole });
       if (res.success && res.token && res.user) {
+        sessionEpochRef.current += 1;
+        sportsEventsInFlightRef.current = null;
+        sportsOpsInFlightRef.current = null;
         api.token.set(res.token);
         if (res.refreshToken) {
           api.token.setRefresh(res.refreshToken);
@@ -2196,6 +2238,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { success: false, requiresActivation: true, message: activationMessage };
       }
       if (res.success && res.token && res.user) {
+        sessionEpochRef.current += 1;
+        sportsEventsInFlightRef.current = null;
+        sportsOpsInFlightRef.current = null;
         api.token.set(res.token);
         api.user.set(res.user);
         setEvents((prev) => prev.filter((event) => event.organizer !== sportsEventOrganizer));
@@ -2411,6 +2456,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logoutUser = () => {
+    // Invalidate all in-flight session fetchers so stale responses cannot repopulate state after logout
+    const loggingOutUserId = authUser?.id || api.user.get()?.id;
+    sessionEpochRef.current += 1;
+    syllabusInFlightRef.current.clear();
+    sportsEventsInFlightRef.current = null;
+    sportsOpsInFlightRef.current = null;
     disconnectChatSocket();
     clearStudentCaches();
     queryClient.clear();
@@ -2431,12 +2482,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     api.user.remove();
     setAuthToken(null);
     setAuthUser(null);
+    setTeacherProfile(null);
+    setSuperAdminAvatarUrl(null);
+    setCourses([]);
+    setQuizzes([]);
+    setAnnouncements([]);
+    setReadAnnouncementIds([]);
+    setLibraryResources([]);
+    setSavedResourceIds([]);
+    setTenants([]);
+    setActiveTenantId('');
+    setSchools([]);
+    setSelectedCourseId(null);
+    setSelectedLessonId(null);
+    setSelectedAssignmentId(null);
+    setSelectedQuizId(null);
     setAssignments([]);
     setSubmissions([]);
     setTimetable([]);
     setClasses([]);
     setSubjects([]);
-    setEvents((prev) => prev.filter((event) => event.organizer !== sportsEventOrganizer));
+    setEvents([]);
     setSports([]);
     setChampionshipSports([]);
     setSportsEvents([]);
@@ -2450,6 +2516,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('lms_is_landing', 'true');
       localStorage.removeItem('lms_current_role');
       localStorage.removeItem('lms_current_view');
+      localStorage.removeItem('lms_avatar_teacher');
+      if (loggingOutUserId) {
+        localStorage.removeItem(`lms_avatar_${loggingOutUserId}`);
+        localStorage.removeItem(`lms_dob_${loggingOutUserId}`);
+        localStorage.removeItem(`lms_gender_${loggingOutUserId}`);
+        localStorage.removeItem(`lms_medium_${loggingOutUserId}`);
+        localStorage.removeItem(`lms_parent_selected_child_${loggingOutUserId}`);
+      }
       updateNavigation((url) => {
         url.searchParams.delete('portal');
         url.searchParams.delete('view');
@@ -2490,9 +2564,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [setAuthUser]);
 
-  // Teacher Studio Profile & Payout State
-  const [teacherProfile, setTeacherProfile] = useState<TeacherProfileData | null>(null);
-
   const t = useMemo(() => getTranslation(locale), [locale]);
   const userAvatar =
     (currentRole === 'super_admin' && authUser?.role === 'SUPER_ADMIN'
@@ -2502,9 +2573,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ? (teacherProfile?.user?.avatarUrl || teacherProfile?.avatarUrl)
       : null) ||
     (currentRole !== 'super_admin' ? authUser?.avatarUrl : null) ||
-    (currentRole !== 'super_admin' && typeof window !== 'undefined'
-      ? ((authUser?.id ? localStorage.getItem(`lms_avatar_${authUser.id}`) : null) ||
-        (currentRole === 'teacher' ? localStorage.getItem('lms_avatar_teacher') : null))
+    (currentRole !== 'super_admin' && typeof window !== 'undefined' && authUser?.id
+      ? localStorage.getItem(`lms_avatar_${authUser.id}`)
       : null) ||
     undefined;
 
@@ -2548,25 +2618,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, [setToasts]);
 
-  const sportsEventsInFlightRef = useRef<Promise<void> | null>(null);
-  const sportsEventsLastAtRef = useRef<number>(0);
-  const sportsOpsInFlightRef = useRef<Promise<void> | null>(null);
-  const sportsOpsLastAtRef = useRef<number>(0);
-
   const fetchSportsEvents = useCallback(async (force = false) => {
+    const epoch = sessionEpochRef.current;
     if (!force && Date.now() - sportsEventsLastAtRef.current < 60_000) {
       return;
     }
     if (sportsEventsInFlightRef.current) {
       if (!force) return sportsEventsInFlightRef.current;
       await sportsEventsInFlightRef.current;
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
     }
-    const run = (async () => {
+    let run: Promise<void> | null = null;
+    run = (async () => {
       try {
         const [fetchedEvents, disciplines] = await Promise.all([
           api.sports.getEvents(),
           api.sports.getDisciplines(),
         ]);
+        if (sessionEpochRef.current !== epoch || !api.token.get()) return;
         sportsEventsLastAtRef.current = Date.now();
 
         setSportsEvents(fetchedEvents);
@@ -2628,10 +2697,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
         setSports(Array.from(sportsByType.values()));
       } catch (err) {
+        if (sessionEpochRef.current !== epoch || !api.token.get()) return;
         console.warn('Failed to load sports events:', err);
         throw err;
       } finally {
-        sportsEventsInFlightRef.current = null;
+        if (sportsEventsInFlightRef.current === run) {
+          sportsEventsInFlightRef.current = null;
+        }
       }
     })();
     sportsEventsInFlightRef.current = run;
@@ -2639,6 +2711,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const fetchMySportsRegistrations = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     const token = api.token.get();
     if (!token || (currentRole !== 'student' && currentRole !== 'parent')) {
       setSportsRegistrations([]);
@@ -2647,22 +2720,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const registrations = await api.sports.getMyRegistrations();
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       setSportsRegistrations(registrations);
     } catch (err) {
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       console.warn('Failed to load my sports registrations:', err);
       throw err;
     }
   }, [currentRole, setSportsRegistrations]);
 
   const fetchSportsOperations = useCallback(async (force = false) => {
+    const epoch = sessionEpochRef.current;
     if (!force && Date.now() - sportsOpsLastAtRef.current < 60_000) {
       return;
     }
     if (sportsOpsInFlightRef.current) {
       if (!force) return sportsOpsInFlightRef.current;
       await sportsOpsInFlightRef.current;
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
     }
-    const run = (async () => {
+    let run: Promise<void> | null = null;
+    run = (async () => {
       setStandingsStatus('loading');
       try {
         const [records, tournamentsData, fixturesData, standingsData] = await Promise.all([
@@ -2671,6 +2749,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           api.sports.getFixtures(),
           api.sports.getStandings(),
         ]);
+        if (sessionEpochRef.current !== epoch || !api.token.get()) return;
         sportsOpsLastAtRef.current = Date.now();
 
         setTeams((Array.isArray(records) ? records : []).map((team: SportsTeamRecord) => ({
@@ -2735,11 +2814,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setStandings(Array.isArray(standingsData) ? standingsData : []);
         setStandingsStatus('ready');
       } catch (err) {
+        if (sessionEpochRef.current !== epoch || !api.token.get()) return;
         console.warn('Failed to load sports operations:', err);
         setStandingsStatus('error');
         throw err;
       } finally {
-        sportsOpsInFlightRef.current = null;
+        if (sportsOpsInFlightRef.current === run) {
+          sportsOpsInFlightRef.current = null;
+        }
       }
     })();
     sportsOpsInFlightRef.current = run;
@@ -4076,16 +4158,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const createUnit = (courseId: string, unitTitle: string): string => {
     const newUnitId = `unt_${Date.now()}`;
     const newTopicId = `top_${Date.now()}`;
-    let nextOrder = 1;
+    const currentCourse = courses.find((c) => c.id === courseId);
+    const nextOrder = (currentCourse?.units.length ?? 0) + 1;
     setCourses((prev) => {
       const updated = prev.map((c) => {
         if (c.id !== courseId) return c;
-        nextOrder = c.units.length + 1;
+        const unitOrder = c.units.length + 1;
         const newUnit: SyllabusUnit = {
           id: newUnitId,
           subjectId: c.subjectId,
           title: unitTitle,
-          order: nextOrder,
+          order: unitOrder,
           topics: [
             {
               id: newTopicId,
@@ -4191,9 +4274,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const createTopic = (courseId: string, unitId: string, topicTitle: string, description?: string): string => {
     const newTopicId = `top_${Date.now()}`;
-    let nextTopicsForUnit: Topic[] | null = null;
-    setCourses((prev) => {
-      const updated = prev.map((c) => {
+    const targetUnit = courses.find((c) => c.id === courseId)?.units.find((u) => u.id === unitId);
+    const nextTopicsForUnit: Topic[] | null = targetUnit
+      ? [
+          ...targetUnit.topics,
+          {
+            id: newTopicId,
+            unitId: targetUnit.id,
+            title: topicTitle,
+            description: description || '',
+            order: targetUnit.topics.length + 1,
+            lessons: [],
+          },
+        ]
+      : null;
+
+    setCourses((prev) =>
+      prev.map((c) => {
         if (c.id !== courseId) return c;
         return {
           ...c,
@@ -4207,16 +4304,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               order: u.topics.length + 1,
               lessons: []
             };
-            nextTopicsForUnit = [...u.topics, newTopic];
             return {
               ...u,
-              topics: nextTopicsForUnit
+              topics: [...u.topics, newTopic]
             };
           })
         };
-      });
-      return updated;
-    });
+      })
+    );
     if (nextTopicsForUnit) {
       persistModuleTopicsMeta(courseId, unitId, nextTopicsForUnit);
     }
@@ -4229,31 +4324,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateTopic = (courseId: string, unitId: string, topicId: string, updates: { title?: string; description?: string }) => {
-    let nextTopicsForUnit: Topic[] | null = null;
-    setCourses((prev) => {
-      const updated = prev.map((c) => {
+    const targetUnit = courses.find((c) => c.id === courseId)?.units.find((u) => u.id === unitId);
+    const nextTopicsForUnit: Topic[] | null = targetUnit
+      ? targetUnit.topics.map((t) =>
+          t.id !== topicId
+            ? t
+            : {
+                ...t,
+                ...(updates.title !== undefined ? { title: updates.title } : {}),
+                ...(updates.description !== undefined ? { description: updates.description } : {}),
+              }
+        )
+      : null;
+
+    setCourses((prev) =>
+      prev.map((c) => {
         if (c.id !== courseId) return c;
         return {
           ...c,
           units: c.units.map((u) => {
             if (u.id !== unitId) return u;
-            nextTopicsForUnit = u.topics.map((t) => {
-              if (t.id !== topicId) return t;
-              return {
-                ...t,
-                ...(updates.title !== undefined ? { title: updates.title } : {}),
-                ...(updates.description !== undefined ? { description: updates.description } : {})
-              };
-            });
             return {
               ...u,
-              topics: nextTopicsForUnit
+              topics: u.topics.map((t) => {
+                if (t.id !== topicId) return t;
+                return {
+                  ...t,
+                  ...(updates.title !== undefined ? { title: updates.title } : {}),
+                  ...(updates.description !== undefined ? { description: updates.description } : {})
+                };
+              })
             };
           })
         };
-      });
-      return updated;
-    });
+      })
+    );
     if (nextTopicsForUnit) {
       persistModuleTopicsMeta(courseId, unitId, nextTopicsForUnit);
     }
@@ -4292,24 +4397,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTopic = (courseId: string, unitId: string, topicId: string) => {
-    let nextTopicsForUnit: Topic[] | null = null;
-    setCourses((prev) => {
-      const updated = prev.map((c) => {
+    const targetUnit = courses.find((c) => c.id === courseId)?.units.find((u) => u.id === unitId);
+    const nextTopicsForUnit: Topic[] | null = targetUnit
+      ? targetUnit.topics.filter((t) => t.id !== topicId)
+      : null;
+
+    setCourses((prev) =>
+      prev.map((c) => {
         if (c.id !== courseId) return c;
         return {
           ...c,
           units: c.units.map((u) => {
             if (u.id !== unitId) return u;
-            nextTopicsForUnit = u.topics.filter((t) => t.id !== topicId);
             return {
               ...u,
-              topics: nextTopicsForUnit
+              topics: u.topics.filter((t) => t.id !== topicId)
             };
           })
         };
-      });
-      return updated;
-    });
+      })
+    );
     if (nextTopicsForUnit) {
       persistModuleTopicsMeta(courseId, unitId, nextTopicsForUnit);
     }
@@ -4328,9 +4435,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     attachmentFile?: File | null
   ) => {
     const tempLessonId = `les_${Date.now()}`;
-    let nextOrder = 1;
-    setCourses((prev) => {
-      const updated = prev.map((c) => {
+    const targetUnit = courses.find((c) => c.id === courseId)?.units.find((u) => u.id === unitId);
+    const targetTopic = targetUnit?.topics.find((t) => t.id === topicId);
+    const nextOrder = (targetTopic?.lessons.length ?? 0) + 1;
+    const optimisticLesson: Lesson = {
+      id: tempLessonId,
+      topicId,
+      title: lesson.title || 'New Lesson',
+      description: lesson.description || '',
+      order: nextOrder,
+      status: lesson.status || 'published',
+      contentType: lesson.contentType || 'rich_text',
+      contentBody: lesson.contentBody || 'Lecture content and study notes.',
+      videoUrl: lesson.videoUrl,
+      slidesCount: lesson.slidesCount || 5,
+      attachments: lesson.attachments || [],
+      completedByStudentIds: []
+    };
+    const topicsSnapshotAfterCreate: Topic[] | null = targetUnit
+      ? targetUnit.topics.map((t) =>
+          t.id !== topicId ? t : { ...t, lessons: [...t.lessons, optimisticLesson] }
+        )
+      : null;
+
+    setCourses((prev) =>
+      prev.map((c) => {
         if (c.id !== courseId) return c;
         return {
           ...c,
@@ -4341,32 +4470,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ...u,
               topics: u.topics.map((t) => {
                 if (t.id !== topicId) return t;
-                nextOrder = t.lessons.length + 1;
-                const newLes: Lesson = {
-                  id: tempLessonId,
-                  topicId: t.id,
-                  title: lesson.title || 'New Lesson',
-                  description: lesson.description || '',
-                  order: nextOrder,
-                  status: lesson.status || 'published',
-                  contentType: lesson.contentType || 'rich_text',
-                  contentBody: lesson.contentBody || 'Lecture content and study notes.',
-                  videoUrl: lesson.videoUrl,
-                  slidesCount: lesson.slidesCount || 5,
-                  attachments: lesson.attachments || [],
-                  completedByStudentIds: []
-                };
                 return {
                   ...t,
-                  lessons: [...t.lessons, newLes]
+                  lessons: [...t.lessons, { ...optimisticLesson, order: t.lessons.length + 1 }]
                 };
               })
             };
           })
         };
-      });
-      return updated;
-    });
+      })
+    );
     if (!courseId.startsWith('crs_') && !unitId.startsWith('unt_')) {
       const mappedType: 'VIDEO' | 'TEXT' | 'PDF' | 'LINK' =
         lesson.contentType === 'video' ? 'VIDEO' : lesson.contentType === 'pdf' ? 'PDF' : 'TEXT';
@@ -4405,7 +4518,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 });
               }
             }
-            let topicsToPersist: Topic[] | null = null;
+            const topicsToPersist: Topic[] | null = topicsSnapshotAfterCreate
+              ? topicsSnapshotAfterCreate.map((t) => ({
+                  ...t,
+                  lessons: t.lessons.map((l) =>
+                    l.id === tempLessonId
+                      ? {
+                          ...l,
+                          id: savedId,
+                          ...(uploadedFileAssetId
+                            ? {
+                                fileAssetId: uploadedFileAssetId,
+                                attachments: (l.attachments || []).map((att, idx) =>
+                                  idx === 0 ? { ...att, fileAssetId: uploadedFileAssetId } : att
+                                ),
+                              }
+                            : {}),
+                        }
+                      : l
+                  ),
+                }))
+              : null;
+
             setCourses((prev) =>
               prev.map((c) =>
                 c.id !== courseId
@@ -4433,7 +4567,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                             : l
                         ),
                       }));
-                      topicsToPersist = nextTopics;
                       return { ...u, topics: nextTopics };
                     }),
                   }
@@ -4933,6 +5066,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshTeacherProfile = useCallback(async () => {
+    const epoch = sessionEpochRef.current;
     const token = api.token.get();
     if (!token) return;
     const keyUserId = authUserId || 'teacher';
@@ -4943,6 +5077,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         queryFn: ({ signal }) => api.teachers.getMyProfile(signal),
         staleTime: 60 * 1000,
       });
+      if (sessionEpochRef.current !== epoch || !api.token.get()) return;
       if (res && res.success && res.data) {
         setTeacherProfile(res.data);
         if (res.data.user) {

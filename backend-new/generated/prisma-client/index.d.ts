@@ -24300,11 +24300,13 @@ export namespace Prisma {
   export type PackageAvgAggregateOutputType = {
     priceLkr: Decimal | null
     durationDays: number | null
+    liveClassesPerWeek: number | null
   }
 
   export type PackageSumAggregateOutputType = {
     priceLkr: Decimal | null
     durationDays: number | null
+    liveClassesPerWeek: number | null
   }
 
   export type PackageMinAggregateOutputType = {
@@ -24318,6 +24320,7 @@ export namespace Prisma {
     priceLkr: Decimal | null
     billingCycle: $Enums.BillingCycle | null
     durationDays: number | null
+    liveClassesPerWeek: number | null
     isPublished: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -24335,6 +24338,7 @@ export namespace Prisma {
     priceLkr: Decimal | null
     billingCycle: $Enums.BillingCycle | null
     durationDays: number | null
+    liveClassesPerWeek: number | null
     isPublished: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -24352,6 +24356,7 @@ export namespace Prisma {
     priceLkr: number
     billingCycle: number
     durationDays: number
+    liveClassesPerWeek: number
     isPublished: number
     createdAt: number
     updatedAt: number
@@ -24363,11 +24368,13 @@ export namespace Prisma {
   export type PackageAvgAggregateInputType = {
     priceLkr?: true
     durationDays?: true
+    liveClassesPerWeek?: true
   }
 
   export type PackageSumAggregateInputType = {
     priceLkr?: true
     durationDays?: true
+    liveClassesPerWeek?: true
   }
 
   export type PackageMinAggregateInputType = {
@@ -24381,6 +24388,7 @@ export namespace Prisma {
     priceLkr?: true
     billingCycle?: true
     durationDays?: true
+    liveClassesPerWeek?: true
     isPublished?: true
     createdAt?: true
     updatedAt?: true
@@ -24398,6 +24406,7 @@ export namespace Prisma {
     priceLkr?: true
     billingCycle?: true
     durationDays?: true
+    liveClassesPerWeek?: true
     isPublished?: true
     createdAt?: true
     updatedAt?: true
@@ -24415,6 +24424,7 @@ export namespace Prisma {
     priceLkr?: true
     billingCycle?: true
     durationDays?: true
+    liveClassesPerWeek?: true
     isPublished?: true
     createdAt?: true
     updatedAt?: true
@@ -24519,6 +24529,7 @@ export namespace Prisma {
     priceLkr: Decimal
     billingCycle: $Enums.BillingCycle
     durationDays: number
+    liveClassesPerWeek: number
     isPublished: boolean
     createdAt: Date
     updatedAt: Date
@@ -24555,6 +24566,7 @@ export namespace Prisma {
     priceLkr?: boolean
     billingCycle?: boolean
     durationDays?: boolean
+    liveClassesPerWeek?: boolean
     isPublished?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -24579,6 +24591,7 @@ export namespace Prisma {
     priceLkr?: boolean
     billingCycle?: boolean
     durationDays?: boolean
+    liveClassesPerWeek?: boolean
     isPublished?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -24598,6 +24611,7 @@ export namespace Prisma {
     priceLkr?: boolean
     billingCycle?: boolean
     durationDays?: boolean
+    liveClassesPerWeek?: boolean
     isPublished?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -24617,13 +24631,14 @@ export namespace Prisma {
     priceLkr?: boolean
     billingCycle?: boolean
     durationDays?: boolean
+    liveClassesPerWeek?: boolean
     isPublished?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     deletedAt?: boolean
   }
 
-  export type PackageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantId" | "teacherId" | "title" | "description" | "subject" | "gradeLevel" | "priceLkr" | "billingCycle" | "durationDays" | "isPublished" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["package"]>
+  export type PackageOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantId" | "teacherId" | "title" | "description" | "subject" | "gradeLevel" | "priceLkr" | "billingCycle" | "durationDays" | "liveClassesPerWeek" | "isPublished" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["package"]>
   export type PackageInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
     teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
@@ -24663,6 +24678,7 @@ export namespace Prisma {
       priceLkr: Prisma.Decimal
       billingCycle: $Enums.BillingCycle
       durationDays: number
+      liveClassesPerWeek: number
       isPublished: boolean
       createdAt: Date
       updatedAt: Date
@@ -25106,6 +25122,7 @@ export namespace Prisma {
     readonly priceLkr: FieldRef<"Package", 'Decimal'>
     readonly billingCycle: FieldRef<"Package", 'BillingCycle'>
     readonly durationDays: FieldRef<"Package", 'Int'>
+    readonly liveClassesPerWeek: FieldRef<"Package", 'Int'>
     readonly isPublished: FieldRef<"Package", 'Boolean'>
     readonly createdAt: FieldRef<"Package", 'DateTime'>
     readonly updatedAt: FieldRef<"Package", 'DateTime'>
@@ -51665,6 +51682,7 @@ export namespace Prisma {
     resourceType: number
     visibility: number
     fileAssetId: number
+    metadataJson: number
     viewCount: number
     downloadCount: number
     createdAt: number
@@ -51728,6 +51746,7 @@ export namespace Prisma {
     resourceType?: true
     visibility?: true
     fileAssetId?: true
+    metadataJson?: true
     viewCount?: true
     downloadCount?: true
     createdAt?: true
@@ -51832,6 +51851,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility: $Enums.ResourceVisibility
     fileAssetId: string | null
+    metadataJson: JsonValue | null
     viewCount: number
     downloadCount: number
     createdAt: Date
@@ -51868,6 +51888,7 @@ export namespace Prisma {
     resourceType?: boolean
     visibility?: boolean
     fileAssetId?: boolean
+    metadataJson?: boolean
     viewCount?: boolean
     downloadCount?: boolean
     createdAt?: boolean
@@ -51891,6 +51912,7 @@ export namespace Prisma {
     resourceType?: boolean
     visibility?: boolean
     fileAssetId?: boolean
+    metadataJson?: boolean
     viewCount?: boolean
     downloadCount?: boolean
     createdAt?: boolean
@@ -51912,6 +51934,7 @@ export namespace Prisma {
     resourceType?: boolean
     visibility?: boolean
     fileAssetId?: boolean
+    metadataJson?: boolean
     viewCount?: boolean
     downloadCount?: boolean
     createdAt?: boolean
@@ -51933,6 +51956,7 @@ export namespace Prisma {
     resourceType?: boolean
     visibility?: boolean
     fileAssetId?: boolean
+    metadataJson?: boolean
     viewCount?: boolean
     downloadCount?: boolean
     createdAt?: boolean
@@ -51940,7 +51964,7 @@ export namespace Prisma {
     deletedAt?: boolean
   }
 
-  export type LibraryResourceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantId" | "teacherId" | "packageId" | "title" | "description" | "resourceType" | "visibility" | "fileAssetId" | "viewCount" | "downloadCount" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["libraryResource"]>
+  export type LibraryResourceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantId" | "teacherId" | "packageId" | "title" | "description" | "resourceType" | "visibility" | "fileAssetId" | "metadataJson" | "viewCount" | "downloadCount" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["libraryResource"]>
   export type LibraryResourceInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     tenant?: boolean | TenantDefaultArgs<ExtArgs>
     teacher?: boolean | TeacherProfileDefaultArgs<ExtArgs>
@@ -51981,6 +52005,7 @@ export namespace Prisma {
       resourceType: $Enums.ResourceType
       visibility: $Enums.ResourceVisibility
       fileAssetId: string | null
+      metadataJson: Prisma.JsonValue | null
       viewCount: number
       downloadCount: number
       createdAt: Date
@@ -52423,6 +52448,7 @@ export namespace Prisma {
     readonly resourceType: FieldRef<"LibraryResource", 'ResourceType'>
     readonly visibility: FieldRef<"LibraryResource", 'ResourceVisibility'>
     readonly fileAssetId: FieldRef<"LibraryResource", 'String'>
+    readonly metadataJson: FieldRef<"LibraryResource", 'Json'>
     readonly viewCount: FieldRef<"LibraryResource", 'Int'>
     readonly downloadCount: FieldRef<"LibraryResource", 'Int'>
     readonly createdAt: FieldRef<"LibraryResource", 'DateTime'>
@@ -85639,6 +85665,7 @@ export namespace Prisma {
     priceLkr: 'priceLkr',
     billingCycle: 'billingCycle',
     durationDays: 'durationDays',
+    liveClassesPerWeek: 'liveClassesPerWeek',
     isPublished: 'isPublished',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
@@ -86043,6 +86070,7 @@ export namespace Prisma {
     resourceType: 'resourceType',
     visibility: 'visibility',
     fileAssetId: 'fileAssetId',
+    metadataJson: 'metadataJson',
     viewCount: 'viewCount',
     downloadCount: 'downloadCount',
     createdAt: 'createdAt',
@@ -88567,6 +88595,7 @@ export namespace Prisma {
     priceLkr?: DecimalFilter<"Package"> | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFilter<"Package"> | $Enums.BillingCycle
     durationDays?: IntFilter<"Package"> | number
+    liveClassesPerWeek?: IntFilter<"Package"> | number
     isPublished?: BoolFilter<"Package"> | boolean
     createdAt?: DateTimeFilter<"Package"> | Date | string
     updatedAt?: DateTimeFilter<"Package"> | Date | string
@@ -88590,6 +88619,7 @@ export namespace Prisma {
     priceLkr?: SortOrder
     billingCycle?: SortOrder
     durationDays?: SortOrder
+    liveClassesPerWeek?: SortOrder
     isPublished?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -88617,6 +88647,7 @@ export namespace Prisma {
     priceLkr?: DecimalFilter<"Package"> | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFilter<"Package"> | $Enums.BillingCycle
     durationDays?: IntFilter<"Package"> | number
+    liveClassesPerWeek?: IntFilter<"Package"> | number
     isPublished?: BoolFilter<"Package"> | boolean
     createdAt?: DateTimeFilter<"Package"> | Date | string
     updatedAt?: DateTimeFilter<"Package"> | Date | string
@@ -88640,6 +88671,7 @@ export namespace Prisma {
     priceLkr?: SortOrder
     billingCycle?: SortOrder
     durationDays?: SortOrder
+    liveClassesPerWeek?: SortOrder
     isPublished?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -88665,6 +88697,7 @@ export namespace Prisma {
     priceLkr?: DecimalWithAggregatesFilter<"Package"> | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleWithAggregatesFilter<"Package"> | $Enums.BillingCycle
     durationDays?: IntWithAggregatesFilter<"Package"> | number
+    liveClassesPerWeek?: IntWithAggregatesFilter<"Package"> | number
     isPublished?: BoolWithAggregatesFilter<"Package"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Package"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Package"> | Date | string
@@ -90864,6 +90897,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFilter<"LibraryResource"> | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFilter<"LibraryResource"> | $Enums.ResourceVisibility
     fileAssetId?: UuidNullableFilter<"LibraryResource"> | string | null
+    metadataJson?: JsonNullableFilter<"LibraryResource">
     viewCount?: IntFilter<"LibraryResource"> | number
     downloadCount?: IntFilter<"LibraryResource"> | number
     createdAt?: DateTimeFilter<"LibraryResource"> | Date | string
@@ -90886,6 +90920,7 @@ export namespace Prisma {
     resourceType?: SortOrder
     visibility?: SortOrder
     fileAssetId?: SortOrderInput | SortOrder
+    metadataJson?: SortOrderInput | SortOrder
     viewCount?: SortOrder
     downloadCount?: SortOrder
     createdAt?: SortOrder
@@ -90911,6 +90946,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFilter<"LibraryResource"> | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFilter<"LibraryResource"> | $Enums.ResourceVisibility
     fileAssetId?: UuidNullableFilter<"LibraryResource"> | string | null
+    metadataJson?: JsonNullableFilter<"LibraryResource">
     viewCount?: IntFilter<"LibraryResource"> | number
     downloadCount?: IntFilter<"LibraryResource"> | number
     createdAt?: DateTimeFilter<"LibraryResource"> | Date | string
@@ -90933,6 +90969,7 @@ export namespace Prisma {
     resourceType?: SortOrder
     visibility?: SortOrder
     fileAssetId?: SortOrderInput | SortOrder
+    metadataJson?: SortOrderInput | SortOrder
     viewCount?: SortOrder
     downloadCount?: SortOrder
     createdAt?: SortOrder
@@ -90958,6 +90995,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeWithAggregatesFilter<"LibraryResource"> | $Enums.ResourceType
     visibility?: EnumResourceVisibilityWithAggregatesFilter<"LibraryResource"> | $Enums.ResourceVisibility
     fileAssetId?: UuidNullableWithAggregatesFilter<"LibraryResource"> | string | null
+    metadataJson?: JsonNullableWithAggregatesFilter<"LibraryResource">
     viewCount?: IntWithAggregatesFilter<"LibraryResource"> | number
     downloadCount?: IntWithAggregatesFilter<"LibraryResource"> | number
     createdAt?: DateTimeWithAggregatesFilter<"LibraryResource"> | Date | string
@@ -95140,6 +95178,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -95163,6 +95202,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -95182,6 +95222,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -95205,6 +95246,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -95226,6 +95268,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -95241,6 +95284,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -95258,6 +95302,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97579,6 +97624,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -97601,6 +97647,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -97615,6 +97662,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97637,6 +97685,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97655,6 +97704,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -97668,6 +97718,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -97685,6 +97736,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -102276,6 +102328,7 @@ export namespace Prisma {
     priceLkr?: SortOrder
     billingCycle?: SortOrder
     durationDays?: SortOrder
+    liveClassesPerWeek?: SortOrder
     isPublished?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -102285,6 +102338,7 @@ export namespace Prisma {
   export type PackageAvgOrderByAggregateInput = {
     priceLkr?: SortOrder
     durationDays?: SortOrder
+    liveClassesPerWeek?: SortOrder
   }
 
   export type PackageMaxOrderByAggregateInput = {
@@ -102298,6 +102352,7 @@ export namespace Prisma {
     priceLkr?: SortOrder
     billingCycle?: SortOrder
     durationDays?: SortOrder
+    liveClassesPerWeek?: SortOrder
     isPublished?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -102315,6 +102370,7 @@ export namespace Prisma {
     priceLkr?: SortOrder
     billingCycle?: SortOrder
     durationDays?: SortOrder
+    liveClassesPerWeek?: SortOrder
     isPublished?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -102324,6 +102380,7 @@ export namespace Prisma {
   export type PackageSumOrderByAggregateInput = {
     priceLkr?: SortOrder
     durationDays?: SortOrder
+    liveClassesPerWeek?: SortOrder
   }
 
   export type PackageScalarRelationFilter = {
@@ -103816,6 +103873,7 @@ export namespace Prisma {
     resourceType?: SortOrder
     visibility?: SortOrder
     fileAssetId?: SortOrder
+    metadataJson?: SortOrder
     viewCount?: SortOrder
     downloadCount?: SortOrder
     createdAt?: SortOrder
@@ -118181,6 +118239,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -118202,6 +118261,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -119068,6 +119128,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -119088,6 +119149,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -120342,6 +120404,7 @@ export namespace Prisma {
     priceLkr?: DecimalFilter<"Package"> | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFilter<"Package"> | $Enums.BillingCycle
     durationDays?: IntFilter<"Package"> | number
+    liveClassesPerWeek?: IntFilter<"Package"> | number
     isPublished?: BoolFilter<"Package"> | boolean
     createdAt?: DateTimeFilter<"Package"> | Date | string
     updatedAt?: DateTimeFilter<"Package"> | Date | string
@@ -121023,6 +121086,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFilter<"LibraryResource"> | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFilter<"LibraryResource"> | $Enums.ResourceVisibility
     fileAssetId?: UuidNullableFilter<"LibraryResource"> | string | null
+    metadataJson?: JsonNullableFilter<"LibraryResource">
     viewCount?: IntFilter<"LibraryResource"> | number
     downloadCount?: IntFilter<"LibraryResource"> | number
     createdAt?: DateTimeFilter<"LibraryResource"> | Date | string
@@ -123535,6 +123599,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -123554,6 +123619,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -124733,6 +124799,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -124754,6 +124821,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -124984,6 +125052,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -125004,6 +125073,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -125705,6 +125775,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -125725,6 +125796,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -126171,6 +126243,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -126193,6 +126266,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -126427,6 +126501,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -126449,6 +126524,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -126732,6 +126808,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -126754,6 +126831,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -127321,6 +127399,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -127343,6 +127422,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -137893,6 +137973,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -137915,6 +137996,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -138250,6 +138332,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -138272,6 +138355,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -139034,6 +139118,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -139056,6 +139141,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -139381,6 +139467,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -139403,6 +139490,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -139729,6 +139817,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -139750,6 +139839,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -140025,6 +140115,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -140046,6 +140137,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -153542,6 +153634,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -153847,6 +153940,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -154610,6 +154704,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -154631,6 +154726,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -154651,6 +154747,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -155593,6 +155690,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -155613,6 +155711,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -155630,6 +155729,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -156918,6 +157018,7 @@ export namespace Prisma {
     description?: string | null
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -157259,6 +157360,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157278,6 +157380,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157294,6 +157397,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157371,6 +157475,7 @@ export namespace Prisma {
     priceLkr: Decimal | DecimalJsLike | number | string
     billingCycle: $Enums.BillingCycle
     durationDays?: number
+    liveClassesPerWeek?: number
     isPublished?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -157455,6 +157560,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -157471,6 +157577,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157492,6 +157599,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157512,6 +157620,7 @@ export namespace Prisma {
     priceLkr?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     billingCycle?: EnumBillingCycleFieldUpdateOperationsInput | $Enums.BillingCycle
     durationDays?: IntFieldUpdateOperationsInput | number
+    liveClassesPerWeek?: IntFieldUpdateOperationsInput | number
     isPublished?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157757,6 +157866,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157777,6 +157887,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157794,6 +157905,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -157859,6 +157971,7 @@ export namespace Prisma {
     resourceType: $Enums.ResourceType
     visibility?: $Enums.ResourceVisibility
     fileAssetId?: string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: number
     downloadCount?: number
     createdAt?: Date | string
@@ -158026,6 +158139,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -158046,6 +158160,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -158063,6 +158178,7 @@ export namespace Prisma {
     resourceType?: EnumResourceTypeFieldUpdateOperationsInput | $Enums.ResourceType
     visibility?: EnumResourceVisibilityFieldUpdateOperationsInput | $Enums.ResourceVisibility
     fileAssetId?: NullableStringFieldUpdateOperationsInput | string | null
+    metadataJson?: NullableJsonNullValueInput | InputJsonValue
     viewCount?: IntFieldUpdateOperationsInput | number
     downloadCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string

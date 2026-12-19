@@ -228,6 +228,41 @@ export class AdminController {
     }
   };
 
+  attachSubscriptionSlip = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const updated = await req.runVerifiedTx!((tx) =>
+        this.service.attachSubscriptionSlip(tx, String(req.params.id), req.verifiedTenantId!, req.body)
+      );
+      sendSuccess(res, updated, "Payment slip attached to subscription");
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  getPlatformBankDetails = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const bankDetails = await this.service.getPlatformBankDetails(this.requireSuperAdminDb());
+      sendSuccess(res, bankDetails, "Platform bank details retrieved");
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  updatePlatformBankDetails = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const updated = await this.service.updatePlatformBankDetails(
+        this.requireSuperAdminDb(),
+        { userId: req.auth!.userId, role: req.auth!.role },
+        req.body,
+        getTrustedRequestId(res),
+        req.ip ?? null
+      );
+      sendSuccess(res, updated, "Platform bank details updated");
+    } catch (err) {
+      next(err);
+    }
+  };
+
   listAllTenantSubscriptions = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { items, meta } = await this.service.listAllTenantSubscriptions(

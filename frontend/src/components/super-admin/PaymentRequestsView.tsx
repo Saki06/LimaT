@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 interface PaymentRequest {
+  id?: string;
   tenantId: string;
   tenantName: string;
   tenantCode: string;
@@ -537,8 +538,10 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
             No bank slip payments awaiting verification.
           </Card>
         ) : (
-          requests.map((r) => (
-            <Card key={r.tenantId} className="border-border bg-white p-5 space-y-3">
+          requests.map((r) => {
+            const requestId = r.id || r.tenantId;
+            return (
+            <Card key={requestId} className="border-border bg-white p-5 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-black text-foreground">
@@ -569,7 +572,7 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                 </Button>
               )}
 
-              {rejectingId === r.tenantId ? (
+              {rejectingId === requestId ? (
                 <div className="flex flex-wrap gap-2 items-center">
                   <input
                     value={reason}
@@ -581,8 +584,8 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                   />
                   <Button
                     size="sm"
-                    disabled={busyId === r.tenantId}
-                    onClick={() => decide(r.tenantId, "REJECT")}
+                    disabled={busyId === requestId}
+                    onClick={() => decide(requestId, "REJECT")}
                     className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
                   >
                     Confirm Reject
@@ -595,8 +598,8 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                 <div className="flex gap-2">
                   <Button
                     size="sm"
-                    disabled={busyId === r.tenantId}
-                    onClick={() => decide(r.tenantId, "APPROVE")}
+                    disabled={busyId === requestId}
+                    onClick={() => decide(requestId, "APPROVE")}
                     className="bg-primary hover:bg-primary-hover text-white text-xs font-bold"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve &amp; Activate
@@ -604,8 +607,8 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={busyId === r.tenantId}
-                    onClick={() => setRejectingId(r.tenantId)}
+                    disabled={busyId === requestId}
+                    onClick={() => setRejectingId(requestId)}
                     className="text-xs font-bold text-rose-600"
                   >
                     <XCircle className="h-3.5 w-3.5 mr-1" /> Reject
@@ -613,7 +616,8 @@ export function PaymentRequestsView({ onPaymentProcessed }: PaymentRequestsViewP
                 </div>
               )}
             </Card>
-          ))
+            );
+          })
         )}
       </div>
 

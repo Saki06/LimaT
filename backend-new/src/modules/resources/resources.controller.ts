@@ -13,7 +13,7 @@ export class ResourcesController {
   list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { items, meta } = await req.runVerifiedTx!((tx) =>
-        this.service.listResources(tx, req.query as never)
+        this.service.listResources(tx, req.query as never, req.auth!.role)
       );
       sendSuccess(res, items, "Library resources retrieved", 200, meta);
     } catch (err) {
@@ -24,7 +24,7 @@ export class ResourcesController {
   listSaved = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { items, meta } = await req.runVerifiedTx!((tx) =>
-        this.service.listSavedResources(tx, req.auth!.userId, req.query as never)
+        this.service.listSavedResources(tx, req.auth!.userId, req.query as never, req.auth!.role)
       );
       sendSuccess(res, items, "Saved library resources retrieved", 200, meta);
     } catch (err) {
@@ -35,7 +35,7 @@ export class ResourcesController {
   getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const resource = await req.runVerifiedTx!((tx) =>
-        this.service.getResourceById(tx, String(req.params.id))
+        this.service.getResourceById(tx, String(req.params.id), req.auth!.role)
       );
       sendSuccess(res, resource, "Library resource retrieved");
     } catch (err) {
@@ -79,7 +79,7 @@ export class ResourcesController {
   bookmark = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const saved = await req.runVerifiedTx!((tx) =>
-        this.service.bookmarkResource(tx, req.auth!.userId, String(req.params.id))
+        this.service.bookmarkResource(tx, req.auth!.userId, String(req.params.id), req.auth!.role)
       );
       sendSuccess(res, saved, "Library resource bookmarked", 201);
     } catch (err) {
@@ -129,7 +129,7 @@ export class ResourcesController {
     // 1. Fail-closed visibility & entitlement check via PG17 rls_library_res_select,
     //    reading app.verified_tenant_id directly from PG session GUC (fixes missing tenantContextMiddleware on TEACHER)
     const { visible, verifiedTenantId, incrementedInUserTx } = await req.runVerifiedTx!(async (tx) => {
-      const resource = await this.service.getResourceById(tx, resourceId);
+      const resource = await this.service.getResourceById(tx, resourceId, req.auth!.role);
       const gucRows = await tx.$queryRaw<Array<{ tid: string | null }>>`
         SELECT NULLIF(pg_catalog.current_setting('app.verified_tenant_id', TRUE), '') AS tid
       `;

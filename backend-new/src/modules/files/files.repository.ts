@@ -1,5 +1,6 @@
 import { FileAssetCategory, FileAssetEntityType, FileAssetStatus, Role } from "../../../generated/prisma-client";
 import { PrismaTransactionClient } from "../../database/prisma";
+import { isDraftOrUnpublishedResource, shouldExcludeDraftResources } from "../resources/resources.visibility";
 
 const FILE_ASSET_PUBLIC_SELECT = {
   id: true,
@@ -111,16 +112,39 @@ export class FilesRepository {
   }
 
   /**
-   * BUG-STUDENT-E2E-001: Checks strictly inside the caller's PG17 FORCE RLS verified transaction
-   * (`newtoz_user_role`) whether the Student/Parent has verified entitlement to a LibraryResource,
-   * Lesson, or Assignment referencing `fileId`. Returns the owning tenantId only when RLS proves access.
+   * Checks whether `fileId` is attached to a draft or unpublished LibraryResource.
+   * Used to fail-closed and block STUDENT/PARENT downloads even if `rls_file_asset_select` matched.
    */
-  async findEntitledContentAssetTenant(tx: PrismaTransactionClient, fileId: string): Promise<string | null> {
+  async isDraftLibraryResourceFile(tx: PrismaTransactionClient, fileId: string): Promise<boolean> {
     const resource = await tx.libraryResource.findFirst({
       where: { fileAssetId: fileId, deletedAt: null },
-      select: { tenantId: true },
+      select: { metadataJson: true },
     });
-    if (resource) return resource.tenantId;
+    if (!resource) return false;
+    return isDraftOrUnpublishedResource(resource.metadataJson);
+  }
+
+  /**
+   * BUG-STUDENT-E2E-001: Checks strictly inside the caller's PG17 FORCE RLS verified transaction
+   * (`newtoz_user_role`) whether the Student/Parent has verified entitlement to a LibraryResource,
+   * Lesson, or Assignment referencing `fileId`. Returns the owning tenantId only when RLS proves access
+   * AND (for LibraryResource) the resource is not draft/unpublished.
+   */
+  async findEntitledContentAssetTenant(
+    tx: PrismaTransactionClient,
+    fileId: string,
+    actorRole: Role = Role.STUDENT
+  ): Promise<string | null> {
+    const resource = await tx.libraryResource.findFirst({
+      where: { fileAssetId: fileId, deletedAt: null },
+      select: { tenantId: true, metadataJson: true },
+    });
+    if (resource) {
+      if (shouldExcludeDraftResources(actorRole) && isDraftOrUnpublishedResource(resource.metadataJson)) {
+        return null;
+      }
+      return resource.tenantId;
+    }
 
     const lesson = await tx.lesson.findFirst({
       where: { fileAssetId: fileId, deletedAt: null },

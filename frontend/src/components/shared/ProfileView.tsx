@@ -350,15 +350,15 @@ export function ProfileView() {
     addToast(
       copied
         ? {
-            type: "info",
-            title: "Referral Code Copied",
-            message: `${referralData.referralCode} copied to clipboard.`,
-          }
+          type: "info",
+          title: "Referral Code Copied",
+          message: `${referralData.referralCode} copied to clipboard.`,
+        }
         : {
-            type: "error",
-            title: "Copy Failed",
-            message: "Unable to copy referral code.",
-          }
+          type: "error",
+          title: "Copy Failed",
+          message: "Unable to copy referral code.",
+        }
     );
   };
 
@@ -370,15 +370,15 @@ export function ProfileView() {
     addToast(
       copied
         ? {
-            type: "success",
-            title: "Referral Link Copied",
-            message: "Your referral link has been copied successfully.",
-          }
+          type: "success",
+          title: "Referral Link Copied",
+          message: "Your referral link has been copied successfully.",
+        }
         : {
-            type: "error",
-            title: "Copy Failed",
-            message: "Unable to copy referral link.",
-          }
+          type: "error",
+          title: "Copy Failed",
+          message: "Unable to copy referral link.",
+        }
     );
   };
 
@@ -407,15 +407,15 @@ export function ProfileView() {
     addToast(
       copied
         ? {
-            type: "info",
-            title: "Referral Link Copied",
-            message: "Sharing is unavailable. Your referral link has been copied.",
-          }
+          type: "info",
+          title: "Referral Link Copied",
+          message: "Sharing is unavailable. Your referral link has been copied.",
+        }
         : {
-            type: "error",
-            title: "Share Failed",
-            message: "Unable to share referral link.",
-          }
+          type: "error",
+          title: "Share Failed",
+          message: "Unable to share referral link.",
+        }
     );
   };
 
@@ -774,6 +774,58 @@ export function ProfileView() {
       };
     }
 
+    if (currentRole === "admin") {
+      const adminFullName = currentUser.name || "Central Administrator";
+      const adminFirstName = adminFullName.split(" ")[0] || "Admin";
+      const readAdminLocal = (key: string) =>
+        typeof window !== "undefined" ? localStorage.getItem(`${key}_${currentUser.id || "admin"}`) || "" : "";
+      return {
+        name: adminFullName,
+        fullName: adminFullName,
+        preferredName: adminFirstName,
+        avatarUrl: currentUser.avatar || readAdminLocal("lms_avatar"),
+        studentId: currentUser?.id ? `ADM-${currentUser.id.slice(0, 4).toUpperCase()}` : "ADM-0001",
+        indexNumber: "",
+        email: currentUser.email || "",
+        phone: readAdminLocal("lms_phone"),
+        altPhone: "",
+        dob: readAdminLocal("lms_dob"),
+        gender: readAdminLocal("lms_gender"),
+        bloodGroup: "",
+        medium: "",
+        address: readAdminLocal("lms_address"),
+        city: readAdminLocal("lms_city"),
+        district: readAdminLocal("lms_district"),
+        province: readAdminLocal("lms_province"),
+        postalCode: readAdminLocal("lms_postal"),
+        bio: readAdminLocal("lms_bio") || "Central platform administrator overseeing users, tutors, announcements, and sports operations.",
+        schoolName: currentUser.schoolName || "Central Operations Desk",
+        schoolCode: "",
+        gradeLevel: "",
+        grade: "Central Administrator",
+        classRoom: "",
+        stream: "",
+        examYear: "",
+        academicYear: "",
+        house: "",
+        classTeacher: "",
+        admittedDate: "",
+        attendanceRate: "",
+        gpa: "",
+        guardianName: "",
+        guardianRelationship: "",
+        guardianPhone: "",
+        guardianEmail: "",
+        guardianOccupation: "",
+        motherName: "",
+        motherPhone: "",
+        emergencyContact: "",
+        transportMode: "",
+        healthNotes: "",
+        extracurricular: ""
+      };
+    }
+
     const extUser = currentUser as ExtendedAuthUser | null;
     const sp = extUser?.studentProfile;
     const userFullName = currentUser.name || "Student";
@@ -803,9 +855,7 @@ export function ProfileView() {
       district: sp?.district || readLocal("lms_district"),
       province: sp?.province || readLocal("lms_province"),
       postalCode: sp?.postalCode || readLocal("lms_postal"),
-      bio: sp?.bio || readLocal("lms_bio") || (currentRole === "admin"
-        ? "Central platform administrator overseeing users, tutors, announcements, and sports operations."
-        : "Enrolled student preparing for academic examinations and masterclasses."),
+      bio: sp?.bio || readLocal("lms_bio") || "Enrolled student preparing for academic examinations and masterclasses.",
       schoolName: currentUser.schoolName || "",
       schoolCode: "",
       gradeLevel: studentGradeNum,
@@ -898,11 +948,8 @@ export function ProfileView() {
             ctx.drawImage(img, offsetX, offsetY, size, size, 0, 0, targetSize, targetSize);
             const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.85);
             setProfileData((prev) => ({ ...prev, avatarUrl: compressedDataUrl }));
-            if (typeof window !== "undefined") {
-              localStorage.setItem(`lms_avatar_${currentUser.id || currentRole}`, compressedDataUrl);
-              if (currentRole === "teacher") {
-                localStorage.setItem("lms_avatar_teacher", compressedDataUrl);
-              }
+            if (typeof window !== "undefined" && currentUser.id) {
+              localStorage.setItem(`lms_avatar_${currentUser.id}`, compressedDataUrl);
             }
             updateAuthUser({ avatarUrl: compressedDataUrl });
             if (currentRole === "student") {
@@ -921,11 +968,8 @@ export function ProfileView() {
         } catch {
           const rawUrl = e.target?.result as string;
           setProfileData((prev) => ({ ...prev, avatarUrl: rawUrl }));
-          if (typeof window !== "undefined") {
-            localStorage.setItem(`lms_avatar_${currentUser.id || currentRole}`, rawUrl);
-            if (currentRole === "teacher") {
-              localStorage.setItem("lms_avatar_teacher", rawUrl);
-            }
+          if (typeof window !== "undefined" && currentUser.id) {
+            localStorage.setItem(`lms_avatar_${currentUser.id}`, rawUrl);
           }
           updateAuthUser({ avatarUrl: rawUrl });
           if (currentRole === "student") {
@@ -945,11 +989,8 @@ export function ProfileView() {
 
   const handleSelectSystemAvatar = (url: string, title?: string) => {
     setProfileData((prev) => ({ ...prev, avatarUrl: url }));
-    if (typeof window !== "undefined") {
-      localStorage.setItem(`lms_avatar_${currentUser.id || currentRole}`, url);
-      if (currentRole === "teacher") {
-        localStorage.setItem("lms_avatar_teacher", url);
-      }
+    if (typeof window !== "undefined" && currentUser.id) {
+      localStorage.setItem(`lms_avatar_${currentUser.id}`, url);
     }
     updateAuthUser({ avatarUrl: url });
     if (currentRole === "student") {
@@ -1946,10 +1987,13 @@ export function ProfileView() {
         localStorage.setItem(`lms_gender_${currentUser.id || 'teacher'}`, profileData.gender || "");
         localStorage.setItem(`lms_medium_${currentUser.id || 'teacher'}`, profileData.medium || "");
         if (profileData.avatarUrl) {
-          localStorage.setItem(`lms_avatar_${currentUser.id || 'teacher'}`, profileData.avatarUrl);
-          localStorage.setItem("lms_avatar_teacher", profileData.avatarUrl);
+          if (currentUser.id) {
+            localStorage.setItem(`lms_avatar_${currentUser.id}`, profileData.avatarUrl);
+          }
         } else {
-          localStorage.removeItem(`lms_avatar_${currentUser.id || 'teacher'}`);
+          if (currentUser.id) {
+            localStorage.removeItem(`lms_avatar_${currentUser.id}`);
+          }
           localStorage.removeItem("lms_avatar_teacher");
         }
       }
@@ -2191,6 +2235,51 @@ export function ProfileView() {
       return;
     }
 
+    if (currentRole === "admin") {
+      try {
+        setIsSavingProfile(true);
+        const fullNameStr = (profileData.fullName || profileData.name || "").trim();
+        const nameParts = fullNameStr ? fullNameStr.split(/\s+/) : [];
+        const firstName = nameParts[0] || undefined;
+        const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : undefined;
+        const avatarToSave = profileData.avatarUrl?.trim() ? profileData.avatarUrl.trim() : "";
+
+        // Uses PATCH /api/v1/users/me (no student-specific fields sent, so studentBody is empty)
+        const res = await api.students.updateMyProfile({
+          firstName,
+          lastName,
+          avatarUrl: avatarToSave,
+        });
+
+        if (!res?.success) {
+          throw new Error(res?.message || "Failed to save Central Admin profile.");
+        }
+
+        const savedUser = res.data?.user;
+        updateAuthUser({
+          ...(savedUser?.firstName !== undefined ? { firstName: savedUser.firstName } : firstName ? { firstName } : {}),
+          ...(savedUser?.lastName !== undefined ? { lastName: savedUser.lastName } : lastName !== undefined ? { lastName } : {}),
+          ...(savedUser?.avatarUrl !== undefined ? { avatarUrl: savedUser.avatarUrl ?? undefined } : {}),
+        });
+
+        setIsEditing(false);
+        addToast({
+          type: "success",
+          title: "Profile Saved",
+          message: "Your Central Admin profile changes have been saved.",
+        });
+      } catch (error: unknown) {
+        addToast({
+          type: "error",
+          title: "Save Failed",
+          message: error instanceof Error ? error.message : "Unable to update Central Admin profile.",
+        });
+      } finally {
+        setIsSavingProfile(false);
+      }
+      return;
+    }
+
     setIsEditing(false);
     addToast({
       type: "success",
@@ -2274,10 +2363,10 @@ export function ProfileView() {
               {currentRole === "super_admin"
                 ? "Platform Owner · Active"
                 : currentRole === "parent" || currentRole === "admin"
-                ? "Active Parent Account"
-                : currentRole === "admin"
-                ? "Institute Admin · Active"
-                : "Active Enrolled Student"}
+                  ? "Active Parent Account"
+                  : currentRole === "admin"
+                    ? "Institute Admin · Active"
+                    : "Active Enrolled Student"}
             </span>
           </div>
         )}
@@ -2469,10 +2558,10 @@ export function ProfileView() {
                     {currentRole === "super_admin"
                       ? "Platform Owner · Active"
                       : currentRole === "parent" || currentRole === "admin"
-                      ? "Active Parent Account"
-                      : currentRole === "admin"
-                      ? "Institute Admin · Active"
-                      : "Active Enrolled Student"}
+                        ? "Active Parent Account"
+                        : currentRole === "admin"
+                          ? "Institute Admin · Active"
+                          : "Active Enrolled Student"}
                   </span>
                 )}
                 {currentRole !== "teacher" && currentRole !== "parent" && (
@@ -6266,9 +6355,8 @@ export function ProfileView() {
                         type="button"
                         onClick={() => {
                           setProfileData((prev) => ({ ...prev, avatarUrl: preset.url }));
-                          if (typeof window !== "undefined") {
-                            localStorage.setItem(`lms_avatar_${currentUser.id || 'teacher'}`, preset.url);
-                            localStorage.setItem("lms_avatar_teacher", preset.url);
+                          if (typeof window !== "undefined" && currentUser.id) {
+                            localStorage.setItem(`lms_avatar_${currentUser.id}`, preset.url);
                           }
                           updateAuthUser({ avatarUrl: preset.url });
                           api.teachers.updateMyProfile({ avatarUrl: preset.url }).catch(() => { });
@@ -6313,9 +6401,8 @@ export function ProfileView() {
                       const nextUrl = customAvatarUrlInput.trim();
                       if (!nextUrl) return;
                       setProfileData((prev) => ({ ...prev, avatarUrl: nextUrl }));
-                      if (typeof window !== "undefined") {
-                        localStorage.setItem(`lms_avatar_${currentUser.id || 'teacher'}`, nextUrl);
-                        localStorage.setItem("lms_avatar_teacher", nextUrl);
+                      if (typeof window !== "undefined" && currentUser.id) {
+                        localStorage.setItem(`lms_avatar_${currentUser.id}`, nextUrl);
                       }
                       updateAuthUser({ avatarUrl: nextUrl });
                       api.teachers.updateMyProfile({ avatarUrl: nextUrl }).catch(() => { });

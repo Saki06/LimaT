@@ -9,6 +9,10 @@ import {
   SubscriptionStatus,
 } from "../../../generated/prisma-client";
 import { AppError } from "../../common/errors/app-error";
+import {
+  extractResourceMetadataFields,
+  isDraftOrUnpublishedResource,
+} from "../resources/resources.visibility";
 
 const VALID_RESOURCE_TYPES = new Set<string>(Object.values(ResourceType));
 
@@ -876,8 +880,9 @@ export class StudentsViewsService {
         : {}),
     };
 
-    // PG17 rls_library_res_select automatically enforces PUBLIC or active SUBSCRIBERS_ONLY package entitlement
-    const resources = await tx.libraryResource.findMany({
+    // PG17 rls_library_res_select automatically enforces PUBLIC or active SUBSCRIBERS_ONLY package entitlement;
+    // exclude draft/unpublished resources so students never see unpublished teacher drafts (CRIT-17).
+    const allResources = await tx.libraryResource.findMany({
       where,
       include: {
         fileAsset: { select: { id: true, originalFileName: true, mimeType: true, sizeBytes: true } },
@@ -885,6 +890,7 @@ export class StudentsViewsService {
       },
       orderBy: { createdAt: "desc" },
     });
+    const resources = allResources.filter((r) => !isDraftOrUnpublishedResource(r.metadataJson));
 
     const teachersById = await this.loadVisibleTeachersById(
       tx,
@@ -893,6 +899,7 @@ export class StudentsViewsService {
 
     return resources.map((r) => {
       const teacher = teachersById.get(r.teacherId) ?? null;
+      const metaFields = extractResourceMetadataFields(r.metadataJson);
       return {
         id: r.id,
         tenantId: r.tenantId,
@@ -912,6 +919,8 @@ export class StudentsViewsService {
         viewsCount: r.viewCount,
         downloadsCount: r.downloadCount,
         isLocked: false,
+        metadataJson: r.metadataJson ?? null,
+        ...metaFields,
         createdAt: r.createdAt,
       };
     });

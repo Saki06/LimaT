@@ -5,6 +5,7 @@ import { PrismaTransactionClient } from "../../database/prisma";
 import { SportsRepository } from "./sports.repository";
 import {
   AddTeamMemberInput,
+  AttachSportsPaymentSlipInput,
   CreateBracketInput,
   CreateBracketMatchInput,
   CreateDisciplineInput,
@@ -109,6 +110,36 @@ export class SportsService {
       throw AppError.notFound("Sports registration not found", "SPORTS_REGISTRATION_NOT_FOUND");
     }
     return this.repo.createPayment(tx, reg.tenantId, input);
+  }
+
+  async listPaymentsForStudentRegistration(tx: PrismaTransactionClient, userId: string, registrationId: string) {
+    const reg = await this.repo.findRegistrationById(tx, registrationId);
+    if (!reg || reg.userId !== userId) {
+      throw AppError.notFound("Sports registration not found", "SPORTS_REGISTRATION_NOT_FOUND");
+    }
+    return this.repo.listPaymentsForRegistration(tx, registrationId);
+  }
+
+  async attachPaymentSlip(
+    tx: PrismaTransactionClient,
+    userId: string,
+    paymentId: string,
+    input: AttachSportsPaymentSlipInput
+  ) {
+    const updated = await this.repo.attachPaymentSlip(
+      tx,
+      paymentId,
+      userId,
+      input.slipFileAssetId,
+      input.bankRefNo
+    );
+    if (!updated) {
+      throw AppError.notFound(
+        "Sports payment or uploaded payment slip was not found",
+        "SPORTS_PAYMENT_SLIP_ATTACH_FAILED"
+      );
+    }
+    return updated;
   }
 
   async listAdminPayments(db: PrismaClient, query: ListAdminPaymentsQuery) {

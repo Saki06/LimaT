@@ -840,17 +840,47 @@ export function TeacherConnectView() {
     }
   };
 
-  const handleDuplicatePackage = (pkg: TutorPackage) => {
-    const clone: TutorPackage = {
-      ...pkg,
-      id: `pkg_${Date.now()}`,
-      title: `${pkg.title} (Copy)`,
-      status: "draft",
-      enrolledCount: 0,
-      createdAt: new Date().toISOString().split("T")[0]
-    };
-    setPackages((prev) => [clone, ...prev]);
-    showToast(`Created duplicate draft of "${pkg.title}"`);
+  const handleDuplicatePackage = async (pkg: TutorPackage) => {
+    const duplicateTitle = `${pkg.title} (Copy)`;
+    try {
+      const res = await api.packages.create({
+        title: duplicateTitle,
+        description: pkg.description || undefined,
+        subject: pkg.subject || undefined,
+        gradeLevel: pkg.grade || undefined,
+        priceLkr: Number(pkg.monthlyFeeLkr) || 0,
+        billingCycle: pkg.billingCycle === "Full Syllabus Pass" ? "ONE_TIME" : "MONTHLY",
+        durationDays: pkg.billingCycle === "Term (3 Months)" ? 90 : pkg.billingCycle === "Full Syllabus Pass" ? 365 : 30,
+        liveClassesPerWeek: Math.max(0, Math.round(Number(pkg.liveClassesPerWeek) || 0)),
+        isPublished: false,
+      });
+      if (!res?.success || !res.data?.id) {
+        const errMsg = res?.message || "Could not persist duplicated package.";
+        if (addToast) {
+          addToast({ type: "error", title: "Duplicate Failed", message: errMsg });
+        } else {
+          showToast(errMsg);
+        }
+        return;
+      }
+      const clone: TutorPackage = {
+        ...pkg,
+        id: res.data.id,
+        title: duplicateTitle,
+        status: "draft",
+        enrolledCount: 0,
+        createdAt: new Date().toISOString().split("T")[0],
+      };
+      setPackages((prev) => [clone, ...prev]);
+      showToast(`Created duplicate draft of "${pkg.title}"`);
+    } catch (err: unknown) {
+      const errMsg = (err instanceof Error ? err.message : "") || "Could not persist duplicated package.";
+      if (addToast) {
+        addToast({ type: "error", title: "Duplicate Failed", message: errMsg });
+      } else {
+        showToast(errMsg);
+      }
+    }
   };
 
   const handleAddPerk = () => {

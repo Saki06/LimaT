@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useApp } from "@/context/AppContext";
+import { escapeHtml, getSafeResourceUrl, getSafeVideoEmbedUrl } from "@/lib/utils";
 import {
   Layers,
   BookOpen,
@@ -548,12 +549,16 @@ export function SyllabusBuilderView() {
   const handleOpenTheoryWindow = (title: string, body: string, unitTitle: string, topicTitle: string) => {
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
+    const safeTitle = escapeHtml(title);
+    const safeUnitTitle = escapeHtml(unitTitle);
+    const safeTopicTitle = escapeHtml(topicTitle);
+    const safeBody = escapeHtml(body);
     printWindow.document.write(`
       <!DOCTYPE html>
       <html lang="en">
         <head>
           <meta charset="utf-8" />
-          <title>${title} - Lesson Reader</title>
+          <title>${safeTitle} - Lesson Reader</title>
           <style>
             body {
               font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -593,33 +598,17 @@ export function SyllabusBuilderView() {
         </head>
         <body>
           <div class="header">
-            <div class="breadcrumb">${unitTitle} &bull; ${topicTitle}</div>
-            <h1>${title}</h1>
+            <div class="breadcrumb">${safeUnitTitle} &bull; ${safeTopicTitle}</div>
+            <h1>${safeTitle}</h1>
           </div>
-          <div class="content">${body.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+          <div class="content">${safeBody}</div>
         </body>
       </html>
     `);
     printWindow.document.close();
   };
 
-  const getEmbedVideoUrl = (url: string) => {
-    try {
-      if (url.includes("youtube.com/watch?v=")) {
-        const id = url.split("watch?v=")[1]?.split("&")[0];
-        return `https://www.youtube.com/embed/${id}`;
-      } else if (url.includes("youtu.be/")) {
-        const id = url.split("youtu.be/")[1]?.split("?")[0];
-        return `https://www.youtube.com/embed/${id}`;
-      } else if (url.includes("vimeo.com/")) {
-        const id = url.split("vimeo.com/")[1]?.split("?")[0];
-        return `https://player.vimeo.com/video/${id}`;
-      }
-    } catch {
-      return null;
-    }
-    return null;
-  };
+  const getEmbedVideoUrl = (url: string) => getSafeVideoEmbedUrl(url);
 
   // Synchronize target units and topics for Edit Lesson modal
   const editModalUnits = activeCourse?.units || [];
@@ -1022,8 +1011,12 @@ export function SyllabusBuilderView() {
       (a) => a.type?.toLowerCase().match(/(ppt|presentation|slide)/i) || a.name?.toLowerCase().match(/\.(pptx|ppt|pdf)$/i)
     ) || (lesson.contentType === "slides" ? lesson.attachments?.[0] : null);
 
+    const safeActivePdfUrl = getSafeResourceUrl(activePdfUrl);
+    const safeSlidesUrl = getSafeResourceUrl(slidesAttachment?.url);
     const embedUrl = lesson.videoUrl ? getEmbedVideoUrl(lesson.videoUrl) : null;
-    const directVideoUrl = videoAttachment?.url || (lesson.videoUrl && !embedUrl ? lesson.videoUrl : null);
+    const directVideoUrl = getSafeResourceUrl(
+      videoAttachment?.url || (lesson.videoUrl && !embedUrl ? lesson.videoUrl : null)
+    );
 
     const totalSlides = Math.max(lesson.slidesCount || 6, 4);
 
@@ -1097,11 +1090,11 @@ export function SyllabusBuilderView() {
                   </label>
 
                   {/* Open in full window / tab */}
-                  {activePdfUrl && (
+                  {safeActivePdfUrl && (
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => window.open(activePdfUrl, "_blank")}
+                      onClick={() => window.open(safeActivePdfUrl, "_blank", "noopener,noreferrer")}
                       className="h-8 text-xs font-bold gap-1 border-primary/30 text-primary hover:bg-primary-soft cursor-pointer"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -1110,10 +1103,11 @@ export function SyllabusBuilderView() {
                   )}
 
                   {/* Download PDF */}
-                  {activePdfUrl && (
+                  {safeActivePdfUrl && (
                     <a
-                      href={activePdfUrl}
+                      href={safeActivePdfUrl}
                       download={mainPdf?.name || `${lesson.title}.pdf`}
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 h-8 px-3 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors shadow-2xs"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -1124,13 +1118,16 @@ export function SyllabusBuilderView() {
               </div>
 
               {/* Native Chromium PDF Reader iframe */}
-              <div className="w-full h-[620px] rounded-2xl overflow-hidden border border-slate-300 bg-slate-900 shadow-md">
-                <iframe
-                  src={`${activePdfUrl}#toolbar=1`}
-                  className="w-full h-full border-0"
-                  title={mainPdf?.name || `${lesson.title}.pdf`}
-                />
-              </div>
+              {safeActivePdfUrl && (
+                <div className="w-full h-[620px] rounded-2xl overflow-hidden border border-slate-300 bg-slate-900 shadow-md">
+                  <iframe
+                    src={`${safeActivePdfUrl}#toolbar=1`}
+                    className="w-full h-full border-0"
+                    sandbox="allow-downloads"
+                    title={mainPdf?.name || `${lesson.title}.pdf`}
+                  />
+                </div>
+              )}
 
               {/* Optional lecture notes below the PDF if any */}
               {lesson.contentBody && (
@@ -1180,10 +1177,11 @@ export function SyllabusBuilderView() {
                     <span>Next</span>
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
-                  {slidesAttachment?.url && (
+                  {safeSlidesUrl && (
                     <a
-                      href={slidesAttachment.url}
-                      download={slidesAttachment.name || `${lesson.title}_slides.pptx`}
+                      href={safeSlidesUrl}
+                      download={slidesAttachment?.name || `${lesson.title}_slides.pptx`}
+                      rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 h-8 px-3 rounded-xl border border-purple-300 text-purple-700 hover:bg-purple-50 text-xs font-bold transition-colors"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -1335,6 +1333,7 @@ export function SyllabusBuilderView() {
                   <iframe
                     src={embedUrl}
                     className="w-full h-full border-0"
+                    sandbox="allow-scripts allow-same-origin allow-presentation"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                     title={lesson.title}
@@ -1441,19 +1440,22 @@ export function SyllabusBuilderView() {
                         </p>
                       </div>
                     </div>
-                    {att.url && (
-                      <div className="flex items-center gap-1 shrink-0 ml-2">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => window.open(att.url, "_blank")}
-                          className="h-7 px-2 text-[11px] font-bold text-primary hover:bg-primary-soft"
-                          title="Open attachment"
-                        >
-                          <ExternalLink className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    )}
+                    {(() => {
+                      const safeAttUrl = getSafeResourceUrl(att.url);
+                      return safeAttUrl ? (
+                        <div className="flex items-center gap-1 shrink-0 ml-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => window.open(safeAttUrl, "_blank", "noopener,noreferrer")}
+                            className="h-7 px-2 text-[11px] font-bold text-primary hover:bg-primary-soft"
+                            title="Open attachment"
+                          >
+                            <ExternalLink className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                 ))}
               </div>
@@ -2228,7 +2230,10 @@ export function SyllabusBuilderView() {
                   <button
                     type="button"
                     aria-label="Remove uploaded file"
-                    onClick={() => setUploadedMainFile(null)}
+                    onClick={() => {
+                      setUploadedMainFile(null);
+                      setUploadedMainRawFile(null);
+                    }}
                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -2300,7 +2305,10 @@ export function SyllabusBuilderView() {
                   <button
                     type="button"
                     aria-label="Remove uploaded file"
-                    onClick={() => setUploadedMainFile(null)}
+                    onClick={() => {
+                      setUploadedMainFile(null);
+                      setUploadedMainRawFile(null);
+                    }}
                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -2388,7 +2396,10 @@ export function SyllabusBuilderView() {
                   <button
                     type="button"
                     aria-label="Remove uploaded file"
-                    onClick={() => setUploadedMainFile(null)}
+                    onClick={() => {
+                      setUploadedMainFile(null);
+                      setUploadedMainRawFile(null);
+                    }}
                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -2801,7 +2812,10 @@ export function SyllabusBuilderView() {
                   <button
                     type="button"
                     aria-label="Remove uploaded file"
-                    onClick={() => setEditUploadedMainFile(null)}
+                    onClick={() => {
+                      setEditUploadedMainFile(null);
+                      setEditUploadedMainRawFile(null);
+                    }}
                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -2871,7 +2885,10 @@ export function SyllabusBuilderView() {
                   <button
                     type="button"
                     aria-label="Remove uploaded file"
-                    onClick={() => setEditUploadedMainFile(null)}
+                    onClick={() => {
+                      setEditUploadedMainFile(null);
+                      setEditUploadedMainRawFile(null);
+                    }}
                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />

@@ -86,6 +86,13 @@ export const submitSportsPaymentSchema = z
   })
   .strict();
 
+export const attachSportsPaymentSlipSchema = z
+  .object({
+    slipFileAssetId: uuidSchema,
+    bankRefNo: z.string().trim().min(3).max(120).nullable().optional(),
+  })
+  .strict();
+
 export const reviewSportsPaymentSchema = z
   .object({
     decision: z.enum(["APPROVE", "REJECT"]),
@@ -307,6 +314,7 @@ export type UpdateSportsEventInput = z.infer<typeof updateSportsEventSchema>;
 export type CreateSportsRegistrationInput = z.infer<typeof createSportsRegistrationSchema>;
 export type UpdateRegistrationStatusInput = z.infer<typeof updateRegistrationStatusSchema>;
 export type SubmitSportsPaymentInput = z.infer<typeof submitSportsPaymentSchema>;
+export type AttachSportsPaymentSlipInput = z.infer<typeof attachSportsPaymentSlipSchema>;
 export type ReviewSportsPaymentInput = z.infer<typeof reviewSportsPaymentSchema>;
 export type CreateSportsTeamInput = Omit<z.infer<typeof createSportsTeamSchema>, "tenantId"> & { tenantId: string };
 export type AddTeamMemberInput = z.infer<typeof addTeamMemberSchema>;

@@ -5,6 +5,7 @@ import { validateRequest } from "../../middleware/validate";
 import { SportsController } from "./sports.controller";
 import {
   addTeamMemberSchema,
+  attachSportsPaymentSlipSchema,
   createBracketMatchSchema,
   createBracketSchema,
   createDisciplineSchema,
@@ -235,6 +236,22 @@ export function createSportsRouter(
     verifiedActorMiddleware,
     validateRequest({ body: submitSportsPaymentSchema }),
     controller.submitPayment
+  );
+  router.get(
+    "/payments/:id",
+    authMiddleware,
+    requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
+    validateRequest({ params: sportsIdParamSchema }),
+    controller.listRegistrationPayments
+  );
+  router.patch(
+    "/payments/:id/slip",
+    authMiddleware,
+    requireRoles(Role.STUDENT),
+    verifiedActorMiddleware,
+    validateRequest({ params: sportsIdParamSchema, body: attachSportsPaymentSlipSchema }),
+    controller.attachPaymentSlip
   );
   router.post(
     "/invitations/:id/respond",

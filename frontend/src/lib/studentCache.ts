@@ -24,7 +24,23 @@ export function writeStudentCache(userId: string | undefined, name: StudentCache
   }
 }
 
+const memoryCacheClearers = new Set<() => void>();
+
+export function registerSessionCacheClearer(clearer: () => void): () => void {
+  memoryCacheClearers.add(clearer);
+  return () => {
+    memoryCacheClearers.delete(clearer);
+  };
+}
+
 export function clearStudentCaches() {
+  memoryCacheClearers.forEach((clearer) => {
+    try {
+      clearer();
+    } catch (error) {
+      console.warn("Could not clear in-memory session cache:", error);
+    }
+  });
   if (typeof window === "undefined") return;
   try {
     const storage = window.sessionStorage;

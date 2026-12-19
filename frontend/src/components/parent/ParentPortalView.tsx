@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api } from "@/lib/api";
+import { registerSessionCacheClearer } from "@/lib/studentCache";
 import { CustomSelect } from "@/components/ui/custom-select";
 
 const SRI_LANKAN_BANKS = [
@@ -152,6 +153,11 @@ const EMPTY_CHILD_PROFILE: ParentChildProfile = {
 } as unknown as ParentChildProfile;
 
 const parentChildrenCache = new Map<string, ParentChildProfile[]>();
+let parentChildrenCacheEpoch = 0;
+registerSessionCacheClearer(() => {
+  parentChildrenCacheEpoch += 1;
+  parentChildrenCache.clear();
+});
 
 export function ParentDashboardView() {
   const { currentUser } = useAppAuth();
@@ -178,6 +184,7 @@ export function ParentDashboardView() {
   const [isLinkingStudent, setIsLinkingStudent] = useState<boolean>(false);
 
   const fetchParentData = React.useCallback(async (showToast = false) => {
+    const requestEpoch = parentChildrenCacheEpoch;
     try {
       setIsLoading(true);
       setLoadError(null);
@@ -234,7 +241,7 @@ export function ParentDashboardView() {
           .filter((l) => l.status === "PENDING" && l.studentId && !activeIds.has(l.studentId))
           .map((l) => ({
             id: l.studentId || l.id || "",
-            linkId: l.id,
+            linkRequestId: l.id,
             name: "Pending Student Approval",
             grade: "Waiting for student to accept link request",
             avatarText: "PN",
@@ -267,6 +274,9 @@ export function ParentDashboardView() {
         };
       });
 
+      if (requestEpoch !== parentChildrenCacheEpoch || !api.token.get()) {
+        return;
+      }
       parentChildrenCache.set(parentCacheKey, children);
       setChildrenList(children);
       setSelectedChildId((prev) => {
@@ -288,13 +298,18 @@ export function ParentDashboardView() {
         });
       }
     } catch (err) {
+      if (requestEpoch !== parentChildrenCacheEpoch || !api.token.get()) {
+        return;
+      }
       console.warn("Could not load backend parent children:", err);
       setChildrenList([]);
       setSelectedChildId("");
       if (typeof window !== "undefined") localStorage.removeItem(childStorageKey);
       setLoadError(err instanceof Error ? err.message : "Could not load linked student records.");
     } finally {
-      setIsLoading(false);
+      if (requestEpoch === parentChildrenCacheEpoch) {
+        setIsLoading(false);
+      }
     }
   }, [addToast, childStorageKey, parentCacheKey]);
 
@@ -359,9 +374,7 @@ export function ParentDashboardView() {
     if (!childToUnlink) return;
     try {
       setIsUnlinkingChild(true);
-      const targetId = (childToUnlink.isPendingApproval || childToUnlink.isRejected)
-        ? childToUnlink.linkRequestId || childToUnlink.id
-        : childToUnlink.id;
+      const targetId = childToUnlink.linkRequestId || childToUnlink.id;
       const res = await api.parents.unlinkChild(targetId);
       if (!res?.success) {
         addToast({

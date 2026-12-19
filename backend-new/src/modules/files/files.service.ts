@@ -4,6 +4,7 @@ import { FileAssetCategory, FileAssetEntityType, FileAssetStatus, PrismaClient, 
 import { AppError } from "../../common/errors/app-error";
 import { PrismaTransactionClient } from "../../database/prisma";
 import { FilesRepository } from "./files.repository";
+import { shouldExcludeDraftResources } from "../resources/resources.visibility";
 import { PresignUploadInput } from "./files.schemas";
 import { PrivateStorageAdapter } from "./storage.adapter";
 
@@ -375,10 +376,17 @@ export class FilesService {
 
   async requestPresignedDownload(tx: PrismaTransactionClient, actor: FileActorContext, fileId: string) {
     let asset = await this.repo.findAccessibleByActor(tx, fileId, actor);
+    if (asset && shouldExcludeDraftResources(actor.role)) {
+      const attachedToDraft = await this.repo.isDraftLibraryResourceFile(tx, fileId);
+      if (attachedToDraft) {
+        throw AppError.notFound("File asset not found", "FILE_NOT_FOUND");
+      }
+    }
     if (!asset && (actor.role === Role.STUDENT || actor.role === Role.PARENT) && this.adminPrisma) {
       // BUG-STUDENT-E2E-001: Verify Student/Parent entitlement inside the caller's PG17 FORCE RLS tx first;
-      // only after RLS proves access to the referencing LibraryResource/Lesson/Assignment, fetch FileAsset metadata.
-      const entitledTenantId = await this.repo.findEntitledContentAssetTenant(tx, fileId);
+      // only after RLS proves access to the referencing LibraryResource/Lesson/Assignment (and non-draft status),
+      // fetch FileAsset metadata.
+      const entitledTenantId = await this.repo.findEntitledContentAssetTenant(tx, fileId, actor.role);
       if (entitledTenantId) {
         asset = await this.adminPrisma.fileAsset.findFirst({
           where: { id: fileId, tenantId: entitledTenantId, deletedAt: null },

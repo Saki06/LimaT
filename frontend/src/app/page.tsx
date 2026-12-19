@@ -2,10 +2,17 @@
 
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useAppAuth, useAppUI } from "@/context/AppContext";
-import { Navbar } from "@/components/layout/Navbar";
-import { Sidebar } from "@/components/layout/Sidebar";
+import { LandingView } from "@/components/auth/LandingView";
 import { ToastContainer } from "@/components/ui/toast";
+
+const Navbar = dynamic(
+  () => import("@/components/layout/Navbar").then((m) => m.Navbar)
+);
+const Sidebar = dynamic(
+  () => import("@/components/layout/Sidebar").then((m) => m.Sidebar)
+);
 
 function PortalViewFallback() {
   return (
@@ -18,11 +25,7 @@ function PortalViewFallback() {
   );
 }
 
-// Dynamically loaded landing & floating chat
-const LandingView = dynamic(
-  () => import("@/components/auth/LandingView").then((m) => m.LandingView),
-  { loading: () => <PortalViewFallback /> }
-);
+// Dynamically loaded floating chat (LandingView is statically imported for immediate SSR/LCP)
 const FloatingChatWidget = dynamic(
   () => import("@/components/chat/FloatingChatWidget").then((m) => m.FloatingChatWidget),
   { ssr: false }
@@ -138,10 +141,13 @@ const ProfileView = dynamic(
 export default function HomePage() {
   const { currentRole, isLanding, setIsLanding, isSessionLoaded } = useAppAuth();
   const { currentView, theme } = useAppUI();
+  const searchParams = useSearchParams();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // While restoring session from localStorage/URL, show seamless loader to avoid flash
-  if (!isSessionLoaded) {
+  // Only show the blocking session-restore spinner when a portal route is explicitly requested in URL.
+  // For the public landing page ("/"), SSR-render LandingView immediately for fast LCP.
+  const hasRequestedPortal = Boolean(searchParams.get("portal"));
+  if (!isSessionLoaded && hasRequestedPortal) {
     return (
       <div className={`flex h-screen w-screen items-center justify-center ${theme === "dark" ? "dark bg-slate-950" : "bg-slate-50"}`}>
         <div className="flex flex-col items-center gap-3">
@@ -152,8 +158,8 @@ export default function HomePage() {
     );
   }
 
-  // If user requests landing page
-  if (isLanding) {
+  // If user requests landing page (or before session restore when no portal is in URL)
+  if (isLanding || !isSessionLoaded) {
     return (
       <div className={theme === "dark" ? "dark bg-slate-950" : "bg-slate-50"}>
         <LandingView onEnterApp={() => setIsLanding(false)} />

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { getSafeGoogleMeetUrl, getSafeHttpUrl } from "@/lib/utils";
 import { queryKeys } from "@/lib/queryKeys";
 import { readStudentCache, writeStudentCache } from "@/lib/studentCache";
 import {
@@ -699,7 +700,8 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                 <button
                   type="button"
                   onClick={() => {
-                    if (activeLiveNow.meetingUrl) window.open(activeLiveNow.meetingUrl, "_blank");
+                    const safeUrl = getSafeHttpUrl(activeLiveNow.meetingUrl);
+                    if (safeUrl) window.open(safeUrl, "_blank", "noopener,noreferrer");
                     else setIsLiveClassModalOpen(true);
                   }}
                   className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-xs transition-all hover:scale-[1.02] shrink-0 w-full sm:w-auto cursor-pointer active:scale-[0.98]"
@@ -1040,7 +1042,8 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
                   <Button
                     size="sm"
                     onClick={() => {
-                      if (nextUpcomingLive.meetingUrl) window.open(nextUpcomingLive.meetingUrl, "_blank");
+                      const safeUrl = getSafeHttpUrl(nextUpcomingLive.meetingUrl);
+                      if (safeUrl) window.open(safeUrl, "_blank", "noopener,noreferrer");
                       else setIsLiveClassModalOpen(true);
                     }}
                     className="w-full mt-2 h-8 text-xs bg-primary hover:bg-primary-hover text-white font-bold cursor-pointer rounded-xl"
@@ -1192,21 +1195,26 @@ function StudentDashboardForUser({ userId }: { userId: string | undefined }) {
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] text-slate-400">Interactive Classroom Session</span>
-                  {activeLiveNow?.meetingUrl || activeTenant?.googleMeetLink ? (
-                    <a
-                      href={activeLiveNow?.meetingUrl || activeTenant?.googleMeetLink || "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      Open in {getLivePlatformInfo(activeLiveNow || nextUpcomingLive).label}
-                    </a>
-                  ) : (
-                    <span className="text-[11px] text-slate-400 italic">
-                      Live session link will be shared by tutor
-                    </span>
-                  )}
+                  {(() => {
+                    const safeLiveModalUrl =
+                      getSafeHttpUrl(activeLiveNow?.meetingUrl) ||
+                      getSafeGoogleMeetUrl(activeTenant?.googleMeetLink);
+                    return safeLiveModalUrl ? (
+                      <a
+                        href={safeLiveModalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Open in {getLivePlatformInfo(activeLiveNow || nextUpcomingLive).label}
+                      </a>
+                    ) : (
+                      <span className="text-[11px] text-slate-400 italic">
+                        Live session link will be shared by tutor
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

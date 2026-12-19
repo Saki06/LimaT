@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   agentRules: false,
   allowedDevOrigins: ["172.20.10.3"],
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
+  experimental: {
+    optimizePackageImports: ["lucide-react", "recharts"],
+  },
   async headers() {
     return [
       {
